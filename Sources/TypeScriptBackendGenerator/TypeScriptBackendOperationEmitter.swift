@@ -236,19 +236,12 @@ struct TypeScriptBackendOperationEmitter {
         """
     }
 
-    /// Aborts the handler's signal when the client disconnects before the stream ends.
+    /// Creates the handler's signal, which the runtime aborts when the client disconnects before the stream ends.
     private func eventStreamCancellationSource() -> String {
         guard eventStream != nil else {
             return ""
         }
-        return """
-        const eventStreamController = new AbortController();
-        response.once("close", () => {
-            if (!response.writableEnded) {
-                eventStreamController.abort();
-            }
-        });
-        """
+        return "const eventStreamController = createGeneratedEventStreamAbortController(response);"
     }
 
     private func publicErrorSerializerSource() -> String {
@@ -821,7 +814,7 @@ struct TypeScriptBackendRoutesEmitter {
             "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
             "generatedResponseHasBody", "normalizeGeneratedResponse", "serializeDate",
             "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64",
-            "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval"
+            "createGeneratedEventStreamAbortController", "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval"
         ]
         .filter(generatedContent.contains)
         .joined(separator: ",\n    ")

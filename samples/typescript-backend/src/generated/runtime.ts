@@ -113,6 +113,19 @@ function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
 }
 
 /**
+ * Creates the signal controller for an event stream route. Closing the response before it ends aborts it.
+ */
+export function createGeneratedEventStreamAbortController(response: ServerResponse): AbortController {
+    const controller = new AbortController();
+    response.once("close", () => {
+        if (!response.writableEnded) {
+            controller.abort();
+        }
+    });
+    return controller;
+}
+
+/**
  * Streams the handler's events as server-sent events.
  *
  * It rejects only before the headers are sent, when the response value is not an `AsyncIterable`.

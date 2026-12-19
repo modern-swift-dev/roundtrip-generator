@@ -786,7 +786,7 @@ Registration fails when a declared multipart operation has no adapter. On each r
 
 Use a binary operation with MIME type `multipart/form-data` when the handler must receive the original multipart bytes instead. That route uses `Uint8Array` and preserves the exact boundary, content, and repeated-part representation; generated code does not reinterpret it as a named-part map. Choose structured multipart for typed uploaded values and raw multipart for byte-exact forwarding, verification, or legacy protocols.
 
-### TypeScript backend event streams
+### Express backend event streams
 
 An event-stream operation generates a discriminated union named after the operation with an `Event` suffix, keyed by each event's mapped name. Events without data have no `data` field. The handler returns an `AsyncIterable` of that union, directly or inside `generatedResponse(...)`, and receives an `AbortSignal` as its third argument:
 

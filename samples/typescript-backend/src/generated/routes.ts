@@ -11,6 +11,7 @@ import {
     normalizeGeneratedResponse,
     stringifyJsonResponse,
     validateGeneratedResponseStatus,
+    createGeneratedEventStreamAbortController,
     sendGeneratedEventStream,
     generatedEventStreamKeepAliveInterval
 } from "./runtime.js";
@@ -808,12 +809,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                 return;
                             }
 
-                                        const eventStreamController = new AbortController();
-                                    response.once("close", () => {
-                                        if (!response.writableEnded) {
-                                            eventStreamController.abort();
-                                        }
-                                    });
+                                        const eventStreamController = createGeneratedEventStreamAbortController(response);
                             try {
                                 const handlerOutput = await handler_showcaseEventStreamsWatchNotifications(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request), eventStreamController.signal);
                                 try {
@@ -892,12 +888,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                 return;
                             }
 
-                                        const eventStreamController = new AbortController();
-                                    response.once("close", () => {
-                                        if (!response.writableEnded) {
-                                            eventStreamController.abort();
-                                        }
-                                    });
+                                        const eventStreamController = createGeneratedEventStreamAbortController(response);
                             try {
                                 const handlerOutput = await handler_showcaseEventStreamsGenerateReport(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request), eventStreamController.signal);
                                 try {
