@@ -11,6 +11,7 @@ import com.example.api.showcase.eventstreams.models.ReportSummary
 import com.example.api.showcase.shared.NotificationEnvelope
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -32,6 +33,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
@@ -47,6 +50,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 import java.util.concurrent.CopyOnWriteArrayList
@@ -239,6 +244,52 @@ class EventStreamTest {
         }
 
     @Test
+    fun aStreamThatStaysSilentLongerThanTheIdleTimeoutFailsWithASocketTimeout() =
+        withServer({
+            get("/showcase/events/notifications") {
+                call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
+                    writeEvent("event: heartbeat\ndata:\n\n")
+                    delay(5.seconds)
+                    writeEvent("event: heartbeat\ndata:\n\n")
+                }
+            }
+        }, eventStreamIdleTimeout = 500.milliseconds) { api, _ ->
+            val received = mutableListOf<WatchNotificationsOperation.Event>()
+
+            assertFailsWith<SocketTimeoutException> {
+                api.watchNotifications(WatchNotificationsOperation.Request()).collect { received += it.event }
+            }
+            assertEquals(listOf<WatchNotificationsOperation.Event>(WatchNotificationsOperation.Event.Heartbeat), received)
+        }
+
+    @Test
+    fun keepAliveCommentsKeepAStreamAlivePastTheIdleTimeout() =
+        withServer({
+            get("/showcase/events/notifications") {
+                call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
+                    writeEvent("event: heartbeat\ndata:\n\n")
+                    repeat(15) {
+                        delay(100)
+                        writeEvent(": keep-alive\n\n")
+                    }
+                    writeEvent("event: heartbeat\ndata:\n\n")
+                }
+            }
+        }, eventStreamIdleTimeout = 500.milliseconds) { api, _ ->
+            assertEquals(2, api.watchNotifications(WatchNotificationsOperation.Request()).toList().size)
+        }
+
+    @Test
+    fun aRestClientWithoutEventStreamSupportFailsStreamOperationsWithAClearError() =
+        runBlocking {
+            val flow = ShowcaseEventStreamsApiService(RestClientWithoutEventStreams()).watchNotifications(WatchNotificationsOperation.Request())
+
+            val error = assertFailsWith<UnsupportedOperationException> { flow.toList() }
+
+            assertEquals("event streams need a RestClient that implements eventStream", error.message)
+        }
+
+    @Test
     fun cancellingTheCollectorClosesTheConnection() {
         val serverWriteFailed = CompletableDeferred<Throwable>()
         withServer({
@@ -313,6 +364,7 @@ class EventStreamTest {
     private fun withServer(
         routes: Route.() -> Unit,
         apiKey: String? = "Bearer test",
+        eventStreamIdleTimeout: Duration = 60.seconds,
         block: suspend (api: ShowcaseEventStreamsApiService, client: KtorRestClient) -> Unit,
     ) = runBlocking {
         val server: EmbeddedServer<*, *> = embeddedServer(CIO, port = 0) { routing(routes) }.startSuspend(wait = false)
@@ -325,6 +377,7 @@ class EventStreamTest {
                     baseUrlProvider = { "http://127.0.0.1:$port" },
                     apiKeyProvider = { apiKey },
                     bodyCodec = JsonBodyCodec,
+                    eventStreamIdleTimeout = eventStreamIdleTimeout,
                 )
             withTimeout(20.seconds) { block(ShowcaseEventStreamsApiService(client), client) }
         } finally {
@@ -342,6 +395,52 @@ class EventStreamTest {
     private suspend fun ByteWriteChannel.writeEvent(text: String) {
         writeStringUtf8(text)
         flush()
+    }
+
+    /** A host-written client from before event streams, which does not override [RestClient.eventStream]. */
+    private class RestClientWithoutEventStreams : RestClient {
+        override val errors: SharedFlow<ApiError> = MutableSharedFlow()
+
+        override suspend fun apiKey(): String? = null
+
+        override suspend fun requireApiKey(): String = TODO()
+
+        override suspend fun execute(
+            request: ApiRequestConvertible,
+            validStatusCodes: Set<Int>,
+        ): ApiResponse = TODO()
+
+        override suspend fun <T> execute(
+            request: ApiRequestConvertible,
+            responseType: ApiResponseType<T>,
+            validStatusCodes: Set<Int>,
+        ): ApiOperationResult<T> = TODO()
+
+        override suspend fun <T> upload(
+            request: ApiRequestConvertible,
+            progress: ApiProgress?,
+            responseType: ApiResponseType<T>,
+            validStatusCodes: Set<Int>,
+        ): ApiOperationResult<T> = TODO()
+
+        override suspend fun upload(
+            request: ApiRequestConvertible,
+            progress: ApiProgress?,
+            validStatusCodes: Set<Int>,
+        ): ApiResponse = TODO()
+
+        override suspend fun <T> postMultipart(
+            request: ApiRequestConvertible,
+            progress: ApiProgress?,
+            responseType: ApiResponseType<T>,
+            validStatusCodes: Set<Int>,
+        ): ApiOperationResult<T> = TODO()
+
+        override suspend fun postMultipart(
+            request: ApiRequestConvertible,
+            progress: ApiProgress?,
+            validStatusCodes: Set<Int>,
+        ): ApiResponse = TODO()
     }
 
     private object JsonBodyCodec : BodyCodec {

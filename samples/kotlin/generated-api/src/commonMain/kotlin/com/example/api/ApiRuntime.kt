@@ -2,6 +2,7 @@
 package com.example.api
 
 import io.ktor.client.HttpClient
+import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.plugins.onUpload
@@ -23,10 +24,14 @@ import io.ktor.http.contentType
 import io.ktor.http.takeFrom
 import io.ktor.util.reflect.TypeInfo
 import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.buffer
+import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -44,6 +49,8 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 sealed interface ApiRequestPath {
@@ -561,12 +568,15 @@ interface RestClient {
     /**
      * Opens an event stream when the returned flow is collected, and closes it when the
      * collector stops. A non-success status throws before the first event.
+     *
+     * The default fails on collect, so clients written before event streams keep compiling.
      */
     fun <E : Any> eventStream(
         request: ApiRequestConvertible,
         validStatusCodes: Set<Int>,
         decodeEvent: suspend (event: ServerSentEvent, decoder: ServerSentEventDataDecoder) -> E?,
-    ): Flow<StreamMessage<E>>
+    ): Flow<StreamMessage<E>> =
+        flow { throw UnsupportedOperationException("event streams need a RestClient that implements eventStream") }
 }
 
 class KtorRestClient(
@@ -576,6 +586,7 @@ class KtorRestClient(
     private val bodyCodec: BodyCodec,
     private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
     private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
+    private val eventStreamIdleTimeout: Duration = 60.seconds,
 ) : RestClient {
     override val errors: SharedFlow<ApiError> = errorFlow
 
@@ -634,50 +645,60 @@ class KtorRestClient(
         validStatusCodes: Set<Int>,
         decodeEvent: suspend (event: ServerSentEvent, decoder: ServerSentEventDataDecoder) -> E?,
     ): Flow<StreamMessage<E>> =
-        flow {
-            val apiRequest = request.toApiRequest()
-            httpClient
-                .prepareRequest {
-                    configure(apiRequest)
-                    // A stream stays open between events, so it must not time out while idle.
-                    timeout {
-                        requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                        socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                    }
-                }.execute { response ->
-                    val statusCode = response.status.value
-                    if (statusCode !in validStatusCodes) {
-                        throwError(ApiError.UnexpectedStatusCode(statusCode))
-                    }
-                    val headers = response.headers.entries().associate { it.key to it.value }
-                    val dataDecoder =
-                        object : ServerSentEventDataDecoder {
-                            override suspend fun <T> decode(
-                                data: String,
-                                responseType: ApiResponseType<T>,
-                            ): T =
-                                bodyCodec.decode(
-                                    ApiResponse(
-                                        statusCode = statusCode,
-                                        headers = headers,
-                                        body = data.encodeToByteArray(),
-                                        mimeType = responseType.mimeType,
-                                    ),
-                                    responseType,
-                                )
+        // Ktor runs the response block on the engine's dispatcher on native and JS, where a plain
+        // flow must not emit, so events go through a channel without a buffer.
+        channelFlow {
+            try {
+                val apiRequest = request.toApiRequest()
+                httpClient
+                    .prepareRequest {
+                        configure(apiRequest)
+                        // A stream is long-lived, and engines time out idle reads differently (OkHttp after
+                        // 10 seconds, some engines never), so the read loop enforces the idle timeout instead.
+                        timeout {
+                            requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                            socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                         }
-                    val parser = ServerSentEventParser()
-                    val channel = response.bodyAsChannel()
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val count = channel.readAvailable(buffer, 0, buffer.size)
-                        if (count == -1) break
-                        for (event in parser.parse(buffer, count)) {
-                            decodeEvent(event, dataDecoder)?.let { emit(StreamMessage(it, event.id)) }
+                    }.execute { response ->
+                        val statusCode = response.status.value
+                        if (statusCode !in validStatusCodes) {
+                            throwError(ApiError.UnexpectedStatusCode(statusCode))
+                        }
+                        val headers = response.headers.entries().associate { it.key to it.value }
+                        val dataDecoder =
+                            object : ServerSentEventDataDecoder {
+                                override suspend fun <T> decode(
+                                    data: String,
+                                    responseType: ApiResponseType<T>,
+                                ): T =
+                                    bodyCodec.decode(
+                                        ApiResponse(
+                                            statusCode = statusCode,
+                                            headers = headers,
+                                            body = data.encodeToByteArray(),
+                                            mimeType = responseType.mimeType,
+                                        ),
+                                        responseType,
+                                    )
+                            }
+                        val parser = ServerSentEventParser()
+                        val channel = response.bodyAsChannel()
+                        val buffer = ByteArray(8192)
+                        while (true) {
+                            val count =
+                                withTimeoutOrNull(eventStreamIdleTimeout) { channel.readAvailable(buffer, 0, buffer.size) }
+                                    ?: throw SocketTimeoutException("Event stream received no data for $eventStreamIdleTimeout")
+                            if (count == -1) break
+                            for (event in parser.parse(buffer, count)) {
+                                decodeEvent(event, dataDecoder)?.let { send(StreamMessage(it, event.id)) }
+                            }
                         }
                     }
-                }
-        }
+            } catch (failure: Throwable) {
+                // Closing instead of throwing delivers the events sent before the failure first.
+                close(failure)
+            }
+        }.buffer(Channel.RENDEZVOUS)
 
     private suspend fun executeRaw(
         apiRequest: ApiRequest,

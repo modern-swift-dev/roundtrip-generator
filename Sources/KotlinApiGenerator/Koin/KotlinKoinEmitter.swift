@@ -12,7 +12,9 @@ struct KotlinKoinEmitter {
     }
 
     func kotlinCode(packageName: String? = nil, imports: [String] = []) -> any Node {
-        let runtimeImports = options.generateRuntime ? ["io.ktor.client.HttpClient"] : []
+        let runtimeImports = options.generateRuntime
+            ? ["io.ktor.client.HttpClient", "kotlin.time.Duration", "kotlin.time.Duration.Companion.seconds"]
+            : []
         return KotlinFileEmitter.renderNode(
             packageName: packageName,
             imports: (imports + [
@@ -69,6 +71,7 @@ struct KotlinKoinEmitter {
                 apiKeyProvider: ApiKeyProvider,
                 bodyCodec: BodyCodec,
                 defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
+                eventStreamIdleTimeout: Duration = 60.seconds,
             ): Module =
             """
             restClientBinding = Block {
@@ -86,6 +89,7 @@ struct KotlinKoinEmitter {
                         "apiKeyProvider = get(),"
                         "bodyCodec = get(),"
                         "defaultHttpHeaderProvider = get(),"
+                        "eventStreamIdleTimeout = eventStreamIdleTimeout,"
                     }
                     ")"
                 }

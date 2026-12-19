@@ -47,6 +47,12 @@ kotlin {
     }
 }
 
+// Ktor runs a streaming response block on the engine's dispatcher on native and JS (and on the JVM from
+// Ktor 4), so the host tests do the same to cover that path.
+tasks.withType<Test>().configureEach {
+    systemProperty("io.ktor.client.statement.useEngineDispatcher", "true")
+}
+
 ktlint {
     version.set("1.7.1")
     filter {
