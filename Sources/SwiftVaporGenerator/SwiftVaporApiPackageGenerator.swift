@@ -116,7 +116,7 @@ public struct SwiftVaporApiPackageGenerator {
                                     "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has event \(event.rawName) whose data type is not Sendable",
                                 )
                             }
-                            if stream.resumable, operation.expandedParameters.contains(where: { $0.propertyName == "lastEventId" }) {
+                            if stream.resumable, operation.expandedParameters.contains(where: { $0.propertyName == SwiftVaporOperationEmitter.lastEventIdPropertyName }) {
                                 throw ApiValidationError.failed(
                                     "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has a parameter named lastEventId, which resumable event streams reserve",
                                 )
