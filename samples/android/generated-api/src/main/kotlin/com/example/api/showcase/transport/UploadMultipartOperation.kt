@@ -14,10 +14,14 @@ object UploadMultipartOperation {
         val body: MultipartBody = MultipartBody(),
     ) : ApiRequestConvertible {
         fun withFile(part: MultipartBody.Part): Request =
-            copy(body = body.copy(parts = body.parts + ("file" to part)))
+            copy(body = body.copy(parts = body.parts + ("file" to part), additionalParts = body.additionalParts.filterNot { it.first == "file" }))
+        fun appendFile(part: MultipartBody.Part): Request =
+            if (body.parts.containsKey("file")) copy(body = body.copy(additionalParts = body.additionalParts + ("file" to part))) else withFile(part)
 
         fun withMetadata(part: MultipartBody.Part): Request =
-            copy(body = body.copy(parts = body.parts + ("metadata" to part)))
+            copy(body = body.copy(parts = body.parts + ("metadata" to part), additionalParts = body.additionalParts.filterNot { it.first == "metadata" }))
+        fun appendMetadata(part: MultipartBody.Part): Request =
+            if (body.parts.containsKey("metadata")) copy(body = body.copy(additionalParts = body.additionalParts + ("metadata" to part))) else withMetadata(part)
 
         override fun toApiRequest(): ApiRequest =
             ApiRequest(

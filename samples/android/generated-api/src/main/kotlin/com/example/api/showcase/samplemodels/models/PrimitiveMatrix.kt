@@ -5,6 +5,8 @@ import com.example.api.AuditStamp
 import com.example.api.ByteArrayBase64Serializer
 import com.example.api.DateInterval
 import com.example.api.NamedObject
+import com.example.api.StrictIntSerializer
+import com.example.api.StrictLongSerializer
 import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -18,10 +20,13 @@ import kotlin.time.Instant
 data class PrimitiveMatrix(
     val uuid: String,
     val title: String = "Untitled",
+    @Serializable(with = StrictIntSerializer::class)
     val count: Int = 1,
     @SerialName("large_count")
+    @Serializable(with = StrictLongSerializer::class)
     val largeCount: Long = 1L,
     @SerialName("medium_count")
+    @Serializable(with = StrictIntSerializer::class)
     val mediumCount: Int = 1,
     @SerialName("small_count")
     val smallCount: Short = 1,

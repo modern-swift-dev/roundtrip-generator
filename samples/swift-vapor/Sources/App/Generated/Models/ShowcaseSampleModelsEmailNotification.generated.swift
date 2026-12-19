@@ -7,7 +7,6 @@ public struct ShowcaseSampleModelsEmailNotification: Codable, Sendable, Equatabl
     public var subject: String
     public var body: String
     public var recipients: [String]
-
     public init(id: UUID, subject: String, body: String, recipients: [String]) {
         self.id = id
         self.subject = subject
@@ -20,6 +19,6 @@ public struct ShowcaseSampleModelsEmailNotification: Codable, Sendable, Equatabl
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
+        hasher.combine(self.id)
     }
 }

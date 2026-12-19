@@ -20,7 +20,7 @@ public struct TenantApiModule: Sendable {
     /// Initializer
     public init(
         projectAsyncApi: any TenantProjectApiAsyncAwaitProtocol,
-        projectTaskAsyncApi: any TenantProjectTaskApiAsyncAwaitProtocol,
+        projectTaskAsyncApi: any TenantProjectTaskApiAsyncAwaitProtocol
     ) {
         self.projectAsyncApi = projectAsyncApi
         self.projectTaskAsyncApi = projectTaskAsyncApi

@@ -15,7 +15,7 @@ public struct LocationApiModule: Sendable {
 
     /// Initializer
     public init(
-        structureAsyncApi: any LocationStructureApiAsyncAwaitProtocol,
+        structureAsyncApi: any LocationStructureApiAsyncAwaitProtocol
     ) {
         self.structureAsyncApi = structureAsyncApi
     }

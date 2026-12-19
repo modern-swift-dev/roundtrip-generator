@@ -7,26 +7,26 @@ import RoundTripREST
 // sourcery: AutoMockable
 public protocol AdminGroupApiAsyncAwaitProtocol: Sendable {
     func create(
-        request: AdminGroupApi.CreateOperation.Request,
+        request: AdminGroupApi.CreateOperation.Request
     ) async throws -> ApiOperationResult<AdminGroupApi.CreateOperation.Response>
     func update(
-        request: AdminGroupApi.UpdateOperation.Request,
+        request: AdminGroupApi.UpdateOperation.Request
     ) async throws -> ApiOperationResult<AdminGroupApi.UpdateOperation.Response>
     func patch(
-        request: AdminGroupApi.PatchOperation.Request,
+        request: AdminGroupApi.PatchOperation.Request
     ) async throws -> ApiOperationResult<AdminGroupApi.PatchOperation.Response>
     func delete(
-        request: AdminGroupApi.DeleteOperation.Request,
+        request: AdminGroupApi.DeleteOperation.Request
     ) async throws -> ApiResponse
     func list(
-        request: AdminGroupApi.ListOperation.Request,
+        request: AdminGroupApi.ListOperation.Request
     ) async throws -> ApiOperationResult<AdminGroupApi.ListOperation.Response>
     func get(
-        request: AdminGroupApi.GetOperation.Request,
+        request: AdminGroupApi.GetOperation.Request
     ) async throws -> ApiOperationResult<AdminGroupApi.GetOperation.Response>
     func getNextPage(
         _ currentPage: AdminGroupApi.ListOperation.Response,
-        request: AdminGroupApi.ListOperation.Request,
+        request: AdminGroupApi.ListOperation.Request
     ) async throws -> ApiOperationResult<AdminGroupApi.ListOperation.Response>
 }
 
@@ -59,56 +59,56 @@ public final class AdminGroupApi: AdminGroupApiAsyncAwaitProtocol, Sendable {
 
     public func getNextPage(
         _ currentPage: ListOperation.Response,
-        request _: ListOperation.Request,
+        request: ListOperation.Request
     ) async throws -> ApiOperationResult<ListOperation.Response> {
         guard let next = currentPage.next else {
             throw ApiError.invalidURL
         }
         return try await client.execute(
             request: NextPageRequest(requestPath: next, httpHeaders: [:]),
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
     public func create(request: CreateOperation.Request) async throws -> ApiOperationResult<CreateOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200, 201],
+            validStatusCode: [200, 201]
         )
     }
 
     public func update(request: UpdateOperation.Request) async throws -> ApiOperationResult<UpdateOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
     public func patch(request: PatchOperation.Request) async throws -> ApiOperationResult<PatchOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
     public func delete(request: DeleteOperation.Request) async throws -> ApiResponse {
         try await client.execute(
             request: request,
-            validStatusCode: [200, 204, 205],
+            validStatusCode: [200, 204, 205]
         )
     }
 
     public func list(request: ListOperation.Request) async throws -> ApiOperationResult<ListOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
     public func get(request: GetOperation.Request) async throws -> ApiOperationResult<GetOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 }

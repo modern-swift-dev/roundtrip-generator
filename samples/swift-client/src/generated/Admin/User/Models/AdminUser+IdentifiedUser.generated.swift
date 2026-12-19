@@ -28,7 +28,7 @@ public extension AdminUserApi {
             birthDate: Date? = nil,
             picture: URL? = nil,
             creationDate: Date,
-            lastUpdateDate: Date,
+            lastUpdateDate: Date
         ) {
             self.id = id
             self.firstName = firstName

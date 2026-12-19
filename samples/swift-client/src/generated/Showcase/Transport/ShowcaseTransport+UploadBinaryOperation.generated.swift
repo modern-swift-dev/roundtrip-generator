@@ -16,10 +16,10 @@ public extension ShowcaseTransportApi {
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                if let __api0ContentMd5Value = contentMd5 {
+                if let __api0ContentMd5Value = self.contentMd5 {
                     values["Content-MD5"] = __api0ContentMd5Value
                 }
-                let __api1ApiKeyValue = apiKey
+                let __api1ApiKeyValue = self.apiKey
                 values["Authorization"] = __api1ApiKeyValue
 
                 return values
@@ -31,17 +31,17 @@ public extension ShowcaseTransportApi {
                 self.body = body
             }
 
-            public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
+            public func buildRequest(baseUrl: URL?, encoder: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: nil,
+                    queryParams: nil
                 )
                 request.httpMethod = "POST"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

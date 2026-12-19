@@ -9,11 +9,11 @@ public extension LocationStructureApi {
         public struct Request: URLRequestConvertible, Equatable, Sendable {
             public var structureId: Int64
             public var requestPath: String {
-                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
+                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))
                 var path = "/structure/{structure_id}"
                 path = path.replacingOccurrences(
                     of: "{structure_id}",
-                    with: String(structureId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(structureId),
+                    with: String(self.structureId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(self.structureId)
                 )
                 return path
             }
@@ -26,11 +26,14 @@ public extension LocationStructureApi {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
-                var request = try URLRequest(
-                    baseUrl: baseUrl,
-                    path: requestPath,
-                    queryParams: nil,
-                )
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
+                }
+                components.percentEncodedPath = requestPath
+                guard let url = components.url else {
+                    throw ApiError.invalidURL
+                }
+                var request = try URLRequest(url: url, queryParams: nil)
                 request.httpMethod = "GET"
                 request.accept(mimeType: "application/json")
 

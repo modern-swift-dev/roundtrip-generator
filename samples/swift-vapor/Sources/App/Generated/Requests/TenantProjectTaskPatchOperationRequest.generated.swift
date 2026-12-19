@@ -7,7 +7,6 @@ public struct TenantProjectTaskPatchOperationRequest: Sendable {
     public var projectId: String
     public var taskId: String
     public var body: TenantProjectTaskPatchedTask
-
     public init(tenantId: String, projectId: String, taskId: String, body: TenantProjectTaskPatchedTask) {
         self.tenantId = tenantId
         self.projectId = projectId

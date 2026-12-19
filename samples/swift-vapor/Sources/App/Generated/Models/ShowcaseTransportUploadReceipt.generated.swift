@@ -6,7 +6,6 @@ public struct ShowcaseTransportUploadReceipt: Codable, Sendable, Equatable, Hash
     public var uploadId: UUID
     public var bytes: Int64
     public var state: ShowcaseTransportUploadReceiptUploadState
-
     public init(uploadId: UUID, bytes: Int64, state: ShowcaseTransportUploadReceiptUploadState = .queued) {
         self.uploadId = uploadId
         self.bytes = bytes
@@ -24,6 +23,6 @@ public struct ShowcaseTransportUploadReceipt: Codable, Sendable, Equatable, Hash
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(uploadId)
+        hasher.combine(self.uploadId)
     }
 }

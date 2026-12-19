@@ -4,38 +4,6 @@ info:
   title: "Global"
   version: "1.0.0"
 paths:
-  "/_runtime/{runtimeUrl}":
-    get:
-      operationId: "ShowcaseSampleModelsFollowRuntimeUrl"
-      summary: "FollowRuntimeUrl"
-      tags:
-        - "Showcase.SampleModels"
-      x-runtime-url: true
-      security:
-        -
-          apiKey: []
-        - {}
-      parameters:
-        -
-          name: "runtimeUrl"
-          in: "path"
-          required: true
-          schema:
-            type: "string"
-            format: "uri"
-        -
-          name: "Authorization"
-          in: "header"
-          required: false
-          schema:
-            type: "string"
-      responses:
-        "200":
-          description: "No Error"
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/PagedResultsPrimitiveMatrix"
   "/group":
     post:
       operationId: "AdminGroupCreate"
@@ -1399,8 +1367,12 @@ components:
           type: "string"
           format: "date-time"
         updated_at:
-          type: "string"
-          format: "date-time"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
       required:
         - "created_by"
         - "created_at"
@@ -1414,18 +1386,38 @@ components:
         username:
           type: "string"
         email:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         phone:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         hire_date:
-          type: "string"
-          format: "date-time"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         birth_date:
-          type: "string"
-          format: "date-time"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         picture:
-          type: "string"
-          format: "uri"
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
       required:
         - "first_name"
         - "last_name"
@@ -1443,18 +1435,38 @@ components:
         username:
           type: "string"
         email:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         phone:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         hire_date:
-          type: "string"
-          format: "date-time"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         birth_date:
-          type: "string"
-          format: "date-time"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         picture:
-          type: "string"
-          format: "uri"
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
         creation_date:
           type: "string"
           format: "date-time"
@@ -1480,27 +1492,48 @@ components:
       type: "object"
       properties:
         first_name:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
         last_name:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
         username:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
         email:
-          $ref: "#/components/schemas/PatchableValueValue"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         phone:
-          $ref: "#/components/schemas/PatchableValueValue"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         hire_date:
-          $ref: "#/components/schemas/PatchableValueValue"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         birth_date:
-          $ref: "#/components/schemas/PatchableValueValue"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         picture:
-          $ref: "#/components/schemas/PatchableValueValue"
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
       required:
         - "first_name"
         - "last_name"
         - "username"
-    PatchableValueValue:
-      type: "object"
     PagedResultsIdentifiedUser:
       type: "object"
     Role:
@@ -1541,7 +1574,7 @@ components:
       type: "object"
       properties:
         name:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
       required:
         - "name"
     PagedResultsIdentifiedRole:
@@ -1584,7 +1617,7 @@ components:
       type: "object"
       properties:
         name:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
       required:
         - "name"
     PagedResultsIdentifiedGroup:
@@ -1633,14 +1666,12 @@ components:
       type: "object"
       properties:
         name:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
         type:
-          $ref: "#/components/schemas/PatchableValueStructureType"
+          $ref: "#/components/schemas/StructureType"
       required:
         - "name"
         - "type"
-    PatchableValueStructureType:
-      type: "object"
     PagedResultsIdentifiedStructure:
       type: "object"
     SampleVisibility:
@@ -1718,15 +1749,23 @@ components:
           type: "string"
           format: "time"
         callback_url:
-          type: "string"
-          format: "uri"
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
         payload:
           type: "string"
           format: "binary"
         metadata:
           type: "object"
           additionalProperties:
-            type: "string"
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
         aliases:
           type: "array"
           items:
@@ -1750,8 +1789,12 @@ components:
               type: "string"
               format: "date-time"
             updated_at:
-              type: "string"
-              format: "date-time"
+              anyOf:
+                -
+                  type: "string"
+                  format: "date-time"
+                -
+                  type: "null"
           required:
             - "created_by"
             - "created_at"
@@ -1833,7 +1876,11 @@ components:
         custom_data:
           type: "object"
           additionalProperties:
-            type: "string"
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
       required:
         - "id"
         - "title"
@@ -1918,7 +1965,11 @@ components:
             type: "string"
             format: "uuid"
         reason:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
       required:
         - "upload_ids"
     TenantStatus:
@@ -1941,7 +1992,11 @@ components:
         labels:
           type: "object"
           additionalProperties:
-            type: "string"
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
       required:
         - "name"
         - "status"
@@ -1964,7 +2019,11 @@ components:
         labels:
           type: "object"
           additionalProperties:
-            type: "string"
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
         creation_date:
           type: "string"
           format: "date-time"
@@ -1991,30 +2050,44 @@ components:
       type: "object"
       properties:
         name:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
         status:
-          $ref: "#/components/schemas/PatchableValueTenantStatus"
+          $ref: "#/components/schemas/TenantStatus"
         owners:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "array"
+          items:
+            $ref: "#/components/schemas/NamedObject"
         labels:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "object"
+          additionalProperties:
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
       required:
         - "name"
         - "status"
         - "owners"
         - "labels"
-    PatchableValueTenantStatus:
-      type: "object"
     Task:
       type: "object"
       properties:
         title:
           type: "string"
         details:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         due_at:
-          type: "string"
-          format: "date-time"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         done:
           type: "boolean"
           default: false
@@ -2030,10 +2103,18 @@ components:
         title:
           type: "string"
         details:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         due_at:
-          type: "string"
-          format: "date-time"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         done:
           type: "boolean"
           default: false
@@ -2061,13 +2142,23 @@ components:
       type: "object"
       properties:
         title:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "string"
         details:
-          $ref: "#/components/schemas/PatchableValueValue"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         due_at:
-          $ref: "#/components/schemas/PatchableValueValue"
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
         done:
-          $ref: "#/components/schemas/PatchableValueValue"
+          type: "boolean"
+          default: false
       required:
         - "title"
         - "done"

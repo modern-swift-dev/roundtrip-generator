@@ -8,7 +8,6 @@ public struct LocationStructureIdentifiedStructure: Codable, Sendable, Identifia
     public var type: StructureType
     public var creationDate: Date
     public var lastUpdateDate: Date
-
     public init(id: Int64, name: String, type: StructureType, creationDate: Date, lastUpdateDate: Date) {
         self.id = id
         self.name = name

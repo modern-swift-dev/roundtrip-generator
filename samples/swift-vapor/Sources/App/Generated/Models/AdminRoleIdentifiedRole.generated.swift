@@ -7,7 +7,6 @@ public struct AdminRoleIdentifiedRole: Codable, Sendable, Identifiable {
     public var name: String
     public var creationDate: Date
     public var lastUpdateDate: Date
-
     public init(id: Int64, name: String, creationDate: Date, lastUpdateDate: Date) {
         self.id = id
         self.name = name

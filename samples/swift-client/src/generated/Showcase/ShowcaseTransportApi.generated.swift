@@ -7,16 +7,16 @@ import RoundTripREST
 // sourcery: AutoMockable
 public protocol ShowcaseTransportApiAsyncAwaitProtocol: Sendable {
     func uploadMultipart(
-        request: ShowcaseTransportApi.UploadMultipartOperation.Request, progress: Progress?,
+        request: ShowcaseTransportApi.UploadMultipartOperation.Request, progress: Progress?
     ) async throws -> ApiOperationResult<ShowcaseTransportApi.UploadMultipartOperation.Response>
     func uploadFile(
-        request: ShowcaseTransportApi.UploadFileOperation.Request, progress: Progress?,
+        request: ShowcaseTransportApi.UploadFileOperation.Request, progress: Progress?
     ) async throws -> ApiOperationResult<ShowcaseTransportApi.UploadFileOperation.Response>
     func uploadBinary(
-        request: ShowcaseTransportApi.UploadBinaryOperation.Request,
+        request: ShowcaseTransportApi.UploadBinaryOperation.Request
     ) async throws -> ApiResponse
     func deleteWithBody(
-        request: ShowcaseTransportApi.DeleteWithBodyOperation.Request,
+        request: ShowcaseTransportApi.DeleteWithBodyOperation.Request
     ) async throws -> ApiOperationResult<ShowcaseTransportApi.DeleteWithBodyOperation.Response>
 }
 
@@ -35,7 +35,7 @@ public final class ShowcaseTransportApi: ShowcaseTransportApiAsyncAwaitProtocol,
         return try await client.postMultipart(
             request: adaptedRequest,
             progress: progress,
-            validStatusCode: [200, 201],
+            validStatusCode: [200, 201]
         )
     }
 
@@ -48,7 +48,7 @@ public final class ShowcaseTransportApi: ShowcaseTransportApiAsyncAwaitProtocol,
             request: adaptedRequest,
             fileUrl: request.body,
             progress: progress,
-            validStatusCode: [200, 201],
+            validStatusCode: [200, 201]
         )
     }
 
@@ -59,7 +59,7 @@ public final class ShowcaseTransportApi: ShowcaseTransportApiAsyncAwaitProtocol,
         }
         return try await client.execute(
             request: adaptedRequest,
-            validStatusCode: [200, 202],
+            validStatusCode: [200, 202]
         )
     }
 
@@ -70,7 +70,7 @@ public final class ShowcaseTransportApi: ShowcaseTransportApiAsyncAwaitProtocol,
         }
         return try await client.execute(
             request: adaptedRequest,
-            validStatusCode: [200, 202],
+            validStatusCode: [200, 202]
         )
     }
 }

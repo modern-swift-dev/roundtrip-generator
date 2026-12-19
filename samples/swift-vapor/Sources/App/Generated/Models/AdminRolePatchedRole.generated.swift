@@ -4,7 +4,6 @@ import Vapor
 
 public struct AdminRolePatchedRole: Codable, Sendable {
     public var name: PatchableValue<String>
-
     public init(name: PatchableValue<String> = .unmodified) {
         self.name = name
     }
@@ -15,11 +14,11 @@ public struct AdminRolePatchedRole: Codable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        name = try container.decodePatchable(PatchableValue<String>.self, forKey: .name)
+        self.name = try container.decodePatchable(PatchableValue<String>.self, forKey: .name)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodePatchable(name, forKey: .name)
+        try container.encodePatchable(self.name, forKey: .name)
     }
 }

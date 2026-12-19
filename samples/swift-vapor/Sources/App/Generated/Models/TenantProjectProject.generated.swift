@@ -7,7 +7,6 @@ public struct TenantProjectProject: Codable, Sendable {
     public var status: TenantStatus
     public var owners: [NamedObject]
     public var labels: [String: String?]
-
     public init(name: String, status: TenantStatus, owners: [NamedObject], labels: [String: String?]) {
         self.name = name
         self.status = status

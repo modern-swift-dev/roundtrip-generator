@@ -5,7 +5,6 @@ import Vapor
 public struct LocationStructurePatchedStructure: Codable, Sendable {
     public var name: PatchableValue<String>
     public var type: PatchableValue<StructureType>
-
     public init(name: PatchableValue<String> = .unmodified, type: PatchableValue<StructureType> = .unmodified) {
         self.name = name
         self.type = type
@@ -18,13 +17,13 @@ public struct LocationStructurePatchedStructure: Codable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        name = try container.decodePatchable(PatchableValue<String>.self, forKey: .name)
-        type = try container.decodePatchable(PatchableValue<StructureType>.self, forKey: .type)
+        self.name = try container.decodePatchable(PatchableValue<String>.self, forKey: .name)
+        self.type = try container.decodePatchable(PatchableValue<StructureType>.self, forKey: .type)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodePatchable(name, forKey: .name)
-        try container.encodePatchable(type, forKey: .type)
+        try container.encodePatchable(self.name, forKey: .name)
+        try container.encodePatchable(self.type, forKey: .type)
     }
 }

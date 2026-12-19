@@ -10,7 +10,6 @@ public struct TenantProjectIdentifiedProject: Codable, Sendable, Identifiable {
     public var labels: [String: String?]
     public var creationDate: Date
     public var lastUpdateDate: Date
-
     public init(id: UUID, name: String, status: TenantStatus, owners: [NamedObject], labels: [String: String?], creationDate: Date, lastUpdateDate: Date) {
         self.id = id
         self.name = name

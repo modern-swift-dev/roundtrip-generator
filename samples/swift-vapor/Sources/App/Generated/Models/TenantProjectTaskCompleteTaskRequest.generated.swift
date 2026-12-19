@@ -4,7 +4,6 @@ import Vapor
 
 public struct TenantProjectTaskCompleteTaskRequest: Codable, Sendable {
     public var completedAt: Date
-
     public init(completedAt: Date) {
         self.completedAt = completedAt
     }

@@ -20,7 +20,7 @@ public struct ShowcaseApiModule: Sendable {
     /// Initializer
     public init(
         sampleModelsAsyncApi: any ShowcaseSampleModelsApiAsyncAwaitProtocol,
-        transportAsyncApi: any ShowcaseTransportApiAsyncAwaitProtocol,
+        transportAsyncApi: any ShowcaseTransportApiAsyncAwaitProtocol
     ) {
         self.sampleModelsAsyncApi = sampleModelsAsyncApi
         self.transportAsyncApi = transportAsyncApi

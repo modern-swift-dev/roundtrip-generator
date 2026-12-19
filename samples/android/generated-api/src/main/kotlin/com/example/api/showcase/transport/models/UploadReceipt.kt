@@ -2,6 +2,7 @@
 package com.example.api.showcase.transport.models
 
 import com.example.api.Identifiable
+import com.example.api.StrictLongSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -10,6 +11,7 @@ import kotlinx.serialization.Serializable
 data class UploadReceipt(
     @SerialName("upload_id")
     val uploadId: String,
+    @Serializable(with = StrictLongSerializer::class)
     val bytes: Long,
     val state: UploadState = UploadState.Queued,
 ) {

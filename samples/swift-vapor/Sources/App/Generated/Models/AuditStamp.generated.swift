@@ -6,7 +6,6 @@ public struct AuditStamp: Codable, Sendable {
     public var createdBy: UUID
     public var createdAt: Date
     public var updatedAt: Date?
-
     public init(createdBy: UUID, createdAt: Date, updatedAt: Date? = nil) {
         self.createdBy = createdBy
         self.createdAt = createdAt

@@ -7,7 +7,6 @@ public struct ShowcaseSampleModelsPushNotification: Codable, Sendable, Equatable
     public var title: String
     public var body: String
     public var customData: [String: String?]
-
     public init(id: UUID, title: String, body: String, customData: [String: String?]) {
         self.id = id
         self.title = title
@@ -27,6 +26,6 @@ public struct ShowcaseSampleModelsPushNotification: Codable, Sendable, Equatable
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
+        hasher.combine(self.id)
     }
 }

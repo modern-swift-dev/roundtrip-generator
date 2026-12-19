@@ -11,7 +11,6 @@ public struct AdminUserPatchedUser: Codable, Sendable {
     public var hireDate: PatchableValue<Date>
     public var birthDate: PatchableValue<Date>
     public var picture: PatchableValue<URL>
-
     public init(
         firstName: PatchableValue<String> = .unmodified,
         lastName: PatchableValue<String> = .unmodified,
@@ -20,7 +19,7 @@ public struct AdminUserPatchedUser: Codable, Sendable {
         phone: PatchableValue<String> = .unmodified,
         hireDate: PatchableValue<Date> = .unmodified,
         birthDate: PatchableValue<Date> = .unmodified,
-        picture: PatchableValue<URL> = .unmodified,
+        picture: PatchableValue<URL> = .unmodified
     ) {
         self.firstName = firstName
         self.lastName = lastName
@@ -45,25 +44,25 @@ public struct AdminUserPatchedUser: Codable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        firstName = try container.decodePatchable(PatchableValue<String>.self, forKey: .firstName)
-        lastName = try container.decodePatchable(PatchableValue<String>.self, forKey: .lastName)
-        username = try container.decodePatchable(PatchableValue<String>.self, forKey: .username)
-        email = try container.decodePatchable(PatchableValue<String>.self, forKey: .email)
-        phone = try container.decodePatchable(PatchableValue<String>.self, forKey: .phone)
-        hireDate = try container.decodePatchable(PatchableValue<Date>.self, forKey: .hireDate)
-        birthDate = try container.decodePatchable(PatchableValue<Date>.self, forKey: .birthDate)
-        picture = try container.decodePatchable(PatchableValue<URL>.self, forKey: .picture)
+        self.firstName = try container.decodePatchable(PatchableValue<String>.self, forKey: .firstName)
+        self.lastName = try container.decodePatchable(PatchableValue<String>.self, forKey: .lastName)
+        self.username = try container.decodePatchable(PatchableValue<String>.self, forKey: .username)
+        self.email = try container.decodePatchable(PatchableValue<String>.self, forKey: .email)
+        self.phone = try container.decodePatchable(PatchableValue<String>.self, forKey: .phone)
+        self.hireDate = try container.decodePatchable(PatchableValue<Date>.self, forKey: .hireDate)
+        self.birthDate = try container.decodePatchable(PatchableValue<Date>.self, forKey: .birthDate)
+        self.picture = try container.decodePatchable(PatchableValue<URL>.self, forKey: .picture)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodePatchable(firstName, forKey: .firstName)
-        try container.encodePatchable(lastName, forKey: .lastName)
-        try container.encodePatchable(username, forKey: .username)
-        try container.encodePatchable(email, forKey: .email)
-        try container.encodePatchable(phone, forKey: .phone)
-        try container.encodePatchable(hireDate, forKey: .hireDate)
-        try container.encodePatchable(birthDate, forKey: .birthDate)
-        try container.encodePatchable(picture, forKey: .picture)
+        try container.encodePatchable(self.firstName, forKey: .firstName)
+        try container.encodePatchable(self.lastName, forKey: .lastName)
+        try container.encodePatchable(self.username, forKey: .username)
+        try container.encodePatchable(self.email, forKey: .email)
+        try container.encodePatchable(self.phone, forKey: .phone)
+        try container.encodePatchable(self.hireDate, forKey: .hireDate)
+        try container.encodePatchable(self.birthDate, forKey: .birthDate)
+        try container.encodePatchable(self.picture, forKey: .picture)
     }
 }

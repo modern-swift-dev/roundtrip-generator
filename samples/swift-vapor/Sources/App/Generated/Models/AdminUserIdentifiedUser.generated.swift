@@ -14,7 +14,6 @@ public struct AdminUserIdentifiedUser: Codable, Sendable, Identifiable {
     public var picture: URL?
     public var creationDate: Date
     public var lastUpdateDate: Date
-
     public init(
         id: Int64,
         firstName: String,
@@ -26,7 +25,7 @@ public struct AdminUserIdentifiedUser: Codable, Sendable, Identifiable {
         birthDate: Date? = nil,
         picture: URL? = nil,
         creationDate: Date,
-        lastUpdateDate: Date,
+        lastUpdateDate: Date
     ) {
         self.id = id
         self.firstName = firstName

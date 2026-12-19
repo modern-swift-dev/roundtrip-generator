@@ -19,13 +19,13 @@ let package = Package(
             name: "App",
             dependencies: [
                 .product(name: "Vapor", package: "vapor")
-            ],
+            ]
         ),
         .executableTarget(
             name: "Run",
             dependencies: [
                 .target(name: "App")
-            ],
+            ]
         )
-    ],
+    ]
 )

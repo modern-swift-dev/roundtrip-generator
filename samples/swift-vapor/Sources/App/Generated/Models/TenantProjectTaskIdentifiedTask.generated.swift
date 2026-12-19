@@ -10,7 +10,6 @@ public struct TenantProjectTaskIdentifiedTask: Codable, Sendable, Identifiable {
     public var done: Bool
     public var creationDate: Date
     public var lastUpdateDate: Date
-
     public init(id: UUID, title: String, details: String? = nil, dueAt: Date? = nil, done: Bool = false, creationDate: Date, lastUpdateDate: Date) {
         self.id = id
         self.title = title

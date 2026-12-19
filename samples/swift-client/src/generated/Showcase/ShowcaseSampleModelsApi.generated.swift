@@ -7,17 +7,17 @@ import RoundTripREST
 // sourcery: AutoMockable
 public protocol ShowcaseSampleModelsApiAsyncAwaitProtocol: Sendable {
     func getMatrix(
-        request: ShowcaseSampleModelsApi.GetMatrixOperation.Request,
+        request: ShowcaseSampleModelsApi.GetMatrixOperation.Request
     ) async throws -> ApiOperationResult<ShowcaseSampleModelsApi.GetMatrixOperation.Response>
     func createNotification(
-        request: ShowcaseSampleModelsApi.CreateNotificationOperation.Request,
+        request: ShowcaseSampleModelsApi.CreateNotificationOperation.Request
     ) async throws -> ApiOperationResult<ShowcaseSampleModelsApi.CreateNotificationOperation.Response>
     func followRuntimeUrl(
-        request: ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Request,
+        request: ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Request
     ) async throws -> ApiOperationResult<ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Response>
     func getNextPage(
         _ currentPage: ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Response,
-        request: ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Request,
+        request: ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Request
     ) async throws -> ApiOperationResult<ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Response>
 }
 
@@ -50,7 +50,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
 
     public func getNextPage(
         _ currentPage: FollowRuntimeUrlOperation.Response,
-        request: FollowRuntimeUrlOperation.Request,
+        request: FollowRuntimeUrlOperation.Request
     ) async throws -> ApiOperationResult<FollowRuntimeUrlOperation.Response> {
         var adaptedRequest = request
         if adaptedRequest.apiKey?.isEmpty != false {
@@ -61,7 +61,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
         }
         return try await client.execute(
             request: NextPageRequest(requestPath: next, httpHeaders: adaptedRequest.httpHeaders),
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
@@ -72,7 +72,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
         }
         return try await client.execute(
             request: adaptedRequest,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
@@ -83,7 +83,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
         }
         return try await client.execute(
             request: adaptedRequest,
-            validStatusCode: [200, 201, 202],
+            validStatusCode: [200, 201, 202]
         )
     }
 
@@ -94,7 +94,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
         }
         return try await client.execute(
             request: adaptedRequest,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 }

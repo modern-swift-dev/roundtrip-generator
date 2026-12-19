@@ -18,8 +18,8 @@ public extension AdminRoleApi {
         /// Custom Encoding Method for `PatchableValue` fields
         public func encode(to encoder: any Encoder) throws {
             var codingContainer = encoder.container(keyedBy: Self.CodingKeys.self)
-            if !name.isUnmodified {
-                try codingContainer.encode(name, forKey: .name)
+            if !self.name.isUnmodified {
+                try codingContainer.encode(self.name, forKey: .name)
             }
         }
 
@@ -27,22 +27,22 @@ public extension AdminRoleApi {
             let codingContainer = try decoder.container(keyedBy: Self.CodingKeys.self)
             if codingContainer.contains(.name) {
                 if try codingContainer.decodeNil(forKey: .name) {
-                    name = .deleted
+                    self.name = .deleted
                 } else {
-                    name = try codingContainer.decode(PatchableValue<String>.self, forKey: .name)
+                    self.name = try codingContainer.decode(PatchableValue<String>.self, forKey: .name)
                 }
             } else {
-                name = .unmodified
+                self.name = .unmodified
             }
         }
 
         /// Reset all patchable fields to `unmodified`
         public mutating func resetPatchableFields() {
-            name = .unmodified
+            self.name = .unmodified
         }
 
         public func isUnmodified() -> Bool {
-            name.isUnmodified
+            self.name.isUnmodified
         }
     }
 }

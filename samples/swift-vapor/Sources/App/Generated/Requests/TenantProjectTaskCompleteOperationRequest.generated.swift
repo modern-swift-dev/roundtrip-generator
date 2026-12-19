@@ -9,7 +9,6 @@ public struct TenantProjectTaskCompleteOperationRequest: Sendable {
     public var notify: Bool
     public var apiKey: String?
     public var body: TenantProjectTaskCompleteTaskRequest
-
     public init(tenantId: String, projectId: String, taskId: String, notify: Bool, apiKey: String?, body: TenantProjectTaskCompleteTaskRequest) {
         self.tenantId = tenantId
         self.projectId = projectId

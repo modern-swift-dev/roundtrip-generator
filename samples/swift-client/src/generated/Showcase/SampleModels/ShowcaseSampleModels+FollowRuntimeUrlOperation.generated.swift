@@ -11,7 +11,7 @@ public extension ShowcaseSampleModelsApi {
             public var requestPath: URL
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                if let __api0ApiKeyValue = apiKey {
+                if let __api0ApiKeyValue = self.apiKey {
                     values["Authorization"] = __api0ApiKeyValue
                 }
 
@@ -23,10 +23,10 @@ public extension ShowcaseSampleModelsApi {
                 self.apiKey = apiKey
             }
 
-            public func buildRequest(baseUrl _: URL?, encoder _: JSONEncoder) throws -> URLRequest {
+            public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 var request = try URLRequest(url: requestPath, queryParams: nil)
                 request.httpMethod = "GET"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

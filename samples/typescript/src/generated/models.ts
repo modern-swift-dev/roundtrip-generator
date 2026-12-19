@@ -20,6 +20,7 @@ export interface IdObject {
 
 export function decodeIdObject(value: unknown): IdObject {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
     };
@@ -38,6 +39,7 @@ export interface NamedObject {
 
 export function decodeNamedObject(value: unknown): NamedObject {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
         name: String(object["name"]),
@@ -58,6 +60,7 @@ export interface LocalizedNamedObject {
 
 export function decodeLocalizedNamedObject(value: unknown): LocalizedNamedObject {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
         name: object["name"] as LocalizedData<string>,
@@ -98,6 +101,7 @@ export interface AuditStamp {
 
 export function decodeAuditStamp(value: unknown): AuditStamp {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         createdBy: String(object["created_by"]),
         createdAt: decodeDate(object["created_at"]),
@@ -128,6 +132,7 @@ export interface User {
 
 export function decodeUser(value: unknown): User {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         firstName: String(object["first_name"]),
         lastName: String(object["last_name"]),
@@ -179,6 +184,7 @@ export interface IdentifiedUser {
 
 export function decodeIdentifiedUser(value: unknown): IdentifiedUser {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
         firstName: String(object["first_name"]),
@@ -226,6 +232,7 @@ export interface IdUser {
 
 export function decodeIdUser(value: unknown): IdUser {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
     };
@@ -250,6 +257,7 @@ export interface PatchedUser {
 
 export function decodePatchedUser(value: unknown): PatchedUser {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         firstName: object["first_name"] as PatchableValue<string>,
         lastName: object["last_name"] as PatchableValue<string>,
@@ -291,6 +299,7 @@ export interface Role {
 
 export function decodeRole(value: unknown): Role {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: String(object["name"]),
     };
@@ -311,6 +320,7 @@ export interface IdentifiedRole {
 
 export function decodeIdentifiedRole(value: unknown): IdentifiedRole {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
         name: String(object["name"]),
@@ -334,6 +344,7 @@ export interface IdRole {
 
 export function decodeIdRole(value: unknown): IdRole {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
     };
@@ -351,6 +362,7 @@ export interface PatchedRole {
 
 export function decodePatchedRole(value: unknown): PatchedRole {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: object["name"] as PatchableValue<string>,
     };
@@ -368,6 +380,7 @@ export interface Group {
 
 export function decodeGroup(value: unknown): Group {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: String(object["name"]),
     };
@@ -388,6 +401,7 @@ export interface IdentifiedGroup {
 
 export function decodeIdentifiedGroup(value: unknown): IdentifiedGroup {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
         name: String(object["name"]),
@@ -411,6 +425,7 @@ export interface IdGroup {
 
 export function decodeIdGroup(value: unknown): IdGroup {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
     };
@@ -428,6 +443,7 @@ export interface PatchedGroup {
 
 export function decodePatchedGroup(value: unknown): PatchedGroup {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: object["name"] as PatchableValue<string>,
     };
@@ -446,6 +462,7 @@ export interface Structure {
 
 export function decodeStructure(value: unknown): Structure {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: String(object["name"]),
         type_: decodeStructureType(object["type"]),
@@ -469,6 +486,7 @@ export interface IdentifiedStructure {
 
 export function decodeIdentifiedStructure(value: unknown): IdentifiedStructure {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
         name: String(object["name"]),
@@ -494,6 +512,7 @@ export interface IdStructure {
 
 export function decodeIdStructure(value: unknown): IdStructure {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: Number(object["id"]),
     };
@@ -512,6 +531,7 @@ export interface PatchedStructure {
 
 export function decodePatchedStructure(value: unknown): PatchedStructure {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: object["name"] as PatchableValue<string>,
         type_: object["type"] as PatchableValue<StructureType>,
@@ -576,6 +596,7 @@ export interface PrimitiveMatrix {
 
 export function decodePrimitiveMatrix(value: unknown): PrimitiveMatrix {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         uuid: String(object["uuid"]),
         title: String(object["title"]),
@@ -670,6 +691,7 @@ export interface EmailNotification {
 
 export function decodeEmailNotification(value: unknown): EmailNotification {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: String(object["id"]),
         subject: String(object["subject"]),
@@ -696,6 +718,7 @@ export interface PushNotification {
 
 export function decodePushNotification(value: unknown): PushNotification {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: String(object["id"]),
         title: String(object["title"]),
@@ -727,6 +750,7 @@ export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope
     const objectType = object["channel"];
     switch (objectType) {
     case "email":
+
         return {
             objectType: "email",
             payload: decodeEmailNotification((object["payload"] ?? object["data"])),
@@ -734,6 +758,7 @@ export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope
             sentAt: object["sent_at"] == null ? null : decodeDate(object["sent_at"]),
         };
     case "push":
+
         return {
             objectType: "push",
             payload: decodePushNotification((object["payload"] ?? object["data"])),
@@ -778,6 +803,7 @@ export interface UploadReceipt {
 
 export function decodeUploadReceipt(value: unknown): UploadReceipt {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         uploadId: String(object["upload_id"]),
         bytes: Number(object["bytes"]),
@@ -818,6 +844,7 @@ export interface DeleteReceiptRequest {
 
 export function decodeDeleteReceiptRequest(value: unknown): DeleteReceiptRequest {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         uploadIds: ((object["upload_ids"] ?? []) as unknown[]).map((item) => String(item)),
         reason: object["reason"] == null ? null : String(object["reason"]),
@@ -860,6 +887,7 @@ export interface Project {
 
 export function decodeProject(value: unknown): Project {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: String(object["name"]),
         status: decodeTenantStatus(object["status"]),
@@ -889,6 +917,7 @@ export interface IdentifiedProject {
 
 export function decodeIdentifiedProject(value: unknown): IdentifiedProject {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: String(object["id"]),
         name: String(object["name"]),
@@ -918,6 +947,7 @@ export interface IdProject {
 
 export function decodeIdProject(value: unknown): IdProject {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: String(object["id"]),
     };
@@ -938,6 +968,7 @@ export interface PatchedProject {
 
 export function decodePatchedProject(value: unknown): PatchedProject {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         name: object["name"] as PatchableValue<string>,
         status: object["status"] as PatchableValue<TenantStatus>,
@@ -964,6 +995,7 @@ export interface Task {
 
 export function decodeTask(value: unknown): Task {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         title: String(object["title"]),
         details: object["details"] == null ? null : String(object["details"]),
@@ -997,6 +1029,7 @@ export interface IdentifiedTask {
 
 export function decodeIdentifiedTask(value: unknown): IdentifiedTask {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: String(object["id"]),
         title: String(object["title"]),
@@ -1030,6 +1063,7 @@ export interface IdTask {
 
 export function decodeIdTask(value: unknown): IdTask {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         id: String(object["id"]),
     };
@@ -1050,6 +1084,7 @@ export interface PatchedTask {
 
 export function decodePatchedTask(value: unknown): PatchedTask {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         title: object["title"] as PatchableValue<string>,
         details: object["details"] == null ? null : object["details"] as PatchableValue<string>,
@@ -1077,6 +1112,7 @@ export interface CompleteTaskRequest {
 
 export function decodeCompleteTaskRequest(value: unknown): CompleteTaskRequest {
     const object = (value ?? {}) as Record<string, unknown>;
+
     return {
         completedAt: decodeDate(object["completed_at"]),
     };

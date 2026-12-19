@@ -14,7 +14,7 @@ public extension AdminRoleApi {
 
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0TextValue = text {
+                if let __api0TextValue = self.text {
                     values["text"] = __api0TextValue
                 }
                 return values
@@ -31,7 +31,7 @@ public extension AdminRoleApi {
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: queryParameters,
+                    queryParams: queryParameters
                 )
                 request.httpMethod = "GET"
                 request.accept(mimeType: "application/json")

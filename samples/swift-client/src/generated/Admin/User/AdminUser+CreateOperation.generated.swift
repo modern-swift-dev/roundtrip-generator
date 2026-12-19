@@ -23,7 +23,7 @@ public extension AdminUserApi {
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: nil,
+                    queryParams: nil
                 )
                 request.httpMethod = "POST"
                 request.accept(mimeType: "application/json")

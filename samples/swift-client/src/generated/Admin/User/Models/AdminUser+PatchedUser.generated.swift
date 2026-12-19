@@ -22,7 +22,7 @@ public extension AdminUserApi {
             phone: PatchableValue<String> = .unmodified,
             hireDate: PatchableValue<Date> = .unmodified,
             birthDate: PatchableValue<Date> = .unmodified,
-            picture: PatchableValue<URL> = .unmodified,
+            picture: PatchableValue<URL> = .unmodified
         ) {
             self.firstName = firstName
             self.lastName = lastName
@@ -48,29 +48,29 @@ public extension AdminUserApi {
         /// Custom Encoding Method for `PatchableValue` fields
         public func encode(to encoder: any Encoder) throws {
             var codingContainer = encoder.container(keyedBy: Self.CodingKeys.self)
-            if !firstName.isUnmodified {
-                try codingContainer.encode(firstName, forKey: .firstName)
+            if !self.firstName.isUnmodified {
+                try codingContainer.encode(self.firstName, forKey: .firstName)
             }
-            if !lastName.isUnmodified {
-                try codingContainer.encode(lastName, forKey: .lastName)
+            if !self.lastName.isUnmodified {
+                try codingContainer.encode(self.lastName, forKey: .lastName)
             }
-            if !username.isUnmodified {
-                try codingContainer.encode(username, forKey: .username)
+            if !self.username.isUnmodified {
+                try codingContainer.encode(self.username, forKey: .username)
             }
-            if !email.isUnmodified {
-                try codingContainer.encode(email, forKey: .email)
+            if !self.email.isUnmodified {
+                try codingContainer.encode(self.email, forKey: .email)
             }
-            if !phone.isUnmodified {
-                try codingContainer.encode(phone, forKey: .phone)
+            if !self.phone.isUnmodified {
+                try codingContainer.encode(self.phone, forKey: .phone)
             }
-            if !hireDate.isUnmodified {
-                try codingContainer.encode(hireDate, forKey: .hireDate)
+            if !self.hireDate.isUnmodified {
+                try codingContainer.encode(self.hireDate, forKey: .hireDate)
             }
-            if !birthDate.isUnmodified {
-                try codingContainer.encode(birthDate, forKey: .birthDate)
+            if !self.birthDate.isUnmodified {
+                try codingContainer.encode(self.birthDate, forKey: .birthDate)
             }
-            if !picture.isUnmodified {
-                try codingContainer.encode(picture, forKey: .picture)
+            if !self.picture.isUnmodified {
+                try codingContainer.encode(self.picture, forKey: .picture)
             }
         }
 
@@ -78,99 +78,99 @@ public extension AdminUserApi {
             let codingContainer = try decoder.container(keyedBy: Self.CodingKeys.self)
             if codingContainer.contains(.firstName) {
                 if try codingContainer.decodeNil(forKey: .firstName) {
-                    firstName = .deleted
+                    self.firstName = .deleted
                 } else {
-                    firstName = try codingContainer.decode(PatchableValue<String>.self, forKey: .firstName)
+                    self.firstName = try codingContainer.decode(PatchableValue<String>.self, forKey: .firstName)
                 }
             } else {
-                firstName = .unmodified
+                self.firstName = .unmodified
             }
             if codingContainer.contains(.lastName) {
                 if try codingContainer.decodeNil(forKey: .lastName) {
-                    lastName = .deleted
+                    self.lastName = .deleted
                 } else {
-                    lastName = try codingContainer.decode(PatchableValue<String>.self, forKey: .lastName)
+                    self.lastName = try codingContainer.decode(PatchableValue<String>.self, forKey: .lastName)
                 }
             } else {
-                lastName = .unmodified
+                self.lastName = .unmodified
             }
             if codingContainer.contains(.username) {
                 if try codingContainer.decodeNil(forKey: .username) {
-                    username = .deleted
+                    self.username = .deleted
                 } else {
-                    username = try codingContainer.decode(PatchableValue<String>.self, forKey: .username)
+                    self.username = try codingContainer.decode(PatchableValue<String>.self, forKey: .username)
                 }
             } else {
-                username = .unmodified
+                self.username = .unmodified
             }
             if codingContainer.contains(.email) {
                 if try codingContainer.decodeNil(forKey: .email) {
-                    email = .deleted
+                    self.email = .deleted
                 } else {
-                    email = try codingContainer.decode(PatchableValue<String>.self, forKey: .email)
+                    self.email = try codingContainer.decode(PatchableValue<String>.self, forKey: .email)
                 }
             } else {
-                email = .unmodified
+                self.email = .unmodified
             }
             if codingContainer.contains(.phone) {
                 if try codingContainer.decodeNil(forKey: .phone) {
-                    phone = .deleted
+                    self.phone = .deleted
                 } else {
-                    phone = try codingContainer.decode(PatchableValue<String>.self, forKey: .phone)
+                    self.phone = try codingContainer.decode(PatchableValue<String>.self, forKey: .phone)
                 }
             } else {
-                phone = .unmodified
+                self.phone = .unmodified
             }
             if codingContainer.contains(.hireDate) {
                 if try codingContainer.decodeNil(forKey: .hireDate) {
-                    hireDate = .deleted
+                    self.hireDate = .deleted
                 } else {
-                    hireDate = try codingContainer.decode(PatchableValue<Date>.self, forKey: .hireDate)
+                    self.hireDate = try codingContainer.decode(PatchableValue<Date>.self, forKey: .hireDate)
                 }
             } else {
-                hireDate = .unmodified
+                self.hireDate = .unmodified
             }
             if codingContainer.contains(.birthDate) {
                 if try codingContainer.decodeNil(forKey: .birthDate) {
-                    birthDate = .deleted
+                    self.birthDate = .deleted
                 } else {
-                    birthDate = try codingContainer.decode(PatchableValue<Date>.self, forKey: .birthDate)
+                    self.birthDate = try codingContainer.decode(PatchableValue<Date>.self, forKey: .birthDate)
                 }
             } else {
-                birthDate = .unmodified
+                self.birthDate = .unmodified
             }
             if codingContainer.contains(.picture) {
                 if try codingContainer.decodeNil(forKey: .picture) {
-                    picture = .deleted
+                    self.picture = .deleted
                 } else {
-                    picture = try codingContainer.decode(PatchableValue<URL>.self, forKey: .picture)
+                    self.picture = try codingContainer.decode(PatchableValue<URL>.self, forKey: .picture)
                 }
             } else {
-                picture = .unmodified
+                self.picture = .unmodified
             }
         }
 
         /// Reset all patchable fields to `unmodified`
         public mutating func resetPatchableFields() {
-            firstName = .unmodified
-            lastName = .unmodified
-            username = .unmodified
-            email = .unmodified
-            phone = .unmodified
-            hireDate = .unmodified
-            birthDate = .unmodified
-            picture = .unmodified
+            self.firstName = .unmodified
+            self.lastName = .unmodified
+            self.username = .unmodified
+            self.email = .unmodified
+            self.phone = .unmodified
+            self.hireDate = .unmodified
+            self.birthDate = .unmodified
+            self.picture = .unmodified
         }
 
         public func isUnmodified() -> Bool {
-            firstName.isUnmodified &&
-                lastName.isUnmodified &&
-                username.isUnmodified &&
-                email.isUnmodified &&
-                phone.isUnmodified &&
-                hireDate.isUnmodified &&
-                birthDate.isUnmodified &&
-                picture.isUnmodified
+            self.firstName.isUnmodified &&
+                self.lastName.isUnmodified &&
+                self.username.isUnmodified &&
+                self.email.isUnmodified &&
+                self.phone.isUnmodified &&
+                self.hireDate.isUnmodified &&
+                self.birthDate.isUnmodified &&
+                self.picture.isUnmodified
         }
     }
 }

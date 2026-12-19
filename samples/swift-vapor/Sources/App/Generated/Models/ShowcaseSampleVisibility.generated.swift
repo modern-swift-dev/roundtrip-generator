@@ -7,7 +7,6 @@ public enum ShowcaseSampleVisibility: String, Codable, Sendable, CaseIterable, I
     case `internal`
     case `private`
     case garbage = "__garbage__"
-
     public var id: String {
         rawValue
     }

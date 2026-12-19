@@ -11,22 +11,22 @@ public extension TenantProjectTaskApi {
             public var projectId: String
             public var taskId: String
             public var requestPath: String {
-                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
+                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))
                 var path = "/project/{project_id}/task/{task_id}"
                 path = path.replacingOccurrences(
                     of: "{project_id}",
-                    with: String(projectId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(projectId),
+                    with: String(self.projectId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(self.projectId)
                 )
                 path = path.replacingOccurrences(
                     of: "{task_id}",
-                    with: String(taskId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(taskId),
+                    with: String(self.taskId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(self.taskId)
                 )
                 return path
             }
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                let __api0TenantIdValue = tenantId
+                let __api0TenantIdValue = self.tenantId
                 values["X-Tenant-Id"] = __api0TenantIdValue
 
                 return values
@@ -42,13 +42,16 @@ public extension TenantProjectTaskApi {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
-                var request = try URLRequest(
-                    baseUrl: baseUrl,
-                    path: requestPath,
-                    queryParams: nil,
-                )
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
+                }
+                components.percentEncodedPath = requestPath
+                guard let url = components.url else {
+                    throw ApiError.invalidURL
+                }
+                var request = try URLRequest(url: url, queryParams: nil)
                 request.httpMethod = "GET"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

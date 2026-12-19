@@ -4,7 +4,6 @@ import Vapor
 
 public struct AdminRoleIdRole: Codable, Sendable {
     public var id: Int64
-
     public init(id: Int64) {
         self.id = id
     }

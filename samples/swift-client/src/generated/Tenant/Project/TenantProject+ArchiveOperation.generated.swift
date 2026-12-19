@@ -12,20 +12,20 @@ public extension TenantProjectApi {
             public var cascade: Bool?
             public var apiKey: String
             public var requestPath: String {
-                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
+                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))
                 var path = "/project/{project_id}/archive"
                 path = path.replacingOccurrences(
                     of: "{project_id}",
-                    with: String(projectId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(projectId),
+                    with: String(self.projectId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(self.projectId)
                 )
                 return path
             }
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                let __api0TenantIdValue = tenantId
+                let __api0TenantIdValue = self.tenantId
                 values["X-Tenant-Id"] = __api0TenantIdValue
-                let __api1ApiKeyValue = apiKey
+                let __api1ApiKeyValue = self.apiKey
                 values["Authorization"] = __api1ApiKeyValue
 
                 return values
@@ -33,7 +33,7 @@ public extension TenantProjectApi {
 
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0CascadeValue = cascade {
+                if let __api0CascadeValue = self.cascade {
                     values["cascade"] = String(describing: __api0CascadeValue)
                 }
                 return values
@@ -50,13 +50,16 @@ public extension TenantProjectApi {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
-                var request = try URLRequest(
-                    baseUrl: baseUrl,
-                    path: requestPath,
-                    queryParams: queryParameters,
-                )
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
+                }
+                components.percentEncodedPath = requestPath
+                guard let url = components.url else {
+                    throw ApiError.invalidURL
+                }
+                var request = try URLRequest(url: url, queryParams: queryParameters)
                 request.httpMethod = "POST"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

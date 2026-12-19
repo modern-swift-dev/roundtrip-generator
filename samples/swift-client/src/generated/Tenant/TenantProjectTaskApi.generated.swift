@@ -7,23 +7,23 @@ import RoundTripREST
 // sourcery: AutoMockable
 public protocol TenantProjectTaskApiAsyncAwaitProtocol: Sendable {
     func create(
-        request: TenantProjectTaskApi.CreateOperation.Request,
+        request: TenantProjectTaskApi.CreateOperation.Request
     ) async throws -> ApiOperationResult<TenantProjectTaskApi.CreateOperation.Response>
     func patch(
-        request: TenantProjectTaskApi.PatchOperation.Request,
+        request: TenantProjectTaskApi.PatchOperation.Request
     ) async throws -> ApiOperationResult<TenantProjectTaskApi.PatchOperation.Response>
     func list(
-        request: TenantProjectTaskApi.ListOperation.Request,
+        request: TenantProjectTaskApi.ListOperation.Request
     ) async throws -> ApiOperationResult<TenantProjectTaskApi.ListOperation.Response>
     func get(
-        request: TenantProjectTaskApi.GetOperation.Request,
+        request: TenantProjectTaskApi.GetOperation.Request
     ) async throws -> ApiOperationResult<TenantProjectTaskApi.GetOperation.Response>
     func complete(
-        request: TenantProjectTaskApi.CompleteOperation.Request,
+        request: TenantProjectTaskApi.CompleteOperation.Request
     ) async throws -> ApiOperationResult<TenantProjectTaskApi.CompleteOperation.Response>
     func getNextPage(
         _ currentPage: TenantProjectTaskApi.ListOperation.Response,
-        request: TenantProjectTaskApi.ListOperation.Request,
+        request: TenantProjectTaskApi.ListOperation.Request
     ) async throws -> ApiOperationResult<TenantProjectTaskApi.ListOperation.Response>
 }
 
@@ -56,42 +56,42 @@ public final class TenantProjectTaskApi: TenantProjectTaskApiAsyncAwaitProtocol,
 
     public func getNextPage(
         _ currentPage: ListOperation.Response,
-        request: ListOperation.Request,
+        request: ListOperation.Request
     ) async throws -> ApiOperationResult<ListOperation.Response> {
         guard let next = currentPage.next else {
             throw ApiError.invalidURL
         }
         return try await client.execute(
             request: NextPageRequest(requestPath: next, httpHeaders: request.httpHeaders),
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
     public func create(request: CreateOperation.Request) async throws -> ApiOperationResult<CreateOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200, 201],
+            validStatusCode: [200, 201]
         )
     }
 
     public func patch(request: PatchOperation.Request) async throws -> ApiOperationResult<PatchOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
     public func list(request: ListOperation.Request) async throws -> ApiOperationResult<ListOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
     public func get(request: GetOperation.Request) async throws -> ApiOperationResult<GetOperation.Response> {
         try await client.execute(
             request: request,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 
@@ -102,7 +102,7 @@ public final class TenantProjectTaskApi: TenantProjectTaskApiAsyncAwaitProtocol,
         }
         return try await client.execute(
             request: adaptedRequest,
-            validStatusCode: [200],
+            validStatusCode: [200]
         )
     }
 }

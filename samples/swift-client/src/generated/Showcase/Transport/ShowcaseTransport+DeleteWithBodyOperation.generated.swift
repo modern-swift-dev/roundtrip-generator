@@ -15,7 +15,7 @@ public extension ShowcaseTransportApi {
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                let __api0ApiKeyValue = apiKey
+                let __api0ApiKeyValue = self.apiKey
                 values["Authorization"] = __api0ApiKeyValue
 
                 return values
@@ -33,10 +33,10 @@ public extension ShowcaseTransportApi {
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: nil,
+                    queryParams: nil
                 )
                 request.httpMethod = "DELETE"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

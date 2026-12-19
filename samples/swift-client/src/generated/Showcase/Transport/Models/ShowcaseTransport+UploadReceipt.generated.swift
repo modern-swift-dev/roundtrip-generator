@@ -26,7 +26,7 @@ public extension ShowcaseTransportApi {
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(uploadId)
+            hasher.combine(self.uploadId)
         }
 
         /// ☠️☠️☠️ This is generated code, modify at your own risk

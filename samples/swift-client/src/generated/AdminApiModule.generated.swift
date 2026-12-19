@@ -25,7 +25,7 @@ public struct AdminApiModule: Sendable {
     public init(
         userAsyncApi: any AdminUserApiAsyncAwaitProtocol,
         roleAsyncApi: any AdminRoleApiAsyncAwaitProtocol,
-        groupAsyncApi: any AdminGroupApiAsyncAwaitProtocol,
+        groupAsyncApi: any AdminGroupApiAsyncAwaitProtocol
     ) {
         self.userAsyncApi = userAsyncApi
         self.roleAsyncApi = roleAsyncApi

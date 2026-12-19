@@ -5,7 +5,6 @@ import Vapor
 public struct TenantProjectTaskController: Sendable {
     private let service: any TenantProjectTaskService
     private let security: any GeneratedSecurityMiddleware
-
     public init(service: any TenantProjectTaskService, security: any GeneratedSecurityMiddleware) {
         self.service = service
         self.security = security
@@ -17,6 +16,7 @@ public struct TenantProjectTaskController: Sendable {
         routes.on(.GET, .constant("project"), .parameter("project_id"), .constant("task"), use: list)
         routes.on(.GET, .constant("project"), .parameter("project_id"), .constant("task"), .parameter("task_id"), use: get)
         routes.on(.PATCH, .constant("project"), .parameter("project_id"), .constant("task"), .parameter("task_id"), .constant("complete"), use: complete)
+
     }
 
     private func create(req: Request) async throws -> Response {
@@ -26,7 +26,7 @@ public struct TenantProjectTaskController: Sendable {
         let serviceRequest = TenantProjectTaskCreateOperationRequest(
             tenantId: tenantId,
             projectId: projectId,
-            body: body,
+            body: body
         )
         let serviceResponse = try await service.create(serviceRequest)
         return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
@@ -41,7 +41,7 @@ public struct TenantProjectTaskController: Sendable {
             tenantId: tenantId,
             projectId: projectId,
             taskId: taskId,
-            body: body,
+            body: body
         )
         let serviceResponse = try await service.patch(serviceRequest)
         return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
@@ -54,7 +54,7 @@ public struct TenantProjectTaskController: Sendable {
         let serviceRequest = TenantProjectTaskListOperationRequest(
             tenantId: tenantId,
             projectId: projectId,
-            done: done,
+            done: done
         )
         let serviceResponse = try await service.list(serviceRequest)
         return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
@@ -67,7 +67,7 @@ public struct TenantProjectTaskController: Sendable {
         let serviceRequest = TenantProjectTaskGetOperationRequest(
             tenantId: tenantId,
             projectId: projectId,
-            taskId: taskId,
+            taskId: taskId
         )
         let serviceResponse = try await service.get(serviceRequest)
         return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
@@ -79,7 +79,7 @@ public struct TenantProjectTaskController: Sendable {
         let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
         let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
         let taskId = try GeneratedRequestValueParser.requiredString(req.parameters.get("task_id"), name: "task_id")
-        let notify = try (GeneratedRequestValueParser.optional(req.query[String.self, at: "notify"], name: "notify", as: Bool.self)) ?? true
+        let notify = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "notify"], name: "notify", as: Bool.self)) ?? true
         let apiKey = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Authorization"))
         let body = try req.content.decode(TenantProjectTaskCompleteTaskRequest.self)
         let serviceRequest = TenantProjectTaskCompleteOperationRequest(
@@ -88,7 +88,7 @@ public struct TenantProjectTaskController: Sendable {
             taskId: taskId,
             notify: notify,
             apiKey: apiKey,
-            body: body,
+            body: body
         )
         let serviceResponse = try await service.complete(serviceRequest)
         return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])

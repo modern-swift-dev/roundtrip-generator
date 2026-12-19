@@ -10,7 +10,6 @@ public struct GeneratedApiServices: Sendable {
     public let showcaseTransportService: any ShowcaseTransportService
     public let tenantProjectService: any TenantProjectService
     public let tenantProjectTaskService: any TenantProjectTaskService
-
     public init(
         adminUserService: any AdminUserService,
         adminRoleService: any AdminRoleService,
@@ -19,7 +18,7 @@ public struct GeneratedApiServices: Sendable {
         showcaseSampleModelsService: any ShowcaseSampleModelsService,
         showcaseTransportService: any ShowcaseTransportService,
         tenantProjectService: any TenantProjectService,
-        tenantProjectTaskService: any TenantProjectTaskService,
+        tenantProjectTaskService: any TenantProjectTaskService
     ) {
         self.adminUserService = adminUserService
         self.adminRoleService = adminRoleService
@@ -40,7 +39,7 @@ public struct GeneratedApiServices: Sendable {
             showcaseSampleModelsService: NotImplementedShowcaseSampleModelsService(),
             showcaseTransportService: NotImplementedShowcaseTransportService(),
             tenantProjectService: NotImplementedTenantProjectService(),
-            tenantProjectTaskService: NotImplementedTenantProjectTaskService(),
+            tenantProjectTaskService: NotImplementedTenantProjectTaskService()
         )
     }
 }
@@ -48,7 +47,7 @@ public struct GeneratedApiServices: Sendable {
 public func routes(
     _ app: Application,
     services: GeneratedApiServices = .notImplemented,
-    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware(),
+    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware()
 ) throws {
     try routes(app.routes, services: services, security: security)
 }
@@ -56,38 +55,38 @@ public func routes(
 public func routes(
     _ routes: RoutesBuilder,
     services: GeneratedApiServices = .notImplemented,
-    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware(),
+    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware()
 ) throws {
     try AdminUserController(
         service: services.adminUserService,
-        security: security,
+        security: security
     ).register(routes: routes)
     try AdminRoleController(
         service: services.adminRoleService,
-        security: security,
+        security: security
     ).register(routes: routes)
     try AdminGroupController(
         service: services.adminGroupService,
-        security: security,
+        security: security
     ).register(routes: routes)
     try LocationStructureController(
         service: services.locationStructureService,
-        security: security,
+        security: security
     ).register(routes: routes)
     try ShowcaseSampleModelsController(
         service: services.showcaseSampleModelsService,
-        security: security,
+        security: security
     ).register(routes: routes)
     try ShowcaseTransportController(
         service: services.showcaseTransportService,
-        security: security,
+        security: security
     ).register(routes: routes)
     try TenantProjectController(
         service: services.tenantProjectService,
-        security: security,
+        security: security
     ).register(routes: routes)
     try TenantProjectTaskController(
         service: services.tenantProjectTaskService,
-        security: security,
+        security: security
     ).register(routes: routes)
 }

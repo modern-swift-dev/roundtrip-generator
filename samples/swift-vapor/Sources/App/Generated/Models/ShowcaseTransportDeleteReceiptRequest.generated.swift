@@ -5,7 +5,6 @@ import Vapor
 public struct ShowcaseTransportDeleteReceiptRequest: Codable, Sendable {
     public var uploadIds: [UUID]
     public var reason: String?
-
     public init(uploadIds: [UUID], reason: String? = nil) {
         self.uploadIds = uploadIds
         self.reason = reason

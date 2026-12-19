@@ -29,7 +29,7 @@ public extension ShowcaseSampleModelsApi {
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(id)
+            hasher.combine(self.id)
         }
     }
 }

@@ -27,17 +27,17 @@ public extension TenantProjectTaskApi {
         /// Custom Encoding Method for `PatchableValue` fields
         public func encode(to encoder: any Encoder) throws {
             var codingContainer = encoder.container(keyedBy: Self.CodingKeys.self)
-            if !title.isUnmodified {
-                try codingContainer.encode(title, forKey: .title)
+            if !self.title.isUnmodified {
+                try codingContainer.encode(self.title, forKey: .title)
             }
-            if !details.isUnmodified {
-                try codingContainer.encode(details, forKey: .details)
+            if !self.details.isUnmodified {
+                try codingContainer.encode(self.details, forKey: .details)
             }
-            if !dueAt.isUnmodified {
-                try codingContainer.encode(dueAt, forKey: .dueAt)
+            if !self.dueAt.isUnmodified {
+                try codingContainer.encode(self.dueAt, forKey: .dueAt)
             }
-            if !done.isUnmodified {
-                try codingContainer.encode(done, forKey: .done)
+            if !self.done.isUnmodified {
+                try codingContainer.encode(self.done, forKey: .done)
             }
         }
 
@@ -45,55 +45,55 @@ public extension TenantProjectTaskApi {
             let codingContainer = try decoder.container(keyedBy: Self.CodingKeys.self)
             if codingContainer.contains(.title) {
                 if try codingContainer.decodeNil(forKey: .title) {
-                    title = .deleted
+                    self.title = .deleted
                 } else {
-                    title = try codingContainer.decode(PatchableValue<String>.self, forKey: .title)
+                    self.title = try codingContainer.decode(PatchableValue<String>.self, forKey: .title)
                 }
             } else {
-                title = .unmodified
+                self.title = .unmodified
             }
             if codingContainer.contains(.details) {
                 if try codingContainer.decodeNil(forKey: .details) {
-                    details = .deleted
+                    self.details = .deleted
                 } else {
-                    details = try codingContainer.decode(PatchableValue<String>.self, forKey: .details)
+                    self.details = try codingContainer.decode(PatchableValue<String>.self, forKey: .details)
                 }
             } else {
-                details = .unmodified
+                self.details = .unmodified
             }
             if codingContainer.contains(.dueAt) {
                 if try codingContainer.decodeNil(forKey: .dueAt) {
-                    dueAt = .deleted
+                    self.dueAt = .deleted
                 } else {
-                    dueAt = try codingContainer.decode(PatchableValue<Date>.self, forKey: .dueAt)
+                    self.dueAt = try codingContainer.decode(PatchableValue<Date>.self, forKey: .dueAt)
                 }
             } else {
-                dueAt = .unmodified
+                self.dueAt = .unmodified
             }
             if codingContainer.contains(.done) {
                 if try codingContainer.decodeNil(forKey: .done) {
-                    done = .deleted
+                    self.done = .deleted
                 } else {
-                    done = try codingContainer.decode(PatchableValue<Bool>.self, forKey: .done)
+                    self.done = try codingContainer.decode(PatchableValue<Bool>.self, forKey: .done)
                 }
             } else {
-                done = .unmodified
+                self.done = .unmodified
             }
         }
 
         /// Reset all patchable fields to `unmodified`
         public mutating func resetPatchableFields() {
-            title = .unmodified
-            details = .unmodified
-            dueAt = .unmodified
-            done = .unmodified
+            self.title = .unmodified
+            self.details = .unmodified
+            self.dueAt = .unmodified
+            self.done = .unmodified
         }
 
         public func isUnmodified() -> Bool {
-            title.isUnmodified &&
-                details.isUnmodified &&
-                dueAt.isUnmodified &&
-                done.isUnmodified
+            self.title.isUnmodified &&
+                self.details.isUnmodified &&
+                self.dueAt.isUnmodified &&
+                self.done.isUnmodified
         }
     }
 }

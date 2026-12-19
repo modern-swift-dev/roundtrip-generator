@@ -6,7 +6,6 @@ public enum ShowcaseTransportUploadReceiptUploadState: String, Codable, Sendable
     case queued
     case stored
     case scanned
-
     public var id: String {
         rawValue
     }

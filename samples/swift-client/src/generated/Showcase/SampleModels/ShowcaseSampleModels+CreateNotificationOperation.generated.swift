@@ -16,10 +16,10 @@ public extension ShowcaseSampleModelsApi {
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                if let __api0IdempotencyKeyValue = idempotencyKey {
+                if let __api0IdempotencyKeyValue = self.idempotencyKey {
                     values["Idempotency-Key"] = __api0IdempotencyKeyValue
                 }
-                let __api1ApiKeyValue = apiKey
+                let __api1ApiKeyValue = self.apiKey
                 values["Authorization"] = __api1ApiKeyValue
 
                 return values
@@ -38,10 +38,10 @@ public extension ShowcaseSampleModelsApi {
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: nil,
+                    queryParams: nil
                 )
                 request.httpMethod = "POST"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

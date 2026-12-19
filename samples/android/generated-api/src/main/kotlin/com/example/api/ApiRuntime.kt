@@ -24,6 +24,9 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.long
 import kotlinx.serialization.serializer
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
@@ -311,6 +314,38 @@ object ByteArrayBase64Serializer : KSerializer<ByteArray> {
     }
 }
 
+object StrictIntSerializer : KSerializer<Int> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("StrictInt", PrimitiveKind.INT)
+
+    override fun deserialize(decoder: Decoder): Int {
+        val jsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeInt()
+        val primitive = jsonDecoder.decodeJsonElement() as? JsonPrimitive
+            ?: throw SerializationException("Expected a JSON integer")
+        if (primitive.isString) throw SerializationException("Expected a JSON integer")
+        return primitive.int
+    }
+
+    override fun serialize(encoder: Encoder, value: Int) {
+        encoder.encodeInt(value)
+    }
+}
+
+object StrictLongSerializer : KSerializer<Long> {
+    override val descriptor: SerialDescriptor = PrimitiveSerialDescriptor("StrictLong", PrimitiveKind.LONG)
+
+    override fun deserialize(decoder: Decoder): Long {
+        val jsonDecoder = decoder as? JsonDecoder ?: return decoder.decodeLong()
+        val primitive = jsonDecoder.decodeJsonElement() as? JsonPrimitive
+            ?: throw SerializationException("Expected a JSON integer")
+        if (primitive.isString) throw SerializationException("Expected a JSON integer")
+        return primitive.long
+    }
+
+    override fun serialize(encoder: Encoder, value: Long) {
+        encoder.encodeLong(value)
+    }
+}
+
 fun interface ApiKeyProvider {
     suspend fun apiKey(): String?
 }
@@ -349,6 +384,7 @@ fun interface ApiProgress {
 
 data class MultipartBody(
     val parts: Map<String, Part> = emptyMap(),
+    val additionalParts: List<Pair<String, Part>> = emptyList(),
 ) {
     data class Part(
         val fileName: String? = null,
@@ -662,7 +698,7 @@ class RetrofitRestClient(
             is ApiUploadSource -> UploadRequestBody(body, contentType, uploads)
             is ApiFileContent -> UploadRequestBody(body.source, body.contentType.toMediaType(), uploads)
             is MultipartBody -> okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM).apply {
-                body.parts.forEach { (name, part) ->
+                (body.parts.toList() + body.additionalParts).forEach { (name, part) ->
                     addFormDataPart(name, part.fileName, UploadRequestBody(part.source, (part.contentType ?: "application/octet-stream").toMediaType(), uploads))
                 }
             }.build()

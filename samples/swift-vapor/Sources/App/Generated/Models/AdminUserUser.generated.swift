@@ -11,7 +11,6 @@ public struct AdminUserUser: Codable, Sendable {
     public var hireDate: Date?
     public var birthDate: Date?
     public var picture: URL?
-
     public init(firstName: String, lastName: String, username: String, email: String? = nil, phone: String? = nil, hireDate: Date? = nil, birthDate: Date? = nil, picture: URL? = nil) {
         self.firstName = firstName
         self.lastName = lastName

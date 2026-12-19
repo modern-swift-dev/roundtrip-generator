@@ -26,14 +26,14 @@ public struct ApiModules: @unchecked Sendable {
         apiKeyProvider: any ApiKeyProvider,
         baseURLProvider: any BaseURLProvider,
         networkService: any NetworkServiceProtocol,
-        httpHeaderProvider: any DefaultHttpHeaderProvider,
+        httpHeaderProvider: any DefaultHttpHeaderProvider
     ) {
         restClient = RestClient(
             baseURLProvider: baseURLProvider,
             apiKeyProvider: apiKeyProvider,
             service: networkService,
             headerProvider: httpHeaderProvider,
-            errorSubject: errorSubject,
+            errorSubject: errorSubject
         )
         adminModule = AdminApiModule(client: restClient)
         locationModule = LocationApiModule(client: restClient)
@@ -50,14 +50,14 @@ public struct ApiModules: @unchecked Sendable {
         adminModule: AdminApiModule,
         locationModule: LocationApiModule,
         showcaseModule: ShowcaseApiModule,
-        tenantModule: TenantApiModule,
+        tenantModule: TenantApiModule
     ) {
         restClient = RestClient(
             baseURLProvider: baseURLProvider,
             apiKeyProvider: apiKeyProvider,
             service: networkService,
             headerProvider: httpHeaderProvider,
-            errorSubject: errorSubject,
+            errorSubject: errorSubject
         )
         self.adminModule = adminModule
         self.locationModule = locationModule

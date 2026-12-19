@@ -5,7 +5,6 @@ import Vapor
 public struct ShowcaseSampleModelsController: Sendable {
     private let service: any ShowcaseSampleModelsService
     private let security: any GeneratedSecurityMiddleware
-
     public init(service: any ShowcaseSampleModelsService, security: any GeneratedSecurityMiddleware) {
         self.service = service
         self.security = security
@@ -21,9 +20,9 @@ public struct ShowcaseSampleModelsController: Sendable {
         let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.SampleModels.GetMatrix")
         try await security.authorizeOptional(securityRequest)
         let matrixId = try GeneratedRequestValueParser.requiredString(req.parameters.get("matrix_id"), name: "matrix_id")
-        let visible = try (GeneratedRequestValueParser.optional(req.query[String.self, at: "visible"], name: "visible", as: Bool.self)) ?? true
-        let visibility = try (GeneratedRequestValueParser.optionalStringRawEnum(req.query[String.self, at: "visibility"], name: "visibility", as: ShowcaseSampleVisibility.self)) ?? .public
-        let scores = try (GeneratedRequestValueParser.optionalIntRawEnumArray(req.query[String.self, at: "scores"], name: "scores", as: ShowcaseSampleModelsPrimitiveMatrixSampleScore.self)) ?? [.high]
+        let visible = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "visible"], name: "visible", as: Bool.self)) ?? true
+        let visibility = (try GeneratedRequestValueParser.optionalStringRawEnum(req.query[String.self, at: "visibility"], name: "visibility", as: ShowcaseSampleVisibility.self)) ?? .public
+        let scores = (try GeneratedRequestValueParser.optionalIntRawEnumArray(req.query[String.self, at: "scores"], name: "scores", as: ShowcaseSampleModelsPrimitiveMatrixSampleScore.self)) ?? [.high]
         let traceId = GeneratedRequestValueParser.optionalString(req.headers.first(name: "X-Trace-Id"))
         let sampleSession = GeneratedRequestValueParser.optionalString(req.cookies["sample_session"]?.string)
         let apiKey = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Authorization"))
@@ -34,7 +33,7 @@ public struct ShowcaseSampleModelsController: Sendable {
             scores: scores,
             traceId: traceId,
             sampleSession: sampleSession,
-            apiKey: apiKey,
+            apiKey: apiKey
         )
         let serviceResponse = try await service.getMatrix(serviceRequest)
         return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
@@ -49,7 +48,7 @@ public struct ShowcaseSampleModelsController: Sendable {
         let serviceRequest = ShowcaseSampleModelsCreateNotificationOperationRequest(
             idempotencyKey: idempotencyKey,
             apiKey: apiKey,
-            body: body,
+            body: body
         )
         let serviceResponse = try await service.createNotification(serviceRequest)
         return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201, 202])

@@ -10,7 +10,6 @@ public struct ShowcaseSampleModelsGetMatrixOperationRequest: Sendable {
     public var traceId: String?
     public var sampleSession: String?
     public var apiKey: String?
-
     public init(
         matrixId: String,
         visible: Bool,

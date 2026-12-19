@@ -15,10 +15,10 @@ public extension LocationStructureApi {
 
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0TextValue = text {
+                if let __api0TextValue = self.text {
                     values["text"] = __api0TextValue
                 }
-                let __api1TypeValue = type
+                let __api1TypeValue = self.type
                 if !__api1TypeValue.isEmpty {
                     values["type"] = __api1TypeValue.map {
                         $0.rawValue.formEncodableValue()
@@ -39,7 +39,7 @@ public extension LocationStructureApi {
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: queryParameters,
+                    queryParams: queryParameters
                 )
                 request.httpMethod = "GET"
                 request.accept(mimeType: "application/json")

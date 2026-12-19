@@ -6,7 +6,6 @@ public enum ShowcaseSampleModelsNotificationEnvelope: Codable, Sendable, Identif
     case garbage
     case email(ShowcaseSampleVisibility, Date?, ShowcaseSampleModelsEmailNotification)
     case push(ShowcaseSampleVisibility, Date?, ShowcaseSampleModelsPushNotification)
-
     public init(from decoder: Decoder) throws {
         do {
             let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -18,7 +17,7 @@ public enum ShowcaseSampleModelsNotificationEnvelope: Codable, Sendable, Identif
                     do {
                         let visibility = try container.decode(ShowcaseSampleVisibility.self, forKey: .visibility)
                         let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
-                        self = try .email(visibility, sentAt, Self.decodeCustomType(container))
+                        self = .email(visibility, sentAt, try Self.decodeCustomType(container))
                     } catch {
                         self = .garbage
                     }
@@ -26,7 +25,7 @@ public enum ShowcaseSampleModelsNotificationEnvelope: Codable, Sendable, Identif
                     do {
                         let visibility = try container.decode(ShowcaseSampleVisibility.self, forKey: .visibility)
                         let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
-                        self = try .push(visibility, sentAt, Self.decodeCustomType(container))
+                        self = .push(visibility, sentAt, try Self.decodeCustomType(container))
                     } catch {
                         self = .garbage
                     }
@@ -63,7 +62,7 @@ public enum ShowcaseSampleModelsNotificationEnvelope: Codable, Sendable, Identif
         }
 
         throw DecodingError.dataCorrupted(
-            DecodingError.Context(codingPath: container.codingPath, debugDescription: "Missing object data"),
+            DecodingError.Context(codingPath: container.codingPath, debugDescription: "Missing object data")
         )
     }
 
@@ -79,7 +78,6 @@ public enum ShowcaseSampleModelsNotificationEnvelope: Codable, Sendable, Identif
         case garbage = "__garbage__"
         case email
         case push
-
         public var id: String {
             rawValue
         }

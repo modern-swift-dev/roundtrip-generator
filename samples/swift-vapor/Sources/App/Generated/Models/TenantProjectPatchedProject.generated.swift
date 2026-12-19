@@ -7,12 +7,11 @@ public struct TenantProjectPatchedProject: Codable, Sendable {
     public var status: PatchableValue<TenantStatus>
     public var owners: PatchableValue<[NamedObject]>
     public var labels: PatchableValue<[String: String?]>
-
     public init(
         name: PatchableValue<String> = .unmodified,
         status: PatchableValue<TenantStatus> = .unmodified,
         owners: PatchableValue<[NamedObject]> = .unmodified,
-        labels: PatchableValue<[String: String?]> = .unmodified,
+        labels: PatchableValue<[String: String?]> = .unmodified
     ) {
         self.name = name
         self.status = status
@@ -29,17 +28,17 @@ public struct TenantProjectPatchedProject: Codable, Sendable {
 
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        name = try container.decodePatchable(PatchableValue<String>.self, forKey: .name)
-        status = try container.decodePatchable(PatchableValue<TenantStatus>.self, forKey: .status)
-        owners = try container.decodePatchable(PatchableValue<[NamedObject]>.self, forKey: .owners)
-        labels = try container.decodePatchable(PatchableValue<[String: String?]>.self, forKey: .labels)
+        self.name = try container.decodePatchable(PatchableValue<String>.self, forKey: .name)
+        self.status = try container.decodePatchable(PatchableValue<TenantStatus>.self, forKey: .status)
+        self.owners = try container.decodePatchable(PatchableValue<[NamedObject]>.self, forKey: .owners)
+        self.labels = try container.decodePatchable(PatchableValue<[String: String?]>.self, forKey: .labels)
     }
 
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encodePatchable(name, forKey: .name)
-        try container.encodePatchable(status, forKey: .status)
-        try container.encodePatchable(owners, forKey: .owners)
-        try container.encodePatchable(labels, forKey: .labels)
+        try container.encodePatchable(self.name, forKey: .name)
+        try container.encodePatchable(self.status, forKey: .status)
+        try container.encodePatchable(self.owners, forKey: .owners)
+        try container.encodePatchable(self.labels, forKey: .labels)
     }
 }

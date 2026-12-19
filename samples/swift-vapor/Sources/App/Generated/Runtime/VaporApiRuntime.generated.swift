@@ -6,7 +6,6 @@ public struct GeneratedResponse<Value> {
     public var status: HTTPResponseStatus
     public var headers: HTTPHeaders
     public var value: Value?
-
     public init(status: HTTPResponseStatus = .ok, headers: HTTPHeaders = HTTPHeaders(), value: Value) {
         self.status = status
         self.headers = headers
@@ -84,7 +83,6 @@ public struct GeneratedSecurityRequest: Sendable {
     public var path: String
     public var headers: [String: String]
     public var cookies: [String: String]
-
     public init(request: Request, operationID: String) {
         self.operationID = operationID
         method = request.method.rawValue
@@ -131,7 +129,9 @@ public enum GeneratedBodyReader {
         let actualContentType = value?
             .split(separator: ";", maxSplits: 1)
             .first
-            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
+            .map {
+                String($0).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
         guard actualContentType?.caseInsensitiveCompare(expectedContentType) == .orderedSame else {
             throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: \(expectedContentType)")
         }
@@ -142,7 +142,6 @@ public struct GeneratedMultipartPart: Sendable {
     public var filename: String?
     public var contentType: String?
     public var data: Data
-
     public init(filename: String?, contentType: String?, data: Data) {
         self.filename = filename
         self.contentType = contentType
@@ -154,7 +153,7 @@ public struct GeneratedMultipartPart: Sendable {
         self.init(
             filename: file.filename,
             contentType: file.contentType?.serialize(),
-            data: buffer.readData(length: buffer.readableBytes) ?? Data(),
+            data: buffer.readData(length: buffer.readableBytes) ?? Data()
         )
     }
 }
@@ -167,7 +166,7 @@ public enum GeneratedRequestValueParser {
         return parsed
     }
 
-    public static func optional<T: LosslessStringConvertible>(_ value: String?, name: String, as _: T.Type) throws -> T? {
+    public static func optional<T: LosslessStringConvertible>(_ value: String?, name: String, as type: T.Type) throws -> T? {
         guard let value, !value.isEmpty else {
             return nil
         }
@@ -188,7 +187,7 @@ public enum GeneratedRequestValueParser {
         value
     }
 
-    public static func requiredArray<T: LosslessStringConvertible>(_ value: String?, name: String, as _: T.Type) throws -> [T] {
+    public static func requiredArray<T: LosslessStringConvertible>(_ value: String?, name: String, as type: T.Type) throws -> [T] {
         try split(value, name: name).map { raw in
             guard let parsed = T(raw) else {
                 throw Abort(.badRequest, reason: "Invalid parameter: \(name)")
@@ -280,7 +279,7 @@ public enum GeneratedRequestValueParser {
         return try requiredStringRawEnum(value, name: name, as: type)
     }
 
-    public static func requiredStringRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as _: T.Type) throws -> [T] where T.RawValue == String {
+    public static func requiredStringRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T] where T.RawValue == String {
         try requiredStringArray(value, name: name).map { raw in
             guard let parsed = T(rawValue: raw) else {
                 throw Abort(.badRequest, reason: "Invalid enum parameter: \(name)")
@@ -310,7 +309,7 @@ public enum GeneratedRequestValueParser {
         return try requiredIntRawEnum(value, name: name, as: type)
     }
 
-    public static func requiredIntRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as _: T.Type) throws -> [T] where T.RawValue == Int {
+    public static func requiredIntRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T] where T.RawValue == Int {
         try requiredStringArray(value, name: name).map { raw in
             guard let rawValue = Int(raw), let parsed = T(rawValue: rawValue) else {
                 throw Abort(.badRequest, reason: "Invalid enum parameter: \(name)")
@@ -339,7 +338,8 @@ public enum GeneratedRequestValueParser {
     private static func isValidTime(_ value: String) -> Bool {
         let parts = value.split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 3,
-              parts.allSatisfy({ $0.count == 2 }),
+              parts.allSatisfy({ $0.count == 2
+              }),
               let hour = Int(parts[0]),
               let minute = Int(parts[1]),
               let second = Int(parts[2]) else {
@@ -351,7 +351,6 @@ public enum GeneratedRequestValueParser {
     }
 
     private static let dateFormatters = DateFormatters()
-
     private static func parseDateTime(_ value: String) -> Date? {
         dateFormatters.dateTime(from: value)
     }
@@ -378,13 +377,17 @@ public enum GeneratedRequestValueParser {
 
         func dateTime(from value: String) -> Date? {
             lock.lock()
-            defer { lock.unlock() }
+            defer {
+                lock.unlock()
+            }
             return dateTimeFormatter.date(from: value) ?? fractionalDateTimeFormatter.date(from: value)
         }
 
         func dateOnly(from value: String) -> Date? {
             lock.lock()
-            defer { lock.unlock() }
+            defer {
+                lock.unlock()
+            }
             return dateOnlyFormatter.date(from: value)
         }
     }
@@ -392,7 +395,6 @@ public enum GeneratedRequestValueParser {
 
 public struct TimelessDate: Codable, Sendable, Equatable, Hashable, LosslessStringConvertible {
     public var description: String
-
     public init(_ description: String) {
         self.description = description
     }
@@ -410,7 +412,6 @@ public struct TimelessDate: Codable, Sendable, Equatable, Hashable, LosslessStri
 
 public struct Time: Codable, Sendable, Equatable, Hashable, LosslessStringConvertible {
     public var description: String
-
     public init(_ description: String) {
         self.description = description
     }
@@ -428,7 +429,6 @@ public struct Time: Codable, Sendable, Equatable, Hashable, LosslessStringConver
 
 public struct LocalizedData<Value: Codable>: Codable {
     public var values: [String: Value]
-
     public init(values: [String: Value]) {
         self.values = values
     }
@@ -440,7 +440,6 @@ public enum PatchableValue<Value: Codable>: Codable {
     case unmodified
     case null
     case value(Value)
-
     public var isUnmodified: Bool {
         if case .unmodified = self {
             return true
@@ -453,7 +452,7 @@ public enum PatchableValue<Value: Codable>: Codable {
         if container.decodeNil() {
             self = .null
         } else {
-            self = try .value(container.decode(Value.self))
+            self = .value(try container.decode(Value.self))
         }
     }
 
@@ -475,7 +474,7 @@ extension PatchableValue: Sendable where Value: Sendable {}
 public extension KeyedDecodingContainer {
     func decodePatchable<Value: Codable>(
         _: PatchableValue<Value>.Type,
-        forKey key: Key,
+        forKey key: Key
     ) throws -> PatchableValue<Value> {
         guard contains(key) else {
             return .unmodified
@@ -483,14 +482,14 @@ public extension KeyedDecodingContainer {
         if try decodeNil(forKey: key) {
             return .null
         }
-        return try .value(decode(Value.self, forKey: key))
+        return .value(try decode(Value.self, forKey: key))
     }
 }
 
 public extension KeyedEncodingContainer {
     mutating func encodePatchable(
         _ value: PatchableValue<some Codable>,
-        forKey key: Key,
+        forKey key: Key
     ) throws {
         switch value {
             case .unmodified:
@@ -507,7 +506,6 @@ public struct PagedResults<Value: Codable>: Codable {
     public var results: [Value]
     public var next: URL?
     public var count: Int?
-
     public var hasNext: Bool {
         next != nil && !results.isEmpty
     }
@@ -528,7 +526,6 @@ public enum GeneratedJSONValue: Codable, Sendable, Equatable {
     case string(String)
     case array([GeneratedJSONValue])
     case object([String: GeneratedJSONValue])
-
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         if container.decodeNil() {
@@ -542,7 +539,7 @@ public enum GeneratedJSONValue: Codable, Sendable, Equatable {
         } else if let value = try? container.decode([GeneratedJSONValue].self) {
             self = .array(value)
         } else {
-            self = try .object(container.decode([String: GeneratedJSONValue].self))
+            self = .object(try container.decode([String: GeneratedJSONValue].self))
         }
     }
 

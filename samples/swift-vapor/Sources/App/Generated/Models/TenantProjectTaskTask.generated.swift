@@ -7,7 +7,6 @@ public struct TenantProjectTaskTask: Codable, Sendable {
     public var details: String?
     public var dueAt: Date?
     public var done: Bool
-
     public init(title: String, details: String? = nil, dueAt: Date? = nil, done: Bool = false) {
         self.title = title
         self.details = details

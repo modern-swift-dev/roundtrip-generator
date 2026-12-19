@@ -62,7 +62,7 @@ public extension ShowcaseSampleModelsApi {
             audit: AuditStamp,
             related: [NamedObject],
             externalWindow: DateInterval,
-            archived: Bool = false,
+            archived: Bool = false
         ) {
             self.uuid = uuid
             self.title = title
@@ -130,7 +130,7 @@ public extension ShowcaseSampleModelsApi {
         }
 
         public func hash(into hasher: inout Hasher) {
-            hasher.combine(uuid)
+            hasher.combine(self.uuid)
         }
 
         /// ☠️☠️☠️ This is generated code, modify at your own risk

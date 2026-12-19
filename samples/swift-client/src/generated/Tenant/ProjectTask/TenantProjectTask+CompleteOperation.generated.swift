@@ -14,24 +14,24 @@ public extension TenantProjectTaskApi {
             public var apiKey: String?
             public var body: CompleteTaskRequest
             public var requestPath: String {
-                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
+                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))
                 var path = "/project/{project_id}/task/{task_id}/complete"
                 path = path.replacingOccurrences(
                     of: "{project_id}",
-                    with: String(projectId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(projectId),
+                    with: String(self.projectId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(self.projectId)
                 )
                 path = path.replacingOccurrences(
                     of: "{task_id}",
-                    with: String(taskId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(taskId),
+                    with: String(self.taskId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(self.taskId)
                 )
                 return path
             }
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                let __api0TenantIdValue = tenantId
+                let __api0TenantIdValue = self.tenantId
                 values["X-Tenant-Id"] = __api0TenantIdValue
-                if let __api1ApiKeyValue = apiKey {
+                if let __api1ApiKeyValue = self.apiKey {
                     values["Authorization"] = __api1ApiKeyValue
                 }
 
@@ -40,7 +40,7 @@ public extension TenantProjectTaskApi {
 
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0NotifyValue = notify {
+                if let __api0NotifyValue = self.notify {
                     values["notify"] = String(describing: __api0NotifyValue)
                 }
                 return values
@@ -59,13 +59,16 @@ public extension TenantProjectTaskApi {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
-                var request = try URLRequest(
-                    baseUrl: baseUrl,
-                    path: requestPath,
-                    queryParams: queryParameters,
-                )
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
+                }
+                components.percentEncodedPath = requestPath
+                guard let url = components.url else {
+                    throw ApiError.invalidURL
+                }
+                var request = try URLRequest(url: url, queryParams: queryParameters)
                 request.httpMethod = "PATCH"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

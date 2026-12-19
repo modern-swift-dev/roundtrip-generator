@@ -10,12 +10,35 @@ public extension ShowcaseTransportApi {
             public var compress: Bool?
             public var apiKey: String
             public private(set) var body: [String: MultipartBody.Part] = [:]
+            private var additionalBodyParts: [(String, MultipartBody.Part)] = []
             public mutating func setBodyPartFile(part: MultipartBody.Part) {
                 body["file"] = part
+                additionalBodyParts.removeAll {
+                    $0.0 == "file"
+                }
+            }
+
+            public mutating func appendBodyPartFile(part: MultipartBody.Part) {
+                if body["file"] == nil {
+                    body["file"] = part
+                } else {
+                    additionalBodyParts.append(("file", part))
+                }
             }
 
             public mutating func setBodyPartMetadata(part: MultipartBody.Part) {
                 body["metadata"] = part
+                additionalBodyParts.removeAll {
+                    $0.0 == "metadata"
+                }
+            }
+
+            public mutating func appendBodyPartMetadata(part: MultipartBody.Part) {
+                if body["metadata"] == nil {
+                    body["metadata"] = part
+                } else {
+                    additionalBodyParts.append(("metadata", part))
+                }
             }
 
             public var requestPath: String {
@@ -24,7 +47,7 @@ public extension ShowcaseTransportApi {
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                let __api0ApiKeyValue = apiKey
+                let __api0ApiKeyValue = self.apiKey
                 values["Authorization"] = __api0ApiKeyValue
 
                 return values
@@ -32,7 +55,7 @@ public extension ShowcaseTransportApi {
 
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0CompressValue = compress {
+                if let __api0CompressValue = self.compress {
                     values["compress"] = String(describing: __api0CompressValue)
                 }
                 return values
@@ -50,10 +73,10 @@ public extension ShowcaseTransportApi {
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: queryParameters,
+                    queryParams: queryParameters
                 )
                 request.httpMethod = "POST"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }
@@ -78,6 +101,9 @@ public extension ShowcaseTransportApi {
                     throw ApiError.requestEncodingFailed
                 }
                 for (name, part) in body {
+                    builder.addPart(name: name, part: part)
+                }
+                for (name, part) in additionalBodyParts {
                     builder.addPart(name: name, part: part)
                 }
                 return try builder.build()

@@ -21,11 +21,11 @@ public extension LocationStructureApi {
         /// Custom Encoding Method for `PatchableValue` fields
         public func encode(to encoder: any Encoder) throws {
             var codingContainer = encoder.container(keyedBy: Self.CodingKeys.self)
-            if !name.isUnmodified {
-                try codingContainer.encode(name, forKey: .name)
+            if !self.name.isUnmodified {
+                try codingContainer.encode(self.name, forKey: .name)
             }
-            if !type.isUnmodified {
-                try codingContainer.encode(type, forKey: .type)
+            if !self.type.isUnmodified {
+                try codingContainer.encode(self.type, forKey: .type)
             }
         }
 
@@ -33,33 +33,33 @@ public extension LocationStructureApi {
             let codingContainer = try decoder.container(keyedBy: Self.CodingKeys.self)
             if codingContainer.contains(.name) {
                 if try codingContainer.decodeNil(forKey: .name) {
-                    name = .deleted
+                    self.name = .deleted
                 } else {
-                    name = try codingContainer.decode(PatchableValue<String>.self, forKey: .name)
+                    self.name = try codingContainer.decode(PatchableValue<String>.self, forKey: .name)
                 }
             } else {
-                name = .unmodified
+                self.name = .unmodified
             }
             if codingContainer.contains(.type) {
                 if try codingContainer.decodeNil(forKey: .type) {
-                    type = .deleted
+                    self.type = .deleted
                 } else {
-                    type = try codingContainer.decode(PatchableValue<StructureType>.self, forKey: .type)
+                    self.type = try codingContainer.decode(PatchableValue<StructureType>.self, forKey: .type)
                 }
             } else {
-                type = .unmodified
+                self.type = .unmodified
             }
         }
 
         /// Reset all patchable fields to `unmodified`
         public mutating func resetPatchableFields() {
-            name = .unmodified
-            type = .unmodified
+            self.name = .unmodified
+            self.type = .unmodified
         }
 
         public func isUnmodified() -> Bool {
-            name.isUnmodified &&
-                type.isUnmodified
+            self.name.isUnmodified &&
+                self.type.isUnmodified
         }
     }
 }

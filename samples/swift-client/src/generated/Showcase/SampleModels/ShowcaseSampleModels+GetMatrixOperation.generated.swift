@@ -16,21 +16,21 @@ public extension ShowcaseSampleModelsApi {
             public var sampleSession: String?
             public var apiKey: String?
             public var requestPath: String {
-                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/"))
+                let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))
                 var path = "/showcase/matrix/{matrix_id}"
                 path = path.replacingOccurrences(
                     of: "{matrix_id}",
-                    with: String(matrixId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(matrixId),
+                    with: String(self.matrixId).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? String(self.matrixId)
                 )
                 return path
             }
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                if let __api0TraceIdValue = traceId {
+                if let __api0TraceIdValue = self.traceId {
                     values["X-Trace-Id"] = __api0TraceIdValue
                 }
-                if let __api1ApiKeyValue = apiKey {
+                if let __api1ApiKeyValue = self.apiKey {
                     values["Authorization"] = __api1ApiKeyValue
                 }
                 let cookieAllowedCharacters = CharacterSet.urlQueryAllowed.subtracting(CharacterSet(charactersIn: ";,= "))
@@ -50,7 +50,7 @@ public extension ShowcaseSampleModelsApi {
 
             public var httpCookies: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0SampleSessionValue = sampleSession {
+                if let __api0SampleSessionValue = self.sampleSession {
                     values["sample_session"] = __api0SampleSessionValue
                 }
                 return values
@@ -58,11 +58,11 @@ public extension ShowcaseSampleModelsApi {
 
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                let __api0VisibleValue = visible
+                let __api0VisibleValue = self.visible
                 values["visible"] = String(describing: __api0VisibleValue)
-                let __api1VisibilityValue = visibility
+                let __api1VisibilityValue = self.visibility
                 values["visibility"] = __api1VisibilityValue.rawValue
-                if let __api2ScoresValue = scores, !__api2ScoresValue.isEmpty {
+                if let __api2ScoresValue = self.scores, !__api2ScoresValue.isEmpty {
                     values["scores"] = __api2ScoresValue.map {
                         $0.rawValue.formEncodableValue()
                     }.joined(separator: ",")
@@ -92,13 +92,16 @@ public extension ShowcaseSampleModelsApi {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
-                var request = try URLRequest(
-                    baseUrl: baseUrl,
-                    path: requestPath,
-                    queryParams: queryParameters,
-                )
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
+                }
+                components.percentEncodedPath = requestPath
+                guard let url = components.url else {
+                    throw ApiError.invalidURL
+                }
+                var request = try URLRequest(url: url, queryParams: queryParameters)
                 request.httpMethod = "GET"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }

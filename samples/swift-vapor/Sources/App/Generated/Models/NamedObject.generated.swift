@@ -5,7 +5,6 @@ import Vapor
 public struct NamedObject: Codable, Sendable, Equatable, Hashable {
     public var id: Int64
     public var name: String
-
     public init(id: Int64, name: String) {
         self.id = id
         self.name = name
@@ -16,6 +15,6 @@ public struct NamedObject: Codable, Sendable, Equatable, Hashable {
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(id)
+        hasher.combine(self.id)
     }
 }

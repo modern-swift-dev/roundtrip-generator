@@ -6,7 +6,6 @@ public enum ShowcaseSampleModelsPrimitiveMatrixSampleScore: Int, Codable, Sendab
     case low = 10
     case medium = 50
     case high = 100
-
     public var id: Int {
         rawValue
     }

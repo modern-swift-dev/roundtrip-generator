@@ -31,7 +31,6 @@ public struct ShowcaseSampleModelsPrimitiveMatrix: Codable, Sendable, Equatable,
     public var related: [NamedObject]
     public var externalWindow: DateInterval
     public var archived: Bool
-
     public init(
         uuid: UUID,
         title: String = "Untitled",
@@ -60,7 +59,7 @@ public struct ShowcaseSampleModelsPrimitiveMatrix: Codable, Sendable, Equatable,
         audit: AuditStamp,
         related: [NamedObject],
         externalWindow: DateInterval,
-        archived: Bool = false,
+        archived: Bool = false
     ) {
         self.uuid = uuid
         self.title = title
@@ -128,6 +127,6 @@ public struct ShowcaseSampleModelsPrimitiveMatrix: Codable, Sendable, Equatable,
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(uuid)
+        hasher.combine(self.uuid)
     }
 }

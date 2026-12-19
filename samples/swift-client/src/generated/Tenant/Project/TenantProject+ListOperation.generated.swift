@@ -16,7 +16,7 @@ public extension TenantProjectApi {
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                let __api0TenantIdValue = tenantId
+                let __api0TenantIdValue = self.tenantId
                 values["X-Tenant-Id"] = __api0TenantIdValue
 
                 return values
@@ -24,12 +24,12 @@ public extension TenantProjectApi {
 
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0StatusValue = status, !__api0StatusValue.isEmpty {
+                if let __api0StatusValue = self.status, !__api0StatusValue.isEmpty {
                     values["status"] = __api0StatusValue.map {
                         $0.rawValue.formEncodableValue()
                     }.joined(separator: ",")
                 }
-                if let __api1IncludeArchivedValue = includeArchived {
+                if let __api1IncludeArchivedValue = self.includeArchived {
                     values["include_archived"] = String(describing: __api1IncludeArchivedValue)
                 }
                 return values
@@ -48,10 +48,10 @@ public extension TenantProjectApi {
                 var request = try URLRequest(
                     baseUrl: baseUrl,
                     path: requestPath,
-                    queryParams: queryParameters,
+                    queryParams: queryParameters
                 )
                 request.httpMethod = "GET"
-                let httpHeaders = httpHeaders
+                let httpHeaders = self.httpHeaders
                 let hasExplicitAccept = httpHeaders.keys.contains {
                     $0.lowercased() == "accept"
                 }
