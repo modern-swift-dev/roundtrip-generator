@@ -453,7 +453,7 @@ extension ApiParameter {
 
 extension ApiOperation {
     var usedTypeScriptDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self)
+        [request.dataType].compactMap(\.self) + response.dataTypes
             + parameters.flatMap(\.usedTypeScriptDataTypes)
     }
 }

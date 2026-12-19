@@ -31,3 +31,271 @@ test("enum decoding preserves coercion, unknown fallback, and rejection", () => 
         assert.throws(() => decodeSampleScore(value), /Unknown SampleScore value/);
     }
 });
+
+const http = await import("node:http");
+const { ApiClient, ApiError } = await import("../dist/generated/runtime.js");
+const { ShowcaseEventStreamsApiService } = await import("../dist/generated/operations.js");
+
+async function withStubServer(handler, run) {
+    const server = http.createServer(handler);
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const client = new ApiClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, apiKey: "secret-key" });
+    try {
+        return await run(new ShowcaseEventStreamsApiService(client));
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+}
+
+function openStream(response) {
+    response.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+    response.flushHeaders();
+}
+
+/** Resolves with whether the response was still open when its connection closed. */
+function clientDisconnected(response) {
+    return new Promise((resolve) => response.on("close", () => resolve(!response.writableEnded)));
+}
+
+async function collect(stream) {
+    const events = [];
+    for await (const event of stream) {
+        events.push(event);
+    }
+    return events;
+}
+
+function deferred() {
+    let resolve;
+    const promise = new Promise((done) => {
+        resolve = done;
+    });
+    return { promise, resolve };
+}
+
+function readBody(request) {
+    return new Promise((resolve) => {
+        let body = "";
+        request.on("data", (chunk) => {
+            body += chunk;
+        });
+        request.on("end", () => resolve(body));
+    });
+}
+
+test("event streams decode every declared event into the event union", async () => {
+    let received;
+    await withStubServer(async (request, response) => {
+        received = { method: request.method, url: request.url, headers: request.headers, body: await readBody(request) };
+        openStream(response);
+        response.write('event: progress\ndata: {"percent":40}\n\n');
+        response.write('event: row_ready\ndata: {"index":1,"value":"alpha"}\n\n');
+        response.write('event: failed\ndata: {"code":"partial","message":"one row skipped"}\n\n');
+        response.end('event: completed\ndata: {"row_count":1,"completed_at":"2026-01-02T03:04:05.000Z"}\n\n');
+    }, async (api) => {
+        const events = await collect(await api.generateReport({ body: { query: "sales", rowLimit: 10 } }));
+        assert.deepEqual(events, [
+            { type: "progress", data: { percent: 40 } },
+            { type: "rowReady", data: { index: 1, value: "alpha" } },
+            { type: "failed", data: { code: "partial", message: "one row skipped" } },
+            { type: "completed", data: { rowCount: 1, completedAt: new Date("2026-01-02T03:04:05.000Z") } }
+        ]);
+    });
+    assert.equal(received.method, "POST");
+    assert.equal(received.url, "/showcase/events/reports");
+    assert.equal(received.headers.authorization, "secret-key");
+    assert.equal(received.headers.accept, "text/event-stream");
+    assert.deepEqual(JSON.parse(received.body), { query: "sales", row_limit: 10 });
+});
+
+test("resumable streams resolve on headers and yield data-less events with carried-forward ids", async () => {
+    const release = deferred();
+    let received;
+    await withStubServer(async (request, response) => {
+        received = request;
+        openStream(response);
+        await release.promise;
+        response.write(": keep-alive\n\n");
+        response.write("event: heartbeat\ndata:\n\n");
+        response.write("id: 7\nevent: notification\n");
+        response.write('data: {"channel":"email","payload":{"id":"n1","subject":"Hi","body":"Hello","recipients":["a@example.com"]},"visibility":"public"}\n\n');
+        response.write("event: heartbeat\ndata:\n\n");
+        response.write("id\nevent: heartbeat\ndata:\n\n");
+        response.end();
+    }, async (api) => {
+        // Resolving before any event is written proves the call returns once success headers arrive.
+        const stream = await api.watchNotifications({ channel: "news" });
+        release.resolve();
+        assert.deepEqual(await collect(stream), [
+            { event: { type: "heartbeat" }, id: null },
+            {
+                event: {
+                    type: "notification",
+                    data: {
+                        objectType: "email",
+                        payload: { id: "n1", subject: "Hi", body: "Hello", recipients: ["a@example.com"] },
+                        visibility: "public",
+                        sentAt: null
+                    }
+                },
+                id: "7"
+            },
+            { event: { type: "heartbeat" }, id: "7" },
+            { event: { type: "heartbeat" }, id: "" }
+        ]);
+    });
+    assert.equal(received.url, "/showcase/events/notifications?channel=news");
+    assert.equal(received.headers["last-event-id"], undefined);
+});
+
+test("resumable streams send lastEventId as Last-Event-ID", async () => {
+    const lastEventIds = [];
+    await withStubServer((request, response) => {
+        lastEventIds.push(request.headers["last-event-id"]);
+        openStream(response);
+        response.end();
+    }, async (api) => {
+        await collect(await api.watchNotifications({ lastEventId: "41" }));
+        await collect(await api.watchNotifications({ lastEventId: "" }));
+    });
+    assert.deepEqual(lastEventIds, ["41", undefined]);
+});
+
+test("pre-stream non-success statuses reject with ApiError", async () => {
+    await withStubServer((request, response) => {
+        response.writeHead(401, { "Content-Type": "application/json" });
+        response.end('{"error":"unauthorized"}');
+    }, async (api) => {
+        await assert.rejects(api.generateReport({ body: { query: "sales" } }), (error) => {
+            assert.ok(error instanceof ApiError);
+            assert.equal(error.response.statusCode, 401);
+            assert.equal(new TextDecoder().decode(error.response.body), '{"error":"unauthorized"}');
+            return true;
+        });
+    });
+});
+
+test("undeclared event names are skipped and retry is ignored", async () => {
+    await withStubServer((request, response) => {
+        openStream(response);
+        response.write("retry: 10\n\n");
+        response.write('event: unknown_future_event\ndata: {"anything":true}\n\n');
+        response.write('data: {"percent":1}\n\n');
+        response.end('event: progress\ndata: {"percent":2}\n\n');
+    }, async (api) => {
+        assert.deepEqual(await collect(await api.generateReport({ body: { query: "sales" } })), [
+            { type: "progress", data: { percent: 2 } }
+        ]);
+    });
+});
+
+test("a declared event that fails to decode ends the stream with an error", async () => {
+    let disconnected;
+    await withStubServer((request, response) => {
+        disconnected = clientDisconnected(response);
+        openStream(response);
+        response.write('event: progress\ndata: {"percent":3}\n\n');
+        response.write("event: progress\ndata: {not json\n\n");
+    }, async (api) => {
+        const events = [];
+        await assert.rejects(async () => {
+            for await (const event of await api.generateReport({ body: { query: "sales" } })) {
+                events.push(event);
+            }
+        }, SyntaxError);
+        assert.deepEqual(events, [{ type: "progress", data: { percent: 3 } }]);
+        assert.equal(await disconnected, true);
+    });
+});
+
+test("a connection dropped mid-stream fails iteration", async () => {
+    await withStubServer((request, response) => {
+        openStream(response);
+        response.write('event: progress\ndata: {"percent":5}\n\n', () => response.socket.destroy());
+    }, async (api) => {
+        const events = [];
+        await assert.rejects(async () => {
+            for await (const event of await api.generateReport({ body: { query: "sales" } })) {
+                events.push(event);
+            }
+        });
+        assert.deepEqual(events, [{ type: "progress", data: { percent: 5 } }]);
+    });
+});
+
+test("breaking out of iteration closes the connection", async () => {
+    let disconnected;
+    await withStubServer((request, response) => {
+        disconnected = clientDisconnected(response);
+        openStream(response);
+        response.write('event: progress\ndata: {"percent":6}\n\n');
+    }, async (api) => {
+        for await (const event of await api.generateReport({ body: { query: "sales" } })) {
+            assert.deepEqual(event, { type: "progress", data: { percent: 6 } });
+            break;
+        }
+        assert.equal(await disconnected, true);
+    });
+});
+
+test("aborting the signal closes the connection and fails iteration", async () => {
+    let disconnected;
+    await withStubServer((request, response) => {
+        disconnected = clientDisconnected(response);
+        openStream(response);
+        response.write('event: progress\ndata: {"percent":7}\n\n');
+    }, async (api) => {
+        const controller = new AbortController();
+        const events = [];
+        await assert.rejects(async () => {
+            for await (const event of await api.generateReport({ body: { query: "sales" } }, controller.signal)) {
+                events.push(event);
+                controller.abort();
+            }
+        }, { name: "AbortError" });
+        assert.deepEqual(events, [{ type: "progress", data: { percent: 7 } }]);
+        assert.equal(await disconnected, true);
+    });
+});
+
+test("aborting the signal before headers arrive rejects the call", async () => {
+    await withStubServer(() => {}, async (api) => {
+        const controller = new AbortController();
+        const call = api.generateReport({ body: { query: "sales" } }, controller.signal);
+        setTimeout(() => controller.abort(), 20);
+        await assert.rejects(call, { name: "AbortError" });
+    });
+});
+
+test("streams parse multi-line data, comments, CR, CRLF and chunk boundaries per WHATWG", async () => {
+    await withStubServer(async (request, response) => {
+        openStream(response);
+        const chunks = [
+            ": comment\r\n",
+            "event: failed\r\ndata: {\"code\":\"multi\",\r\ndata:\"message\":\"line\"}\r\n\r\n",
+            "event: failed\rdata:  {\"code\":\"cr\",\"message\":\"caf",
+            Buffer.from("é", "utf8").subarray(0, 1),
+            Buffer.from("é", "utf8").subarray(1),
+            "\"}\r",
+            "\n\r",
+            "event: progress\r\ndata: {\"percent\":\r",
+            "\ndata: 8}\r\n\r\n",
+            "event: progress\n\n",
+            "event:progress\ndata:{\"percent\":9}\n\n",
+            "event: progress\ndata: {\"percent\":10}\n"
+        ];
+        for (const chunk of chunks) {
+            response.write(chunk);
+            await new Promise((resolve) => setTimeout(resolve, 5));
+        }
+        response.end();
+    }, async (api) => {
+        assert.deepEqual(await collect(await api.generateReport({ body: { query: "sales" } })), [
+            { type: "failed", data: { code: "multi", message: "line" } },
+            { type: "failed", data: { code: "cr", message: "café" } },
+            { type: "progress", data: { percent: 8 } },
+            { type: "progress", data: { percent: 9 } }
+        ]);
+    });
+});
