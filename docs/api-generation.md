@@ -849,6 +849,8 @@ try OpenApiYamlPackageGenerator(
 ).write()
 ```
 
+Generated documents declare `openapi: 3.2.0`. An event-stream operation documents `text/event-stream` content for each acceptable status, with an `itemSchema` that is a `oneOf` over its stream events: each event constrains `event` to its wire name and, when it carries data, documents `data` as a JSON string (`contentMediaType: application/json`) whose `contentSchema` references the event's schema. Resumable operations also document the event `id` and an optional `Last-Event-ID` request header. Public errors keep their JSON responses.
+
 The sample validates and renders OpenAPI docs with Redocly:
 
 ```sh
