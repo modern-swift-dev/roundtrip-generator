@@ -122,6 +122,34 @@ import Vapor
         event.id = "7\n8"
         #expect(throws: (any Error).self) { try event.frame() }
     }
+
+    @Test func `only CR, LF and CRLF split data and reject ids`() throws {
+        var event = GeneratedServerSentEvent(name: "note")
+        event.data = "a\rb\u{2028}c\u{85}d\u{0B}e\u{0C}f"
+        #expect(try event.frame() == "event: note\ndata: a\ndata: b\u{2028}c\u{85}d\u{0B}e\u{0C}f\n\n")
+
+        event.data = "x"
+        event.id = "7\u{2028}8"
+        #expect(try event.frame() == "event: note\nid: 7\u{2028}8\ndata: x\n\n")
+        event.id = "7\r8"
+        #expect(throws: (any Error).self) { try event.frame() }
+    }
+
+    @Test func `unicode line separators inside data stay on one data line over HTTP`() async throws {
+        let query = "a\u{2028}b\u{85}c"
+        try await withSampleServer { server in
+            let response = try await server.report(query: query)
+
+            var reader = EventStreamReader(response)
+            let body = try await reader.readToEnd()
+            let rowFrame = body.components(separatedBy: "\n\n").first { $0.hasPrefix("event: row_ready\n") }
+            let frame = try #require(rowFrame)
+            let dataLines = frame.components(separatedBy: "\n").filter { $0.hasPrefix("data:") }
+            try #require(dataLines.count == 1)
+            let row = try JSONDecoder().decode(ShowcaseEventStreamsReportRow.self, from: Data(dataLines[0].dropFirst("data: ".count).utf8))
+            #expect(row.value == query)
+        }
+    }
 }
 
 /// A running sample server and an HTTP client connected to it.

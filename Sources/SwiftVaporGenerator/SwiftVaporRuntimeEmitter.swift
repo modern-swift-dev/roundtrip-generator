@@ -203,12 +203,12 @@ struct SwiftVaporRuntimeEmitter {
                     public func frame() throws -> String {
                         var frame = "event: \\(name)\\n"
                         if let id {
-                            guard !id.contains(where: { $0.isNewline || $0 == "\\0" }) else {
+                            guard !id.unicodeScalars.contains(where: { $0 == "\\r" || $0 == "\\n" || $0 == "\\0" }) else {
                                 throw Abort(.internalServerError, reason: "Invalid server-sent event id")
                             }
                             frame += "id: \\(id)\\n"
                         }
-                        for line in data.split(omittingEmptySubsequences: false, whereSeparator: \\.isNewline) {
+                        for line in data.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\\r" || $0 == "\\n" || $0 == "\\r\\n" }) {
                             frame += line.isEmpty ? "data:\\n" : "data: \\(line)\\n"
                         }
                         return frame + "\\n"

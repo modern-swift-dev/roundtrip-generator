@@ -374,7 +374,7 @@ struct SwiftVaporOperationEmitter {
         return properties
     }
 
-    private static let lastEventIdPropertyName = "lastEventId"
+    static let lastEventIdPropertyName = "lastEventId"
 
     private func lastEventIdDecodeLines(_ operation: ApiOperation, localName: String?) -> [String] {
         guard operation.response.eventStream?.resumable == true, let localName else {
