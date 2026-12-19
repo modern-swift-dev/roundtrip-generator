@@ -95,7 +95,7 @@ public struct KotlinSpringBootGradleOptions: Sendable, Equatable {
         projectName: String = "generated-api",
         group: String = "com.example",
         version: String = "1.0.0",
-        springBootVersion: String = "4.1.0",
+        springBootVersion: String = "4.2.1",
         kotlinVersion: String = "2.4.0",
         dependencyManagementVersion: String = "1.1.7",
         kotlinxSerializationVersion: String = "1.11.0",
