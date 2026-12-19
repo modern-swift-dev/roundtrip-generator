@@ -137,7 +137,10 @@ public struct KotlinAndroidApiPackageGenerator {
                     files.append(sourceFile(
                         sourceBasePath: definitionPath,
                         name: "\(operation.kotlinOperationTypeName).kt",
-                        node: emitter.kotlinCode(packageName: definitionPackage, imports: operationImports(operation, currentPackage: definitionPackage)),
+                        node: emitter.kotlinCode(
+                            packageName: definitionPackage,
+                            imports: operationImports(operation, currentPackage: definitionPackage) + eventImports(operation, currentPackage: definitionPackage),
+                        ),
                     ))
                 }
             }
@@ -156,7 +159,6 @@ public struct KotlinAndroidApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: .androidClient)
         guard options.basePackage.isValidKotlinAndroidPackage else {
             throw KotlinAndroidGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -430,8 +432,22 @@ public struct KotlinAndroidApiPackageGenerator {
         }
 
         try parameters.forEach { try validate(parameter: $0, operation: operation) }
+        try validateEventNames(operation)
         try validateMultipartParts(operation)
         try validatePath(operation: operation, parameters: parameters)
+    }
+
+    /// Event classes are nested in the operation's `Event` interface, next to its companion object,
+    /// so a class named after one of those or after an event's data type would shadow it.
+    private func validateEventNames(_ operation: ApiOperation) throws {
+        guard let stream = operation.response.eventStream else {
+            return
+        }
+        let reservedNames = Set(["Event", "Companion"] + stream.events.compactMap { $0.dataType?.typeName?.kotlinTypeName })
+        let collisions = Set(stream.events.map(\.kotlinEventTypeName)).intersection(reservedNames)
+        guard collisions.isEmpty else {
+            throw invalidOperation(operation, "has event names that shadow generated or referenced types: \(collisions.sorted())")
+        }
     }
 
     private func validate(parameter: ApiParameter, operation: ApiOperation) throws {
@@ -599,6 +615,9 @@ public struct KotlinAndroidApiPackageGenerator {
         }
         if operation.path.isRuntime {
             names.insert("requestUrl")
+        }
+        if operation.response.eventStream?.resumable == true {
+            names.insert("lastEventId")
         }
         if operation.request.hasKotlinAndroidBody {
             names.insert("body")
@@ -886,6 +905,10 @@ public struct KotlinAndroidApiPackageGenerator {
         if !definition.operations.isEmpty {
             imports.insert("kotlinx.serialization.serializer")
         }
+        if definition.operations.contains(where: { $0.response.eventStream != nil }) {
+            imports.formUnion(runtimeImports(["StreamMessage"], currentPackage: currentPackage))
+            imports.formUnion(["Flow", "emitAll", "flow", "map"].map { "kotlinx.coroutines.flow.\($0)" })
+        }
         for operation in definition.operations {
             imports.formUnion(operationImports(operation, currentPackage: currentPackage))
             if let responseType = operation.response.dataType {
@@ -926,6 +949,18 @@ public struct KotlinAndroidApiPackageGenerator {
         if let requestType = operation.request.dataType {
             imports.formUnion(requestType.kotlinTypeImports(options: options))
             imports.formUnion(localTypeImports(for: requestType, currentPackage: currentPackage))
+        }
+        return Array(imports)
+    }
+
+    private func eventImports(_ operation: ApiOperation, currentPackage: String) -> [String] {
+        guard operation.response.eventStream != nil else {
+            return []
+        }
+        var imports = runtimeImports(["ApiStreamEventType"], currentPackage: currentPackage)
+        for eventType in operation.response.dataTypes {
+            imports.formUnion(eventType.kotlinTypeImports(options: options))
+            imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
         }
         return Array(imports)
     }
@@ -1184,12 +1219,12 @@ private extension ApiService {
 
 private extension ApiOperation {
     var usedKotlinAndroidDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self)
+        [request.dataType].compactMap(\.self) + response.dataTypes
             + parameters.flatMap(\.usedKotlinAndroidDataTypes)
     }
 
     var declaredKotlinAndroidDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self).flatMap(\.declaredKotlinAndroidDataTypes)
+        ([request.dataType].compactMap(\.self) + response.dataTypes).flatMap(\.declaredKotlinAndroidDataTypes)
             + parameters.flatMap(\.declaredKotlinAndroidDataTypes)
     }
 }

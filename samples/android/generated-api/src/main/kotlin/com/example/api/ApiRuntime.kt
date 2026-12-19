@@ -4,9 +4,17 @@ package com.example.api
 import android.content.ContentResolver
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
@@ -28,6 +36,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.long
 import kotlinx.serialization.serializer
+import okhttp3.Headers.Companion.toHeaders
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -35,6 +44,8 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
 import okio.BufferedSink
+import okio.BufferedSource
+import okio.ByteString.Companion.encodeUtf8
 import okio.ForwardingSink
 import okio.buffer
 import okio.source
@@ -49,6 +60,7 @@ import retrofit2.http.Url
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.util.concurrent.TimeUnit
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Instant
@@ -301,6 +313,34 @@ data class ApiResponseType<T>(
     val serializer: KSerializer<T>,
 )
 
+/** One event of a resumable event stream, with the last event ID the server sent so far. */
+data class StreamMessage<out T>(
+    val event: T,
+    val id: String? = null,
+)
+
+/** A declared stream event: its wire name and how its data decodes into the operation's event type. */
+sealed interface ApiStreamEventType<out E> {
+    val name: String
+
+    fun decode(data: String, json: Json): E
+
+    class Data<T, out E>(
+        override val name: String,
+        private val serializer: KSerializer<T>,
+        private val event: (T) -> E,
+    ) : ApiStreamEventType<E> {
+        override fun decode(data: String, json: Json): E = event(json.decodeFromString(serializer, data))
+    }
+
+    class Empty<out E>(
+        override val name: String,
+        private val event: E,
+    ) : ApiStreamEventType<E> {
+        override fun decode(data: String, json: Json): E = event
+    }
+}
+
 @OptIn(ExperimentalEncodingApi::class)
 object ByteArrayBase64Serializer : KSerializer<ByteArray> {
     override val descriptor: SerialDescriptor =
@@ -492,6 +532,17 @@ interface RestClient {
         progress: ApiProgress?,
         validStatusCodes: Set<Int>,
     ): ApiResponse
+
+    /**
+     * Opens a server-sent event stream when collected. Errors before the first event throw [ApiError],
+     * undeclared event names are skipped, and cancelling the collector cancels the HTTP call.
+     */
+    fun <E> stream(
+        request: ApiRequestConvertible,
+        events: List<ApiStreamEventType<E>>,
+        validStatusCodes: Set<Int>,
+        progress: ApiProgress? = null,
+    ): Flow<StreamMessage<E>>
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -552,6 +603,9 @@ class RetrofitRestClient(
     private val json: Json = Json { ignoreUnknownKeys = true },
 ) : RestClient {
     private val bodyCodec: BodyCodec = bodyCodec ?: JsonBodyCodec(json)
+
+    // Streams stay idle between events, so only cancellation ends them, never the read timeout.
+    private val streamHttpClient = httpClient.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build()
     private val transport = Retrofit.Builder()
         .baseUrl("https://localhost/")
         .client(httpClient)
@@ -619,6 +673,91 @@ class RetrofitRestClient(
             throwError(ApiError.Decoding(error))
         }
 
+    override fun <E> stream(
+        request: ApiRequestConvertible,
+        events: List<ApiStreamEventType<E>>,
+        validStatusCodes: Set<Int>,
+        progress: ApiProgress?,
+    ): Flow<StreamMessage<E>> =
+        flow {
+            val uploads = UploadStreams()
+            try {
+                val call = guarded {
+                    val prepared = prepare(request.toApiRequest(), uploads, progress)
+                    streamHttpClient.newCall(
+                        okhttp3.Request.Builder()
+                            .url(prepared.url)
+                            .headers(prepared.headers.toHeaders())
+                            .method(prepared.method, prepared.body)
+                            .build(),
+                    )
+                }
+                var serverClosed = false
+                coroutineScope {
+                    // Blocking reads ignore coroutine cancellation; cancelling the call unblocks them.
+                    val cancelCallOnAbort = launch(start = CoroutineStart.UNDISPATCHED) {
+                        try {
+                            awaitCancellation()
+                        } finally {
+                            if (!serverClosed) call.cancel()
+                        }
+                    }
+                    var response: okhttp3.Response? = null
+                    try {
+                        val streamResponse = blockingIo { call.execute() }.also { response = it }
+                        val parser = blockingIo { openEventStream(streamResponse, validStatusCodes) }
+                        while (true) {
+                            val event = blockingIo { parser.next() } ?: break
+                            val type = events.firstOrNull { it.name == event.event } ?: continue
+                            val value = try {
+                                type.decode(event.data, json)
+                            } catch (error: Exception) {
+                                throwError(ApiError.Decoding(error))
+                            }
+                            emit(StreamMessage(value, event.id))
+                        }
+                        serverClosed = true
+                    } finally {
+                        if (!serverClosed) call.cancel()
+                        response?.close()
+                        cancelCallOnAbort.cancel()
+                    }
+                }
+            } finally {
+                uploads.close()
+            }
+        }
+
+    private fun openEventStream(response: okhttp3.Response, validStatusCodes: Set<Int>): ServerSentEventParser {
+        val body = response.body ?: throw IOException("Event stream response has no body")
+        if (response.code !in validStatusCodes) {
+            val failure = ApiResponse(
+                statusCode = response.code,
+                headers = response.headers.toMultimap(),
+                mimeType = response.header("Content-Type"),
+                body = body.bytes(),
+            )
+            throw ApiError.UnexpectedStatusCode(response.code, failure)
+        }
+        return ServerSentEventParser(body.source())
+    }
+
+    private suspend fun <T> blockingIo(block: () -> T): T = guarded { withContext(Dispatchers.IO) { block() } }
+
+    private suspend fun <T> guarded(block: suspend () -> T): T =
+        try {
+            block()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: ApiError) {
+            throwError(error)
+        } catch (error: IOException) {
+            currentCoroutineContext().ensureActive()
+            throwError(ApiError.Transport(error))
+        } catch (error: Exception) {
+            throwError(ApiError.InvalidRequest(error))
+        }
+
     private suspend fun executeRaw(
         apiRequest: ApiRequest,
         validStatusCodes: Set<Int>,
@@ -626,57 +765,69 @@ class RetrofitRestClient(
     ): ApiResponse = withContext(Dispatchers.IO) {
         val uploads = UploadStreams()
         try {
-            val url = resolveUrl(apiRequest.path).toHttpUrlOrNull()?.newBuilder()
-                ?: throw ApiError.InvalidUrl
-            apiRequest.queryParameters.forEach { (name, value) -> url.addQueryParameter(name, value) }
-            val headers = linkedMapOf<String, String>()
-            fun addHeader(name: String, value: String) {
-                headers.keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let { headers.remove(it) }
-                headers[name] = value
+            guarded {
+                val prepared = prepare(apiRequest, uploads, progress)
+                val target = prepared.url
+                val headers = prepared.headers
+                val body = prepared.body
+                val raw = when (prepared.method) {
+                    "GET" -> transport.get(target, headers)
+                    "HEAD" -> transport.head(target, headers)
+                    "POST" -> transport.post(target, headers, requireNotNull(body))
+                    "PUT" -> transport.put(target, headers, requireNotNull(body))
+                    "PATCH" -> transport.patch(target, headers, requireNotNull(body))
+                    "DELETE" -> transport.delete(target, headers, requireNotNull(body))
+                    "OPTIONS" -> transport.options(target, headers, requireNotNull(body))
+                    else -> throw IllegalArgumentException("Unsupported HTTP method: ${prepared.method}")
+                }
+                val responseBody = raw.body() ?: raw.errorBody()
+                val response = responseBody.use {
+                    ApiResponse(
+                        statusCode = raw.code(),
+                        headers = raw.headers().toMultimap(),
+                        mimeType = raw.headers()["Content-Type"],
+                        body = runInterruptible { it?.bytes() ?: byteArrayOf() },
+                    )
+                }
+                if (response.statusCode !in validStatusCodes) throw ApiError.UnexpectedStatusCode(response.statusCode, response)
+                response
             }
-            defaultHttpHeaderProvider.headers().forEach { (name, value) -> addHeader(name, value) }
-            apiRequest.headers.forEach { (name, value) -> addHeader(name, value) }
-            if (headers.keys.none { it.equals("Accept", ignoreCase = true) }) addHeader("Accept", apiRequest.accept)
-            val target = url.build().toString()
-            val method = apiRequest.method.uppercase()
-            val body = if (method in setOf("GET", "HEAD")) {
-                require(apiRequest.body == null) { "$method requests cannot have a body" }
-                null
-            } else {
-                applyBody(apiRequest, uploads).let { if (progress == null) it else ProgressRequestBody(it, progress) }
-            }
-            val raw = when (method) {
-                "GET" -> transport.get(target, headers)
-                "HEAD" -> transport.head(target, headers)
-                "POST" -> transport.post(target, headers, requireNotNull(body))
-                "PUT" -> transport.put(target, headers, requireNotNull(body))
-                "PATCH" -> transport.patch(target, headers, requireNotNull(body))
-                "DELETE" -> transport.delete(target, headers, requireNotNull(body))
-                "OPTIONS" -> transport.options(target, headers, requireNotNull(body))
-                else -> throw IllegalArgumentException("Unsupported HTTP method: $method")
-            }
-            val responseBody = raw.body() ?: raw.errorBody()
-            val response = responseBody.use {
-                ApiResponse(
-                    statusCode = raw.code(),
-                    headers = raw.headers().toMultimap(),
-                    mimeType = raw.headers()["Content-Type"],
-                    body = runInterruptible { it?.bytes() ?: byteArrayOf() },
-                )
-            }
-            if (response.statusCode !in validStatusCodes) throw ApiError.UnexpectedStatusCode(response.statusCode, response)
-            response
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: ApiError) {
-            throwError(error)
-        } catch (error: IOException) {
-            throwError(ApiError.Transport(error))
-        } catch (error: Exception) {
-            throwError(ApiError.InvalidRequest(error))
         } finally {
             uploads.close()
         }
+    }
+
+    private class PreparedRequest(
+        val method: String,
+        val url: String,
+        val headers: Map<String, String>,
+        val body: RequestBody?,
+    )
+
+    private suspend fun prepare(
+        apiRequest: ApiRequest,
+        uploads: UploadStreams,
+        progress: ApiProgress?,
+    ): PreparedRequest {
+        val url = resolveUrl(apiRequest.path).toHttpUrlOrNull()?.newBuilder()
+            ?: throw ApiError.InvalidUrl
+        apiRequest.queryParameters.forEach { (name, value) -> url.addQueryParameter(name, value) }
+        val headers = linkedMapOf<String, String>()
+        fun addHeader(name: String, value: String) {
+            headers.keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let { headers.remove(it) }
+            headers[name] = value
+        }
+        defaultHttpHeaderProvider.headers().forEach { (name, value) -> addHeader(name, value) }
+        apiRequest.headers.forEach { (name, value) -> addHeader(name, value) }
+        if (headers.keys.none { it.equals("Accept", ignoreCase = true) }) addHeader("Accept", apiRequest.accept)
+        val method = apiRequest.method.uppercase()
+        val body = if (method in setOf("GET", "HEAD")) {
+            require(apiRequest.body == null) { "$method requests cannot have a body" }
+            null
+        } else {
+            applyBody(apiRequest, uploads).let { if (progress == null) it else ProgressRequestBody(it, progress) }
+        }
+        return PreparedRequest(method, url.build().toString(), headers, body)
     }
 
     private suspend fun throwError(error: ApiError): Nothing {
@@ -707,6 +858,61 @@ class RetrofitRestClient(
             else -> json.encodeToString(request.bodyType ?: throw ApiError.RequestEncodingFailed, body)
                 .toRequestBody((request.contentType ?: "application/json").toMediaType())
         }
+    }
+}
+
+internal data class ServerSentEvent(
+    val event: String,
+    val data: String,
+    val id: String?,
+)
+
+/** Parses `text/event-stream` per the WHATWG rules. Blocking: call it off the main thread. */
+internal class ServerSentEventParser(
+    private val source: BufferedSource,
+) {
+    private var lastEventId: String? = null
+    private var skipLineFeed = false
+
+    /** Returns the next dispatched event, or `null` when the stream ends. */
+    fun next(): ServerSentEvent? {
+        var event = ""
+        val data = StringBuilder()
+        while (true) {
+            val line = readLine() ?: return null
+            if (line.isEmpty()) {
+                if (data.isNotEmpty()) {
+                    return ServerSentEvent(event.ifEmpty { "message" }, data.removeSuffix("\n").toString(), lastEventId)
+                }
+                event = ""
+                continue
+            }
+            if (line.startsWith(":")) continue
+            val value = line.substringAfter(':', "").removePrefix(" ")
+            when (line.substringBefore(':')) {
+                "event" -> event = value
+                "data" -> data.append(value).append('\n')
+                "id" -> if ('\u0000' !in value) lastEventId = value.ifEmpty { null }
+            }
+        }
+    }
+
+    private fun readLine(): String? {
+        if (skipLineFeed) {
+            skipLineFeed = false
+            if (source.request(1) && source.buffer[0] == LINE_FEED) source.skip(1)
+        }
+        val end = source.indexOfElement(LINE_TERMINATORS)
+        if (end == -1L) return null
+        val line = source.readUtf8(end)
+        skipLineFeed = source.readByte() == CARRIAGE_RETURN
+        return line
+    }
+
+    private companion object {
+        val LINE_TERMINATORS = "\r\n".encodeUtf8()
+        const val CARRIAGE_RETURN: Byte = 13
+        const val LINE_FEED: Byte = 10
     }
 }
 

@@ -9,6 +9,8 @@ import com.example.api.admin.user.AdminUserApi
 import com.example.api.admin.user.AdminUserApiService
 import com.example.api.location.structure.LocationStructureApi
 import com.example.api.location.structure.LocationStructureApiService
+import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
+import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.transport.ShowcaseTransportApi
@@ -61,6 +63,9 @@ fun apiKoinModule(
         single<ShowcaseTransportApi> {
             ShowcaseTransportApiService(client = get())
         }
+        single<ShowcaseEventStreamsApi> {
+            ShowcaseEventStreamsApiService(client = get())
+        }
         single<TenantProjectApi> {
             TenantProjectApiService(client = get())
         }
@@ -69,7 +74,7 @@ fun apiKoinModule(
         }
         single { AdminApiModule(userApi = get(), roleApi = get(), groupApi = get()) }
         single { LocationApiModule(structureApi = get()) }
-        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get()) }
+        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get()) }
         single { TenantApiModule(projectApi = get(), projectTaskApi = get()) }
         single { ApiModules(adminModule = get(), locationModule = get(), showcaseModule = get(), tenantModule = get(), errors = get<RestClient>().errors) }
     }

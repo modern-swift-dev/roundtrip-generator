@@ -9,6 +9,8 @@ import com.example.api.admin.user.AdminUserApi
 import com.example.api.admin.user.AdminUserApiService
 import com.example.api.location.structure.LocationStructureApi
 import com.example.api.location.structure.LocationStructureApiService
+import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
+import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.transport.ShowcaseTransportApi
@@ -43,10 +45,12 @@ data class LocationApiModule(
 data class ShowcaseApiModule(
     val sampleModelsApi: ShowcaseSampleModelsApi,
     val transportApi: ShowcaseTransportApi,
+    val eventStreamsApi: ShowcaseEventStreamsApi,
 ) {
     constructor(client: RestClient) : this(
         sampleModelsApi = ShowcaseSampleModelsApiService(client = client),
         transportApi = ShowcaseTransportApiService(client = client),
+        eventStreamsApi = ShowcaseEventStreamsApiService(client = client),
     )
 }
 
