@@ -1438,6 +1438,11 @@ extension ApiOperation {
         "\(moduleName.capitalCased)\(definitionName.capitalCased)\(name.capitalCased)Request"
             .kotlinSpringBootTypeName
     }
+
+    func kotlinSpringBootEventTypeName(moduleName: String, definitionName: String) -> String {
+        "\(moduleName.capitalCased)\(definitionName.capitalCased)\(name.capitalCased)Event"
+            .kotlinSpringBootTypeName
+    }
 }
 
 extension String {

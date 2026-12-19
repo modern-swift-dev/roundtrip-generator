@@ -32,6 +32,18 @@ struct KotlinSpringBootOperationEmitter {
         }
     }
 
+    func eventFiles() -> [KotlinSpringBootGeneratedTextFile] {
+        routableOperations.compactMap { operation in
+            operation.response.eventStream.map { stream in
+                KotlinSpringBootGeneratedTextFile(
+                    relativePath:
+                    "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(eventTypeName(operation)).kt",
+                    contents: eventFileContents(operation, stream: stream),
+                )
+            }
+        }
+    }
+
     func serviceFile() -> KotlinSpringBootGeneratedTextFile {
         KotlinSpringBootGeneratedTextFile(
             relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(serviceName).kt",
@@ -66,13 +78,55 @@ struct KotlinSpringBootOperationEmitter {
         )
     }
 
+    private func eventTypeName(_ operation: ApiOperation) -> String {
+        operation.kotlinSpringBootEventTypeName(moduleName: module.name, definitionName: definition.name)
+    }
+
+    private func eventFileContents(_ operation: ApiOperation, stream: ApiEventStream) -> String {
+        let typeName = eventTypeName(operation)
+        let cases = stream.events.map { event in
+            let caseName = event.propertyName.kotlinSpringBootEnumCaseName
+            let header = """
+                @Serializable
+                @SerialName(\(event.rawName.kotlinSpringBootStringLiteral))
+            """
+            guard let dataType = event.dataType else {
+                return "\(header)\n    data object \(caseName) : \(typeName)"
+            }
+            return """
+            \(header)
+                data class \(caseName)(
+                    val data: \(dataType.kotlinSpringBootTypeName(options: options).declaration),
+                ) : \(typeName)
+            """
+        }
+        .joined(separator: "\n\n")
+        var imports: Set = [
+            "kotlinx.serialization.SerialName",
+            "kotlinx.serialization.Serializable"
+        ]
+        for dataType in stream.events.compactMap(\.dataType) {
+            imports.formUnion(importsProvider(dataType, packageName))
+            imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
+        }
+        let body = """
+        @Serializable
+        sealed interface \(typeName) {
+        \(cases)
+        }
+        """
+        return KotlinSpringBootFileEmitter.render(
+            packageName: packageName, imports: Array(imports), body: body,
+        )
+    }
+
     private func serviceFileContents() -> String {
         let methods = routableOperations.map { operation in
             let requestName = operation.kotlinSpringBootRequestTypeName(
                 moduleName: module.name, definitionName: definition.name,
             )
             return
-                "    suspend fun \(operation.kotlinSpringBootMethodName)(request: \(requestName)): \(responseType(operation.response))"
+                "    suspend fun \(operation.kotlinSpringBootMethodName)(request: \(requestName)): \(responseType(operation))"
         }
         .joined(separator: "\n\n")
 
@@ -81,7 +135,7 @@ struct KotlinSpringBootOperationEmitter {
                 moduleName: module.name, definitionName: definition.name,
             )
             return """
-                override suspend fun \(operation.kotlinSpringBootMethodName)(request: \(requestName)): \(responseType(operation.response)) =
+                override suspend fun \(operation.kotlinSpringBootMethodName)(request: \(requestName)): \(responseType(operation)) =
                     throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
             """
         }
@@ -114,11 +168,12 @@ struct KotlinSpringBootOperationEmitter {
         ]
         .filter { !$0.isEmpty }
         .joined(separator: "\n\n")
+        let eventStreamsDependency = hasEventStreams ? "\n    private val eventStreams: GeneratedEventStreamEncoder," : ""
         let body = """
         @RestController
         class \(controllerName)(
             private val service: \(serviceName),
-            private val security: GeneratedSecurityMiddleware,
+            private val security: GeneratedSecurityMiddleware,\(eventStreamsDependency)
         ) {
         \(declarations)
         }
@@ -142,7 +197,7 @@ struct KotlinSpringBootOperationEmitter {
 
         return Block {
             annotation.prepad(1)
-            "    suspend fun \(operation.kotlinSpringBootMethodName)\(parameterDeclaration): \(controllerReturnType(operation.response)) {"
+            "    suspend fun \(operation.kotlinSpringBootMethodName)\(parameterDeclaration): \(controllerReturnType(operation)) {"
             securityLine
             serviceRequest
             "        val serviceResponse = service.\(operation.kotlinSpringBootMethodName)(serviceRequest)"
@@ -239,6 +294,9 @@ struct KotlinSpringBootOperationEmitter {
                 )
             case .none:
                 break
+        }
+        if operation.response.eventStream?.resumable == true {
+            parameters.append("@RequestHeader(\"Last-Event-ID\", required = false) lastEventId: String? = null")
         }
         return parameters
     }
@@ -341,6 +399,18 @@ struct KotlinSpringBootOperationEmitter {
                 )
             case .none:
                 break
+        }
+        if operation.response.eventStream?.resumable == true {
+            properties.append(
+                (
+                    property: KotlinSpringBootProperty(
+                        name: "lastEventId", typeName: .init("String"), nullable: true, defaultValue: nil,
+                        annotations: [],
+                    ),
+                    dataType: nil,
+                    parameterType: nil,
+                ),
+            )
         }
         return properties
     }
@@ -507,8 +577,8 @@ struct KotlinSpringBootOperationEmitter {
                 "GeneratedResponseEntityEncoder.binary(serviceResponse, MediaType.parseMediaType(\(mimeType.kotlinSpringBootStringLiteral)), validStatusCodes = \(validStatusCodes))"
             case .json:
                 "GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = \(validStatusCodes))"
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, \(eventTypeName(operation)).serializer(), validStatusCodes = \(validStatusCodes))"
         }
     }
 
@@ -516,21 +586,23 @@ struct KotlinSpringBootOperationEmitter {
         operation.acceptableStatuses
     }
 
-    private func responseType(_ response: ApiResponseBody) -> String {
-        switch response {
+    private func responseType(_ operation: ApiOperation) -> String {
+        switch operation.response {
             case .none:
                 "GeneratedResponse<Unit>"
             case .binary:
                 "GeneratedResponse<ByteArray>"
             case let .json(type):
                 "GeneratedResponse<\(type.map { $0.kotlinSpringBootTypeName(options: options).declaration } ?? "Unit")>"
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                stream.resumable
+                    ? "GeneratedResponse<Flow<StreamMessage<\(eventTypeName(operation))>>>"
+                    : "GeneratedResponse<Flow<\(eventTypeName(operation))>>"
         }
     }
 
-    private func controllerReturnType(_ response: ApiResponseBody) -> String {
-        switch response {
+    private func controllerReturnType(_ operation: ApiOperation) -> String {
+        switch operation.response {
             case .none:
                 "ResponseEntity<Unit>"
             case .binary:
@@ -538,7 +610,7 @@ struct KotlinSpringBootOperationEmitter {
             case let .json(type):
                 "ResponseEntity<\(type.map { $0.kotlinSpringBootTypeName(options: options).declaration } ?? "Unit")>"
             case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+                "ResponseEntity<SseEmitter>"
         }
     }
 
@@ -569,7 +641,7 @@ struct KotlinSpringBootOperationEmitter {
             case let .binary(mimeType):
                 mediaTypeConstant(mimeType)
             case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+                "MediaType.TEXT_EVENT_STREAM_VALUE"
         }
     }
 
@@ -639,8 +711,18 @@ struct KotlinSpringBootOperationEmitter {
             imports.formUnion(
                 operation.response.dataType?.kotlinSpringBootTypeName(options: options).imports ?? [],
             )
+            if let stream = operation.response.eventStream {
+                imports.insert("kotlinx.coroutines.flow.Flow")
+                if stream.resumable {
+                    imports.formUnion(runtimeImports(["StreamMessage"]))
+                }
+            }
         }
         return Array(imports)
+    }
+
+    private var hasEventStreams: Bool {
+        routableOperations.contains { $0.response.eventStream != nil }
     }
 
     private func controllerImports() -> [String] {
@@ -671,6 +753,10 @@ struct KotlinSpringBootOperationEmitter {
                 "org.springframework.http.HttpStatus",
                 "org.springframework.web.server.ResponseStatusException"
             ])
+        }
+        if hasEventStreams {
+            imports.formUnion(runtimeImports(["GeneratedEventStreamEncoder"]))
+            imports.insert("org.springframework.web.servlet.mvc.method.annotation.SseEmitter")
         }
         if routableOperations.contains(where: \.request.isSpringBootMultipart) {
             imports.formUnion(runtimeImports(["GeneratedMultipartPart"]))
