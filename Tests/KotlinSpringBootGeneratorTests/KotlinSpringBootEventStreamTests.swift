@@ -51,6 +51,21 @@ struct KotlinSpringBootEventStreamTests {
         _ = try file("/live/feed/models/Row.kt", in: package)
     }
 
+    @Test func `binary event data is encoded as base64 like binary model properties`() throws {
+        let package = package(watch: watch(events: [ApiStreamEvent("chunk", .binary)]))
+        let event = try file("/live/feed/LiveFeedWatchEvent.kt", in: package)
+        #expect(event.contains("import com.example.api.ByteArrayBase64Serializer"))
+        #expect(event.contains("""
+            data class Chunk(
+                @Serializable(with = ByteArrayBase64Serializer::class)
+                val data: ByteArray,
+            ) : LiveFeedWatchEvent
+        """))
+        #expect(event.contains(
+            #"is Chunk -> GeneratedWireEvent("chunk", json.encodeToJsonElement(ByteArrayBase64Serializer, data))"#,
+        ))
+    }
+
     @Test func `event stream service returns a flow of events and the controller streams it`() throws {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
         let service = try file("/live/feed/LiveFeedService.kt", in: package)

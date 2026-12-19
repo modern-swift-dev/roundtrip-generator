@@ -52,6 +52,12 @@ struct KotlinAndroidEventStreamTests {
         #expect(operation.contains("accept = \"text/event-stream\","))
     }
 
+    @Test func `binary event data decodes from base64 like binary model properties`() throws {
+        let operation = try generatedFile("/live/feed/WatchOperation.kt", watch: watch(events: [ApiStreamEvent("chunk", .binary)]))
+        #expect(operation.contains("import com.example.api.ByteArrayBase64Serializer"))
+        #expect(operation.contains("ApiStreamEventType.Data(\"chunk\", ByteArrayBase64Serializer) { Chunk(it) },"))
+    }
+
     @Test func `service returns a cold flow of events that connects on collect`() throws {
         let service = try generatedFile("/live/feed/LiveFeedApi.kt", watch: watch(events: [ApiStreamEvent("heartbeat")]))
         #expect(service.contains("""

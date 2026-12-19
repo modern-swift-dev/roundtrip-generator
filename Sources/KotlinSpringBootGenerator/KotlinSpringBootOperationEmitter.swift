@@ -92,9 +92,12 @@ struct KotlinSpringBootOperationEmitter {
             guard let dataType = event.dataType else {
                 return "\(header)\n    data object \(event.kotlinSpringBootTypeName) : \(typeName)"
             }
+            let serializerAnnotation = dataType.usesDirectKotlinSpringBootByteArraySerializer
+                ? "\n        @Serializable(with = ByteArrayBase64Serializer::class)"
+                : ""
             return """
             \(header)
-                data class \(event.kotlinSpringBootTypeName)(
+                data class \(event.kotlinSpringBootTypeName)(\(serializerAnnotation)
                     val data: \(dataType.kotlinSpringBootTypeName(options: options).declaration),
                 ) : \(typeName)
             """
@@ -105,7 +108,9 @@ struct KotlinSpringBootOperationEmitter {
             guard let dataType = event.dataType else {
                 return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name))"
             }
-            let serializer = "serializer<\(dataType.kotlinSpringBootTypeName(options: options).declaration)>()"
+            let serializer = dataType.usesDirectKotlinSpringBootByteArraySerializer
+                ? "ByteArrayBase64Serializer"
+                : "serializer<\(dataType.kotlinSpringBootTypeName(options: options).declaration)>()"
             return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name), json.encodeToJsonElement(\(serializer), data))"
         }
         .joined(separator: "\n            ")
@@ -118,7 +123,11 @@ struct KotlinSpringBootOperationEmitter {
         for dataType in stream.events.compactMap(\.dataType) {
             imports.formUnion(importsProvider(dataType, packageName))
             imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
-            imports.insert("kotlinx.serialization.serializer")
+            if dataType.usesDirectKotlinSpringBootByteArraySerializer {
+                imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"]))
+            } else {
+                imports.insert("kotlinx.serialization.serializer")
+            }
         }
         let body = """
         @Serializable

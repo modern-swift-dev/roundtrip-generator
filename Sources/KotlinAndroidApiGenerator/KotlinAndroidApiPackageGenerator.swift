@@ -964,6 +964,9 @@ public struct KotlinAndroidApiPackageGenerator {
             return []
         }
         var imports = runtimeImports(["ApiStreamEventType"], currentPackage: currentPackage)
+        if operation.response.dataTypes.contains(where: \.usesDirectKotlinAndroidByteArraySerializer) {
+            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
+        }
         for eventType in operation.response.dataTypes {
             imports.formUnion(eventType.kotlinTypeImports(options: options))
             imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))

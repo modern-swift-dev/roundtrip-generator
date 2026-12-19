@@ -228,8 +228,10 @@ struct KotlinAndroidOperationEmitter {
             guard let dataType = event.dataType else {
                 return "ApiStreamEventType.Empty(\(event.rawName.kotlinStringLiteral), \(event.kotlinTypeName))," as any Node
             }
-            let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
-            return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), serializer<\(typeDeclaration)>()) { \(event.kotlinTypeName)(it) }," as any Node
+            let serializer = dataType.usesDirectKotlinAndroidByteArraySerializer
+                ? "ByteArrayBase64Serializer"
+                : "serializer<\(dataType.kotlinTypeDeclaration(options: options))>()"
+            return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), \(serializer)) { \(event.kotlinTypeName)(it) }," as any Node
         }
         return Block {
             "sealed interface Event {"
@@ -943,7 +945,8 @@ private extension ApiOperation {
             .map { $0.kotlinTypeImports(options: options) }
             .reduce(Set<String>()) { $0.union($1) }
         let streamImports: Set<String> = response.eventStream.map { stream in
-            stream.events.contains { $0.dataType != nil } ? ["kotlinx.serialization.serializer"] : []
+            stream.events.contains { $0.dataType.map { !$0.usesDirectKotlinAndroidByteArraySerializer } ?? false }
+                ? ["kotlinx.serialization.serializer"] : []
         } ?? []
         return parameterImports
             .union(requestImports)
