@@ -16,13 +16,7 @@ struct KotlinOperationEmitter {
         return KotlinFileEmitter.renderNode(
             packageName: packageName,
             imports: fileImports,
-            body: Block {
-                operationDeclaration()
-                if let stream = operation.response.eventStream {
-                    NewLine()
-                    eventTypeDeclaration(stream: stream, imports: fileImports)
-                }
-            },
+            body: operationDeclaration(),
         )
     }
 
@@ -32,6 +26,8 @@ struct KotlinOperationEmitter {
             Indentation {
                 requestDeclaration()
                 if let stream = operation.response.eventStream {
+                    NewLine()
+                    eventTypeDeclaration(stream: stream)
                     NewLine()
                     decodeEventDeclaration(stream: stream)
                 }
@@ -123,7 +119,8 @@ struct KotlinOperationEmitter {
 
     private var serviceReturnType: String {
         if let stream = operation.response.eventStream {
-            return stream.resumable ? "Flow<StreamMessage<\(operation.kotlinEventTypeName)>>" : "Flow<\(operation.kotlinEventTypeName)>"
+            let eventTypeName = "\(operation.kotlinOperationTypeName).Event"
+            return stream.resumable ? "Flow<StreamMessage<\(eventTypeName)>>" : "Flow<\(eventTypeName)>"
         }
         guard let dataType = operation.response.dataType else {
             return "ApiResponse"

@@ -20,10 +20,10 @@ struct KotlinEventStreamTests {
         try #require(files.first { $0.relativePath.hasSuffix("/\(name)") }?.contents)
     }
 
-    @Test func `event stream generates a sealed event type with data classes and data objects`() throws {
+    @Test func `event stream nests a sealed event type with data classes and data objects in the operation`() throws {
         let notice = ApiTypeSchema.object(typeName: "Notice", properties: [.string("text")])
         let package = package(watch: watch(events: [
-            ApiStreamEvent("notice", notice.asRef),
+            ApiStreamEvent("posted", notice.asRef),
             ApiStreamEvent("row_ready", .array(notice.asRef), propertyName: "rowReady"),
             ApiStreamEvent("heartbeat")
         ]))
@@ -32,41 +32,51 @@ struct KotlinEventStreamTests {
 
         #expect(files.contains { $0.relativePath.hasSuffix("/live/feed/models/Notice.kt") })
         #expect(operation.contains("""
-        sealed interface WatchEvent {
-            data class Notice(
-                val data: com.example.api.live.feed.models.Notice,
-            ) : WatchEvent
+            sealed interface Event {
+                data class Posted(
+                    val data: Notice,
+                ) : Event
 
-            data class RowReady(
-                val data: List<com.example.api.live.feed.models.Notice>,
-            ) : WatchEvent
+                data class RowReady(
+                    val data: List<Notice>,
+                ) : Event
 
-            data object Heartbeat : WatchEvent
-        }
+                data object Heartbeat : Event
+            }
         """))
     }
 
-    @Test func `event classes named like kotlin built in types keep their payload types resolvable`() throws {
-        let package = package(watch: watch(events: [ApiStreamEvent("string", .string()), ApiStreamEvent("list", .array(.string()))]))
-        let operation = try file("WatchOperation.kt", in: KotlinApiPackageGenerator(package: package).generatedFiles())
-
-        #expect(operation.contains("val data: kotlin.String,"))
-        #expect(operation.contains("val data: kotlin.collections.List<kotlin.String>,"))
+    @Test(arguments: [
+        (ApiStreamEvent("Note", ApiTypeSchema.object(typeName: "Note", properties: [.string("text")]).asRef), "Note"),
+        (ApiStreamEvent("note", .array(ApiTypeSchema.object(typeName: "Note", properties: [.string("text")]).asRef)), "Note"),
+        (ApiStreamEvent("string", .string()), "String"),
+        (ApiStreamEvent("list", .array(.int())), "List"),
+        (ApiStreamEvent("boolean", .bool()), "Boolean"),
+        (ApiStreamEvent("event"), "Event")
+    ])
+    func `event class names must not shadow generated or referenced types`(event: ApiStreamEvent, shadowedName: String) {
+        let package = package(watch: watch(events: [event]))
+        #expect(throws: KotlinGeneratorError.invalidOperation(
+            operationName: "Watch",
+            reason: "has event names that shadow generated or referenced types: [\"\(shadowedName)\"]",
+        )) {
+            try KotlinApiPackageGenerator(package: package).generatedFiles()
+        }
     }
 
     @Test func `event stream operations return a cold flow decoded from the declared events`() throws {
         let notice = ApiTypeSchema.object(typeName: "Notice", properties: [.string("text")])
-        let package = package(watch: watch(events: [ApiStreamEvent("notice", notice.asRef), ApiStreamEvent("heartbeat")]))
+        let package = package(watch: watch(events: [ApiStreamEvent("posted", notice.asRef), ApiStreamEvent("heartbeat")]))
         let files = try KotlinApiPackageGenerator(package: package).generatedFiles()
         let service = try file("LiveFeedApi.kt", in: files)
         let operation = try file("WatchOperation.kt", in: files)
 
         #expect(service.contains("""
             @NativeCoroutines
-            fun watch(request: WatchOperation.Request): Flow<WatchEvent>
+            fun watch(request: WatchOperation.Request): Flow<WatchOperation.Event>
         """))
         #expect(service.contains("""
-            override fun watch(request: WatchOperation.Request): Flow<WatchEvent> =
+            override fun watch(request: WatchOperation.Request): Flow<WatchOperation.Event> =
                 client
                     .eventStream(
                         request = request,
@@ -81,10 +91,10 @@ struct KotlinEventStreamTests {
             suspend fun decodeEvent(
                 event: ServerSentEvent,
                 decoder: ServerSentEventDataDecoder,
-            ): WatchEvent? =
+            ): Event? =
                 when (event.event) {
-                    "notice" -> WatchEvent.Notice(decoder.decode(event.data, ApiResponseType<Notice>(typeName = "Notice", mimeType = "application/json")))
-                    "heartbeat" -> WatchEvent.Heartbeat
+                    "posted" -> Event.Posted(decoder.decode(event.data, ApiResponseType<Notice>(typeName = "Notice", mimeType = "application/json")))
+                    "heartbeat" -> Event.Heartbeat
                     else -> null
                 }
         """))
@@ -101,7 +111,7 @@ struct KotlinEventStreamTests {
         let service = try file("LiveFeedApi.kt", in: KotlinApiPackageGenerator(package: package(watch: secured)).generatedFiles())
 
         #expect(service.contains("""
-            override fun watch(request: WatchOperation.Request): Flow<WatchEvent> =
+            override fun watch(request: WatchOperation.Request): Flow<WatchOperation.Event> =
                 flow {
                     val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
                     emitAll(
@@ -137,7 +147,7 @@ struct KotlinEventStreamTests {
             ) : ApiRequestConvertible {
         """))
         #expect(operation.contains(#"lastEventId?.let { values["Last-Event-ID"] = it }"#))
-        #expect(service.contains("fun watch(request: WatchOperation.Request): Flow<StreamMessage<WatchEvent>>"))
+        #expect(service.contains("fun watch(request: WatchOperation.Request): Flow<StreamMessage<WatchOperation.Event>>"))
         #expect(service.contains("""
                         decodeEvent = WatchOperation::decodeEvent,
                     )
