@@ -42,7 +42,7 @@ class ShowcaseEventStreamsController(
                 lastEventId = lastEventId,
             )
         val serviceResponse = service.watchNotifications(serviceRequest)
-        return eventStreams.messages(serviceResponse, ShowcaseEventStreamsWatchNotificationsEvent.serializer(), validStatusCodes = setOf(200))
+        return eventStreams.messages(serviceResponse, validStatusCodes = setOf(200))
     }
 
     @PostMapping("/showcase/events/reports", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
@@ -59,6 +59,6 @@ class ShowcaseEventStreamsController(
                 body = body,
             )
         val serviceResponse = service.generateReport(serviceRequest)
-        return eventStreams.events(serviceResponse, ShowcaseEventStreamsGenerateReportEvent.serializer(), validStatusCodes = setOf(200))
+        return eventStreams.events(serviceResponse, validStatusCodes = setOf(200))
     }
 }

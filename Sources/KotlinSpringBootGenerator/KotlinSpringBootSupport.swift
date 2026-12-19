@@ -1445,6 +1445,13 @@ extension ApiOperation {
     }
 }
 
+extension ApiStreamEvent {
+    /// The name of the event's class, nested in the operation's event interface.
+    var kotlinSpringBootTypeName: String {
+        propertyName.kotlinSpringBootTypeName
+    }
+}
+
 extension String {
     private static let kotlinSpringBootHardKeywords: Set<String> = [
         "as", "break", "class", "continue", "do", "else", "false", "for",

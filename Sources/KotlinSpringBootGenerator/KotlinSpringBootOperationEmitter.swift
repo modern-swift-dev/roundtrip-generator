@@ -84,35 +84,51 @@ struct KotlinSpringBootOperationEmitter {
 
     private func eventFileContents(_ operation: ApiOperation, stream: ApiEventStream) -> String {
         let typeName = eventTypeName(operation)
-        let cases = stream.events.map { event in
-            let caseName = event.propertyName.kotlinSpringBootEnumCaseName
+        let classes = stream.events.map { event in
             let header = """
                 @Serializable
                 @SerialName(\(event.rawName.kotlinSpringBootStringLiteral))
             """
             guard let dataType = event.dataType else {
-                return "\(header)\n    data object \(caseName) : \(typeName)"
+                return "\(header)\n    data object \(event.kotlinSpringBootTypeName) : \(typeName)"
             }
             return """
             \(header)
-                data class \(caseName)(
+                data class \(event.kotlinSpringBootTypeName)(
                     val data: \(dataType.kotlinSpringBootTypeName(options: options).declaration),
                 ) : \(typeName)
             """
         }
         .joined(separator: "\n\n")
+        let wireEvents = stream.events.map { event in
+            let name = event.rawName.kotlinSpringBootStringLiteral
+            guard let dataType = event.dataType else {
+                return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name))"
+            }
+            let serializer = "serializer<\(dataType.kotlinSpringBootTypeName(options: options).declaration)>()"
+            return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name), json.encodeToJsonElement(\(serializer), data))"
+        }
+        .joined(separator: "\n            ")
         var imports: Set = [
             "kotlinx.serialization.SerialName",
-            "kotlinx.serialization.Serializable"
+            "kotlinx.serialization.Serializable",
+            "kotlinx.serialization.json.Json"
         ]
+        imports.formUnion(runtimeImports(["GeneratedStreamEvent", "GeneratedWireEvent"]))
         for dataType in stream.events.compactMap(\.dataType) {
             imports.formUnion(importsProvider(dataType, packageName))
             imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
+            imports.insert("kotlinx.serialization.serializer")
         }
         let body = """
         @Serializable
-        sealed interface \(typeName) {
-        \(cases)
+        sealed interface \(typeName) : GeneratedStreamEvent {
+        \(classes)
+
+            override fun toWireEvent(json: Json): GeneratedWireEvent =
+                when (this) {
+                    \(wireEvents)
+                }
         }
         """
         return KotlinSpringBootFileEmitter.render(
@@ -578,7 +594,7 @@ struct KotlinSpringBootOperationEmitter {
             case .json:
                 "GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = \(validStatusCodes))"
             case let .eventStream(stream):
-                "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, \(eventTypeName(operation)).serializer(), validStatusCodes = \(validStatusCodes))"
+                "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, validStatusCodes = \(validStatusCodes))"
         }
     }
 

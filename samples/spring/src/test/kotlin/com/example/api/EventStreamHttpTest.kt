@@ -29,7 +29,9 @@ import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.MediaType
 import org.springframework.web.server.ResponseStatusException
 import java.io.IOException
 import java.net.Socket
@@ -132,6 +134,10 @@ class EventStreamHttpTest {
                     GeneratedResponse(flowOf(progress), status = HttpStatus.I_AM_A_TEAPOT)
                 }
 
+                "typed" -> {
+                    GeneratedResponse(flowOf(progress), headers = HttpHeaders().apply { contentType = MediaType.TEXT_PLAIN })
+                }
+
                 "invalid" -> {
                     GeneratedResponse(flowOf(progress, ShowcaseEventStreamsGenerateReportEvent.Progress(ReportProgress(Double.NaN))))
                 }
@@ -222,8 +228,8 @@ class EventStreamHttpTest {
         assertEquals(200, response.statusCode())
         assertEquals(
             listOf(
-                "id: 42",
                 "event: notification",
+                "id: 42",
                 "data: {\"payload\":{\"id\":\"e1\",\"subject\":\"Hi\",\"body\":\"Body\",\"recipients\":[\"a@example.com\"]},\"channel\":\"email\"}",
                 "",
                 "event: heartbeat",
@@ -255,6 +261,14 @@ class EventStreamHttpTest {
 
         assertEquals(listOf("event: heartbeat", "data:", ""), List(3) { lines.next() })
         assertEquals(listOf(": keep-alive", ""), List(2) { lines.next() })
+    }
+
+    @Test
+    fun handlerContentTypeDoesNotOverrideTheEventStreamType() {
+        val response = report("typed")
+
+        assertEquals(200, response.statusCode())
+        assertTrue(response.headers().firstValue("Content-Type").get().startsWith("text/event-stream"))
     }
 
     @Test

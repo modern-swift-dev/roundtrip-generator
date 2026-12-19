@@ -1,15 +1,19 @@
 // Generated code. Do not edit.
 package com.example.api.showcase.eventstreams
 
+import com.example.api.GeneratedStreamEvent
+import com.example.api.GeneratedWireEvent
 import com.example.api.showcase.eventstreams.models.ReportFailure
 import com.example.api.showcase.eventstreams.models.ReportProgress
 import com.example.api.showcase.eventstreams.models.ReportRow
 import com.example.api.showcase.eventstreams.models.ReportSummary
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.serializer
 
 @Serializable
-sealed interface ShowcaseEventStreamsGenerateReportEvent {
+sealed interface ShowcaseEventStreamsGenerateReportEvent : GeneratedStreamEvent {
     @Serializable
     @SerialName("progress")
     data class Progress(
@@ -33,4 +37,12 @@ sealed interface ShowcaseEventStreamsGenerateReportEvent {
     data class Failed(
         val data: ReportFailure,
     ) : ShowcaseEventStreamsGenerateReportEvent
+
+    override fun toWireEvent(json: Json): GeneratedWireEvent =
+        when (this) {
+            is Progress -> GeneratedWireEvent("progress", json.encodeToJsonElement(serializer<ReportProgress>(), data))
+            is RowReady -> GeneratedWireEvent("row_ready", json.encodeToJsonElement(serializer<ReportRow>(), data))
+            is Completed -> GeneratedWireEvent("completed", json.encodeToJsonElement(serializer<ReportSummary>(), data))
+            is Failed -> GeneratedWireEvent("failed", json.encodeToJsonElement(serializer<ReportFailure>(), data))
+        }
 }
