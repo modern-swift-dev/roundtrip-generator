@@ -797,6 +797,25 @@ For an existing Vapor project, start with `SwiftVaporGeneratorOptions.existingPr
 - Keep hand-written service implementations separate from generated service protocols and controllers.
 - Register generated routes from the generated route configuration file in your app setup.
 
+### Vapor event streams
+
+An event-stream operation generates one `Sendable` event enum per operation, named after its request type with an `Event` suffix (for example `ShowcaseEventStreamsGenerateReportOperationEvent`). Events with data carry it as an associated value; data-less events are plain cases. The service method returns the events as an `AsyncThrowingStream`:
+
+```swift
+func generateReport(_ request: ShowcaseEventStreamsGenerateReportOperationRequest) async throws
+    -> GeneratedResponse<AsyncThrowingStream<ShowcaseEventStreamsGenerateReportOperationEvent, any Error>>
+```
+
+Resumable operations return `AsyncThrowingStream<StreamMessage<Event>, any Error>`, so the handler can set each event's `id`, and their request carries `lastEventId` from the `Last-Event-ID` header.
+
+The generated route writes every event as a server-sent event with `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and sends a `: keep-alive` comment every 15 seconds. Change the interval at runtime:
+
+```swift
+app.generatedEventStreams = GeneratedEventStreamConfiguration(keepAliveInterval: 5)
+```
+
+Errors thrown before the service returns, security failures and unexpected statuses keep their usual responses. After that, an event that fails JSON encoding or an error thrown by the sequence aborts the connection. When the client disconnects, the next write fails and the sequence is cancelled; with an idle stream that happens at the next keep-alive.
+
 ## Kotlin Spring Boot Server Integration
 
 Use `KotlinSpringBootApiPackageGenerator` to generate Spring Boot server skeletons.
@@ -889,6 +908,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/typescript`: TypeScript client package.
 - `samples/openapi`: OpenAPI YAML and generated HTML docs.
 - `samples/swift-vapor`: Vapor server project.
+- `samples/swift-vapor-tests`: hand-written HTTP tests of the Vapor sample's event streams (not generated).
 
 The sample includes conventional REST resources plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
