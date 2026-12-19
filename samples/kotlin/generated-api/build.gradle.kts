@@ -15,6 +15,7 @@ kotlin {
         namespace = "com.example.api"
         compileSdk = 36
         minSdk = 23
+        withHostTest {}
     }
 
     compilerOptions {
@@ -37,6 +38,11 @@ kotlin {
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
+        }
+        getByName("androidHostTest").dependencies {
+            implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.ktor.server.cio)
         }
     }
 }

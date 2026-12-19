@@ -2,15 +2,19 @@
 package com.example.api
 
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.plugins.onUpload
+import io.ktor.client.plugins.timeout
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
 import io.ktor.client.request.header
+import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsBytes
+import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpMethod
@@ -18,8 +22,11 @@ import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.contentType
 import io.ktor.http.takeFrom
 import io.ktor.util.reflect.TypeInfo
+import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -283,6 +290,120 @@ data class ApiResponseType<T>(
     val mimeType: String,
 )
 
+/** An event of a resumable event stream with the last event ID the server sent with or before it. */
+data class StreamMessage<out E>(
+    val event: E,
+    val id: String? = null,
+)
+
+/** A dispatched server-sent event, before its data is decoded. */
+data class ServerSentEvent(
+    val event: String,
+    val data: String,
+    val id: String?,
+)
+
+/** Decodes a stream event's JSON data with the client's [BodyCodec]. */
+interface ServerSentEventDataDecoder {
+    suspend fun <T> decode(
+        data: String,
+        responseType: ApiResponseType<T>,
+    ): T
+}
+
+/**
+ * Parses a `text/event-stream` body as defined by the WHATWG HTML specification.
+ * The `retry` field is ignored because generated clients never reconnect on their own.
+ */
+class ServerSentEventParser {
+    private var line = ByteArray(256)
+    private var lineLength = 0
+    private var previousByteWasCarriageReturn = false
+    private var isFirstLine = true
+    private var eventType = ""
+    private val data = StringBuilder()
+    private var lastEventId = ""
+
+    /** Parses the next [count] bytes of the body and returns the events they complete. */
+    fun parse(
+        bytes: ByteArray,
+        count: Int = bytes.size,
+    ): List<ServerSentEvent> {
+        val events = mutableListOf<ServerSentEvent>()
+        for (index in 0 until count) {
+            val byte = bytes[index]
+            when {
+                byte == LINE_FEED && previousByteWasCarriageReturn -> previousByteWasCarriageReturn = false
+                byte == LINE_FEED || byte == CARRIAGE_RETURN -> {
+                    previousByteWasCarriageReturn = byte == CARRIAGE_RETURN
+                    processLine(takeLine())?.let(events::add)
+                }
+                else -> {
+                    previousByteWasCarriageReturn = false
+                    appendToLine(byte)
+                }
+            }
+        }
+        return events
+    }
+
+    private fun appendToLine(byte: Byte) {
+        if (lineLength == line.size) {
+            line = line.copyOf(line.size * 2)
+        }
+        line[lineLength++] = byte
+    }
+
+    private fun takeLine(): String {
+        val text = line.decodeToString(0, lineLength)
+        lineLength = 0
+        if (isFirstLine) {
+            isFirstLine = false
+            return text.removePrefix("\uFEFF")
+        }
+        return text
+    }
+
+    private fun processLine(text: String): ServerSentEvent? {
+        if (text.isEmpty()) {
+            return dispatch()
+        }
+        if (text.startsWith(":")) {
+            return null
+        }
+        val colon = text.indexOf(':')
+        val field = if (colon == -1) text else text.substring(0, colon)
+        val value = if (colon == -1) "" else text.substring(colon + 1).removePrefix(" ")
+        when (field) {
+            "event" -> eventType = value
+            "data" -> data.append(value).append('\n')
+            "id" -> if ('\u0000' !in value) lastEventId = value
+        }
+        return null
+    }
+
+    private fun dispatch(): ServerSentEvent? {
+        if (data.isEmpty()) {
+            eventType = ""
+            return null
+        }
+        val event =
+            ServerSentEvent(
+                event = eventType.ifEmpty { "message" },
+                data = data.substring(0, data.length - 1),
+                id = lastEventId.ifEmpty { null },
+            )
+        eventType = ""
+        data.clear()
+        return event
+    }
+
+    private companion object {
+        const val LINE_FEED: Byte = 0x0A
+        const val CARRIAGE_RETURN: Byte = 0x0D
+    }
+}
+
 @OptIn(ExperimentalEncodingApi::class)
 object ByteArrayBase64Serializer : KSerializer<ByteArray> {
     override val descriptor: SerialDescriptor =
@@ -436,6 +557,16 @@ interface RestClient {
         progress: ApiProgress?,
         validStatusCodes: Set<Int>,
     ): ApiResponse
+
+    /**
+     * Opens an event stream when the returned flow is collected, and closes it when the
+     * collector stops. A non-success status throws before the first event.
+     */
+    fun <E : Any> eventStream(
+        request: ApiRequestConvertible,
+        validStatusCodes: Set<Int>,
+        decodeEvent: suspend (event: ServerSentEvent, decoder: ServerSentEventDataDecoder) -> E?,
+    ): Flow<StreamMessage<E>>
 }
 
 class KtorRestClient(
@@ -498,33 +629,62 @@ class KtorRestClient(
         return ApiOperationResult(bodyCodec.decode(response, responseType), response)
     }
 
+    override fun <E : Any> eventStream(
+        request: ApiRequestConvertible,
+        validStatusCodes: Set<Int>,
+        decodeEvent: suspend (event: ServerSentEvent, decoder: ServerSentEventDataDecoder) -> E?,
+    ): Flow<StreamMessage<E>> =
+        flow {
+            val apiRequest = request.toApiRequest()
+            httpClient
+                .prepareRequest {
+                    configure(apiRequest)
+                    // A stream stays open between events, so it must not time out while idle.
+                    timeout {
+                        requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                        socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                    }
+                }.execute { response ->
+                    val statusCode = response.status.value
+                    if (statusCode !in validStatusCodes) {
+                        throwError(ApiError.UnexpectedStatusCode(statusCode))
+                    }
+                    val headers = response.headers.entries().associate { it.key to it.value }
+                    val dataDecoder =
+                        object : ServerSentEventDataDecoder {
+                            override suspend fun <T> decode(
+                                data: String,
+                                responseType: ApiResponseType<T>,
+                            ): T =
+                                bodyCodec.decode(
+                                    ApiResponse(
+                                        statusCode = statusCode,
+                                        headers = headers,
+                                        body = data.encodeToByteArray(),
+                                        mimeType = responseType.mimeType,
+                                    ),
+                                    responseType,
+                                )
+                        }
+                    val parser = ServerSentEventParser()
+                    val channel = response.bodyAsChannel()
+                    val buffer = ByteArray(8192)
+                    while (true) {
+                        val count = channel.readAvailable(buffer, 0, buffer.size)
+                        if (count == -1) break
+                        for (event in parser.parse(buffer, count)) {
+                            decodeEvent(event, dataDecoder)?.let { emit(StreamMessage(it, event.id)) }
+                        }
+                    }
+                }
+        }
+
     private suspend fun executeRaw(
         apiRequest: ApiRequest,
         validStatusCodes: Set<Int>,
         progress: ApiProgress? = null,
     ): ApiResponse {
-        val effectiveHeaders = defaultHttpHeaderProvider.headers() + apiRequest.headers
-        val ktorResponse =
-            httpClient.request {
-                expectSuccess = false
-                method = HttpMethod(apiRequest.method)
-                url.takeFrom(resolveUrl(apiRequest.path))
-                for ((name, value) in apiRequest.queryParameters) {
-                    url.parameters.append(name, value)
-                }
-                for ((name, value) in effectiveHeaders) {
-                    header(name, value)
-                }
-                if (effectiveHeaders.keys.none { it.equals("Accept", ignoreCase = true) }) {
-                    header("Accept", apiRequest.accept)
-                }
-                progress?.let { uploadProgress ->
-                    onUpload { bytesSent, totalBytes ->
-                        uploadProgress.update(bytesSent, totalBytes)
-                    }
-                }
-                applyBody(apiRequest)
-            }
+        val ktorResponse = httpClient.request { configure(apiRequest, progress) }
         val statusCode = ktorResponse.status.value
         if (statusCode !in validStatusCodes) {
             throwError(ApiError.UnexpectedStatusCode(statusCode))
@@ -535,6 +695,31 @@ class KtorRestClient(
             mimeType = ktorResponse.headers["Content-Type"],
             body = ktorResponse.bodyAsBytes(),
         )
+    }
+
+    private suspend fun HttpRequestBuilder.configure(
+        apiRequest: ApiRequest,
+        progress: ApiProgress? = null,
+    ) {
+        val effectiveHeaders = defaultHttpHeaderProvider.headers() + apiRequest.headers
+        expectSuccess = false
+        method = HttpMethod(apiRequest.method)
+        url.takeFrom(resolveUrl(apiRequest.path))
+        for ((name, value) in apiRequest.queryParameters) {
+            url.parameters.append(name, value)
+        }
+        for ((name, value) in effectiveHeaders) {
+            header(name, value)
+        }
+        if (effectiveHeaders.keys.none { it.equals("Accept", ignoreCase = true) }) {
+            header("Accept", apiRequest.accept)
+        }
+        progress?.let { uploadProgress ->
+            onUpload { bytesSent, totalBytes ->
+                uploadProgress.update(bytesSent, totalBytes)
+            }
+        }
+        applyBody(apiRequest)
     }
 
     private suspend fun throwError(error: ApiError): Nothing {
