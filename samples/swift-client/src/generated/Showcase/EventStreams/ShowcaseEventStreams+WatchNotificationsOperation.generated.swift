@@ -15,7 +15,7 @@ public extension ShowcaseEventStreamsApi {
 
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
-                if let __api0LastEventIdValue = self.lastEventId {
+                if let __api0LastEventIdValue = self.lastEventId, !__api0LastEventIdValue.isEmpty {
                     values["Last-Event-ID"] = __api0LastEventIdValue
                 }
 

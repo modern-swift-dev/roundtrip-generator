@@ -14,8 +14,16 @@ extension ApiOperation {
         guard response.eventStream?.resumable == true else {
             return expandedParameters
         }
-        return expandedParameters + [.header("Last-Event-ID", .string(), propertyName: "lastEventId").optional]
+        return expandedParameters + [.header(Self.lastEventIdHeader, .string(), propertyName: "lastEventId").optional]
     }
+
+    /// Whether `parameter` is the `Last-Event-ID` header synthesized for a resumable event stream.
+    /// The validator rejects declared parameters that collide with it.
+    func isLastEventIdHeader(_ parameter: ApiParameter) -> Bool {
+        response.eventStream?.resumable == true && parameter.location == .header && parameter.rawName == Self.lastEventIdHeader
+    }
+
+    private static let lastEventIdHeader = "Last-Event-ID"
 
     var allDataTypes: [ApiTypeSchema] {
         var types = [ApiTypeSchema]()

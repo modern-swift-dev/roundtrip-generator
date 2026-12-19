@@ -780,6 +780,8 @@ struct ApiOperationGenerator {
         let valueExpression: String
         switch param.dataType {
             case .string:
+                // An empty `Last-Event-ID` means no event to resume after, so it is never sent.
+                checkEmpty = operation.isLastEventIdHeader(param)
                 valueExpression = sourceValue
             case .int,
                  .int16,
