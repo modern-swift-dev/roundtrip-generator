@@ -39,7 +39,7 @@ struct TypeScriptEventStreamTests {
             | { type: "heartbeat" };
         """))
         #expect(operations.contains(#"case "text_delta":"#))
-        #expect(operations.contains(#"return { type: "textDelta", data: ModelCodecs.decodeDelta(JSON.parse(message.data)) };"#))
+        #expect(operations.contains(#"return { type: "textDelta", data: (ModelCodecs.decodeDelta)(JSON.parse(serverSentEvent.data)) };"#))
         #expect(operations.contains(#"case "heartbeat":"#))
         #expect(operations.contains(#"return { type: "heartbeat" };"#))
         #expect(operations.contains(
@@ -69,7 +69,7 @@ struct TypeScriptEventStreamTests {
         #expect(operations.contains(
             "watch(request: LiveFeedWatchRequest, signal?: AbortSignal): Promise<AsyncIterable<StreamMessage<LiveFeedWatchEvent>>>;"
         ))
-        #expect(operations.contains("(message) => decodeStreamMessage(message, decodeLiveFeedWatchEvent)"))
+        #expect(operations.contains("(serverSentEvent) => decodeStreamMessage(serverSentEvent, decodeLiveFeedWatchEvent)"))
     }
 
     @Test func `runtime parses server sent events and documents the fetch streaming requirement`() throws {

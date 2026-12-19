@@ -65,7 +65,7 @@ struct TypeScriptRuntimeEmitter {
         }
 
         /** Decodes a declared event, or returns `undefined` to skip an undeclared one. */
-        export type ServerSentEventDecoder<T> = (message: ServerSentEvent) => T | undefined;
+        export type ServerSentEventDecoder<T> = (serverSentEvent: ServerSentEvent) => T | undefined;
 
         export type PatchableValue<T> =
             | { state: "unmodified" }
@@ -234,11 +234,11 @@ struct TypeScriptRuntimeEmitter {
         }
 
         export function decodeStreamMessage<Event>(
-            message: ServerSentEvent,
+            serverSentEvent: ServerSentEvent,
             decoder: ServerSentEventDecoder<Event>
         ): StreamMessage<Event> | undefined {
-            const event = decoder(message);
-            return event === undefined ? undefined : { event, id: message.id };
+            const event = decoder(serverSentEvent);
+            return event === undefined ? undefined : { event, id: serverSentEvent.id };
         }
 
         async function* decodeServerSentEvents<T>(
@@ -250,8 +250,8 @@ struct TypeScriptRuntimeEmitter {
             try {
                 for (;;) {
                     const { done, value } = await reader.read();
-                    for (const message of parser.push(done ? undefined : value)) {
-                        const event = decoder(message);
+                    for (const serverSentEvent of parser.push(done ? undefined : value)) {
+                        const event = decoder(serverSentEvent);
                         if (event !== undefined) {
                             yield event;
                         }
@@ -273,28 +273,35 @@ struct TypeScriptRuntimeEmitter {
             private data = "";
             private eventType = "";
             private lastEventId: string | null = null;
+            private skipLineFeed = false;
 
             /** Parses the next chunk, or the end of the stream when `chunk` is `undefined`. */
             push(chunk: Uint8Array | undefined): ServerSentEvent[] {
-                this.buffer += chunk ? this.textDecoder.decode(chunk, { stream: true }) : this.textDecoder.decode();
-                const messages: ServerSentEvent[] = [];
+                let text = chunk ? this.textDecoder.decode(chunk, { stream: true }) : this.textDecoder.decode();
+                if (text !== "" && this.skipLineFeed) {
+                    // The LF of a CRLF whose CR ended the previous chunk, which already ended that line.
+                    this.skipLineFeed = false;
+                    text = text.replace(/^\\n/, "");
+                }
+                this.buffer += text;
+                const serverSentEvents: ServerSentEvent[] = [];
                 const lineBreak = /\\r\\n|\\r|\\n/g;
                 let start = 0;
                 let match: RegExpExecArray | null;
                 while ((match = lineBreak.exec(this.buffer)) !== null) {
-                    if (chunk && match[0] === "\\r" && lineBreak.lastIndex === this.buffer.length) {
-                        // A trailing CR may be the first half of a CRLF split across chunks.
-                        break;
-                    }
-                    const message = this.line(this.buffer.slice(start, match.index));
-                    if (message) {
-                        messages.push(message);
+                    const serverSentEvent = this.line(this.buffer.slice(start, match.index));
+                    if (serverSentEvent) {
+                        serverSentEvents.push(serverSentEvent);
                     }
                     start = lineBreak.lastIndex;
                 }
+                if (this.buffer.endsWith("\\r")) {
+                    // The CR is a complete line ending; a LF starting the next chunk would be the rest of its CRLF.
+                    this.skipLineFeed = true;
+                }
                 // An incomplete event at the end of the stream is discarded.
                 this.buffer = chunk ? this.buffer.slice(start) : "";
-                return messages;
+                return serverSentEvents;
             }
 
             private line(line: string): ServerSentEvent | undefined {
@@ -337,7 +344,7 @@ struct TypeScriptRuntimeEmitter {
                 if (data === "") {
                     return undefined;
                 }
-                return { event: eventType || "message", data: data.slice(0, -1), id: this.lastEventId };
+                return { event: eventType || "message", data: data.slice(0, -1), id: this.lastEventId || null };
             }
         }
 
