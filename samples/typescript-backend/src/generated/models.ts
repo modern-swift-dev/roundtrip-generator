@@ -7,6 +7,7 @@ import {
     isValidISODate,
     isValidUUID,
     lazySchema,
+    parseDouble,
     parseNarrowInteger,
     serializeDate,
     uint8ArrayToBase64
@@ -219,4 +220,339 @@ export function encodeUnvalidatedLedgerEntry(value: LedgerEntry): Record<string,
         "captured_at": serializeDate(value.capturedAt),
         "evidence": uint8ArrayToBase64(value.evidence),
     };
+}
+
+export interface ReportRequest {
+    query: string;
+    rowLimit?: bigint | null;
+}
+
+export const ReportRequestWireSchema = lazySchema(() => z.object({
+    "query": z.string(),
+    "row_limit": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n).nullable().optional(),
+}));
+
+export function decodeReportRequest(value: unknown): ReportRequest {
+    return decodeValidatedReportRequest(ReportRequestWireSchema().parse(value));
+}
+
+/** Decodes a value that `ReportRequestWireSchema` has already parsed. */
+export function decodeValidatedReportRequest(value: unknown): ReportRequest {
+    const object = value as Record<string, unknown>;
+    return {
+        query: object["query"] as string,
+        rowLimit: (object["row_limit"] == null ? object["row_limit"] : object["row_limit"] as bigint),
+    };
+}
+
+export function encodeReportRequest(value: ReportRequest): unknown {
+    return ReportRequestWireSchema().parse(encodeUnvalidatedReportRequest(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ReportRequestWireSchema`. */
+export function encodeUnvalidatedReportRequest(value: ReportRequest): Record<string, unknown> {
+    return {
+        "query": value.query,
+        "row_limit": (value.rowLimit == null ? value.rowLimit : value.rowLimit),
+    };
+}
+
+export interface ReportProgress {
+    percent: number;
+}
+
+export const ReportProgressWireSchema = lazySchema(() => z.object({
+    "percent": z.union([z.number(), z.bigint()]).transform((value) => parseDouble(value)),
+}));
+
+export function decodeReportProgress(value: unknown): ReportProgress {
+    return decodeValidatedReportProgress(ReportProgressWireSchema().parse(value));
+}
+
+/** Decodes a value that `ReportProgressWireSchema` has already parsed. */
+export function decodeValidatedReportProgress(value: unknown): ReportProgress {
+    const object = value as Record<string, unknown>;
+    return {
+        percent: object["percent"] as number,
+    };
+}
+
+export function encodeReportProgress(value: ReportProgress): unknown {
+    return ReportProgressWireSchema().parse(encodeUnvalidatedReportProgress(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ReportProgressWireSchema`. */
+export function encodeUnvalidatedReportProgress(value: ReportProgress): Record<string, unknown> {
+    return {
+        "percent": value.percent,
+    };
+}
+
+export interface ReportRow {
+    index: bigint;
+    value: string;
+}
+
+export const ReportRowWireSchema = lazySchema(() => z.object({
+    "index": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "value": z.string(),
+}));
+
+export function decodeReportRow(value: unknown): ReportRow {
+    return decodeValidatedReportRow(ReportRowWireSchema().parse(value));
+}
+
+/** Decodes a value that `ReportRowWireSchema` has already parsed. */
+export function decodeValidatedReportRow(value: unknown): ReportRow {
+    const object = value as Record<string, unknown>;
+    return {
+        index: object["index"] as bigint,
+        value: object["value"] as string,
+    };
+}
+
+export function encodeReportRow(value: ReportRow): unknown {
+    return ReportRowWireSchema().parse(encodeUnvalidatedReportRow(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ReportRowWireSchema`. */
+export function encodeUnvalidatedReportRow(value: ReportRow): Record<string, unknown> {
+    return {
+        "index": value.index,
+        "value": value.value,
+    };
+}
+
+export interface ReportSummary {
+    rowCount: bigint;
+    completedAt: Date;
+}
+
+export const ReportSummaryWireSchema = lazySchema(() => z.object({
+    "row_count": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "completed_at": z.string().refine((value) => isValidISODate(value)),
+}));
+
+export function decodeReportSummary(value: unknown): ReportSummary {
+    return decodeValidatedReportSummary(ReportSummaryWireSchema().parse(value));
+}
+
+/** Decodes a value that `ReportSummaryWireSchema` has already parsed. */
+export function decodeValidatedReportSummary(value: unknown): ReportSummary {
+    const object = value as Record<string, unknown>;
+    return {
+        rowCount: object["row_count"] as bigint,
+        completedAt: new Date(object["completed_at"] as string),
+    };
+}
+
+export function encodeReportSummary(value: ReportSummary): unknown {
+    return ReportSummaryWireSchema().parse(encodeUnvalidatedReportSummary(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ReportSummaryWireSchema`. */
+export function encodeUnvalidatedReportSummary(value: ReportSummary): Record<string, unknown> {
+    return {
+        "row_count": value.rowCount,
+        "completed_at": serializeDate(value.completedAt),
+    };
+}
+
+export interface ReportFailure {
+    code: string;
+    message: string;
+}
+
+export const ReportFailureWireSchema = lazySchema(() => z.object({
+    "code": z.string(),
+    "message": z.string(),
+}));
+
+export function decodeReportFailure(value: unknown): ReportFailure {
+    return decodeValidatedReportFailure(ReportFailureWireSchema().parse(value));
+}
+
+/** Decodes a value that `ReportFailureWireSchema` has already parsed. */
+export function decodeValidatedReportFailure(value: unknown): ReportFailure {
+    const object = value as Record<string, unknown>;
+    return {
+        code: object["code"] as string,
+        message: object["message"] as string,
+    };
+}
+
+export function encodeReportFailure(value: ReportFailure): unknown {
+    return ReportFailureWireSchema().parse(encodeUnvalidatedReportFailure(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ReportFailureWireSchema`. */
+export function encodeUnvalidatedReportFailure(value: ReportFailure): Record<string, unknown> {
+    return {
+        "code": value.code,
+        "message": value.message,
+    };
+}
+
+export type NotificationEnvelope =
+    | { objectType: "email"; payload: EmailNotification;
+visibility: SampleVisibility;
+sentAt?: Date | null; }
+    | { objectType: "push"; payload: PushNotification;
+visibility: SampleVisibility;
+sentAt?: Date | null; };
+
+export const NotificationEnvelopeWireSchema = lazySchema(() => z.discriminatedUnion("channel", [
+    z.object({
+        "channel": z.literal("email"),
+        "payload": z.unknown().optional(),
+        "data": z.unknown().optional(),
+        "visibility": SampleVisibilityWireSchema(),
+        "sent_at": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    }),
+    z.object({
+        "channel": z.literal("push"),
+        "payload": z.unknown().optional(),
+        "data": z.unknown().optional(),
+        "visibility": SampleVisibilityWireSchema(),
+        "sent_at": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    })
+]));
+
+export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope {
+    const object = NotificationEnvelopeWireSchema().parse(value) as Record<string, unknown>;
+    const objectType = object["channel"];
+    switch (objectType) {
+    case "email":
+        return {
+            objectType: "email",
+            payload: decodeEmailNotification((object["payload"] ?? object["data"])),
+            visibility: object["visibility"] as SampleVisibility,
+            sentAt: (object["sent_at"] == null ? object["sent_at"] : new Date(object["sent_at"] as string)),
+        };
+    case "push":
+        return {
+            objectType: "push",
+            payload: decodePushNotification((object["payload"] ?? object["data"])),
+            visibility: object["visibility"] as SampleVisibility,
+            sentAt: (object["sent_at"] == null ? object["sent_at"] : new Date(object["sent_at"] as string)),
+        };
+        default:
+            throw new Error(`Unknown NotificationEnvelope discriminator: ${String(objectType)}`);
+    }
+}
+
+export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown {
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "email":
+        output["channel"] = value.objectType;
+        output["visibility"] = value.visibility;
+        if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
+        output["payload"] = EmailNotificationWireSchema().parse(encodeUnvalidatedEmailNotification(value.payload));
+        return NotificationEnvelopeWireSchema().parse(output);
+    case "push":
+        output["channel"] = value.objectType;
+        output["visibility"] = value.visibility;
+        if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
+        output["payload"] = PushNotificationWireSchema().parse(encodeUnvalidatedPushNotification(value.payload));
+        return NotificationEnvelopeWireSchema().parse(output);
+    }
+}
+
+export interface EmailNotification {
+    id: string;
+    subject: string;
+    body: string;
+    recipients: string[];
+}
+
+export const EmailNotificationWireSchema = lazySchema(() => z.object({
+    "id": z.string().refine((value) => isValidUUID(value)),
+    "subject": z.string(),
+    "body": z.string(),
+    "recipients": z.array(z.string()),
+}));
+
+export function decodeEmailNotification(value: unknown): EmailNotification {
+    return decodeValidatedEmailNotification(EmailNotificationWireSchema().parse(value));
+}
+
+/** Decodes a value that `EmailNotificationWireSchema` has already parsed. */
+export function decodeValidatedEmailNotification(value: unknown): EmailNotification {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as string,
+        subject: object["subject"] as string,
+        body: object["body"] as string,
+        recipients: (object["recipients"] as unknown[]).map((item) => item as string),
+    };
+}
+
+export function encodeEmailNotification(value: EmailNotification): unknown {
+    return EmailNotificationWireSchema().parse(encodeUnvalidatedEmailNotification(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `EmailNotificationWireSchema`. */
+export function encodeUnvalidatedEmailNotification(value: EmailNotification): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "subject": value.subject,
+        "body": value.body,
+        "recipients": value.recipients.map((item) => item),
+    };
+}
+
+export interface PushNotification {
+    id: string;
+    title: string;
+    body: string;
+    customData: Record<string, string | null>;
+}
+
+export const PushNotificationWireSchema = lazySchema(() => z.object({
+    "id": z.string().refine((value) => isValidUUID(value)),
+    "title": z.string(),
+    "body": z.string(),
+    "custom_data": z.record(z.string(), z.string().nullable()),
+}));
+
+export function decodePushNotification(value: unknown): PushNotification {
+    return decodeValidatedPushNotification(PushNotificationWireSchema().parse(value));
+}
+
+/** Decodes a value that `PushNotificationWireSchema` has already parsed. */
+export function decodeValidatedPushNotification(value: unknown): PushNotification {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as string,
+        title: object["title"] as string,
+        body: object["body"] as string,
+        customData: Object.fromEntries(Object.entries(object["custom_data"] as Record<string, unknown>).map(([key, item]) => [key, (item == null ? item : item as string)])) as Record<string, string | null>,
+    };
+}
+
+export function encodePushNotification(value: PushNotification): unknown {
+    return PushNotificationWireSchema().parse(encodeUnvalidatedPushNotification(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `PushNotificationWireSchema`. */
+export function encodeUnvalidatedPushNotification(value: PushNotification): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "title": value.title,
+        "body": value.body,
+        "custom_data": Object.fromEntries(Object.entries(value.customData).map(([key, item]) => [key, (item == null ? item : (item as string))])),
+    };
+}
+
+export type SampleVisibility = "public" | "internal" | "private";
+
+export const SampleVisibilityWireSchema = lazySchema(() => z.enum(["public", "internal", "private"]));
+
+export function decodeSampleVisibility(value: unknown): SampleVisibility {
+    return SampleVisibilityWireSchema().parse(value);
+}
+
+export function encodeSampleVisibility(value: SampleVisibility): unknown {
+    return SampleVisibilityWireSchema().parse(value);
 }

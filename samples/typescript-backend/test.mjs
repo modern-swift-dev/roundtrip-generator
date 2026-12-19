@@ -1,8 +1,30 @@
 import assert from "node:assert/strict";
-import { createApp } from "./dist/server.js";
+import http from "node:http";
+import { setTimeout as sleep } from "node:timers/promises";
+import { createApp, notificationStreamProbe } from "./dist/server.js";
 
-const server = createApp().listen(0);
+const server = createApp(20).listen(0);
 await new Promise((resolve) => server.once("listening", resolve));
+
+/** Reads a whole response with node:http, which reports whether the server ended it or aborted the connection. */
+function rawGet(url, headers = {}) {
+    return new Promise((resolve, reject) => {
+        http.get(url, { headers }, (response) => {
+            let text = "";
+            response.setEncoding("utf8");
+            response.on("data", (chunk) => { text += chunk; });
+            response.on("error", () => undefined);
+            response.on("close", () => resolve({ status: response.statusCode, headers: response.headers, text, complete: response.complete }));
+        }).on("error", reject);
+    });
+}
+
+async function waitFor(condition) {
+    for (let attempt = 0; attempt < 100 && !condition(); attempt += 1) {
+        await sleep(10);
+    }
+    assert.ok(condition());
+}
 
 try {
     const address = server.address();
@@ -110,6 +132,83 @@ try {
     });
     assert.equal(receipts.status, 200);
     assert.deepEqual(new Uint8Array(await receipts.arrayBuffer()), receiptBytes);
+
+    const notifications = await rawGet(`${base}/showcase/events/notifications`, { "last-event-id": "41" });
+    assert.equal(notifications.status, 200);
+    assert.equal(notifications.complete, true);
+    assert.equal(notifications.headers["content-type"], "text/event-stream");
+    assert.equal(notifications.headers["cache-control"], "no-cache");
+    assert.equal(notifications.headers["x-accel-buffering"], "no");
+    assert.equal(notifications.text, [
+        "event: notification",
+        "id: 42",
+        'data: {"channel":"email","payload":{"id":"550e8400-e29b-41d4-a716-446655440000","subject":"Welcome","body":"Hello","recipients":["ada@example.com"]},"visibility":"public","sent_at":"2026-09-21T12:34:56.000Z"}',
+        "",
+        "event: heartbeat",
+        "id: 43",
+        "data:",
+        "",
+        ""
+    ].join("\n"));
+
+    const keepAlive = await rawGet(`${base}/showcase/events/notifications?channel=slow`);
+    assert.match(keepAlive.text, /^: keep-alive\n\n(: keep-alive\n\n)*event: heartbeat\nid: 1\ndata:\n\n$/);
+
+    const invalidNotification = await rawGet(`${base}/showcase/events/notifications?channel=invalid`, { "last-event-id": "7" });
+    assert.equal(invalidNotification.status, 200);
+    assert.equal(invalidNotification.text, "event: heartbeat\nid: 8\ndata:\n\n");
+    assert.equal(invalidNotification.complete, false);
+    await waitFor(() => notificationStreamProbe.finished);
+
+    const liveClient = new AbortController();
+    const live = await fetch(`${base}/showcase/events/notifications?channel=live`, { signal: liveClient.signal });
+    const liveReader = live.body.getReader();
+    let liveText = "";
+    while (!liveText.endsWith("\n\n")) {
+        liveText += new TextDecoder().decode((await liveReader.read()).value);
+    }
+    assert.equal(liveText, "event: heartbeat\nid: 1\ndata:\n\n");
+    liveClient.abort();
+    await waitFor(() => notificationStreamProbe.cancelled && notificationStreamProbe.finished);
+
+    const reportUnauthorized = await fetch(`${base}/showcase/events/reports`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: '{"query":"sales"}'
+    });
+    assert.equal(reportUnauthorized.status, 401);
+    assert.deepEqual(await reportUnauthorized.json(), { code: "AUTH_REQUIRED" });
+
+    const reportForbidden = await fetch(`${base}/showcase/events/reports`, {
+        method: "POST",
+        headers: { ...authorization, "content-type": "application/json" },
+        body: '{"query":"forbidden"}'
+    });
+    assert.equal(reportForbidden.status, 403);
+    assert.deepEqual(await reportForbidden.json(), { code: "FORBIDDEN" });
+
+    const report = await fetch(`${base}/showcase/events/reports`, {
+        method: "POST",
+        headers: { ...authorization, "content-type": "application/json" },
+        body: '{"query":"sales","row_limit":2}'
+    });
+    assert.equal(report.status, 200);
+    assert.equal(await report.text(), [
+        "event: progress",
+        'data: {"percent":0.5}',
+        "",
+        "event: row_ready",
+        'data: {"index":9223372036854775806,"value":"sales-0"}',
+        "",
+        "event: row_ready",
+        'data: {"index":9223372036854775807,"value":"sales-1"}',
+        "",
+        "event: completed",
+        'data: {"row_count":2,"completed_at":"2026-09-21T12:34:56.000Z"}',
+        "",
+        ""
+    ].join("\n"));
 } finally {
+    server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
 }
