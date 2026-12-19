@@ -153,8 +153,13 @@ public struct KotlinSpringBootApiPackageGenerator {
         }
         try validateGeneratedNames()
         try validateGeneratedDataTypes()
-        for operation in allSpringBootRoutableOperations() {
-            try validate(operation: operation)
+        for module in package.modules {
+            for definition in module.definitions {
+                for operation in definition.springBootRoutableOperations {
+                    try validate(operation: operation)
+                    try validateEventNames(operation, moduleName: module.name, definitionName: definition.name)
+                }
+            }
         }
         for typeName in unresolvedExternalTypeNames() {
             throw KotlinSpringBootGeneratorError.unresolvedExternalType(typeName)
@@ -611,6 +616,30 @@ public struct KotlinSpringBootApiPackageGenerator {
             throw invalidOperation(
                 operation,
                 "has parameter names that collide with generated request members: \(collisions.sorted())",
+            )
+        }
+    }
+
+    /// Event classes are nested in the operation's event interface, so a class named after that interface, after a
+    /// type the event file refers to, or after a generated type it uses would shadow the referenced type.
+    private func validateEventNames(_ operation: ApiOperation, moduleName: String, definitionName: String) throws {
+        guard let stream = operation.response.eventStream else {
+            return
+        }
+        let dataTypeNames = stream.events.compactMap(\.dataType).flatMap { dataType in
+            dataType.kotlinSpringBootTypeName(options: options).declaration
+                .split { !($0.isLetter || $0.isNumber || $0 == "_") }
+                .map(String.init)
+        }
+        let eventTypeName = operation.kotlinSpringBootEventTypeName(moduleName: moduleName, definitionName: definitionName)
+        let referencedNames = Set(dataTypeNames).union([
+            eventTypeName, "GeneratedStreamEvent", "GeneratedWireEvent", "Json", "SerialName", "Serializable"
+        ])
+        let collisions = Set(stream.events.map(\.kotlinSpringBootTypeName)).intersection(referencedNames)
+        guard collisions.isEmpty else {
+            throw invalidOperation(
+                operation,
+                "has event names that shadow generated or referenced types: \(collisions.sorted())",
             )
         }
     }
@@ -1249,12 +1278,6 @@ public struct KotlinSpringBootApiPackageGenerator {
             }
         }
         return dataTypes
-    }
-
-    private func allSpringBootRoutableOperations() -> [ApiOperation] {
-        package.modules
-            .flatMap(\.definitions)
-            .flatMap(\.springBootRoutableOperations)
     }
 
     private var aggregateModules: [ApiModule] {

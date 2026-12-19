@@ -955,6 +955,7 @@ Resumable operations return `Flow<StreamMessage<Event>>`, so the service sets ea
 - Streams never hit `spring.mvc.async.request-timeout`: the emitter has no timeout. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval` (default `15s`, any Spring `Duration` value).
 - A client disconnect is detected on the next write, at the latest at the next keep-alive, and cancels the collection of the `Flow`.
 - Open streams end when the application stops, so graceful shutdown does not wait for them.
+- Generation rejects an event whose class name would shadow its event interface or a type its data refers to, such as `reportProgress` carrying `ReportProgress`, because the event could not be constructed with its data.
 
 ## OpenAPI Documentation Integration
 

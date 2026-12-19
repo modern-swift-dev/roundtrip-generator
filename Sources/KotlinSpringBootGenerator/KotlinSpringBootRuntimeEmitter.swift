@@ -20,8 +20,6 @@ struct KotlinSpringBootRuntimeEmitter {
                     "kotlinx.coroutines.flow.Flow",
                     "kotlinx.coroutines.flow.map",
                     "kotlinx.coroutines.launch",
-                    "kotlinx.serialization.json.jsonObject",
-                    "kotlinx.serialization.json.jsonPrimitive",
                     "org.springframework.beans.factory.annotation.Value",
                     "org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter",
                     "org.springframework.web.servlet.mvc.method.annotation.SseEmitter",
@@ -39,6 +37,7 @@ struct KotlinSpringBootRuntimeEmitter {
                     "kotlinx.serialization.encoding.Encoder",
                     "kotlinx.serialization.json.Json",
                     "kotlinx.serialization.json.JsonDecoder",
+                    "kotlinx.serialization.json.JsonElement",
                     "kotlinx.serialization.json.JsonEncoder",
                     "org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean",
                     "org.springframework.context.SmartLifecycle",
@@ -141,6 +140,17 @@ struct KotlinSpringBootRuntimeEmitter {
                     }
                 }
 
+                /** One event of a generated event stream as it is written to SSE: its wire name and JSON `data:` payload, if any. */
+                data class GeneratedWireEvent(
+                    val name: String,
+                    val data: JsonElement? = null,
+                )
+
+                /** An event of a generated event stream; each generated event type maps its events to their wire form. */
+                interface GeneratedStreamEvent {
+                    fun toWireEvent(json: Json): GeneratedWireEvent
+                }
+
                 /** An event of a resumable event stream, with the optional SSE `id` that clients resume from. */
                 data class StreamMessage<out E>(
                     val event: E,
@@ -167,20 +177,17 @@ struct KotlinSpringBootRuntimeEmitter {
 
                     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
 
-                    fun <E : Any> events(
+                    fun <E : GeneratedStreamEvent> events(
                         response: GeneratedResponse<Flow<E>>,
-                        serializer: KSerializer<E>,
                         validStatusCodes: Set<Int>,
                     ): ResponseEntity<SseEmitter> =
                         messages(
                             GeneratedResponse(response.body?.map { StreamMessage(it) }, response.status, response.headers),
-                            serializer,
                             validStatusCodes,
                         )
 
-                    fun <E : Any> messages(
+                    fun <E : GeneratedStreamEvent> messages(
                         response: GeneratedResponse<Flow<StreamMessage<E>>>,
-                        serializer: KSerializer<E>,
                         validStatusCodes: Set<Int>,
                     ): ResponseEntity<SseEmitter> {
                         require(response.status.value() in validStatusCodes) {
@@ -197,7 +204,7 @@ struct KotlinSpringBootRuntimeEmitter {
                                             emitter.sendFrame(": keep-alive\\n\\n")
                                         }
                                     }
-                                messages.collect { emitter.sendFrame(frame(it, serializer)) }
+                                messages.collect { emitter.sendFrame(frame(it)) }
                                 keepAlive.cancel()
                             }
                         job.invokeOnCompletion { cause ->
@@ -211,6 +218,7 @@ struct KotlinSpringBootRuntimeEmitter {
                         emitter.onCompletion { job.cancel() }
                         val headers =
                             HttpHeaders.copyOf(response.headers).apply {
+                                contentType = MediaType.TEXT_EVENT_STREAM
                                 cacheControl = "no-cache"
                                 set("X-Accel-Buffering", "no")
                             }
@@ -231,18 +239,15 @@ struct KotlinSpringBootRuntimeEmitter {
 
                     override fun isRunning(): Boolean = running
 
-                    private fun <E : Any> frame(
-                        message: StreamMessage<E>,
-                        serializer: KSerializer<E>,
-                    ): String {
-                        val event = GeneratedJson.instance.encodeToJsonElement(serializer, message.event).jsonObject
+                    private fun <E : GeneratedStreamEvent> frame(message: StreamMessage<E>): String {
+                        val event = message.event.toWireEvent(GeneratedJson.instance)
                         return buildString {
+                            append("event: ").append(event.name).append('\\n')
                             message.id?.let { id ->
                                 require(id.none { it == '\\n' || it == '\\r' || it == '\\u0000' }) { "Invalid event id: $id" }
                                 append("id: ").append(id).append('\\n')
                             }
-                            append("event: ").append(event.getValue("type").jsonPrimitive.content).append('\\n')
-                            val data = event["data"]
+                            val data = event.data
                             if (data == null) {
                                 append("data:\\n")
                             } else {

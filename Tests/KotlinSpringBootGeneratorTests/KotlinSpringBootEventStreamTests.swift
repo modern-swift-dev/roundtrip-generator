@@ -30,7 +30,7 @@ struct KotlinSpringBootEventStreamTests {
         #expect(event.contains("import com.example.api.live.feed.models.Row"))
         #expect(event.contains("""
         @Serializable
-        sealed interface LiveFeedWatchEvent {
+        sealed interface LiveFeedWatchEvent : GeneratedStreamEvent {
             @Serializable
             @SerialName("row_ready")
             data class RowReady(
@@ -40,6 +40,12 @@ struct KotlinSpringBootEventStreamTests {
             @Serializable
             @SerialName("heartbeat")
             data object Heartbeat : LiveFeedWatchEvent
+
+            override fun toWireEvent(json: Json): GeneratedWireEvent =
+                when (this) {
+                    is RowReady -> GeneratedWireEvent("row_ready", json.encodeToJsonElement(serializer<Row>(), data))
+                    is Heartbeat -> GeneratedWireEvent("heartbeat")
+                }
         }
         """))
         _ = try file("/live/feed/models/Row.kt", in: package)
@@ -57,7 +63,7 @@ struct KotlinSpringBootEventStreamTests {
         #expect(controller.contains("@GetMapping(\"/watch\", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])"))
         #expect(controller.contains("suspend fun watch(servletRequest: HttpServletRequest): ResponseEntity<SseEmitter> {"))
         #expect(controller.contains(
-            "return eventStreams.events(serviceResponse, LiveFeedWatchEvent.serializer(), validStatusCodes = setOf(200))",
+            "return eventStreams.events(serviceResponse, validStatusCodes = setOf(200))",
         ))
     }
 
@@ -89,7 +95,7 @@ struct KotlinSpringBootEventStreamTests {
         #expect(controller.contains("@RequestHeader(\"Last-Event-ID\", required = false) lastEventId: String? = null,"))
         #expect(controller.contains("lastEventId = lastEventId,"))
         #expect(controller.contains(
-            "return eventStreams.messages(serviceResponse, LiveFeedWatchEvent.serializer(), validStatusCodes = setOf(200))",
+            "return eventStreams.messages(serviceResponse, validStatusCodes = setOf(200))",
         ))
         let security = try #require(controller.range(of: "security.requireAuthorization(securityRequest)"))
         let call = try #require(controller.range(of: "service.watch(serviceRequest)"))
@@ -122,6 +128,40 @@ struct KotlinSpringBootEventStreamTests {
         let package = package(watch: watch(events: []))
         #expect(throws: ApiEventStreamError.invalid(operationName: "Watch", violation: .noEvents)) {
             try KotlinSpringBootApiPackageGenerator(package: package).generatedFiles()
+        }
+    }
+
+    @Test func `event class named after its own data type is rejected before generation`() {
+        let progress = ApiTypeSchema.object(typeName: "ReportProgress", properties: [.int64("percent")])
+        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
+            operationName: "Watch",
+            reason: #"has event names that shadow generated or referenced types: ["ReportProgress"]"#,
+        )) {
+            try KotlinSpringBootApiPackageGenerator(package: package(watch: watch(events: [
+                ApiStreamEvent("report_progress", progress.asRef, propertyName: "reportProgress")
+            ]))).generatedFiles()
+        }
+    }
+
+    @Test func `event class named after its own event interface is rejected before generation`() {
+        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
+            operationName: "Watch",
+            reason: #"has event names that shadow generated or referenced types: ["LiveFeedWatchEvent"]"#,
+        )) {
+            try KotlinSpringBootApiPackageGenerator(package: package(watch: watch(events: [
+                ApiStreamEvent("live_feed_watch_event", propertyName: "liveFeedWatchEvent")
+            ]))).generatedFiles()
+        }
+    }
+
+    @Test func `event class named after a built-in type its data refers to is rejected before generation`() {
+        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
+            operationName: "Watch",
+            reason: #"has event names that shadow generated or referenced types: ["String"]"#,
+        )) {
+            try KotlinSpringBootApiPackageGenerator(package: package(watch: watch(events: [
+                ApiStreamEvent("text", ApiTypeSchema.string(), propertyName: "string")
+            ]))).generatedFiles()
         }
     }
 }
