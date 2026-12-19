@@ -1011,6 +1011,7 @@ Run included sample generator:
 This builds `samples/cli`, runs it, and writes generated source files under:
 
 - `samples/swift-client/src/generated`: Swift client.
+- `samples/swift-client-tests`: hand-written HTTP tests of the Swift client sample's event streams (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests.
 - `samples/spring`: Kotlin Spring Boot server project.

@@ -1,0 +1,26 @@
+// swift-tools-version:6.0
+import PackageDescription
+
+/// HTTP tests for the generated Swift client sample in `../swift-client`.
+let package = Package(
+    name: "SwiftClientSampleTests",
+    platforms: [
+        .macOS(.v15)
+    ],
+    dependencies: [
+        .package(path: "../swift-client"),
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.2.0"),
+        .package(url: "https://github.com/vapor/vapor.git", from: "4.121.4")
+    ],
+    targets: [
+        .testTarget(
+            name: "ShowcaseEventStreamClientTests",
+            dependencies: [
+                .product(name: "Api", package: "swift-client"),
+                .product(name: "RoundTrip", package: "roundtrip-swift"),
+                .product(name: "RoundTripREST", package: "roundtrip-swift"),
+                .product(name: "Vapor", package: "vapor")
+            ]
+        )
+    ]
+)
