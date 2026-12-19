@@ -148,7 +148,6 @@ public struct KotlinApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: .kotlinMultiplatformClient)
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -393,6 +392,9 @@ public struct KotlinApiPackageGenerator {
         let propertyNames = parameters.map(\.propertyName.kotlinPropertyName)
         guard Set(propertyNames).count == propertyNames.count else {
             throw invalidOperation(operation, "has duplicate parameter property names")
+        }
+        if operation.response.eventStream?.resumable == true, propertyNames.contains("lastEventId") {
+            throw invalidOperation(operation, "has a parameter named lastEventId, which resumable event streams reserve")
         }
 
         let wireNames = parameters.map { parameter in
@@ -773,9 +775,12 @@ public struct KotlinApiPackageGenerator {
             ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
             ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
             ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
+            ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+            kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
             koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
             koin-core = { module = "io.insert-koin:koin-core" }
             kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
+            kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }
             kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDateTime" }
             kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
@@ -809,6 +814,7 @@ public struct KotlinApiPackageGenerator {
                     namespace = \(namespace.kotlinStringLiteral)
                     compileSdk = \(gradle.compileSdk)
                     minSdk = \(gradle.minSdk)
+                    withHostTest {}
                 }
 
                 compilerOptions {
@@ -831,6 +837,11 @@ public struct KotlinApiPackageGenerator {
                     }
                     androidMain.dependencies {
                         implementation(libs.ktor.client.okhttp)
+                    }
+                    getByName("androidHostTest").dependencies {
+                        implementation(libs.kotlin.test)
+                        implementation(libs.kotlinx.coroutines.test)
+                        implementation(libs.ktor.server.cio)
                     }
                 }
             }
@@ -993,6 +1004,17 @@ public struct KotlinApiPackageGenerator {
                 imports.formUnion(responseType.kotlinTypeImports(options: options))
                 imports.formUnion(localTypeImports(for: responseType, currentPackage: currentPackage))
             }
+            if let stream = operation.response.eventStream {
+                imports.formUnion(["kotlinx.coroutines.flow.Flow"])
+                if stream.resumable {
+                    imports.formUnion(runtimeImports(["StreamMessage"], currentPackage: currentPackage))
+                } else {
+                    imports.insert("kotlinx.coroutines.flow.map")
+                }
+                if operation.security != .unsecured {
+                    imports.formUnion(["kotlinx.coroutines.flow.emitAll", "kotlinx.coroutines.flow.flow"])
+                }
+            }
         }
         return Array(imports)
     }
@@ -1027,6 +1049,15 @@ public struct KotlinApiPackageGenerator {
         if let requestType = operation.request.dataType {
             imports.formUnion(requestType.kotlinTypeImports(options: options))
             imports.formUnion(localTypeImports(for: requestType, currentPackage: currentPackage))
+        }
+        if let stream = operation.response.eventStream {
+            imports.formUnion(runtimeImports(["ServerSentEvent", "ServerSentEventDataDecoder"], currentPackage: currentPackage))
+            if stream.events.contains(where: { $0.dataType != nil }) {
+                imports.formUnion(runtimeImports(["ApiResponseType"], currentPackage: currentPackage))
+            }
+            for eventType in stream.events.compactMap(\.dataType) {
+                imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
+            }
         }
         return Array(imports)
     }
@@ -1281,12 +1312,12 @@ private extension ApiService {
 
 private extension ApiOperation {
     var usedKotlinDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self)
+        [request.dataType].compactMap(\.self) + response.dataTypes
             + parameters.flatMap(\.usedKotlinDataTypes)
     }
 
     var declaredKotlinDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self).flatMap(\.declaredKotlinDataTypes)
+        ([request.dataType].compactMap(\.self) + response.dataTypes).flatMap(\.declaredKotlinDataTypes)
             + parameters.flatMap(\.declaredKotlinDataTypes)
     }
 }

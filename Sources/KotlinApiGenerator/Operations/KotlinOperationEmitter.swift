@@ -12,10 +12,17 @@ struct KotlinOperationEmitter {
     }
 
     func kotlinCode(packageName: String? = nil, imports: [String] = []) -> any Node {
-        KotlinFileEmitter.renderNode(
+        let fileImports = Array(Set(imports).union(operation.kotlinOperationImports(options: options)))
+        return KotlinFileEmitter.renderNode(
             packageName: packageName,
-            imports: Array(Set(imports).union(operation.kotlinOperationImports(options: options))),
-            body: operationDeclaration(),
+            imports: fileImports,
+            body: Block {
+                operationDeclaration()
+                if let stream = operation.response.eventStream {
+                    NewLine()
+                    eventTypeDeclaration(stream: stream, imports: fileImports)
+                }
+            },
         )
     }
 
@@ -24,6 +31,10 @@ struct KotlinOperationEmitter {
             "object \(operation.kotlinOperationTypeName) {"
             Indentation {
                 requestDeclaration()
+                if let stream = operation.response.eventStream {
+                    NewLine()
+                    decodeEventDeclaration(stream: stream)
+                }
             }
             "}"
         }
@@ -55,13 +66,15 @@ struct KotlinOperationEmitter {
             parameters.append("progress: ApiProgress?\(progressDefault)")
         }
 
-        let declaration = "suspend fun \(operation.kotlinMethodName)(\(parameters.joined(separator: ", "))): \(serviceReturnType)"
+        // Event streams return a cold Flow, so their service method is not suspending.
+        let function = operation.response.eventStream == nil ? "suspend fun" : "fun"
+        let declaration = "\(function) \(operation.kotlinMethodName)(\(parameters.joined(separator: ", "))): \(serviceReturnType)"
         guard declaration.count > 112 else {
             return declaration
         }
 
         return Block {
-            "suspend fun \(operation.kotlinMethodName)("
+            "\(function) \(operation.kotlinMethodName)("
             Indentation {
                 NodeList(parameters.map { "\($0)," as any Node })
             }
@@ -71,6 +84,9 @@ struct KotlinOperationEmitter {
     }
 
     func serviceMethodImplementation() -> any Node {
+        if let stream = operation.response.eventStream {
+            return eventStreamMethodImplementation(stream: stream)
+        }
         let requestArgument = operation.security == .unsecured ? "request" : "adaptedRequest"
         var callArguments = ["request = \(requestArgument)"]
         if operation.request.requiresProgress {
@@ -106,6 +122,9 @@ struct KotlinOperationEmitter {
     }
 
     private var serviceReturnType: String {
+        if let stream = operation.response.eventStream {
+            return stream.resumable ? "Flow<StreamMessage<\(operation.kotlinEventTypeName)>>" : "Flow<\(operation.kotlinEventTypeName)>"
+        }
         guard let dataType = operation.response.dataType else {
             return "ApiResponse"
         }
@@ -162,7 +181,7 @@ struct KotlinOperationEmitter {
         return "suspend fun getNextPage(currentPage: \(responseType), request: \(operation.kotlinOperationTypeName).Request): \(serviceReturnType)"
     }
 
-    private var adaptedRequestExpression: String {
+    var adaptedRequestExpression: String {
         switch operation.security {
             case .unsecured:
                 "request"
@@ -212,7 +231,7 @@ struct KotlinOperationEmitter {
         let runtimePathProperty = operation.path.isRuntime ? ["val requestUrl: String"] : []
         let parameterProperties = operation.expandedParameters.map(requestProperty)
         let bodyProperty = requestBodyProperty()
-        return (runtimePathProperty + parameterProperties + bodyProperty)
+        return (runtimePathProperty + parameterProperties + bodyProperty + lastEventIdProperty)
             .map { "\($0)," }
             .joined(separator: "\n")
     }
@@ -242,6 +261,15 @@ struct KotlinOperationEmitter {
             return " =\n\(value.prepad(1))"
         }
         return " = \(value)"
+    }
+
+    /// Resumable event streams let the caller resume after the last event it received.
+    private var isResumableEventStream: Bool {
+        operation.response.eventStream?.resumable == true
+    }
+
+    private var lastEventIdProperty: [String] {
+        isResumableEventStream ? ["val lastEventId: String? = null"] : []
     }
 
     private func requestBodyProperty() -> [String] {
@@ -298,7 +326,8 @@ struct KotlinOperationEmitter {
                 isByteArray: false,
             )
         }
-        return runtimePathProperty + parameterProperties + [(name: "body", nullable: false, isByteArray: true)]
+        let lastEventIdProperty = isResumableEventStream ? [(name: "lastEventId", nullable: true, isByteArray: false)] : []
+        return runtimePathProperty + parameterProperties + [(name: "body", nullable: false, isByteArray: true)] + lastEventIdProperty
     }
 
     private func requestEqualsFunction(
@@ -484,7 +513,8 @@ struct KotlinOperationEmitter {
     private func headersFunction() -> String {
         let headers = operation.expandedParameters.filter { $0.location == .header }
         let cookies = operation.expandedParameters.filter { $0.location == .cookie }
-        return mapFunction(name: "headers", parameters: headers, additionalLines: cookieHeaderLines(cookies))
+        let lastEventIdHeader = isResumableEventStream ? [#"lastEventId?.let { values["Last-Event-ID"] = it }"#] : []
+        return mapFunction(name: "headers", parameters: headers, additionalLines: cookieHeaderLines(cookies) + lastEventIdHeader)
     }
 
     private func mapFunction(name: String, parameters: [ApiParameter], additionalLines: [String] = []) -> String {
@@ -854,7 +884,9 @@ private extension ApiOperation {
             .map { $0.dataType.kotlinOperationImports(options: options) }
             .reduce(Set<String>()) { $0.union($1) }
         let requestImports = request.dataType?.kotlinTypeImports(options: options) ?? []
-        let responseImports = response.dataType?.kotlinTypeImports(options: options) ?? []
+        let responseImports = response.dataTypes
+            .map { $0.kotlinTypeImports(options: options) }
+            .reduce(Set<String>()) { $0.union($1) }
         return parameterImports
             .union(requestImports)
             .union(responseImports)
