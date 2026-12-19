@@ -46,6 +46,7 @@ struct TypeScriptBackendEventStreamTests {
             .contains(
                 #"export type LiveFeedWatchHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["liveFeedWatch"], void>, context: GeneratedHandlerContext<Integration, "unsecured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<LiveFeedWatchEvent>>;"#
             ))
+        #expect(routes.contains("const eventStreamController = createGeneratedEventStreamAbortController(response);"))
         #expect(routes.contains("await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, encodeEvent_liveFeedWatch);"))
         #expect(routes.contains("eventStreamKeepAliveIntervalMs?: number;"))
     }
