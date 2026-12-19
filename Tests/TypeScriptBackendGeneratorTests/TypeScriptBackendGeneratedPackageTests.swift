@@ -2387,8 +2387,18 @@ extension TypeScriptBackendGeneratedPackageTests {
                 ApiStreamEvent("echo", notice.asRef)
             },
         )
+        let bound = ApiOperation.get(
+            name: "bound",
+            path: .relative("/bound"),
+            security: .unsecured,
+            parameters: [.query("mode", .string())],
+            events: .eventStream {
+                ApiStreamEvent("note", ApiTypeSchema.reference(typeName: "ExternalNote"))
+                ApiStreamEvent("notice_sent", notice.asRef, propertyName: "noticeSent")
+            },
+        )
         let package = ApiPackage(name: "Streams", targetDirUrl: root, modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [watch, generate], references: [notice, failure])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [watch, generate, bound], references: [notice, failure])])
         ])
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         for file in try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles() {
@@ -2403,7 +2413,8 @@ extension TypeScriptBackendGeneratedPackageTests {
 
     private func eventStreamTypeFixture() -> String {
         """
-        import type { GeneratedHandlers } from "./generated/routes.js";
+        import { z } from "zod";
+        import type { GeneratedHandlers, GeneratedSchemaBindings } from "./generated/routes.js";
         import { generatedResponse } from "./generated/runtime.js";
 
         const handlers: GeneratedHandlers = {
@@ -2430,9 +2441,42 @@ extension TypeScriptBackendGeneratedPackageTests {
             yield { type: "notice_sent" as const };
         })();
 
+        const bindings = {
+            liveFeedBound: {
+                events: {
+                    note: z.object({ body: z.string() }).transform((value) => ({ note_body: value.body })),
+                    noticeSent: z.object({ seq: z.bigint() }).transform((value) => ({ sequence: value.seq, sentAt: new Date(), text: "bound" }))
+                }
+            }
+        };
+
+        const boundHandlers: GeneratedHandlers<typeof bindings> = {
+            liveFeedBound: async () => (async function* () {
+                yield { type: "note" as const, data: { body: "hi" } };
+                yield { type: "noticeSent" as const, data: { seq: 1n } };
+            })()
+        };
+
+        // @ts-expect-error a bound event's data is the binding's input, not the generated DTO
+        const unbound: GeneratedHandlers<typeof bindings>["liveFeedBound"] = async () => (async function* () {
+            yield { type: "noticeSent" as const, data: { sequence: 1n, sentAt: new Date(), text: "hi" } };
+        })();
+
+        const wrongOutput = {
+            liveFeedBound: {
+                events: {
+                    // @ts-expect-error an event binding must produce the generated event data
+                    noticeSent: z.object({ seq: z.bigint() })
+                }
+            }
+        } satisfies GeneratedSchemaBindings;
+
         void handlers;
         void missingId;
         void undeclared;
+        void boundHandlers;
+        void unbound;
+        void wrongOutput;
         """
     }
 
@@ -2442,6 +2486,7 @@ extension TypeScriptBackendGeneratedPackageTests {
         import express from "express";
         import { setTimeout as sleep } from "node:timers/promises";
         import http from "node:http";
+        import { z } from "zod";
         import { registerGeneratedRoutes } from "./dist/generated/routes.js";
         import { GeneratedValidationError, generatedResponse } from "./dist/generated/runtime.js";
 
@@ -2467,6 +2512,10 @@ extension TypeScriptBackendGeneratedPackageTests {
                         yield { event: { type: "noticeSent", data: { sequence: "not-a-bigint" } }, id: "2" };
                         yield { event: { type: "heartbeat" }, id: "3" };
                         return;
+                    case "undeclared":
+                        yield { event: { type: "heartbeat" }, id: "1" };
+                        yield { event: { type: "notice_sent", data: notice(1n) }, id: "2" };
+                        return;
                     case "invalid-id":
                         yield { event: { type: "heartbeat" }, id: "bad\nid" };
                         return;
@@ -2485,6 +2534,19 @@ extension TypeScriptBackendGeneratedPackageTests {
             }
         }
 
+        const bindings = {
+            liveFeedBound: {
+                events: {
+                    note: z.object({ body: z.string() }).transform((value) => ({ note_body: value.body.toUpperCase() })),
+                    noticeSent: z.object({ seq: z.bigint() }).transform((value) => notice(value.seq, "bound"))
+                }
+            }
+        };
+        assert.throws(
+            () => registerGeneratedRoutes(express(), { liveFeedBound: async () => (async function* () {})() }, { liveFeedBound: { events: {} } }),
+            /Missing schema binding for liveFeedBound event note/
+        );
+
         const app = express();
         registerGeneratedRoutes(app, {
             liveFeedWatch: async (input, _context, signal) => {
@@ -2496,8 +2558,17 @@ extension TypeScriptBackendGeneratedPackageTests {
             },
             liveFeedGenerate: async (input) => (async function* () {
                 yield { type: "echo", data: input.body };
+            })(),
+            liveFeedBound: async (input) => (async function* () {
+                if (input.mode === "invalid") {
+                    yield { type: "note", data: { body: "ok" } };
+                    yield { type: "note", data: { body: 1 } };
+                    return;
+                }
+                yield { type: "note", data: { body: "hi", ignored: true } };
+                yield { type: "noticeSent", data: { seq: 9223372036854775807n } };
             })()
-        }, {}, {
+        }, bindings, {
             integration: {
                 secured: {
                     middleware: [(request, response, next) => {
@@ -2595,6 +2666,21 @@ extension TypeScriptBackendGeneratedPackageTests {
             });
             assert.equal(await accepted.text(), 'event: echo\ndata: {"sequence":9223372036854775807,"sent_at":"2026-12-19T10:00:00.000Z","text":"x"}\n\n');
 
+            const boundStream = await fetch(`${base}/bound?mode=ok`);
+            assert.equal(await boundStream.text(), [
+                "event: note",
+                'data: {"note_body":"HI"}',
+                "",
+                "event: notice_sent",
+                'data: {"sequence":9223372036854775807,"sent_at":"2026-12-19T10:00:00.000Z","text":"bound"}',
+                "",
+                ""
+            ].join("\n"));
+            const invalidBound = await rawGet(`${base}/bound?mode=invalid`);
+            assert.equal(invalidBound.status, 200);
+            assert.equal(invalidBound.text, 'event: note\ndata: {"note_body":"OK"}\n\n');
+            assert.equal(invalidBound.complete, false);
+
             const mapped = await fetch(`${base}/watch?mode=conflict`);
             assert.equal(mapped.status, 409);
             assert.deepEqual(await mapped.json(), { code: "CONFLICT" });
@@ -2610,6 +2696,7 @@ extension TypeScriptBackendGeneratedPackageTests {
 
             for (const [mode, delivered] of [
                 ["invalid", "event: heartbeat\nid: 1\ndata:\n\n"],
+                ["undeclared", "event: heartbeat\nid: 1\ndata:\n\n"],
                 ["invalid-id", ""],
                 ["throws", "event: heartbeat\nid: 1\ndata:\n\n"]
             ]) {

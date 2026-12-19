@@ -69,14 +69,6 @@ public struct TypeScriptBackendApiPackageGenerator {
                      .file:
                     break
             }
-            switch operation.response {
-                case let .eventStream(stream):
-                    try validate(stream: stream, operation: operation)
-                case .json,
-                     .none,
-                     .binary:
-                    break
-            }
             let successStatuses = operation.successResponses.map(\.status)
             guard Set(successStatuses).count == successStatuses.count,
                   successStatuses.allSatisfy(operation.acceptableStatuses.contains),
@@ -110,16 +102,6 @@ public struct TypeScriptBackendApiPackageGenerator {
         try validateGeneratedTypeNames(generatedDataTypes())
         for dataType in packageDataTypes() {
             try validate(dataType: dataType)
-        }
-    }
-
-    private func validate(stream: ApiEventStream, operation: ApiOperation) throws {
-        for event in stream.events {
-            // Event data is validated by its generated wire schema; application schema bindings do not apply to events.
-            guard event.dataType?.containsBackendCustomizableType != true else {
-                throw TypeScriptBackendGeneratorError
-                    .invalidPackage(reason: "operation \(operation.name) event \(event.rawName) needs an application schema binding, which event streams do not support")
-            }
         }
     }
 

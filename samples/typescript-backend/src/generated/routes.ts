@@ -3,6 +3,7 @@
 import express, { type Application, type Request, type RequestHandler, type Response, type NextFunction } from "express";
 import { z } from "zod";
 import {
+    lazySchema,
     parseParameterArray,
     parseParameterString,
     parseJsonBody,
@@ -17,6 +18,11 @@ import {
 } from "./runtime.js";
 import { GeneratedValidationError, type GeneratedResponse, type GeneratedEventFrame, type StreamMessage } from "./runtime.js";
 import {
+    NotificationEnvelopeWireSchema,
+    ReportFailureWireSchema,
+    ReportProgressWireSchema,
+    ReportRowWireSchema,
+    ReportSummaryWireSchema,
     decodeLedgerBatch,
     decodeProfilePatch,
     decodeReportRequest,
@@ -25,10 +31,10 @@ import {
     encodePhotoReceipt,
     encodeProfile,
     encodeProfilePatch,
-    encodeReportFailure,
-    encodeReportProgress,
-    encodeReportRow,
-    encodeReportSummary,
+    encodeUnvalidatedReportFailure,
+    encodeUnvalidatedReportProgress,
+    encodeUnvalidatedReportRow,
+    encodeUnvalidatedReportSummary,
     type LedgerBatch,
     type NotificationEnvelope,
     type PhotoReceipt,
@@ -55,6 +61,14 @@ export type GeneratedSchemaBinding<Output = unknown, Input = unknown> = z.ZodTyp
 export interface GeneratedOperationBinding<HandlerInput = unknown, HandlerOutput = unknown, WireOutput = unknown> {
     input?: GeneratedSchemaBinding<HandlerInput>;
     output?: GeneratedSchemaBinding<WireOutput, HandlerOutput>;
+}
+
+/** Bindings of an event-stream operation: an input schema, and one schema per event, keyed by mapped name, that turns the handler's value into the event data. */
+export interface GeneratedEventStreamBinding<EventData = Record<string, unknown>> {
+    input?: GeneratedSchemaBinding;
+    /** Event streams bind each event's data instead. */
+    output?: never;
+    events?: { readonly [Type in keyof EventData]?: GeneratedSchemaBinding<EventData[Type]> };
 }
 
 export type GeneratedMaybePromise<Value> = Value | Promise<Value>;
@@ -154,8 +168,8 @@ export interface GeneratedSchemaBindings {
     futureProfilesUploadProfilePhoto?: GeneratedOperationBinding<unknown, unknown, PhotoReceipt>;
     futureProfilesProcessLedger?: GeneratedOperationBinding<unknown, unknown, LedgerBatch>;
     futureProfilesRawReceipts?: GeneratedOperationBinding<unknown, unknown, unknown>;
-    showcaseEventStreamsWatchNotifications?: GeneratedOperationBinding<unknown, unknown, unknown>;
-    showcaseEventStreamsGenerateReport?: GeneratedOperationBinding<unknown, unknown, unknown>;
+    showcaseEventStreamsWatchNotifications?: GeneratedEventStreamBinding<{ notification: NotificationEnvelope }>;
+    showcaseEventStreamsGenerateReport?: GeneratedEventStreamBinding<{ progress: ReportProgress; rowReady: ReportRow; completed: ReportSummary; failed: ReportFailure }>;
 }
 
 export type GeneratedHandlerInput<Binding, Default> = Binding extends { input?: infer Schema }
@@ -169,6 +183,12 @@ export type GeneratedHandlerValue<Binding, Default> = Binding extends { output?:
 export type GeneratedHandlerOutput<Binding, Default> = GeneratedHandlerValue<Binding, Default>
     | GeneratedResponse<Awaited<GeneratedHandlerValue<Binding, Default>>>
     | Promise<GeneratedResponse<Awaited<GeneratedHandlerValue<Binding, Default>>> | Awaited<GeneratedHandlerValue<Binding, Default>>>;
+
+export type GeneratedEventDataValue<Binding, Type extends string, Default> = Binding extends { events?: infer Events }
+    ? Type extends keyof NonNullable<Events>
+        ? NonNullable<NonNullable<Events>[Type]> extends z.ZodTypeAny ? z.input<NonNullable<NonNullable<Events>[Type]>> : Default
+        : Default
+    : Default;
 
 export type GeneratedWireOutput<Binding, Default> = Binding extends { output?: infer Schema }
     ? NonNullable<Schema> extends z.ZodTypeAny ? z.output<NonNullable<Schema>> : Default
@@ -209,52 +229,99 @@ export interface ShowcaseEventStreamsWatchNotificationsInput {
     channel?: string;
     lastEventId?: string;
 }
-export type ShowcaseEventStreamsWatchNotificationsEvent =
-    | { type: "notification"; data: NotificationEnvelope }
+export type ShowcaseEventStreamsWatchNotificationsEvent<Binding = {}> =
+    | { type: "notification"; data: GeneratedEventDataValue<Binding, "notification", NotificationEnvelope> }
     | { type: "heartbeat" };
 
-function encodeEvent_showcaseEventStreamsWatchNotifications(event: ShowcaseEventStreamsWatchNotificationsEvent): GeneratedEventFrame {
-    if (typeof event !== "object" || event === null) {
-        throw new Error("Invalid event");
-    }
-    switch (event.type) {
-        case "notification": return { event: "notification", data: stringifyJsonResponse(encodeNotificationEnvelope(event.data)) };
-        case "heartbeat": return { event: "heartbeat" };
+export const ShowcaseEventStreamsWatchNotificationsEventWireSchema = lazySchema(() => z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("notification"),
+        data: NotificationEnvelopeWireSchema(),
+    }),
+    z.object({
+        type: z.literal("heartbeat"),
+    })
+]));
+
+export function encodeShowcaseEventStreamsWatchNotificationsEvent(value: ShowcaseEventStreamsWatchNotificationsEvent): z.output<ReturnType<typeof ShowcaseEventStreamsWatchNotificationsEventWireSchema>> {
+    switch (value.type) {
+        case "notification":
+            return ShowcaseEventStreamsWatchNotificationsEventWireSchema().parse({ type: value.type, data: encodeNotificationEnvelope(value.data) });
+        case "heartbeat":
+            return ShowcaseEventStreamsWatchNotificationsEventWireSchema().parse({ type: value.type });
         default:
-            throw new Error("Undeclared event type");
+            return ShowcaseEventStreamsWatchNotificationsEventWireSchema().parse(value);
     }
 }
-function encodeStreamMessage_showcaseEventStreamsWatchNotifications(message: StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent>): GeneratedEventFrame {
+
+function encodeEvent_showcaseEventStreamsWatchNotifications(event: ShowcaseEventStreamsWatchNotificationsEvent): GeneratedEventFrame {
+    const wire = encodeShowcaseEventStreamsWatchNotificationsEvent(event);
+    switch (wire.type) {
+        case "notification": return { event: "notification", data: stringifyJsonResponse(wire.data) };
+        case "heartbeat": return { event: "heartbeat" };
+    }
+}
+function encodeStreamMessage_showcaseEventStreamsWatchNotifications<Event>(message: StreamMessage<Event>, bind: (event: Event) => ShowcaseEventStreamsWatchNotificationsEvent): GeneratedEventFrame {
     if (typeof message !== "object" || message === null) {
         throw new Error("Invalid stream message");
     }
-    return { ...encodeEvent_showcaseEventStreamsWatchNotifications(message.event), id: message.id };
+    return { ...encodeEvent_showcaseEventStreamsWatchNotifications(bind(message.event)), id: message.id };
 }
-export type ShowcaseEventStreamsWatchNotificationsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseEventStreamsWatchNotifications"], ShowcaseEventStreamsWatchNotificationsInput>, context: GeneratedHandlerContext<Integration, "unsecured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent>>>;
+export type ShowcaseEventStreamsWatchNotificationsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseEventStreamsWatchNotifications"], ShowcaseEventStreamsWatchNotificationsInput>, context: GeneratedHandlerContext<Integration, "unsecured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent<Bindings["showcaseEventStreamsWatchNotifications"]>>>>;
 export interface ShowcaseEventStreamsGenerateReportInput {
     apiKey: string;
     body: ReportRequest;
 }
-export type ShowcaseEventStreamsGenerateReportEvent =
-    | { type: "progress"; data: ReportProgress }
-    | { type: "rowReady"; data: ReportRow }
-    | { type: "completed"; data: ReportSummary }
-    | { type: "failed"; data: ReportFailure };
+export type ShowcaseEventStreamsGenerateReportEvent<Binding = {}> =
+    | { type: "progress"; data: GeneratedEventDataValue<Binding, "progress", ReportProgress> }
+    | { type: "rowReady"; data: GeneratedEventDataValue<Binding, "rowReady", ReportRow> }
+    | { type: "completed"; data: GeneratedEventDataValue<Binding, "completed", ReportSummary> }
+    | { type: "failed"; data: GeneratedEventDataValue<Binding, "failed", ReportFailure> };
 
-function encodeEvent_showcaseEventStreamsGenerateReport(event: ShowcaseEventStreamsGenerateReportEvent): GeneratedEventFrame {
-    if (typeof event !== "object" || event === null) {
-        throw new Error("Invalid event");
-    }
-    switch (event.type) {
-        case "progress": return { event: "progress", data: stringifyJsonResponse(encodeReportProgress(event.data)) };
-        case "rowReady": return { event: "row_ready", data: stringifyJsonResponse(encodeReportRow(event.data)) };
-        case "completed": return { event: "completed", data: stringifyJsonResponse(encodeReportSummary(event.data)) };
-        case "failed": return { event: "failed", data: stringifyJsonResponse(encodeReportFailure(event.data)) };
+export const ShowcaseEventStreamsGenerateReportEventWireSchema = lazySchema(() => z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("progress"),
+        data: ReportProgressWireSchema(),
+    }),
+    z.object({
+        type: z.literal("rowReady"),
+        data: ReportRowWireSchema(),
+    }),
+    z.object({
+        type: z.literal("completed"),
+        data: ReportSummaryWireSchema(),
+    }),
+    z.object({
+        type: z.literal("failed"),
+        data: ReportFailureWireSchema(),
+    })
+]));
+
+export function encodeShowcaseEventStreamsGenerateReportEvent(value: ShowcaseEventStreamsGenerateReportEvent): z.output<ReturnType<typeof ShowcaseEventStreamsGenerateReportEventWireSchema>> {
+    switch (value.type) {
+        case "progress":
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportProgress(value.data) });
+        case "rowReady":
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportRow(value.data) });
+        case "completed":
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportSummary(value.data) });
+        case "failed":
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportFailure(value.data) });
         default:
-            throw new Error("Undeclared event type");
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse(value);
     }
 }
-export type ShowcaseEventStreamsGenerateReportHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseEventStreamsGenerateReport"], ShowcaseEventStreamsGenerateReportInput>, context: GeneratedHandlerContext<Integration, "secured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<ShowcaseEventStreamsGenerateReportEvent>>;
+
+function encodeEvent_showcaseEventStreamsGenerateReport(event: ShowcaseEventStreamsGenerateReportEvent): GeneratedEventFrame {
+    const wire = encodeShowcaseEventStreamsGenerateReportEvent(event);
+    switch (wire.type) {
+        case "progress": return { event: "progress", data: stringifyJsonResponse(wire.data) };
+        case "rowReady": return { event: "row_ready", data: stringifyJsonResponse(wire.data) };
+        case "completed": return { event: "completed", data: stringifyJsonResponse(wire.data) };
+        case "failed": return { event: "failed", data: stringifyJsonResponse(wire.data) };
+    }
+}
+export type ShowcaseEventStreamsGenerateReportHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseEventStreamsGenerateReport"], ShowcaseEventStreamsGenerateReportInput>, context: GeneratedHandlerContext<Integration, "secured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<ShowcaseEventStreamsGenerateReportEvent<Bindings["showcaseEventStreamsGenerateReport"]>>>;
 
 export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
     futureProfilesGetProfile?: FutureProfilesGetProfileHandler<Bindings, Integration>;
@@ -277,6 +344,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         return false;
                     };
+
                         app.get("/profiles/:profile_id", ...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesGetProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesGetProfileInput;
@@ -378,6 +446,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         return false;
                     };
+
                         app.patch("/profiles/:profile_id", ...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesPatchProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" }), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesPatchProfileInput;
@@ -482,6 +551,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         return false;
                     };
+
                         app.post("/profiles/:profile_id/photo", ...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesUploadProfilePhoto ?? []), generatedRequestContextMiddleware(options?.integration?.secured), ...multipartAdapter_futureProfilesUploadProfilePhoto.middleware, async (request: Request, response: Response, next: NextFunction) => {
                                         let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>[]>;
                                     try {
@@ -596,6 +666,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         return false;
                     };
+
                         app.post("/profiles/:profile_id/ledger", ...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesProcessLedger ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" }), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesProcessLedgerInput;
@@ -695,6 +766,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         return false;
                     };
+
                         app.post("/receipts/raw", ...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesRawReceipts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.rawBodyParser ?? express.raw({ type: "multipart/form-data" }), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: Uint8Array;
@@ -783,6 +855,16 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         return false;
                     };
+                    const bindEvent_showcaseEventStreamsWatchNotifications = (event: ShowcaseEventStreamsWatchNotificationsEvent<Bindings["showcaseEventStreamsWatchNotifications"]>): ShowcaseEventStreamsWatchNotificationsEvent => {
+                        switch (event.type) {
+                            case "notification": {
+                                const binding = bindings?.showcaseEventStreamsWatchNotifications?.events?.["notification"];
+                                return (binding ? { type: event.type, data: binding.parse(event.data) } : event) as ShowcaseEventStreamsWatchNotificationsEvent;
+                            }
+                            default:
+                                return event as ShowcaseEventStreamsWatchNotificationsEvent;
+                        }
+                    };
                         app.get("/showcase/events/notifications", ...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsWatchNotifications ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseEventStreamsWatchNotificationsInput;
@@ -816,7 +898,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseEventStreamsWatchNotifications(output, response)) { return; }
-                                                    await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, encodeStreamMessage_showcaseEventStreamsWatchNotifications);
+                                                    await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, (message: StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent<Bindings["showcaseEventStreamsWatchNotifications"]>>) => encodeStreamMessage_showcaseEventStreamsWatchNotifications(message, bindEvent_showcaseEventStreamsWatchNotifications));
                                 } catch (error) {
                                     next(new GeneratedValidationError("Showcase.EventStreams.WatchNotifications", "output", error));
                                 }
@@ -864,6 +946,28 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         return false;
                     };
+                    const bindEvent_showcaseEventStreamsGenerateReport = (event: ShowcaseEventStreamsGenerateReportEvent<Bindings["showcaseEventStreamsGenerateReport"]>): ShowcaseEventStreamsGenerateReportEvent => {
+                        switch (event.type) {
+                            case "progress": {
+                                const binding = bindings?.showcaseEventStreamsGenerateReport?.events?.["progress"];
+                                return (binding ? { type: event.type, data: binding.parse(event.data) } : event) as ShowcaseEventStreamsGenerateReportEvent;
+                            }
+                            case "rowReady": {
+                                const binding = bindings?.showcaseEventStreamsGenerateReport?.events?.["rowReady"];
+                                return (binding ? { type: event.type, data: binding.parse(event.data) } : event) as ShowcaseEventStreamsGenerateReportEvent;
+                            }
+                            case "completed": {
+                                const binding = bindings?.showcaseEventStreamsGenerateReport?.events?.["completed"];
+                                return (binding ? { type: event.type, data: binding.parse(event.data) } : event) as ShowcaseEventStreamsGenerateReportEvent;
+                            }
+                            case "failed": {
+                                const binding = bindings?.showcaseEventStreamsGenerateReport?.events?.["failed"];
+                                return (binding ? { type: event.type, data: binding.parse(event.data) } : event) as ShowcaseEventStreamsGenerateReportEvent;
+                            }
+                            default:
+                                return event as ShowcaseEventStreamsGenerateReportEvent;
+                        }
+                    };
                         app.post("/showcase/events/reports", ...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsGenerateReport ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" }), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseEventStreamsGenerateReportInput;
@@ -895,7 +999,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseEventStreamsGenerateReport(output, response)) { return; }
-                                                    await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, encodeEvent_showcaseEventStreamsGenerateReport);
+                                                    await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, (event: ShowcaseEventStreamsGenerateReportEvent<Bindings["showcaseEventStreamsGenerateReport"]>) => encodeEvent_showcaseEventStreamsGenerateReport(bindEvent_showcaseEventStreamsGenerateReport(event)));
                                 } catch (error) {
                                     next(new GeneratedValidationError("Showcase.EventStreams.GenerateReport", "output", error));
                                 }

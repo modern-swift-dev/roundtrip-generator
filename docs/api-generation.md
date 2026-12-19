@@ -737,7 +737,7 @@ The executable sample and generated-package fixtures form the compatibility matr
 | Secured/optional/unsecured policies, typed context, middleware/parser order, custom errors, and invalid-output rejection | `generatedPackageIntegratesAuthenticationContextAndApplicationErrors`; executable sample profile routes |
 | Structured multipart required/additional parts and application upload rejection | `generatedPackageServesStructuredAndRawMultipartRequests`; sample profile-photo route |
 | Repeated receipt parts requiring byte-exact raw multipart | `generatedPackageServesStructuredAndRawMultipartRequests`; sample `POST /receipts/raw` |
-| Event streams: framing, data-less events, keep-alive, pre-stream errors, validation abort, disconnect cancellation and `Last-Event-ID` | `generated package serves event streams over HTTP`; sample `/showcase/events` routes |
+| Event streams: framing, data-less events, keep-alive, pre-stream errors, validation abort, event data bindings, disconnect cancellation and `Last-Event-ID` | `generated package serves event streams over HTTP`; sample `/showcase/events` routes |
 | Absolute and runtime operation URLs | Explicitly excluded and rejected by `generatedBackendRejectsAbsoluteAndRuntimeOperationPaths`; the runtime receipt-image operation has no fabricated backend route |
 | Swift protocols, imports, and value/reference implementation choices | Not applicable to the TypeScript runtime, per the accepted generation-boundary decision |
 
@@ -788,7 +788,7 @@ Use a binary operation with MIME type `multipart/form-data` when the handler mus
 
 ### Express backend event streams
 
-An event-stream operation generates a discriminated union named after the operation with an `Event` suffix, keyed by each event's mapped name. Events without data have no `data` field. The handler returns an `AsyncIterable` of that union, directly or inside `generatedResponse(...)`, and receives an `AbortSignal` as its third argument:
+An event-stream operation generates a discriminated union named after the operation with an `Event` suffix, keyed by each event's mapped name. Events without data have no `data` field. Like a model, the union has an exported Zod codec: `<Operation>EventWireSchema`, a `z.discriminatedUnion("type", ...)` over `{ type, data? }` whose `data` uses the event data's wire schema, and `encode<Operation>Event`, which converts an event's data to its wire names and lossless scalar forms and parses the result with that schema. The handler returns an `AsyncIterable` of that union, directly or inside `generatedResponse(...)`, and receives an `AbortSignal` as its third argument:
 
 ```ts
 const handlers: GeneratedHandlers = {
@@ -804,9 +804,33 @@ const handlers: GeneratedHandlers = {
 };
 ```
 
-Until the handler returns, the operation behaves like any other: security failures, thrown and returned public errors, and status validation keep their existing responses. Then the route sends the success status, any `generatedResponse` headers, `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and writes each event as `event:` (the wire name), `id:` for resumable operations, and one `data:` line of JSON encoded with the same wire names and lossless numeric and scalar codecs as JSON responses. Data-less events get an empty `data:` line. Every event is validated before it is written; an invalid event or an error thrown by the iterable after the headers aborts the connection, after flushing the events already written, so clients see a transport error. Errors at that point are not forwarded to the Express error boundary. The stream ends normally when the iterable completes.
+Until the handler returns, the operation behaves like any other: security failures, thrown and returned public errors, and status validation keep their existing responses. Then the route sends the success status, any `generatedResponse` headers, `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and writes each event as `event:` (the wire name), `id:` for resumable operations, and one `data:` line of JSON encoded by the event codec, with the same wire names and lossless numeric and scalar codecs as JSON responses. Data-less events get an empty `data:` line. Every event is validated before it is written; an invalid event or an error thrown by the iterable after the headers aborts the connection, after flushing the events already written, so clients see a transport error. Errors at that point are not forwarded to the Express error boundary. The stream ends normally when the iterable completes.
 
-A `: keep-alive` comment is written every 15 seconds; change the interval with `GeneratedRouteOptions.eventStreamKeepAliveIntervalMs`. When the client disconnects, or the stream aborts, the route aborts the handler's `AbortSignal` and calls `return()` on the iterator, which runs an async generator's `finally` blocks once its pending step settles; pass the signal to whatever the generator awaits so it stops promptly. Output schema bindings do not apply to event streams, and registration fails if one is supplied; event data that needs an application schema binding (an unresolved external reference or a generic other than `PatchableValue`) is rejected at generation.
+A `: keep-alive` comment is written every 15 seconds; change the interval with `GeneratedRouteOptions.eventStreamKeepAliveIntervalMs`. When the client disconnects, or the stream aborts, the route aborts the handler's `AbortSignal` and calls `return()` on the iterator, which runs an async generator's `finally` blocks once its pending step settles; pass the signal to whatever the generator awaits so it stops promptly.
+
+Event data takes application schema bindings the way JSON response bodies take an `output` binding, one per event. An event-stream operation's entry in `GeneratedSchemaBindings` is a `GeneratedEventStreamBinding`: an optional `input` schema as for any operation, and an `events` object keyed by mapped name whose schemas receive the handler's value for that event's data and must transform it into the generated event data before the event codec validates and encodes it. `GeneratedHandlers<typeof bindings>` types each bound event's `data` as its schema's input. Event data that needs a binding (an unresolved external reference or a generic other than `PatchableValue`) is typed `unknown` and registration fails without it. An `output` binding does not apply to event streams: it is a type error, and registration fails if one is supplied.
+
+```ts
+const bindings = {
+    showcaseEventStreamsGenerateReport: {
+        events: {
+            rowReady: domainRowSchema.transform(toReportRow)
+        }
+    }
+};
+
+const handlers: GeneratedHandlers<typeof bindings> = {
+    showcaseEventStreamsGenerateReport: async (input, context, signal) => (async function* () {
+        for await (const row of reports.rows(input.body, signal)) {
+            yield { type: "rowReady", data: row }; // a domain row, transformed by the binding
+        }
+    })()
+};
+
+registerGeneratedRoutes(app, handlers, bindings);
+```
+
+A binding that rejects an event's value after the headers aborts the connection like any other invalid event.
 
 A resumable operation (`.eventStream(resumable: true)`) receives the `Last-Event-ID` request header as the optional `lastEventId` input field and yields `StreamMessage<Event>` values (`{ event, id? }`, exported from `runtime.ts`), so the handler chooses each event's `id:`.
 
