@@ -11,15 +11,18 @@ import com.example.api.LocationApiModule
 import com.example.api.MultipartBody
 import com.example.api.PagedResults
 import com.example.api.ShowcaseApiModule
+import com.example.api.StreamMessage
 import com.example.api.TenantApiModule
 import com.example.api.admin.group.AdminGroupApi
 import com.example.api.admin.role.AdminRoleApi
 import com.example.api.admin.user.AdminUserApi
 import com.example.api.location.structure.LocationStructureApi
+import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.transport.ShowcaseTransportApi
 import com.example.api.tenant.project.TenantProjectApi
 import com.example.api.tenant.projecttask.TenantProjectTaskApi
+import kotlinx.coroutines.flow.Flow
 
 class AdminUserApiMock : AdminUserApi {
     val createCalls = mutableListOf<com.example.api.admin.user.CreateOperation.Request>()
@@ -708,6 +711,45 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
     }
 }
 
+class ShowcaseEventStreamsApiMock : ShowcaseEventStreamsApi {
+    val watchNotificationsCalls = mutableListOf<com.example.api.showcase.eventstreams.WatchNotificationsOperation.Request>()
+
+    var watchNotificationsHandler: (com.example.api.showcase.eventstreams.WatchNotificationsOperation.Request) -> Flow<StreamMessage<com.example.api.showcase.eventstreams.WatchNotificationsOperation.Event>> = {
+        error("No mock handler for watchNotifications")
+    }
+
+    override fun watchNotifications(
+        channel: String?,
+        lastEventId: String?,
+    ): Flow<StreamMessage<com.example.api.showcase.eventstreams.WatchNotificationsOperation.Event>> {
+            val request = com.example.api.showcase.eventstreams.WatchNotificationsOperation.Request(channel = channel, lastEventId = lastEventId)
+        watchNotificationsCalls += request
+        return watchNotificationsHandler(request)
+    }
+
+    val generateReportCalls = mutableListOf<com.example.api.showcase.eventstreams.GenerateReportOperation.Request>()
+
+    var generateReportHandler: (com.example.api.showcase.eventstreams.GenerateReportOperation.Request) -> Flow<com.example.api.showcase.eventstreams.GenerateReportOperation.Event> = {
+        error("No mock handler for generateReport")
+    }
+
+    override fun generateReport(
+        apiKey: String?,
+        body: com.example.api.showcase.eventstreams.models.ReportRequest,
+    ): Flow<com.example.api.showcase.eventstreams.GenerateReportOperation.Event> {
+            val request = com.example.api.showcase.eventstreams.GenerateReportOperation.Request(apiKey = apiKey, body = body)
+        generateReportCalls += request
+        return generateReportHandler(request)
+    }
+
+    fun resetMock() {
+        watchNotificationsCalls.clear()
+        watchNotificationsHandler = { error("No mock handler for watchNotifications") }
+        generateReportCalls.clear()
+        generateReportHandler = { error("No mock handler for generateReport") }
+    }
+}
+
 class TenantProjectApiMock : TenantProjectApi {
     val createCalls = mutableListOf<com.example.api.tenant.project.CreateOperation.Request>()
 
@@ -951,6 +993,7 @@ class ApiModulesMocks {
     lateinit var locationStructureApi: LocationStructureApiMock
     lateinit var showcaseSampleModelsApi: ShowcaseSampleModelsApiMock
     lateinit var showcaseTransportApi: ShowcaseTransportApiMock
+    lateinit var showcaseEventStreamsApi: ShowcaseEventStreamsApiMock
     lateinit var tenantProjectApi: TenantProjectApiMock
     lateinit var tenantProjectTaskApi: TenantProjectTaskApiMock
     lateinit var adminModule: AdminApiModule
@@ -966,11 +1009,12 @@ class ApiModulesMocks {
         locationStructureApi = LocationStructureApiMock()
         showcaseSampleModelsApi = ShowcaseSampleModelsApiMock()
         showcaseTransportApi = ShowcaseTransportApiMock()
+        showcaseEventStreamsApi = ShowcaseEventStreamsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
         adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
-        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi)
+        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi)
         tenantModule = TenantApiModule(projectApi = tenantProjectApi, projectTaskApi = tenantProjectTaskApi)
         apiModules = ApiModules(adminModule = adminModule, locationModule = locationModule, showcaseModule = showcaseModule, tenantModule = tenantModule)
     }
@@ -982,6 +1026,7 @@ class ApiModulesMocks {
         locationStructureApi.resetMock()
         showcaseSampleModelsApi.resetMock()
         showcaseTransportApi.resetMock()
+        showcaseEventStreamsApi.resetMock()
         tenantProjectApi.resetMock()
         tenantProjectTaskApi.resetMock()
     }
