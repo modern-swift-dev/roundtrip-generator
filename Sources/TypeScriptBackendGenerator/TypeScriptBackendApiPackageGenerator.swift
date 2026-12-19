@@ -46,6 +46,8 @@ public struct TypeScriptBackendApiPackageGenerator {
     }
 
     private func validate() throws {
+        try package.validateEventStreams()
+        try package.rejectEventStreams(target: "Express backend")
         guard options.layout == .existingProject || options.packageName.isValidBackendPackageName else {
             throw TypeScriptBackendGeneratorError.invalidPackageName(options.packageName)
         }
@@ -72,7 +74,8 @@ public struct TypeScriptBackendApiPackageGenerator {
                 case .json:
                     break
                 case .none,
-                     .binary:
+                     .binary,
+                     .eventStream:
                     break
             }
             let successStatuses = operation.successResponses.map(\.status)
@@ -92,7 +95,8 @@ public struct TypeScriptBackendApiPackageGenerator {
                     case .json:
                         break
                     case .none,
-                         .binary:
+                         .binary,
+                         .eventStream:
                         break
                 }
             }

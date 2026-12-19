@@ -62,9 +62,10 @@ public extension ApiPackage {
 
 private extension ApiOperation {
     var audienceDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self)
-            + successResponses.compactMap(\.response.dataType)
-            + publicErrors.compactMap(\.response.dataType)
+        [request.dataType].compactMap(\.self)
+            + response.dataTypes
+            + successResponses.flatMap(\.response.dataTypes)
+            + publicErrors.flatMap(\.response.dataTypes)
             + parameters.compactMap { parameter in
                 switch parameter.dataType {
                     case let .stringEnumValue(type, _),

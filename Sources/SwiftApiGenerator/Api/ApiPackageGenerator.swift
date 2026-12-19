@@ -13,6 +13,7 @@ public struct ApiPackageGenerator {
     public func generatedFiles() throws -> [SwiftGeneratedTextFile] {
         try ApiTypeNameResolver.shared.withExclusiveAccess {
             try ApiPackageValidator(package: package).validate()
+            try package.rejectEventStreams(target: "Swift client")
             let directory = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }

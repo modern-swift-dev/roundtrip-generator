@@ -427,6 +427,8 @@ struct SwiftVaporOperationEmitter {
                 "try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: \(statusCodes))"
             case let .binary(mimeType):
                 "try GeneratedResponseEncoder.binary(serviceResponse, contentType: \(mimeType.swiftVaporStringLiteral), validStatusCodes: \(statusCodes))"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 
@@ -442,6 +444,8 @@ struct SwiftVaporOperationEmitter {
                 "GeneratedResponse<Data>"
             case let .json(type):
                 "GeneratedResponse<\(type.map { registry.swiftType(for: $0) } ?? "Void")>"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 

@@ -56,22 +56,22 @@ extension ApiPackage {
         )
     }()
 
-    static let globalKotlin = global.output(
+    static let globalKotlin = global.withoutEventStreams.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("kotlin"),
     )
 
-    static let globalAndroid = global.output(
+    static let globalAndroid = global.withoutEventStreams.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("android"),
     )
 
-    static let globalSpring = global.output(
+    static let globalSpring = global.withoutEventStreams.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("spring"),
     )
 
-    static let globalTypeScript = global.output(
+    static let globalTypeScript = global.withoutEventStreams.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("typescript"),
     )
@@ -181,7 +181,7 @@ extension ApiPackage {
         )
     }()
 
-    static let globalOpenApi = global.output(
+    static let globalOpenApi = global.withoutEventStreams.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi"),
     )
@@ -192,8 +192,8 @@ extension ApiPackage {
         return ApiPackage(
             name: global.name,
             targetDirUrl: codeDir,
-            modules: global.modules.map(\.linuxPortableVaporSample),
-            referencedModules: global.referencedModules.map(\.linuxPortableVaporSample),
+            modules: global.withoutEventStreams.modules.map(\.linuxPortableVaporSample),
+            referencedModules: global.withoutEventStreams.referencedModules.map(\.linuxPortableVaporSample),
             references: global.references.map(\.linuxPortableVaporSample),
             commonReferences: global.commonReferences.map(\.linuxPortableVaporSample),
             imports: [],
@@ -202,12 +202,36 @@ extension ApiPackage {
     }()
 }
 
+extension ApiPackage {
+    /// Drops services with event-stream operations, for generation targets that cannot generate them yet.
+    var withoutEventStreams: ApiPackage {
+        func supported(_ module: ApiModule) -> ApiModule {
+            ApiModule(
+                name: module.name,
+                definitions: module.definitions.filter { !$0.operations.contains { $0.response.eventStream != nil } },
+                references: module.references,
+            )
+        }
+        return ApiPackage(
+            name: name,
+            targetDirUrl: targetDirUrl,
+            modules: modules.map(supported),
+            referencedModules: referencedModules.map(supported),
+            references: references,
+            commonReferences: commonReferences,
+            imports: imports,
+            generateApiModules: generateApiModules,
+        )
+    }
+}
+
 extension ApiModule {
     static let showcase = ApiModule(
         name: "Showcase",
         definitions: [
             .sampleModels,
-            .transport
+            .transport,
+            .eventStreams
         ],
         references: [
             .predefined.sampleVisibility
@@ -310,6 +334,45 @@ extension ApiService {
         references: [
             .predefined.uploadReceipt,
             .predefined.deleteReceiptRequest
+        ],
+    )
+}
+
+extension ApiService {
+    static let eventStreams = ApiService(
+        name: "EventStreams",
+        operations: [
+            .get(
+                name: "watchNotifications",
+                path: .relative("/showcase/events/notifications"),
+                security: .unsecured,
+                parameters: [
+                    .query("channel", .string()).optional
+                ],
+                events: .eventStream(resumable: true) {
+                    ApiStreamEvent("notification", .predefined.notificationEnvelope.asRef)
+                    ApiStreamEvent("heartbeat")
+                },
+            ),
+            .post(
+                name: "generateReport",
+                path: .relative("/showcase/events/reports"),
+                security: .secured,
+                request: .predefined.reportRequest.asRef,
+                events: .eventStream {
+                    ApiStreamEvent("progress", .predefined.reportProgress.asRef)
+                    ApiStreamEvent("row_ready", .predefined.reportRow.asRef, propertyName: "rowReady")
+                    ApiStreamEvent("completed", .predefined.reportSummary.asRef)
+                    ApiStreamEvent("failed", .predefined.reportFailure.asRef)
+                },
+            )
+        ],
+        references: [
+            .predefined.reportRequest,
+            .predefined.reportProgress,
+            .predefined.reportRow,
+            .predefined.reportSummary,
+            .predefined.reportFailure
         ],
     )
 }
@@ -456,6 +519,30 @@ extension ApiTypeSchema.predefined {
     static let deleteReceiptRequest: ApiTypeSchema = .object(typeName: "DeleteReceiptRequest", properties: [
         .array("upload_ids", propertyName: "uploadIds", of: .uuid),
         .string("reason").optional
+    ])
+
+    static let reportRequest: ApiTypeSchema = .object(typeName: "ReportRequest", properties: [
+        .string("query"),
+        .int("row_limit", propertyName: "rowLimit").optional
+    ])
+
+    static let reportProgress: ApiTypeSchema = .object(typeName: "ReportProgress", properties: [
+        .double("percent")
+    ])
+
+    static let reportRow: ApiTypeSchema = .object(typeName: "ReportRow", properties: [
+        .int64("index"),
+        .string("value")
+    ])
+
+    static let reportSummary: ApiTypeSchema = .object(typeName: "ReportSummary", properties: [
+        .int64("row_count", propertyName: "rowCount"),
+        .date("completed_at", propertyName: "completedAt")
+    ])
+
+    static let reportFailure: ApiTypeSchema = .object(typeName: "ReportFailure", properties: [
+        .string("code"),
+        .string("message")
     ])
 
     static let tenantStatus: ApiTypeSchema = .stringEnum(typeName: "TenantStatus", values: [
@@ -720,6 +807,10 @@ private extension ApiResponseBody {
                 self
             case let .json(dataType):
                 .json(dataType?.linuxPortableVaporSample)
+            case let .eventStream(stream):
+                .eventStream(resumable: stream.resumable, events: stream.events.map { event in
+                    ApiStreamEvent(event.rawName, event.dataType?.linuxPortableVaporSample, propertyName: event.propertyName)
+                })
         }
     }
 }

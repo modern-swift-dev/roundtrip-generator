@@ -147,6 +147,8 @@ public struct KotlinApiPackageGenerator {
     }
 
     private func validate() throws {
+        try package.validateEventStreams()
+        try package.rejectEventStreams(target: "Kotlin Multiplatform client")
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinGeneratorError.invalidBasePackage(options.basePackage)
         }

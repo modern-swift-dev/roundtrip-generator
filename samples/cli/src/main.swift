@@ -1,4 +1,5 @@
 import Foundation
+import GeneratorModels
 import KotlinAndroidApiGenerator
 import KotlinApiGenerator
 import KotlinSpringBootGenerator
@@ -26,7 +27,9 @@ func main() {
             print("Success!")
             return
         }
-        try ApiPackageGenerator(package: .global).write()
+        // Every target skips the event-stream showcase until it supports it; validate it here meanwhile.
+        try ApiPackage.global.validateEventStreams()
+        try ApiPackageGenerator(package: .global.withoutEventStreams).write()
         try KotlinApiPackageGenerator(package: .globalKotlin).write()
         try KotlinAndroidApiPackageGenerator(
             package: .globalAndroid,

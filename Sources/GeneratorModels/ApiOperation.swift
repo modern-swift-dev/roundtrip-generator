@@ -233,7 +233,8 @@ public extension ApiOperation {
                 } else {
                     .none
                 }
-            case .binary:
+            case .binary,
+                 .eventStream:
                 response
         }
 
@@ -689,6 +690,183 @@ public extension ApiOperation {
             parameters: parameters,
             request: request == nil ? .none : .json(request),
             response: response.map { .json($0) } ?? .none,
+            acceptableStatuses: acceptableStatuses,
+            publicErrors: publicErrors,
+            extraImports: extraImports,
+        )
+    }
+}
+
+// MARK: - Event-Stream Creation-Time Syntax
+
+public extension ApiOperation {
+    /// Create an event-stream `GET` operation
+    ///
+    /// - parameter name: The name of the operation. Ex: `watchOrders`
+    /// - parameter path: The request path of the operation. Ex: `.relative("/orders/events")`
+    /// - parameter security: The security level of the operation. Defaults to `secured`
+    /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
+    /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter extraImports: Imports added to the generated operation file.
+    static func get(
+        name: String,
+        path: ApiOperationPath,
+        security: ApiAuthorizationHeaderPolicy = .secured,
+        parameters: [ApiParameter] = [],
+        events: ApiEventStream,
+        acceptableStatuses: [Int] = [200],
+        publicErrors: [ApiPublicError] = [],
+        extraImports: [ApiImport] = [],
+    ) -> ApiOperation {
+        .init(
+            name: name.capitalCased,
+            method: .get,
+            path: path,
+            security: security,
+            parameters: parameters,
+            request: .none,
+            response: .eventStream(events),
+            acceptableStatuses: acceptableStatuses,
+            publicErrors: publicErrors,
+            extraImports: extraImports,
+        )
+    }
+
+    /// Create an event-stream `POST` operation
+    ///
+    /// - parameter name: The name of the operation. Ex: `generate`
+    /// - parameter path: The request path of the operation. Ex: `.relative("/completions")`
+    /// - parameter security: The security level of the operation. Defaults to `secured`
+    /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
+    /// - parameter request: The request `ApiTypeSchema` of the operation.
+    /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter extraImports: Imports added to the generated operation file.
+    static func post(
+        name: String,
+        path: ApiOperationPath,
+        security: ApiAuthorizationHeaderPolicy = .secured,
+        parameters: [ApiParameter] = [],
+        request: ApiTypeSchema?,
+        events: ApiEventStream,
+        acceptableStatuses: [Int] = [200],
+        publicErrors: [ApiPublicError] = [],
+        extraImports: [ApiImport] = [],
+    ) -> ApiOperation {
+        .init(
+            name: name.capitalCased,
+            method: .post,
+            path: path,
+            security: security,
+            parameters: parameters,
+            request: .json(request),
+            response: .eventStream(events),
+            acceptableStatuses: acceptableStatuses,
+            publicErrors: publicErrors,
+            extraImports: extraImports,
+        )
+    }
+
+    /// Create an event-stream `PUT` operation
+    ///
+    /// - parameter name: The name of the operation. Ex: `replaceDraft`
+    /// - parameter path: The request path of the operation. Ex: `.relative("/drafts/{id}")`
+    /// - parameter security: The security level of the operation. Defaults to `secured`
+    /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
+    /// - parameter request: The request `ApiTypeSchema` of the operation.
+    /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter extraImports: Imports added to the generated operation file.
+    static func put(
+        name: String,
+        path: ApiOperationPath,
+        security: ApiAuthorizationHeaderPolicy = .secured,
+        parameters: [ApiParameter] = [],
+        request: ApiTypeSchema,
+        events: ApiEventStream,
+        acceptableStatuses: [Int] = [200],
+        publicErrors: [ApiPublicError] = [],
+        extraImports: [ApiImport] = [],
+    ) -> ApiOperation {
+        .init(
+            name: name.capitalCased,
+            method: .put,
+            path: path,
+            security: security,
+            parameters: parameters,
+            request: .json(request),
+            response: .eventStream(events),
+            acceptableStatuses: acceptableStatuses,
+            publicErrors: publicErrors,
+            extraImports: extraImports,
+        )
+    }
+
+    /// Create an event-stream `PATCH` operation
+    ///
+    /// - parameter name: The name of the operation. Ex: `amendDraft`
+    /// - parameter path: The request path of the operation. Ex: `.relative("/drafts/{id}")`
+    /// - parameter security: The security level of the operation. Defaults to `secured`
+    /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
+    /// - parameter request: The request `ApiTypeSchema` of the operation.
+    /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter extraImports: Imports added to the generated operation file.
+    static func patch(
+        name: String,
+        path: ApiOperationPath,
+        security: ApiAuthorizationHeaderPolicy = .secured,
+        parameters: [ApiParameter] = [],
+        request: ApiTypeSchema,
+        events: ApiEventStream,
+        acceptableStatuses: [Int] = [200],
+        publicErrors: [ApiPublicError] = [],
+        extraImports: [ApiImport] = [],
+    ) -> ApiOperation {
+        .init(
+            name: name.capitalCased,
+            method: .patch,
+            path: path,
+            security: security,
+            parameters: parameters,
+            request: .json(request),
+            response: .eventStream(events),
+            acceptableStatuses: acceptableStatuses,
+            publicErrors: publicErrors,
+            extraImports: extraImports,
+        )
+    }
+
+    /// Create an event-stream `DELETE` operation
+    ///
+    /// - parameter name: The name of the operation. Ex: `purgeDrafts`
+    /// - parameter path: The request path of the operation. Ex: `.relative("/drafts")`
+    /// - parameter security: The security level of the operation. Defaults to `secured`
+    /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
+    /// - parameter request: The optional request body data type.
+    /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter extraImports: Imports added to the generated operation file.
+    static func delete(
+        name: String,
+        path: ApiOperationPath,
+        security: ApiAuthorizationHeaderPolicy = .secured,
+        parameters: [ApiParameter] = [],
+        request: ApiTypeSchema? = nil,
+        events: ApiEventStream,
+        acceptableStatuses: [Int] = [200],
+        publicErrors: [ApiPublicError] = [],
+        extraImports: [ApiImport] = [],
+    ) -> ApiOperation {
+        .init(
+            name: name.capitalCased,
+            method: .delete,
+            path: path,
+            security: security,
+            parameters: parameters,
+            request: request == nil ? .none : .json(request),
+            response: .eventStream(events),
             acceptableStatuses: acceptableStatuses,
             publicErrors: publicErrors,
             extraImports: extraImports,

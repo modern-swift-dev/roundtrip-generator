@@ -272,6 +272,8 @@ struct TypeScriptBackendOperationEmitter {
                 "Uint8Array"
             case let .json(dataType):
                 dataType.map { models.typeDeclaration(for: $0) } ?? "void"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 
@@ -400,6 +402,8 @@ struct TypeScriptBackendOperationEmitter {
                 }
                 response.status(output.status).type("application/json").send(responseBody);
                 """
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 
@@ -696,6 +700,8 @@ struct TypeScriptBackendRoutesEmitter {
                 case let .json(type): type.map { models.typeDeclaration(for: $0) } ?? "undefined"
                 case .binary: "Uint8Array"
                 case .none: "undefined"
+                case .eventStream:
+                    preconditionFailure("Event streams are rejected before generation")
             }
         }.uniqued()
         let publicErrorBodyType = publicErrorBodies.isEmpty ? "never" : publicErrorBodies.joined(separator: " | ")

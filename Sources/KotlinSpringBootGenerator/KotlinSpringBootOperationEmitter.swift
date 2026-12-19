@@ -507,6 +507,8 @@ struct KotlinSpringBootOperationEmitter {
                 "GeneratedResponseEntityEncoder.binary(serviceResponse, MediaType.parseMediaType(\(mimeType.kotlinSpringBootStringLiteral)), validStatusCodes = \(validStatusCodes))"
             case .json:
                 "GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = \(validStatusCodes))"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 
@@ -522,6 +524,8 @@ struct KotlinSpringBootOperationEmitter {
                 "GeneratedResponse<ByteArray>"
             case let .json(type):
                 "GeneratedResponse<\(type.map { $0.kotlinSpringBootTypeName(options: options).declaration } ?? "Unit")>"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 
@@ -533,6 +537,8 @@ struct KotlinSpringBootOperationEmitter {
                 "ResponseEntity<ByteArray>"
             case let .json(type):
                 "ResponseEntity<\(type.map { $0.kotlinSpringBootTypeName(options: options).declaration } ?? "Unit")>"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 
@@ -562,6 +568,8 @@ struct KotlinSpringBootOperationEmitter {
                 "MediaType.APPLICATION_JSON_VALUE"
             case let .binary(mimeType):
                 mediaTypeConstant(mimeType)
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 

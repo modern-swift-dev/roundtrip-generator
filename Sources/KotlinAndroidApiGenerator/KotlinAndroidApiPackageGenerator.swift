@@ -155,6 +155,8 @@ public struct KotlinAndroidApiPackageGenerator {
     }
 
     private func validate() throws {
+        try package.validateEventStreams()
+        try package.rejectEventStreams(target: "Android client")
         guard options.basePackage.isValidKotlinAndroidPackage else {
             throw KotlinAndroidGeneratorError.invalidBasePackage(options.basePackage)
         }

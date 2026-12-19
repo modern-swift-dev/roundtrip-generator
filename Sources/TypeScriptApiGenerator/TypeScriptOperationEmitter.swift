@@ -357,6 +357,8 @@ struct TypeScriptApiServiceEmitter {
                 return "this.client.executeBinary(\(builderName)(\(requestVariable)), \(statuses))"
             case .none:
                 return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses))"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 
@@ -402,6 +404,8 @@ struct TypeScriptApiServiceEmitter {
                 return "ApiOperationResult<ArrayBuffer>"
             case .none:
                 return "ApiResponse"
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
         }
     }
 

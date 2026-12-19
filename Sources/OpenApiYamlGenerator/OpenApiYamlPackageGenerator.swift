@@ -30,6 +30,8 @@ public struct OpenApiYamlPackageGenerator {
     }
 
     private func render() throws -> String {
+        try package.validateEventStreams()
+        try package.rejectEventStreams(target: "OpenAPI")
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)
@@ -306,6 +308,8 @@ public struct OpenApiYamlPackageGenerator {
                         }
                     }
                 }
+            case .eventStream:
+                preconditionFailure("Event streams are rejected before generation")
             case let .json(dataType):
                 guard let dataType else {
                     return
