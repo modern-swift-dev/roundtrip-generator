@@ -437,14 +437,20 @@ public struct KotlinAndroidApiPackageGenerator {
         try validatePath(operation: operation, parameters: parameters)
     }
 
-    /// Event classes are nested in the operation's `Event` interface, next to its companion object,
-    /// so a class named after one of those or after an event's data type would shadow it.
+    /// Event classes are nested in the operation's `Event` interface, beside its companion object, so a class
+    /// named like that interface, its companion's `List`/`ApiStreamEventType` references, or any type that an
+    /// event's Kotlin data declaration refers to would shadow it.
     private func validateEventNames(_ operation: ApiOperation) throws {
         guard let stream = operation.response.eventStream else {
             return
         }
-        let reservedNames = Set(["Event", "Companion"] + stream.events.compactMap { $0.dataType?.typeName?.kotlinTypeName })
-        let collisions = Set(stream.events.map(\.kotlinEventTypeName)).intersection(reservedNames)
+        let referencedNames = stream.events.compactMap(\.dataType).flatMap { dataType in
+            dataType.kotlinTypeDeclaration(options: options)
+                .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
+                .map(String.init)
+        }
+        let reservedNames = Set(["Event", "Companion", "List", "ApiStreamEventType"] + referencedNames)
+        let collisions = Set(stream.events.map(\.kotlinTypeName)).intersection(reservedNames)
         guard collisions.isEmpty else {
             throw invalidOperation(operation, "has event names that shadow generated or referenced types: \(collisions.sorted())")
         }

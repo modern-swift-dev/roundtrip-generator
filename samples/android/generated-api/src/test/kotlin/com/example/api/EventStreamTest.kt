@@ -152,6 +152,31 @@ class EventStreamTest {
             assertEquals("6", request.getHeader("Last-Event-ID"))
         }
 
+    @Test fun streamStripsOneLeadingByteOrderMark() =
+        runBlocking {
+            server.enqueue(eventStream("\uFEFFevent: progress\ndata: {\"percent\":5.0}\n\n"))
+            val events = service().generateReport(body = ReportRequest(query = "sales")).toList()
+            assertEquals(listOf(GenerateReportOperation.Event.Progress(ReportProgress(percent = 5.0))), events)
+        }
+
+    @Test fun idFieldContainingNulIsIgnored() =
+        runBlocking {
+            server.enqueue(
+                eventStream(
+                    "id: 5\nevent: heartbeat\ndata:\n\n" +
+                        "id: 6\u0000x\nevent: heartbeat\ndata:\n\n",
+                ),
+            )
+            val messages = service().watchNotifications().toList()
+            assertEquals(
+                listOf(
+                    StreamMessage(WatchNotificationsOperation.Event.Heartbeat, "5"),
+                    StreamMessage(WatchNotificationsOperation.Event.Heartbeat, "5"),
+                ),
+                messages,
+            )
+        }
+
     @Test fun streamIsColdAndThrowsPreStreamErrorsFromCollect() =
         runBlocking {
             server.enqueue(MockResponse().setResponseCode(401).setBody("{\"error\":\"unauthorized\"}"))

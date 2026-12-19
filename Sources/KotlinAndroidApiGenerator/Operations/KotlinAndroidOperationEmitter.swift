@@ -46,11 +46,11 @@ struct KotlinAndroidOperationEmitter {
     }
 
     private func methodSignature(name: String, parameters: [String]) -> String {
-        let modifier = operation.response.eventStream == nil ? "suspend fun" : "fun"
+        let modifier = operation.kotlinAndroidIsSuspending ? "suspend fun" : "fun"
         return Block {
             "\(modifier) \(name)("
             Indentation { NodeList(parameters.map { "\($0)," as any Node }) }
-            "): \(serviceReturnType)"
+            "): \(operation.kotlinAndroidServiceReturnType(options: options))"
         }.toString()
     }
 
@@ -153,17 +153,6 @@ struct KotlinAndroidOperationEmitter {
         operation.response.eventStream?.resumable == true
     }
 
-    private var serviceReturnType: String {
-        if operation.response.eventStream != nil {
-            let event = "\(operation.kotlinOperationTypeName).Event"
-            return isResumable ? "Flow<StreamMessage<\(event)>>" : "Flow<\(event)>"
-        }
-        guard let dataType = operation.response.dataType else {
-            return "ApiResponse"
-        }
-        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(options: options))>"
-    }
-
     private var validStatusCodes: [Int] {
         guard operation.response.dataType != nil else {
             return operation.clientAcceptableStatuses
@@ -224,10 +213,10 @@ struct KotlinAndroidOperationEmitter {
     private func eventDeclaration(_ stream: ApiEventStream) -> any Node {
         let cases = stream.events.map { event in
             guard let dataType = event.dataType else {
-                return "data object \(event.kotlinEventTypeName) : Event"
+                return "data object \(event.kotlinTypeName) : Event"
             }
             return Block {
-                "data class \(event.kotlinEventTypeName)("
+                "data class \(event.kotlinTypeName)("
                 Indentation {
                     "val data: \(dataType.kotlinTypeDeclaration(options: options)),"
                 }
@@ -237,10 +226,10 @@ struct KotlinAndroidOperationEmitter {
         }
         let descriptors = stream.events.map { event in
             guard let dataType = event.dataType else {
-                return "ApiStreamEventType.Empty(\(event.rawName.kotlinStringLiteral), \(event.kotlinEventTypeName))," as any Node
+                return "ApiStreamEventType.Empty(\(event.rawName.kotlinStringLiteral), \(event.kotlinTypeName))," as any Node
             }
             let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
-            return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), serializer<\(typeDeclaration)>()) { \(event.kotlinEventTypeName)(it) }," as any Node
+            return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), serializer<\(typeDeclaration)>()) { \(event.kotlinTypeName)(it) }," as any Node
         }
         return Block {
             "sealed interface Event {"
@@ -960,11 +949,5 @@ private extension ApiOperation {
             .union(requestImports)
             .union(responseImports)
             .union(streamImports)
-    }
-}
-
-extension ApiStreamEvent {
-    var kotlinEventTypeName: String {
-        propertyName.kotlinTypeName
     }
 }
