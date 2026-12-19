@@ -361,6 +361,26 @@ class EventStreamTest {
         )
     }
 
+    @Test
+    fun idleTimeoutBelowOneMillisecondIsRejectedInsteadOfFailingEveryRead() {
+        val httpClient = HttpClient(OkHttp)
+        try {
+            val failure =
+                assertFailsWith<IllegalArgumentException> {
+                    KtorRestClient(
+                        httpClient = httpClient,
+                        baseUrlProvider = { "http://127.0.0.1" },
+                        apiKeyProvider = { null },
+                        bodyCodec = JsonBodyCodec,
+                        eventStreamIdleTimeout = Duration.ZERO,
+                    )
+                }
+            assertEquals("eventStreamIdleTimeout must be at least 1 millisecond", failure.message)
+        } finally {
+            httpClient.close()
+        }
+    }
+
     private fun withServer(
         routes: Route.() -> Unit,
         apiKey: String? = "Bearer test",

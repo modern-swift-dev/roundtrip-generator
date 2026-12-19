@@ -588,6 +588,10 @@ class KtorRestClient(
     private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
     private val eventStreamIdleTimeout: Duration = 60.seconds,
 ) : RestClient {
+    init {
+        require(eventStreamIdleTimeout.inWholeMilliseconds >= 1) { "eventStreamIdleTimeout must be at least 1 millisecond" }
+    }
+
     override val errors: SharedFlow<ApiError> = errorFlow
 
     override suspend fun apiKey(): String? = apiKeyProvider.apiKey()?.takeIf { it.isNotBlank() }
