@@ -181,7 +181,7 @@ extension ApiPackage {
         )
     }()
 
-    static let globalOpenApi = global.withoutEventStreams.output(
+    static let globalOpenApi = global.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi"),
     )

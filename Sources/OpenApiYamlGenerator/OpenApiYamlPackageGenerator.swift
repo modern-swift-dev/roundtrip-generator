@@ -31,14 +31,13 @@ public struct OpenApiYamlPackageGenerator {
 
     private func render() throws -> String {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: .openApi)
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)
 
         var yaml = OpenApiYamlWriter()
         yaml.line(OpenApiYamlGeneratedTextFile.managedHeader)
-        yaml.line("openapi: 3.1.2")
+        yaml.line("openapi: 3.2.0")
         yaml.map("info") {
             yaml.scalar("title", options.title ?? package.name)
             yaml.scalar("version", options.version)
@@ -131,7 +130,8 @@ public struct OpenApiYamlPackageGenerator {
         }
 
         let parameters = operation.expandedParameters
-        if !parameters.isEmpty || operation.path.isRuntime {
+        let isResumable = operation.response.eventStream?.resumable == true
+        if !parameters.isEmpty || operation.path.isRuntime || isResumable {
             yaml.list("parameters") {
                 if operation.path.isRuntime {
                     yaml.mapItem {
@@ -147,6 +147,16 @@ public struct OpenApiYamlPackageGenerator {
                 for parameter in parameters {
                     yaml.mapItem {
                         renderParameter(parameter, &yaml, context: context)
+                    }
+                }
+                if isResumable {
+                    yaml.mapItem {
+                        yaml.scalar("name", "Last-Event-ID")
+                        yaml.scalar("in", "header")
+                        yaml.scalar("required", false)
+                        yaml.map("schema") {
+                            yaml.scalar("type", "string")
+                        }
                     }
                 }
             }
@@ -308,8 +318,15 @@ public struct OpenApiYamlPackageGenerator {
                         }
                     }
                 }
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                var mutableContext = context
+                yaml.map("content") {
+                    yaml.map("text/event-stream") {
+                        yaml.map("itemSchema") {
+                            renderStreamEvents(stream, &yaml, context: &mutableContext)
+                        }
+                    }
+                }
             case let .json(dataType):
                 guard let dataType else {
                     return
@@ -322,6 +339,38 @@ public struct OpenApiYamlPackageGenerator {
                         }
                     }
                 }
+        }
+    }
+
+    private func renderStreamEvents(_ stream: ApiEventStream, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
+        yaml.list("oneOf") {
+            for event in stream.events {
+                yaml.mapItem {
+                    yaml.scalar("title", event.rawName)
+                    yaml.scalar("type", "object")
+                    yaml.map("properties") {
+                        yaml.map("event") {
+                            yaml.scalar("type", "string")
+                            yaml.scalar("const", event.rawName)
+                        }
+                        if let dataType = event.dataType {
+                            yaml.map("data") {
+                                yaml.scalar("type", "string")
+                                yaml.scalar("contentMediaType", "application/json")
+                                yaml.map("contentSchema") {
+                                    renderSchema(dataType, &yaml, context: &context)
+                                }
+                            }
+                        }
+                        if stream.resumable {
+                            yaml.map("id") {
+                                yaml.scalar("type", "string")
+                            }
+                        }
+                    }
+                    yaml.list("required", scalars: event.dataType == nil ? ["event"] : ["event", "data"])
+                }
+            }
         }
     }
 
@@ -740,7 +789,7 @@ public struct OpenApiYamlPackageGenerator {
                     if let requestType = operation.request.dataType {
                         context.registerUsed(type: requestType)
                     }
-                    if let responseType = operation.response.dataType {
+                    for responseType in operation.response.dataTypes {
                         context.registerUsed(type: responseType)
                     }
                     for success in operation.successResponses {

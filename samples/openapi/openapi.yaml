@@ -1,5 +1,5 @@
 # Generated code. Do not edit.
-openapi: 3.1.2
+openapi: 3.2.0
 info:
   title: "Global"
   version: "1.0.0"
@@ -720,6 +720,152 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/IdRole"
+  "/showcase/events/notifications":
+    get:
+      operationId: "ShowcaseEventStreamsWatchNotifications"
+      summary: "WatchNotifications"
+      tags:
+        - "Showcase.EventStreams"
+      security:
+        - {}
+      parameters:
+        -
+          name: "channel"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "Last-Event-ID"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  -
+                    title: "notification"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "notification"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/NotificationEnvelope"
+                      id:
+                        type: "string"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "heartbeat"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "heartbeat"
+                      id:
+                        type: "string"
+                    required:
+                      - "event"
+  "/showcase/events/reports":
+    post:
+      operationId: "ShowcaseEventStreamsGenerateReport"
+      summary: "GenerateReport"
+      tags:
+        - "Showcase.EventStreams"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  -
+                    title: "progress"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "progress"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportProgress"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "row_ready"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "row_ready"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportRow"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "completed"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "completed"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportSummary"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "failed"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "failed"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportFailure"
+                    required:
+                      - "event"
+                      - "data"
   "/showcase/matrix/{matrix_id}":
     get:
       operationId: "ShowcaseSampleModelsGetMatrix"
@@ -1972,6 +2118,61 @@ components:
               type: "null"
       required:
         - "upload_ids"
+    ReportRequest:
+      type: "object"
+      properties:
+        query:
+          type: "string"
+        row_limit:
+          anyOf:
+            -
+              type: "integer"
+              format: "int64"
+            -
+              type: "null"
+      required:
+        - "query"
+    ReportProgress:
+      type: "object"
+      properties:
+        percent:
+          type: "number"
+          format: "double"
+      required:
+        - "percent"
+    ReportRow:
+      type: "object"
+      properties:
+        index:
+          type: "integer"
+          format: "int64"
+        value:
+          type: "string"
+      required:
+        - "index"
+        - "value"
+    ReportSummary:
+      type: "object"
+      properties:
+        row_count:
+          type: "integer"
+          format: "int64"
+        completed_at:
+          type: "string"
+          format: "date-time"
+      required:
+        - "row_count"
+        - "completed_at"
+    ReportFailure:
+      type: "object"
+      properties:
+        code:
+          type: "string"
+        message:
+          type: "string"
+      required:
+        - "code"
+        - "message"
     TenantStatus:
       type: "string"
       enum:

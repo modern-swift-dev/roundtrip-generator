@@ -53,7 +53,7 @@ import Testing
 
         #expect(file.relativePath == "openapi.yaml")
         #expect(yaml.hasPrefix("# Generated code. Do not edit."))
-        #expect(yaml.contains("openapi: 3.1.2"))
+        #expect(yaml.contains("openapi: 3.2.0\n"))
         #expect(yaml.contains("""
         info:
           title: "Test"
