@@ -66,10 +66,12 @@ struct KotlinAndroidApiMocksEmitter {
         }
         var code = declaration.toString()
         for operation in definition.operations {
-            code = code.replacingOccurrences(
-                of: "\(operation.kotlinOperationTypeName).Request",
-                with: "\(packageName(module: module, definition: definition)).\(operation.kotlinOperationTypeName).Request",
-            )
+            for nestedType in ["Request", "Event"] {
+                code = code.replacingOccurrences(
+                    of: "\(operation.kotlinOperationTypeName).\(nestedType)",
+                    with: "\(packageName(module: module, definition: definition)).\(operation.kotlinOperationTypeName).\(nestedType)",
+                )
+            }
         }
         return code
     }
@@ -90,15 +92,16 @@ struct KotlinAndroidApiMocksEmitter {
     }
 
     private func handlerStorage(operation: ApiOperation) -> any Node {
+        let suspendModifier = operation.response.eventStream == nil ? "suspend " : ""
         if operation.request.mockRequiresProgress {
             return """
-            var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: suspend (\(operation.kotlinOperationTypeName).Request, ApiProgress?) -> \(returnType(operation: operation)) = { _, _ ->
+            var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: \(suspendModifier)(\(operation.kotlinOperationTypeName).Request, ApiProgress?) -> \(returnType(operation: operation)) = { _, _ ->
                 error("No mock handler for \(operation.kotlinMethodName)")
             }
             """
         }
         return """
-        var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: suspend (\(operation.kotlinOperationTypeName).Request) -> \(returnType(operation: operation)) = {
+        var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: \(suspendModifier)(\(operation.kotlinOperationTypeName).Request) -> \(returnType(operation: operation)) = {
             error("No mock handler for \(operation.kotlinMethodName)")
         }
         """
@@ -241,6 +244,10 @@ struct KotlinAndroidApiMocksEmitter {
     }
 
     private func returnType(operation: ApiOperation) -> String {
+        if let stream = operation.response.eventStream {
+            let event = "\(operation.kotlinOperationTypeName).Event"
+            return stream.resumable ? "Flow<StreamMessage<\(event)>>" : "Flow<\(event)>"
+        }
         guard let dataType = operation.response.dataType else {
             return "ApiResponse"
         }
@@ -328,6 +335,10 @@ struct KotlinAndroidApiMocksEmitter {
                         imports.formUnion(runtimeImports(["ApiProgress"], currentPackage: currentPackage))
                     }
                     imports.formUnion(runtimeImports(["ApiOperationResult", "ApiResponse"], currentPackage: currentPackage))
+                    if operation.response.eventStream != nil {
+                        imports.formUnion(runtimeImports(["StreamMessage"], currentPackage: currentPackage))
+                        imports.insert("kotlinx.coroutines.flow.Flow")
+                    }
                     var inputTypes: [ApiTypeSchema] = [operation.request.dataType].compactMap(\.self)
                     for parameter in operation.expandedParameters {
                         imports.formUnion(parameter.dataType.kotlinOperationImports(options: scoped.options))

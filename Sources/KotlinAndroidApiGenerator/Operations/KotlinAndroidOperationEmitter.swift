@@ -24,6 +24,10 @@ struct KotlinAndroidOperationEmitter {
             "object \(operation.kotlinOperationTypeName) {"
             Indentation {
                 requestDeclaration()
+                if let stream = operation.response.eventStream {
+                    NewLine()
+                    eventDeclaration(stream)
+                }
             }
             "}"
         }
@@ -42,8 +46,9 @@ struct KotlinAndroidOperationEmitter {
     }
 
     private func methodSignature(name: String, parameters: [String]) -> String {
-        Block {
-            "suspend fun \(name)("
+        let modifier = operation.response.eventStream == nil ? "suspend fun" : "fun"
+        return Block {
+            "\(modifier) \(name)("
             Indentation { NodeList(parameters.map { "\($0)," as any Node }) }
             "): \(serviceReturnType)"
         }.toString()
@@ -51,7 +56,7 @@ struct KotlinAndroidOperationEmitter {
 
     private func serviceParameters(includeDefaults: Bool, includeProgress: Bool = true) -> [String] {
         let runtime = operation.path.isRuntime ? ["requestUrl: String"] : []
-        let properties = operation.expandedParameters.map(requestProperty) + requestBodyProperty()
+        let properties = operation.expandedParameters.map(requestProperty) + requestBodyProperty() + lastEventIdProperty()
         var parameters = runtime + properties.map { property in
             let declaration = String(property.dropFirst(4))
             return includeDefaults ? declaration : String(declaration.components(separatedBy: " =")[0])
@@ -66,11 +71,15 @@ struct KotlinAndroidOperationEmitter {
         let runtime = operation.path.isRuntime ? ["requestUrl"] : []
         let parameters = operation.expandedParameters.map(\.propertyName.kotlinPropertyName)
         let body = operation.request.hasBody ? ["body"] : []
-        let arguments = (runtime + parameters + body).map { "\($0) = \($0)" }.joined(separator: ", ")
+        let lastEventId = isResumable ? ["lastEventId"] : []
+        let arguments = (runtime + parameters + body + lastEventId).map { "\($0) = \($0)" }.joined(separator: ", ")
         return "val request = \(operation.kotlinOperationTypeName).Request(\(arguments))"
     }
 
     func serviceMethodImplementation() -> any Node {
+        if operation.response.eventStream != nil {
+            return streamMethodImplementation()
+        }
         let requestArgument = operation.security == .unsecured ? "request" : "adaptedRequest"
         var callArguments = ["request = \(requestArgument)"]
         if operation.request.requiresProgress {
@@ -106,7 +115,49 @@ struct KotlinAndroidOperationEmitter {
         }
     }
 
+    private func streamMethodImplementation() -> any Node {
+        let requestArgument = operation.security == .unsecured ? "request" : "adaptedRequest"
+        var callArguments = [
+            "request = \(requestArgument),",
+            "events = \(operation.kotlinOperationTypeName).Event.streamEvents,",
+            "validStatusCodes = setOf(\(validStatusCodes.map(String.init).joined(separator: ", "))),"
+        ]
+        if operation.request.requiresProgress {
+            callArguments.append("progress = progress,")
+        }
+        return Block {
+            "override \(serviceMethodDeclaration(includeProgressDefault: false)) ="
+            Indentation {
+                "flow {"
+                Indentation {
+                    requestConstruction()
+                    if operation.security != .unsecured {
+                        "val adaptedRequest = \(adaptedRequestExpression)"
+                    }
+                    "val messages ="
+                    Indentation {
+                        "client.stream("
+                        Indentation {
+                            NodeList(callArguments.map { $0 as any Node })
+                        }
+                        ")"
+                    }
+                    isResumable ? "emitAll(messages)" : "emitAll(messages.map { it.event })"
+                }
+                "}"
+            }
+        }
+    }
+
+    private var isResumable: Bool {
+        operation.response.eventStream?.resumable == true
+    }
+
     private var serviceReturnType: String {
+        if operation.response.eventStream != nil {
+            let event = "\(operation.kotlinOperationTypeName).Event"
+            return isResumable ? "Flow<StreamMessage<\(event)>>" : "Flow<\(event)>"
+        }
         guard let dataType = operation.response.dataType else {
             return "ApiResponse"
         }
@@ -170,6 +221,49 @@ struct KotlinAndroidOperationEmitter {
         }
     }
 
+    private func eventDeclaration(_ stream: ApiEventStream) -> any Node {
+        let cases = stream.events.map { event in
+            guard let dataType = event.dataType else {
+                return "data object \(event.kotlinEventTypeName) : Event"
+            }
+            return Block {
+                "data class \(event.kotlinEventTypeName)("
+                Indentation {
+                    "val data: \(dataType.kotlinTypeDeclaration(options: options)),"
+                }
+                ") : Event"
+            }
+            .toString()
+        }
+        let descriptors = stream.events.map { event in
+            guard let dataType = event.dataType else {
+                return "ApiStreamEventType.Empty(\(event.rawName.kotlinStringLiteral), \(event.kotlinEventTypeName))," as any Node
+            }
+            let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
+            return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), serializer<\(typeDeclaration)>()) { \(event.kotlinEventTypeName)(it) }," as any Node
+        }
+        return Block {
+            "sealed interface Event {"
+            Indentation {
+                cases.joined(separator: "\n\n")
+                NewLine()
+                "companion object {"
+                Indentation {
+                    "internal val streamEvents: List<ApiStreamEventType<Event>> ="
+                    Indentation {
+                        "listOf("
+                        Indentation {
+                            NodeList(descriptors)
+                        }
+                        ")"
+                    }
+                }
+                "}"
+            }
+            "}"
+        }
+    }
+
     private func requestDeclaration() -> any Node {
         let constructor = requestConstructor()
         let members = requestMembers()
@@ -209,7 +303,7 @@ struct KotlinAndroidOperationEmitter {
         let runtimePathProperty = operation.path.isRuntime ? ["val requestUrl: String"] : []
         let parameterProperties = operation.expandedParameters.map(requestProperty)
         let bodyProperty = requestBodyProperty()
-        return (runtimePathProperty + parameterProperties + bodyProperty)
+        return (runtimePathProperty + parameterProperties + bodyProperty + lastEventIdProperty())
             .map { "\($0)," }
             .joined(separator: "\n")
     }
@@ -254,6 +348,10 @@ struct KotlinAndroidOperationEmitter {
             case let .json(type):
                 type.map { ["val body: \($0.kotlinTypeDeclaration(options: options))"] } ?? []
         }
+    }
+
+    private func lastEventIdProperty() -> [String] {
+        isResumable ? ["val lastEventId: String? = null"] : []
     }
 
     private func requestMembers() -> String {
@@ -481,7 +579,8 @@ struct KotlinAndroidOperationEmitter {
     private func headersFunction() -> String {
         let headers = operation.expandedParameters.filter { $0.location == .header }
         let cookies = operation.expandedParameters.filter { $0.location == .cookie }
-        return mapFunction(name: "headers", parameters: headers, additionalLines: cookieHeaderLines(cookies))
+        let lastEventId = isResumable ? ["lastEventId?.let { values[\"Last-Event-ID\"] = it }"] : []
+        return mapFunction(name: "headers", parameters: headers, additionalLines: cookieHeaderLines(cookies) + lastEventId)
     }
 
     private func mapFunction(name: String, parameters: [ApiParameter], additionalLines: [String] = []) -> String {
@@ -851,9 +950,21 @@ private extension ApiOperation {
             .map { $0.dataType.kotlinOperationImports(options: options) }
             .reduce(Set<String>()) { $0.union($1) }
         let requestImports = request.dataType?.kotlinTypeImports(options: options) ?? []
-        let responseImports = response.dataType?.kotlinTypeImports(options: options) ?? []
+        let responseImports = response.dataTypes
+            .map { $0.kotlinTypeImports(options: options) }
+            .reduce(Set<String>()) { $0.union($1) }
+        let streamImports: Set<String> = response.eventStream.map { stream in
+            stream.events.contains { $0.dataType != nil } ? ["kotlinx.serialization.serializer"] : []
+        } ?? []
         return parameterImports
             .union(requestImports)
             .union(responseImports)
+            .union(streamImports)
+    }
+}
+
+extension ApiStreamEvent {
+    var kotlinEventTypeName: String {
+        propertyName.kotlinTypeName
     }
 }

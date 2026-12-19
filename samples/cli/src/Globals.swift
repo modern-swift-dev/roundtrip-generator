@@ -61,7 +61,7 @@ extension ApiPackage {
             .appendingPathComponent("kotlin"),
     )
 
-    static let globalAndroid = global.withoutEventStreams.output(
+    static let globalAndroid = global.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("android"),
     )

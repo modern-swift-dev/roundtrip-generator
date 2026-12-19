@@ -4,21 +4,136 @@ import KotlinAndroidApiGenerator
 import Testing
 
 struct KotlinAndroidEventStreamTests {
-    private func watch(events: [ApiStreamEvent]) -> ApiOperation {
-        ApiOperation.get(name: "watch", path: .relative("/watch"), security: .unsecured, events: .eventStream(events: events))
+    private let note = ApiTypeSchema.object(typeName: "Note", properties: [.string("text")])
+
+    private func watch(resumable: Bool = false, events: [ApiStreamEvent]) -> ApiOperation {
+        ApiOperation.get(
+            name: "watch",
+            path: .relative("/watch"),
+            security: .unsecured,
+            parameters: [.query("channel", .string()).optional],
+            events: .eventStream(resumable: resumable, events: events),
+        )
     }
 
     private func package(watch: ApiOperation) -> ApiPackage {
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         return ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch], references: [note])])
         ])
     }
 
-    @Test func `android client rejects event streams as unsupported`() {
-        let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .androidClient)) {
-            try KotlinAndroidApiPackageGenerator(package: package).generatedFiles()
+    private func generatedFile(
+        _ suffix: String,
+        watch: ApiOperation,
+        options: KotlinAndroidGeneratorOptions = .init(),
+    ) throws -> String {
+        let files = try KotlinAndroidApiPackageGenerator(package: package(watch: watch), options: options).generatedFiles()
+        return try #require(files.first { $0.relativePath.hasSuffix(suffix) }).contents
+    }
+
+    @Test func `operation declares a sealed event type with data classes and data objects`() throws {
+        let operation = try generatedFile("/live/feed/WatchOperation.kt", watch: watch(events: [
+            ApiStreamEvent("note_added", note.asRef, propertyName: "noteAdded"),
+            ApiStreamEvent("heartbeat")
+        ]))
+        #expect(operation.contains("""
+            sealed interface Event {
+                data class NoteAdded(
+                    val data: Note,
+                ) : Event
+
+                data object Heartbeat : Event
+        """))
+        #expect(operation.contains("internal val streamEvents: List<ApiStreamEventType<Event>> ="))
+        #expect(operation.contains("ApiStreamEventType.Data(\"note_added\", serializer<Note>()) { NoteAdded(it) },"))
+        #expect(operation.contains("ApiStreamEventType.Empty(\"heartbeat\", Heartbeat),"))
+        #expect(operation.contains("import com.example.api.live.feed.models.Note"))
+        #expect(operation.contains("accept = \"text/event-stream\","))
+    }
+
+    @Test func `service returns a cold flow of events that connects on collect`() throws {
+        let service = try generatedFile("/live/feed/LiveFeedApi.kt", watch: watch(events: [ApiStreamEvent("heartbeat")]))
+        #expect(service.contains("""
+            fun watch(
+                channel: String? = null,
+            ): Flow<WatchOperation.Event>
+        """))
+        #expect(service.contains("""
+            override fun watch(
+                channel: String?,
+            ): Flow<WatchOperation.Event> =
+                flow {
+                    val request = WatchOperation.Request(channel = channel)
+                    val messages =
+                        client.stream(
+                            request = request,
+                            events = WatchOperation.Event.streamEvents,
+                            validStatusCodes = setOf(200),
+                        )
+                    emitAll(messages.map { it.event })
+                }
+        """))
+        #expect(!service.contains("import com.example.api.ApiStreamEventType"))
+        for flowImport in ["Flow", "emitAll", "flow", "map"] {
+            #expect(service.contains("import kotlinx.coroutines.flow.\(flowImport)\n"))
+        }
+    }
+
+    @Test func `resumable operation sends last event id and yields stream messages`() throws {
+        let watch = watch(resumable: true, events: [ApiStreamEvent("note_added", note.asRef)])
+        let service = try generatedFile("/live/feed/LiveFeedApi.kt", watch: watch)
+        #expect(service.contains("""
+            fun watch(
+                channel: String? = null,
+                lastEventId: String? = null,
+            ): Flow<StreamMessage<WatchOperation.Event>>
+        """))
+        #expect(service.contains("val request = WatchOperation.Request(channel = channel, lastEventId = lastEventId)"))
+        #expect(service.contains("emitAll(messages)"))
+        #expect(service.contains("import com.example.api.StreamMessage"))
+        let operation = try generatedFile("/live/feed/WatchOperation.kt", watch: watch)
+        #expect(operation.contains("val lastEventId: String? = null,"))
+        #expect(operation.contains("lastEventId?.let { values[\"Last-Event-ID\"] = it }"))
+    }
+
+    @Test func `mocks record stream calls and fail without a handler`() throws {
+        let mocks = try generatedFile(
+            "/testing/ApiModulesMocks.kt",
+            watch: watch(resumable: true, events: [ApiStreamEvent("heartbeat")]),
+            options: .init(generateMocks: true),
+        )
+        let request = "com.example.api.live.feed.WatchOperation.Request"
+        let event = "com.example.api.live.feed.WatchOperation.Event"
+        #expect(mocks.contains("val watchCalls = mutableListOf<\(request)>()"))
+        #expect(mocks.contains("var watchHandler: (\(request)) -> Flow<StreamMessage<\(event)>> = {\n        error(\"No mock handler for watch\")"))
+        #expect(mocks.contains("return watchHandler(request)"))
+        #expect(mocks.contains("override fun watch("))
+        #expect(mocks.contains("import kotlinx.coroutines.flow.Flow\n"))
+        #expect(mocks.contains("import com.example.api.StreamMessage\n"))
+    }
+
+    @Test(arguments: [
+        [ApiStreamEvent("Note", ApiTypeSchema.object(typeName: "Note", properties: [.string("text")]).asRef)],
+        [ApiStreamEvent("event")],
+        [ApiStreamEvent("companion")]
+    ])
+    func `event class names must not shadow generated or referenced types`(events: [ApiStreamEvent]) {
+        #expect(throws: KotlinAndroidGeneratorError.self) {
+            try KotlinAndroidApiPackageGenerator(package: package(watch: watch(events: events))).generatedFiles()
+        }
+    }
+
+    @Test func `resumable operation rejects a parameter named lastEventId`() {
+        let watch = ApiOperation.get(
+            name: "watch",
+            path: .relative("/watch"),
+            security: .unsecured,
+            parameters: [.query("lastEventId", .string())],
+            events: .eventStream(resumable: true) { ApiStreamEvent("heartbeat") },
+        )
+        #expect(throws: KotlinAndroidGeneratorError.self) {
+            try KotlinAndroidApiPackageGenerator(package: package(watch: watch)).generatedFiles()
         }
     }
 
