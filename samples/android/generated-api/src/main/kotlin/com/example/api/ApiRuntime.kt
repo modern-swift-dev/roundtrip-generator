@@ -874,6 +874,11 @@ internal class ServerSentEventParser(
     private var lastEventId: String? = null
     private var skipLineFeed = false
 
+    init {
+        // WHATWG strips one leading byte order mark once, at the start of the stream.
+        if (source.rangeEquals(0, BYTE_ORDER_MARK)) source.skip(BYTE_ORDER_MARK.size.toLong())
+    }
+
     /** Returns the next dispatched event, or `null` when the stream ends. */
     fun next(): ServerSentEvent? {
         var event = ""
@@ -910,6 +915,7 @@ internal class ServerSentEventParser(
     }
 
     private companion object {
+        val BYTE_ORDER_MARK = "\uFEFF".encodeUtf8()
         val LINE_TERMINATORS = "\r\n".encodeUtf8()
         const val CARRIAGE_RETURN: Byte = 13
         const val LINE_FEED: Byte = 10
