@@ -18,7 +18,7 @@ struct SwiftVaporEventStreamTests {
     private func package(watch: ApiOperation) -> ApiPackage {
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         return ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch], references: [Self.delta])])
         ])
     }
 
