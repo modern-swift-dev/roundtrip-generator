@@ -115,9 +115,6 @@ public struct TypeScriptBackendApiPackageGenerator {
 
     private func validate(stream: ApiEventStream, operation: ApiOperation) throws {
         for event in stream.events {
-            guard !event.rawName.isEmpty, !event.rawName.contains(where: \.isNewline) else {
-                throw TypeScriptBackendGeneratorError.invalidPackage(reason: "operation \(operation.name) has an event wire name that cannot be framed: \(event.rawName.debugDescription)")
-            }
             // Event data is validated by its generated wire schema; application schema bindings do not apply to events.
             guard event.dataType?.containsBackendCustomizableType != true else {
                 throw TypeScriptBackendGeneratorError

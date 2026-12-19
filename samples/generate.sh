@@ -11,6 +11,7 @@ cd "$script_dir"
 # compile generated TypeScript sample
 npm install --prefix "$script_dir/typescript" --ignore-scripts --package-lock=false
 npm run --prefix "$script_dir/typescript" build
+node --test "$script_dir/typescript/tests/runtime.test.mjs"
 
 # compile and exercise the standalone TypeScript backend sample
 npm install --prefix "$script_dir/typescript-backend" --ignore-scripts --package-lock=false

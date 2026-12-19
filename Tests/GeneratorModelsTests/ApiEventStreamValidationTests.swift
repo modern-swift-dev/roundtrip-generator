@@ -31,6 +31,17 @@ struct ApiEventStreamValidationTests {
         }
     }
 
+    @Test(arguments: ["", "row\nready", "row\rready"])
+    func `event wire names must fit on one event line`(rawName: String) {
+        let operation = ApiOperation.get(name: "watch", path: .relative("/watch"), events: .eventStream {
+            ApiStreamEvent(rawName, delta.asRef, propertyName: "row")
+        })
+
+        #expect(throws: ApiEventStreamError.invalid(operationName: "Watch", violation: .unframableRawName(rawName))) {
+            try package(operation).validateEventStreams()
+        }
+    }
+
     @Test func `event wire names must be unique`() {
         let operation = ApiOperation.get(name: "watch", path: .relative("/watch"), events: .eventStream {
             ApiStreamEvent("delta", delta.asRef)

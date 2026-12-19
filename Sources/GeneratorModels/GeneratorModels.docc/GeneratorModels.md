@@ -54,7 +54,7 @@ An operation can respond with an event stream of server-sent events. Pass `event
 )
 ```
 
-Generators validate event streams with `validateEventStreams()` and report broken rules as ``ApiEventStreamError``. A generator that cannot generate event streams yet fails with ``ApiEventStreamError/unsupported(operationName:target:)`` and writes nothing.
+Generators validate event streams with `validateEventStreams()` and report broken rules as ``ApiEventStreamError``.
 
 ## Topics
 

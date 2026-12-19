@@ -5,6 +5,9 @@ public enum ApiEventStreamViolation: Sendable, Equatable {
     /// The event stream declares no events.
     case noEvents
 
+    /// An event's wire name cannot be written on one SSE `event:` line: it is empty or contains a line break.
+    case unframableRawName(String)
+
     /// Two events share a wire name.
     case duplicateRawName(String)
 
@@ -38,6 +41,8 @@ private extension ApiEventStreamViolation {
         switch self {
             case .noEvents:
                 "it must declare at least one event"
+            case let .unframableRawName(name):
+                "the wire name \(name.debugDescription) cannot be written on one event line"
             case let .duplicateRawName(name):
                 "more than one event has the wire name \"\(name)\""
             case let .duplicatePropertyName(name):
@@ -78,6 +83,9 @@ private extension ApiOperation {
         }
         if stream.events.isEmpty {
             return .noEvents
+        }
+        if let name = stream.events.map(\.rawName).first(where: { $0.isEmpty || $0.unicodeScalars.contains { $0 == "\n" || $0 == "\r" } }) {
+            return .unframableRawName(name)
         }
         if let name = stream.events.map(\.rawName).firstDuplicate(by: \.self) {
             return .duplicateRawName(name)

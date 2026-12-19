@@ -74,7 +74,7 @@ To generate from the repository root and validate TypeScript and OpenAPI togethe
 ./samples/generate.sh
 ```
 
-The script requires zsh, Swift, npm, and the `redocly` CLI. Generated output is checked in under `samples`.
+The script requires zsh, Swift, npm, and the `redocly` CLI 2.87.0 or later (for OpenAPI 3.2). Generated output is checked in under `samples`.
 
 To regenerate only the native Android client:
 
