@@ -9,7 +9,8 @@ struct TypeScriptTanStackQueryEmitter {
     func source() -> String {
         let operations = package.modules.flatMap { module in
             module.definitions.flatMap { definition in
-                definition.operations.map { operation in
+                // Event streams have no query or mutation helper; their plain client method still exists.
+                definition.operations.filter { $0.response.eventStream == nil }.map { operation in
                     (module: module, definition: definition, operation: operation)
                 }
             }

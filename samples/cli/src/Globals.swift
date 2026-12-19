@@ -71,7 +71,7 @@ extension ApiPackage {
             .appendingPathComponent("spring"),
     )
 
-    static let globalTypeScript = global.withoutEventStreams.output(
+    static let globalTypeScript = global.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("typescript"),
     )

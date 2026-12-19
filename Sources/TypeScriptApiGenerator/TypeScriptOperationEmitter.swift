@@ -39,8 +39,11 @@ struct TypeScriptOperationFileEmitter {
             MultipartBody,
             PagedResults,
             PatchableValue,
+            ServerSentEvent,
+            StreamMessage,
             appendQueryParameter,
             decodePagedResults,
+            decodeStreamMessage,
             encodeFormValue,
             makeCookieHeader
         } from "./runtime.js";
@@ -114,6 +117,14 @@ struct TypeScriptOperationEmitter {
         "build\(operationPrefix)Request"
     }
 
+    var eventTypeName: String {
+        "\(operationPrefix)Event"
+    }
+
+    var eventDecoderName: String {
+        "decode\(eventTypeName)"
+    }
+
     func requestDeclaration() -> String {
         let fields = requestFields().joined(separator: "\n")
         return """
@@ -159,8 +170,9 @@ struct TypeScriptOperationEmitter {
             let nullable = parameter.isRequired && !hasDefault ? "" : " | null"
             return "\(parameter.propertyName.tsPropertyName)\(optional): \(emitter.declaration)\(nullable);"
         }
+        let lastEventId = operation.response.eventStream?.resumable == true ? ["lastEventId?: string | null;"] : []
         let body = requestBodyField()
-        return runtimePath + params + body
+        return runtimePath + params + lastEventId + body
     }
 
     private func requestBodyField() -> [String] {
@@ -214,7 +226,11 @@ struct TypeScriptOperationEmitter {
     private func headersSource() -> String {
         let headerParams = operation.expandedParameters.filter { $0.location == .header }
         let cookieParams = operation.expandedParameters.filter { $0.location == .cookie }
-        let headerMap = mapSource(variableName: "headers", parameters: headerParams)
+        var headerMap = mapSource(variableName: "headers", parameters: headerParams)
+        if operation.response.eventStream?.resumable == true {
+            // An empty last event ID means none, so no header is sent (WHATWG).
+            headerMap += "\nappendQueryParameter(headers, \"Last-Event-ID\", request.lastEventId || undefined);"
+        }
         guard !cookieParams.isEmpty else {
             return headerMap
         }
@@ -302,8 +318,9 @@ struct TypeScriptApiServiceEmitter {
     func source() -> String {
         let interfaceMethods = definition.operations.map(interfaceMethod).joined(separator: "\n")
         let implementations = definition.operations.map(implementation).joined(separator: "\n\n")
+        let events = definition.operations.compactMap(eventSource).map { "\($0)\n\n" }.joined()
         return """
-        export interface \(definition.tsApiTypeName(moduleName: module.name)) {
+        \(events)export interface \(definition.tsApiTypeName(moduleName: module.name)) {
         \(interfaceMethods.prepad())
         }
 
@@ -315,18 +332,62 @@ struct TypeScriptApiServiceEmitter {
         """
     }
 
+    private func eventSource(operation: ApiOperation) -> String? {
+        guard let stream = operation.response.eventStream else {
+            return nil
+        }
+        let emitter = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options)
+        let members = stream.events.map { event in
+            let type = event.propertyName.tsPropertyName.tsStringLiteral
+            guard let dataType = event.dataType else {
+                return "| { type: \(type) }"
+            }
+            let declaration = TypeScriptTypeEmitter(dataType: dataType, options: options, declaredTypePrefix: "Models.").declaration
+            return "| { type: \(type); data: \(declaration) }"
+        }.joined(separator: "\n")
+        let cases = stream.events.map { event in
+            let type = event.propertyName.tsPropertyName.tsStringLiteral
+            let value = event.dataType.map { dataType in
+                let decoder = responseDecoder(for: dataType)
+                let callee = decoder.hasPrefix("(") ? "(\(decoder))" : decoder
+                return "{ type: \(type), data: \(callee)(JSON.parse(message.data)) }"
+            } ?? "{ type: \(type) }"
+            return """
+            case \(event.rawName.tsStringLiteral):
+                return \(value);
+            """
+        }.joined(separator: "\n")
+        return """
+        export type \(emitter.eventTypeName) =
+        \(members.prepad());
+
+        function \(emitter.eventDecoderName)(message: ServerSentEvent): \(emitter.eventTypeName) | undefined {
+            switch (message.event) {
+        \(cases.prepad(2))
+                default:
+                    return undefined;
+            }
+        }
+        """
+    }
+
     private func interfaceMethod(operation: ApiOperation) -> String {
         let emitter = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options)
-        return "\(operation.name.tsPropertyName)(request: \(emitter.requestTypeName)): Promise<\(returnType(operation: operation))>;"
+        return "\(operation.name.tsPropertyName)(\(parameters(operation: operation, emitter: emitter))): Promise<\(returnType(operation: operation))>;"
+    }
+
+    private func parameters(operation: ApiOperation, emitter: TypeScriptOperationEmitter) -> String {
+        let signal = operation.response.eventStream == nil ? "" : ", signal?: AbortSignal"
+        return "request: \(emitter.requestTypeName)\(signal)"
     }
 
     private func implementation(operation: ApiOperation) -> String {
         let emitter = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options)
         let requestVariable = operation.security == .unsecured ? "request" : "adaptedRequest"
         let securitySource = securitySource(operation: operation)
-        let execute = executeExpression(operation: operation, requestVariable: requestVariable, builderName: emitter.builderName)
+        let execute = executeExpression(operation: operation, requestVariable: requestVariable, emitter: emitter)
         return """
-        async \(operation.name.tsPropertyName)(request: \(emitter.requestTypeName)): Promise<\(returnType(operation: operation))> {
+        async \(operation.name.tsPropertyName)(\(parameters(operation: operation, emitter: emitter))): Promise<\(returnType(operation: operation))> {
         \(securitySource.prepad())
             return \(execute);
         }
@@ -344,7 +405,8 @@ struct TypeScriptApiServiceEmitter {
         }
     }
 
-    private func executeExpression(operation: ApiOperation, requestVariable: String, builderName: String) -> String {
+    private func executeExpression(operation: ApiOperation, requestVariable: String, emitter: TypeScriptOperationEmitter) -> String {
+        let builderName = emitter.builderName
         let statuses = "[\(validStatusCodes(operation: operation).map(String.init).joined(separator: ", "))]"
         switch operation.response {
             case let .json(type):
@@ -357,8 +419,11 @@ struct TypeScriptApiServiceEmitter {
                 return "this.client.executeBinary(\(builderName)(\(requestVariable)), \(statuses))"
             case .none:
                 return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses))"
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                let decoder = stream.resumable
+                    ? "(message) => decodeStreamMessage(message, \(emitter.eventDecoderName))"
+                    : emitter.eventDecoderName
+                return "this.client.executeEventStream(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
         }
     }
 
@@ -404,8 +469,9 @@ struct TypeScriptApiServiceEmitter {
                 return "ApiOperationResult<ArrayBuffer>"
             case .none:
                 return "ApiResponse"
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                let eventTypeName = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options).eventTypeName
+                return stream.resumable ? "AsyncIterable<StreamMessage<\(eventTypeName)>>" : "AsyncIterable<\(eventTypeName)>"
         }
     }
 

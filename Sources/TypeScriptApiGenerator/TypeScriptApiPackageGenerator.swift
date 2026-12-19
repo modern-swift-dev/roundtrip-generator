@@ -22,7 +22,6 @@ public struct TypeScriptApiPackageGenerator {
 
     public func generatedFiles() throws -> [TypeScriptGeneratedTextFile] {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: .typeScriptClient)
         let rootDataTypes = rootDataTypes()
         let dataTypes = allGeneratedDataTypes(from: rootDataTypes)
         try validate(dataTypes: dataTypes, rootDataTypes: rootDataTypes)
@@ -252,6 +251,9 @@ public struct TypeScriptApiPackageGenerator {
         var names: [String] = []
         if operation.path.isRuntime {
             names.append("requestUrl")
+        }
+        if operation.response.eventStream?.resumable == true {
+            names.append("lastEventId")
         }
         switch operation.request {
             case .none:

@@ -760,6 +760,28 @@ try TypeScriptApiPackageGenerator(
 
 The plain flavor generates runtime, models, request builders, API interfaces, services, and package entry points. The TanStack Query flavor also generates query helpers and adds TanStack Query package metadata.
 
+Event-stream operations return `Promise<AsyncIterable<Event>>`, where `Event` is a discriminated union named like the operation's request type with `Event` in place of `Request` (for example `ShowcaseEventStreamsGenerateReportEvent`), such as `{ type: "rowReady"; data: Models.ReportRow } | { type: "heartbeat" }`. The `type` is the event's mapped name, and data is decoded with the generated model decoders. The promise resolves once success headers arrive, and a non-success status rejects it with `ApiError`. Pass an `AbortSignal` as the second argument; aborting it or leaving the `for await` loop early closes the connection. Undeclared event names are skipped, a declared event whose data fails to decode ends iteration with an error, and a dropped connection fails iteration.
+
+```ts
+const api = new ApiModules(new ApiClient({ baseUrl: "https://api.example.com", apiKey: token }));
+const controller = new AbortController();
+const events = await api.showcaseModule.eventStreamsApi.generateReport({ body: { query: "sales" } }, controller.signal);
+for await (const event of events) {
+    switch (event.type) {
+        case "rowReady":
+            console.log(event.data.value);
+            break;
+        case "completed":
+            console.log(event.data.rowCount);
+            break;
+    }
+}
+```
+
+Resumable operations yield `StreamMessage<Event>` values with the event and its last event ID (`id`, carried forward between events), and accept an optional `lastEventId` request property sent as `Last-Event-ID`. The client never reconnects on its own and ignores `retry:`; reopening the stream belongs to the application. TanStack Query helpers are not generated for event-stream operations.
+
+Event streams require `fetch` response streaming (a readable `Response.body`). Browsers and Node.js support it; some runtimes, such as React Native, do not, and the call rejects with `ApiError` there.
+
 Common integration flow:
 
 ```sh
