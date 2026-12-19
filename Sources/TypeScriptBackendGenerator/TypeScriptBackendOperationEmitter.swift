@@ -39,7 +39,7 @@ struct TypeScriptBackendOperationEmitter {
         let requestType = handlerRequestType()
         let responseType = handlerResponseType()
         let inputDeclaration = parameterInputDeclaration()
-        // Output schema bindings do not apply to event streams: each event is validated by its generated wire schema.
+        // Output schema bindings do not apply to event streams: each event's data has its own binding.
         let (streamParameter, outputBinding) = eventStream == nil
             ? ("", "Bindings[\"\(handlerName)\"]")
             : (", signal: AbortSignal", "{}")
@@ -66,7 +66,16 @@ struct TypeScriptBackendOperationEmitter {
         "encodeStreamMessage_\(handlerName)"
     }
 
-    /// The event union and the encoders that validate each event and turn it into an SSE frame.
+    private var eventBinderName: String {
+        "bindEvent_\(handlerName)"
+    }
+
+    /// The event union as the handler yields it, with each event's data typed by its schema binding, if any.
+    private var boundEventTypeName: String {
+        "\(eventTypeName)<Bindings[\"\(handlerName)\"]>"
+    }
+
+    /// The event union, its Zod codec, and the encoders that validate each event and turn it into an SSE frame.
     private func eventStreamDeclarations() -> String {
         guard let eventStream else {
             return ""
@@ -74,46 +83,113 @@ struct TypeScriptBackendOperationEmitter {
         let members = eventStream.events.map { event in
             let type = event.propertyName.backendPropertyName.backendStringLiteral
             return if let dataType = event.dataType {
-                "    | { type: \(type); data: \(models.typeDeclaration(for: dataType)) }"
+                "    | { type: \(type); data: GeneratedEventDataValue<Binding, \(type), \(models.typeDeclaration(for: dataType))> }"
             } else {
                 "    | { type: \(type) }"
             }
         }
-        let cases = eventStream.events.map { event in
+        let wireSchemaName = "\(eventTypeName)WireSchema"
+        let schemaMembers = eventStream.events.map { event in
+            let type = event.propertyName.backendPropertyName.backendStringLiteral
+            let fields = ["type: z.literal(\(type)),"] + (event.dataType.map { ["data: \(models.schemaExpression(for: $0)),"] } ?? [])
+            return "z.object({\n\(fields.joined(separator: "\n").prepad())\n})"
+        }
+        let codecCases = eventStream.events.map { event in
+            let type = event.propertyName.backendPropertyName.backendStringLiteral
+            let data = event.dataType.map {
+                ", data: \(models.encodeExpression(for: $0, value: "value.data", validation: .enclosingSchema, schemas: schemas))"
+            } ?? ""
+            return """
+            case \(type):
+                return \(wireSchemaName)().parse({ type: value.type\(data) });
+            """
+        }
+        let frameCases = eventStream.events.map { event in
             let type = event.propertyName.backendPropertyName.backendStringLiteral
             let wireName = event.rawName.backendStringLiteral
-            guard let dataType = event.dataType else {
-                return "case \(type): return { event: \(wireName) };"
-            }
-            let encoded = models.encodeRootExpression(for: dataType, value: "event.data", schemas: schemas)
-            return "case \(type): return { event: \(wireName), data: stringifyJsonResponse(\(encoded)) };"
+            return event.dataType == nil
+                ? "case \(type): return { event: \(wireName) };"
+                : "case \(type): return { event: \(wireName), data: stringifyJsonResponse(wire.data) };"
         }
         let messageEncoder = eventStream.resumable
             ? """
 
-            function \(streamMessageEncoderName)(message: StreamMessage<\(eventTypeName)>): GeneratedEventFrame {
+            function \(streamMessageEncoderName)<Event>(message: StreamMessage<Event>, bind: (event: Event) => \(eventTypeName)): GeneratedEventFrame {
                 if (typeof message !== "object" || message === null) {
                     throw new Error("Invalid stream message");
                 }
-                return { ...\(eventEncoderName)(message.event), id: message.id };
+                return { ...\(eventEncoderName)(bind(message.event)), id: message.id };
             }
             """
             : ""
         return """
-        export type \(eventTypeName) =
+        export type \(eventTypeName)<Binding = {}> =
         \(members.joined(separator: "\n"));
 
-        function \(eventEncoderName)(event: \(eventTypeName)): GeneratedEventFrame {
-            if (typeof event !== "object" || event === null) {
-                throw new Error("Invalid event");
-            }
-            switch (event.type) {
-        \(cases.joined(separator: "\n").prepad(2))
+        export const \(wireSchemaName) = lazySchema(() => z.discriminatedUnion("type", [
+        \(schemaMembers.joined(separator: ",\n").prepad())
+        ]));
+
+        export function encode\(eventTypeName)(value: \(eventTypeName)): z.output<ReturnType<typeof \(wireSchemaName)>> {
+            switch (value.type) {
+        \(codecCases.joined(separator: "\n").prepad(2))
                 default:
-                    throw new Error("Undeclared event type");
+                    return \(wireSchemaName)().parse(value);
+            }
+        }
+
+        function \(eventEncoderName)(event: \(eventTypeName)): GeneratedEventFrame {
+            const wire = encode\(eventTypeName)(event);
+            switch (wire.type) {
+        \(frameCases.joined(separator: "\n").prepad(2))
             }
         }\(messageEncoder)
         """
+    }
+
+    /// Applies each event's schema binding, which turns the handler's application value into the generated event data.
+    private func eventBinderSource() -> String {
+        guard let eventStream else {
+            return ""
+        }
+        let dataEvents = eventStream.events.filter { $0.dataType != nil }
+        guard !dataEvents.isEmpty else {
+            return "const \(eventBinderName) = (event: \(boundEventTypeName)): \(eventTypeName) => event as \(eventTypeName);"
+        }
+        let cases = dataEvents.map { event in
+            let type = event.propertyName.backendPropertyName.backendStringLiteral
+            return """
+            case \(type): {
+                const binding = bindings?.\(handlerName)?.events?.[\(type)];
+                return (binding ? { type: event.type, data: binding.parse(event.data) } : event) as \(eventTypeName);
+            }
+            """
+        }
+        return """
+        const \(eventBinderName) = (event: \(boundEventTypeName)): \(eventTypeName) => {
+            switch (event.type) {
+        \(cases.joined(separator: "\n").prepad(2))
+                default:
+                    return event as \(eventTypeName);
+            }
+        };
+        """
+    }
+
+    /// The type of this operation's entry in `GeneratedSchemaBindings`.
+    func schemaBindingType() -> String {
+        if let eventStream {
+            let data = eventStream.events.compactMap { event in
+                event.dataType.map { "\(event.propertyName.backendPropertyName): \(models.typeDeclaration(for: $0))" }
+            }
+            return "GeneratedEventStreamBinding<{\(data.isEmpty ? "" : " \(data.joined(separator: "; ")) ")}>"
+        }
+        let responseType: String = if case let .json(dataType?) = operation.response {
+            models.typeDeclaration(for: dataType)
+        } else {
+            "unknown"
+        }
+        return "GeneratedOperationBinding<unknown, unknown, \(responseType)>"
     }
 
     func handlerField() -> String {
@@ -163,8 +239,12 @@ struct TypeScriptBackendOperationEmitter {
         if requiresOutputSchemaBinding {
             lines.append("if (!bindings?.\(handlerName)?.output) { throw new Error(\"Missing schema binding for \(handlerName) output\"); }")
         }
-        if eventStream != nil {
+        if let eventStream {
             lines.append("if (bindings?.\(handlerName)?.output) { throw new Error(\"Event stream operation \(handlerName) does not support an output schema binding\"); }")
+            for event in eventStream.events where event.dataType?.containsBackendCustomizableType == true {
+                let type = event.propertyName.backendPropertyName
+                lines.append("if (!bindings?.\(handlerName)?.events?.[\(type.backendStringLiteral)]) { throw new Error(\"Missing schema binding for \(handlerName) event \(type)\"); }")
+            }
         }
         return lines.joined(separator: "\n")
     }
@@ -181,6 +261,7 @@ struct TypeScriptBackendOperationEmitter {
         \(policyValidation.prepad(4))
         \(multipartAdapterRegistrationSource().prepad(4))
         \(publicErrorSerializerSource().prepad(4))
+        \(eventBinderSource().prepad(4))
         \(routeSource(handlerVariable: handlerVariable).prepad(4))
         }
         """
@@ -356,7 +437,7 @@ struct TypeScriptBackendOperationEmitter {
             case let .json(dataType):
                 dataType.map { models.typeDeclaration(for: $0) } ?? "void"
             case let .eventStream(stream):
-                stream.resumable ? "AsyncIterable<StreamMessage<\(eventTypeName)>>" : "AsyncIterable<\(eventTypeName)>"
+                stream.resumable ? "AsyncIterable<StreamMessage<\(boundEventTypeName)>>" : "AsyncIterable<\(boundEventTypeName)>"
         }
     }
 
@@ -486,7 +567,9 @@ struct TypeScriptBackendOperationEmitter {
                 response.status(output.status).type("application/json").send(responseBody);
                 """
             case let .eventStream(stream):
-                let encoder = stream.resumable ? streamMessageEncoderName : eventEncoderName
+                let encoder = stream.resumable
+                    ? "(message: StreamMessage<\(boundEventTypeName)>) => \(streamMessageEncoderName)(message, \(eventBinderName))"
+                    : "(event: \(boundEventTypeName)) => \(eventEncoderName)(\(eventBinderName)(event))"
                 return "await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, \(encoder));"
         }
     }
@@ -844,6 +927,14 @@ struct TypeScriptBackendRoutesEmitter {
             output?: GeneratedSchemaBinding<WireOutput, HandlerOutput>;
         }
 
+        /** Bindings of an event-stream operation: an input schema, and one schema per event, keyed by mapped name, that turns the handler's value into the event data. */
+        export interface GeneratedEventStreamBinding<EventData = Record<string, unknown>> {
+            input?: GeneratedSchemaBinding;
+            /** Event streams bind each event's data instead. */
+            output?: never;
+            events?: { readonly [Type in keyof EventData]?: GeneratedSchemaBinding<EventData[Type]> };
+        }
+
         export type GeneratedMaybePromise<Value> = Value | Promise<Value>;
 
         export interface GeneratedRequestPolicy<Context = unknown> {
@@ -936,14 +1027,7 @@ struct TypeScriptBackendRoutesEmitter {
         }
 
         export interface GeneratedSchemaBindings {
-        \(operations.map { operation in
-            let responseType: String = if case let .json(dataType?) = operation.operation.response {
-                models.typeDeclaration(for: dataType)
-            } else {
-                "unknown"
-            }
-            return "    \(operation.handlerName)?: GeneratedOperationBinding<unknown, unknown, \(responseType)>;"
-        }.joined(separator: "\n"))
+        \(operations.map { "    \($0.handlerName)?: \($0.schemaBindingType());" }.joined(separator: "\n"))
         }
 
         export type GeneratedHandlerInput<Binding, Default> = Binding extends { input?: infer Schema }
@@ -957,6 +1041,12 @@ struct TypeScriptBackendRoutesEmitter {
         export type GeneratedHandlerOutput<Binding, Default> = GeneratedHandlerValue<Binding, Default>
             | GeneratedResponse<Awaited<GeneratedHandlerValue<Binding, Default>>>
             | Promise<GeneratedResponse<Awaited<GeneratedHandlerValue<Binding, Default>>> | Awaited<GeneratedHandlerValue<Binding, Default>>>;
+
+        export type GeneratedEventDataValue<Binding, Type extends string, Default> = Binding extends { events?: infer Events }
+            ? Type extends keyof NonNullable<Events>
+                ? NonNullable<NonNullable<Events>[Type]> extends z.ZodTypeAny ? z.input<NonNullable<NonNullable<Events>[Type]>> : Default
+                : Default
+            : Default;
 
         export type GeneratedWireOutput<Binding, Default> = Binding extends { output?: infer Schema }
             ? NonNullable<Schema> extends z.ZodTypeAny ? z.output<NonNullable<Schema>> : Default
