@@ -56,7 +56,7 @@ extension ApiPackage {
         )
     }()
 
-    static let globalKotlin = global.withoutEventStreams.output(
+    static let globalKotlin = global.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("kotlin"),
     )

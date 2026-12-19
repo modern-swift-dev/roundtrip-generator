@@ -512,6 +512,24 @@ Integration choices:
 
 Use `KotlinGradleOptions(overwritePolicy: .neverOverwriteExisting)` if you want generation to fail instead of replacing existing files.
 
+The standalone project also configures Android host tests (`withHostTest {}`) with kotlin-test, kotlinx-coroutines-test and a Ktor CIO server, so handwritten tests in `generated-api/src/androidHostTest/kotlin` can exercise the client over real HTTP. Generation never overwrites those files because they have no managed header.
+
+### Event streams
+
+An event-stream operation generates a sealed interface named after the operation with an `Event` suffix, with one data class (`val data: T`) per event that carries data and one data object per data-less event. Its service method is a non-suspending function that returns a cold `Flow`:
+
+```kotlin
+fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportEvent>
+fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<StreamMessage<WatchNotificationsEvent>>
+```
+
+- The request starts when the flow is collected, including API key resolution, and cancelling the collector closes the connection.
+- A status outside the acceptable statuses throws `ApiError.UnexpectedStatusCode` from `collect` and is also published on `errors`, like other operations.
+- Event data is decoded with the client's `BodyCodec`, using the event's type name. A declared event that fails to decode ends the flow with the codec's exception; an undeclared event name is skipped.
+- A transport failure after the first event ends the flow with the engine's exception.
+- Resumable operations add `lastEventId: String? = null` to the request, sent as `Last-Event-ID`, and emit `StreamMessage(event, id)`, where `id` is the last event ID the server sent, carried forward. The client never reconnects on its own and ignores `retry:`.
+- The generated runtime parses `text/event-stream` itself (`ServerSentEventParser`). Each stream request disables Ktor's request and socket timeouts so idle streams stay open; OkHttp's default 10 second read timeout would otherwise close a stream between keep-alive comments.
+
 ## Native Kotlin Android Client Integration
 
 Use `KotlinAndroidApiPackageGenerator` for an Android library built with Retrofit, OkHttp, kotlinx.serialization, and coroutine `suspend` services.
