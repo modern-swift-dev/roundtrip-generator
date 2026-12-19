@@ -13,10 +13,19 @@ import {
     ServerSentEvent,
     StreamMessage,
     appendQueryParameter,
+    checkJsonAny,
+    checkJsonArray,
+    checkJsonBoolean,
+    checkJsonMap,
+    checkJsonNullable,
+    checkJsonNumber,
+    checkJsonPagedResults,
+    checkJsonString,
     decodePagedResults,
     decodeStreamMessage,
     encodeFormValue,
-    makeCookieHeader
+    makeCookieHeader,
+    parseEventData
 } from "./runtime.js";
 import type * as Models from "./models.js";
 import * as ModelCodecs from "./models.js";
@@ -1412,7 +1421,7 @@ export type ShowcaseEventStreamsWatchNotificationsEvent =
 function decodeShowcaseEventStreamsWatchNotificationsEvent(serverSentEvent: ServerSentEvent): ShowcaseEventStreamsWatchNotificationsEvent | undefined {
     switch (serverSentEvent.event) {
         case "notification":
-            return { type: "notification", data: (ModelCodecs.decodeNotificationEnvelope)(JSON.parse(serverSentEvent.data)) };
+            return { type: "notification", data: (ModelCodecs.decodeNotificationEnvelope)(parseEventData(serverSentEvent, ModelCodecs.checkNotificationEnvelope)) };
         case "heartbeat":
             return { type: "heartbeat" };
         default:
@@ -1429,13 +1438,13 @@ export type ShowcaseEventStreamsGenerateReportEvent =
 function decodeShowcaseEventStreamsGenerateReportEvent(serverSentEvent: ServerSentEvent): ShowcaseEventStreamsGenerateReportEvent | undefined {
     switch (serverSentEvent.event) {
         case "progress":
-            return { type: "progress", data: (ModelCodecs.decodeReportProgress)(JSON.parse(serverSentEvent.data)) };
+            return { type: "progress", data: (ModelCodecs.decodeReportProgress)(parseEventData(serverSentEvent, ModelCodecs.checkReportProgress)) };
         case "row_ready":
-            return { type: "rowReady", data: (ModelCodecs.decodeReportRow)(JSON.parse(serverSentEvent.data)) };
+            return { type: "rowReady", data: (ModelCodecs.decodeReportRow)(parseEventData(serverSentEvent, ModelCodecs.checkReportRow)) };
         case "completed":
-            return { type: "completed", data: (ModelCodecs.decodeReportSummary)(JSON.parse(serverSentEvent.data)) };
+            return { type: "completed", data: (ModelCodecs.decodeReportSummary)(parseEventData(serverSentEvent, ModelCodecs.checkReportSummary)) };
         case "failed":
-            return { type: "failed", data: (ModelCodecs.decodeReportFailure)(JSON.parse(serverSentEvent.data)) };
+            return { type: "failed", data: (ModelCodecs.decodeReportFailure)(parseEventData(serverSentEvent, ModelCodecs.checkReportFailure)) };
         default:
             return undefined;
     }

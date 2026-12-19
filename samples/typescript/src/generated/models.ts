@@ -11,7 +11,17 @@ import {
     decodeDate,
     decodePagedResults,
     decodeUrl,
-    encodeJsonValue
+    encodeJsonValue,
+    checkJsonAny,
+    checkJsonArray,
+    checkJsonBoolean,
+    checkJsonMap,
+    checkJsonNullable,
+    checkJsonNumber,
+    checkJsonObject,
+    checkJsonOptional,
+    checkJsonPagedResults,
+    checkJsonString
 } from "./runtime.js";
 
 export interface IdObject {
@@ -590,6 +600,15 @@ export function encodeEmailNotification(value: EmailNotification): unknown {
     return output;
 }
 
+export function checkEmailNotification(value: unknown, path: string): void {
+    checkJsonObject(value, path, {
+        "id": checkJsonString,
+        "subject": checkJsonString,
+        "body": checkJsonString,
+        "recipients": checkJsonArray(checkJsonString),
+    });
+}
+
 export interface PushNotification {
     id: string;
     title: string;
@@ -615,6 +634,15 @@ export function encodePushNotification(value: PushNotification): unknown {
     output["body"] = encodeJsonValue(value.body);
     output["custom_data"] = Object.fromEntries(Object.entries(value.customData).map(([key, item]) => [key, item == null ? null : encodeJsonValue(item)]));
     return output;
+}
+
+export function checkPushNotification(value: unknown, path: string): void {
+    checkJsonObject(value, path, {
+        "id": checkJsonString,
+        "title": checkJsonString,
+        "body": checkJsonString,
+        "custom_data": checkJsonMap(checkJsonNullable(checkJsonString)),
+    });
 }
 
 export type NotificationEnvelope =
@@ -674,6 +702,25 @@ export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown
         output["payload"] = encodePushNotification(value.payload);
         return output;
     }
+}
+
+export function checkNotificationEnvelope(value: unknown, path: string): void {
+    const object = checkJsonObject(value, path, {});
+    switch (object["channel"]) {
+        case "email":
+            checkEmailNotification(object["payload"] ?? object["data"], path + ".payload");
+            break;
+        case "push":
+            checkPushNotification(object["payload"] ?? object["data"], path + ".payload");
+            break;
+        default:
+            // Unknown discriminators are left to the decoder.
+            return;
+    }
+    checkJsonObject(value, path, {
+        "visibility": checkJsonString,
+        "sent_at": checkJsonNullable(checkJsonString),
+    });
 }
 
 export interface PrimitiveMatrix {
@@ -901,6 +948,12 @@ export function encodeReportProgress(value: ReportProgress): unknown {
     return output;
 }
 
+export function checkReportProgress(value: unknown, path: string): void {
+    checkJsonObject(value, path, {
+        "percent": checkJsonNumber,
+    });
+}
+
 export interface ReportRow {
     index: number;
     value: string;
@@ -920,6 +973,13 @@ export function encodeReportRow(value: ReportRow): unknown {
     output["index"] = encodeJsonValue(value.index);
     output["value"] = encodeJsonValue(value.value);
     return output;
+}
+
+export function checkReportRow(value: unknown, path: string): void {
+    checkJsonObject(value, path, {
+        "index": checkJsonNumber,
+        "value": checkJsonString,
+    });
 }
 
 export interface ReportSummary {
@@ -943,6 +1003,13 @@ export function encodeReportSummary(value: ReportSummary): unknown {
     return output;
 }
 
+export function checkReportSummary(value: unknown, path: string): void {
+    checkJsonObject(value, path, {
+        "row_count": checkJsonNumber,
+        "completed_at": checkJsonString,
+    });
+}
+
 export interface ReportFailure {
     code: string;
     message: string;
@@ -962,6 +1029,13 @@ export function encodeReportFailure(value: ReportFailure): unknown {
     output["code"] = encodeJsonValue(value.code);
     output["message"] = encodeJsonValue(value.message);
     return output;
+}
+
+export function checkReportFailure(value: unknown, path: string): void {
+    checkJsonObject(value, path, {
+        "code": checkJsonString,
+        "message": checkJsonString,
+    });
 }
 
 export type TenantStatus = "trial" | "active" | "suspended";

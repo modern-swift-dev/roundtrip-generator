@@ -39,7 +39,7 @@ struct TypeScriptEventStreamTests {
             | { type: "heartbeat" };
         """))
         #expect(operations.contains(#"case "text_delta":"#))
-        #expect(operations.contains(#"return { type: "textDelta", data: (ModelCodecs.decodeDelta)(JSON.parse(serverSentEvent.data)) };"#))
+        #expect(operations.contains(#"return { type: "textDelta", data: (ModelCodecs.decodeDelta)(parseEventData(serverSentEvent, ModelCodecs.checkDelta)) };"#))
         #expect(operations.contains(#"case "heartbeat":"#))
         #expect(operations.contains(#"return { type: "heartbeat" };"#))
         #expect(operations.contains(
@@ -56,6 +56,92 @@ struct TypeScriptEventStreamTests {
 
         #expect(models.contains("export interface Delta {"))
         #expect(models.contains("export function decodeDelta("))
+    }
+
+    @Test func `typescript client checks the structure of event data types before decoding them`() throws {
+        let status = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "open", rawName: "open")])
+        let item = ApiTypeSchema.object(typeName: "Item", properties: [.int64("size")])
+        let update = ApiTypeSchema.object(typeName: "Update", properties: [
+            .string("title_text", propertyName: "title"),
+            .date("sent_at").optional,
+            .bool("pinned").omittable,
+            .ref("status", of: status),
+            .arrayOfRef("items", of: item),
+            .keyedByString("labels", valueOptional: true),
+            .uuid("hidden").unpublished
+        ])
+        let models = try generatedFile("models.ts", package: package(watch: watch(events: [ApiStreamEvent("update", update.asRef)])))
+
+        #expect(models.contains("""
+        export function checkUpdate(value: unknown, path: string): void {
+            checkJsonObject(value, path, {
+                "title_text": checkJsonString,
+                "sent_at": checkJsonNullable(checkJsonString),
+                "pinned": checkJsonOptional(checkJsonBoolean),
+                "status": checkJsonString,
+                "items": checkJsonArray(checkItem),
+                "labels": checkJsonMap(checkJsonNullable(checkJsonString)),
+            });
+        }
+        """))
+        #expect(models.contains("""
+        export function checkItem(value: unknown, path: string): void {
+            checkJsonObject(value, path, {
+                "size": checkJsonNumber,
+            });
+        }
+        """))
+    }
+
+    @Test func `typescript client checks only types used as event data`() throws {
+        let other = ApiTypeSchema.object(typeName: "Other", properties: [.string("name")])
+        let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured, response: other.asRef)
+        let package = ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [
+                status,
+                watch(events: [ApiStreamEvent("delta", delta.asRef), ApiStreamEvent("names", .array(.string()))])
+            ])])
+        ])
+        let models = try generatedFile("models.ts", package: package)
+        let operations = try generatedFile("operations.ts", package: package)
+
+        #expect(models.contains("export function checkDelta("))
+        #expect(!models.contains("export function checkOther("))
+        #expect(operations.contains(
+            #"(parseEventData(serverSentEvent, checkJsonArray(checkJsonString))) };"#
+        ))
+    }
+
+    @Test func `typescript client checks dynamic event data by discriminator`() throws {
+        let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("value")])
+        let envelope = ApiTypeSchema.dynamicObject(
+            typeName: "Envelope",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "payload",
+            alternateObjectDataPropertyName: "data",
+            objectTypes: [(objectTypeName: "Message", objectTypeRawName: "message", objectType: payload.asRef)],
+            supportGarbage: true,
+            extraProperties: [.bool("visible", required: false)],
+        )
+        let models = try generatedFile("models.ts", package: package(watch: watch(events: [ApiStreamEvent("envelope", envelope.asRef)])))
+
+        #expect(models.contains("""
+        export function checkEnvelope(value: unknown, path: string): void {
+            const object = checkJsonObject(value, path, {});
+            switch (object["kind"]) {
+                case "message":
+                    checkPayload(object["payload"] ?? object["data"], path + ".payload");
+                    break;
+                default:
+                    // Unknown discriminators are left to the decoder.
+                    return;
+            }
+            checkJsonObject(value, path, {
+                "visible": checkJsonNullable(checkJsonBoolean),
+            });
+        }
+        """))
+        #expect(models.contains("export function checkPayload("))
     }
 
     @Test func `resumable streams accept a last event id and yield stream messages`() throws {
@@ -78,6 +164,8 @@ struct TypeScriptEventStreamTests {
         #expect(runtime.contains("export interface StreamMessage<Event> {"))
         #expect(runtime.contains("async executeEventStream<T>("))
         #expect(runtime.contains("React Native"))
+        #expect(runtime.contains("export function parseEventData(serverSentEvent: ServerSentEvent, check: JsonCheck): unknown {"))
+        #expect(runtime.contains("export function checkJsonObject("))
     }
 
     @Test func `tan stack query flavor skips event stream operations`() throws {

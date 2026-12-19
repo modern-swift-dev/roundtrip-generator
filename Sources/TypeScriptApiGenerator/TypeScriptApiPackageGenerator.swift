@@ -30,7 +30,8 @@ public struct TypeScriptApiPackageGenerator {
         if options.generateRuntime {
             files.append(sourceFile(name: "runtime.ts", contents: TypeScriptRuntimeEmitter().source()))
         }
-        files.append(sourceFile(name: "models.ts", contents: TypeScriptModelEmitter(dataTypes: dataTypes, options: options).source()))
+        let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: options, checkedTypeIDs: eventDataTypeIDs())
+        files.append(sourceFile(name: "models.ts", contents: models.source()))
         files.append(sourceFile(name: "operations.ts", contents: TypeScriptOperationFileEmitter(package: package, options: options).source()))
         if options.flavor == .tanStackQuery {
             files.append(sourceFile(name: "tanstack-query.ts", contents: TypeScriptTanStackQueryEmitter(package: package, options: options).source()))
@@ -283,6 +284,14 @@ public struct TypeScriptApiPackageGenerator {
                 definition.referencedTypes + definition.operations.flatMap(\.usedTypeScriptDataTypes)
             }
         }
+    }
+
+    /// The declared types reachable from event data, which get strict structural checks.
+    private func eventDataTypeIDs() -> Set<UUID> {
+        let eventDataTypes = allOperations().flatMap { operation in
+            operation.response.eventStream?.events.compactMap(\.dataType) ?? []
+        }
+        return Set(allGeneratedDataTypes(from: eventDataTypes).compactMap(\.declaredTypeScriptTypeID))
     }
 
     private func allGeneratedDataTypes(from roots: [ApiTypeSchema]) -> [ApiTypeSchema] {

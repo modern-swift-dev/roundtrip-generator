@@ -6,16 +6,25 @@ struct TypeScriptModelEmitter {
     let dataTypes: [ApiTypeSchema]
     let options: TypeScriptGeneratorOptions
     let codecPrefix: String
+    /// The declared types used as event data, which get a strict structural check.
+    let checkedTypeIDs: Set<UUID>
 
-    init(dataTypes: [ApiTypeSchema], options: TypeScriptGeneratorOptions, codecPrefix: String = "") {
+    init(
+        dataTypes: [ApiTypeSchema],
+        options: TypeScriptGeneratorOptions,
+        codecPrefix: String = "",
+        checkedTypeIDs: Set<UUID> = [],
+    ) {
         self.dataTypes = dataTypes
         self.options = options
         self.codecPrefix = codecPrefix
+        self.checkedTypeIDs = checkedTypeIDs
     }
 
     func source() -> String {
         let declarations = dataTypes.compactMap { dataType in
-            declaration(for: dataType)
+            let check = checkDeclaration(for: dataType).map { "\n\n\($0)" } ?? ""
+            return declaration(for: dataType).map { $0 + check }
         }
         let mappedImports = options.typeMappings
             .flatMap(\.imports)
@@ -35,7 +44,17 @@ struct TypeScriptModelEmitter {
             decodeDate,
             decodePagedResults,
             decodeUrl,
-            encodeJsonValue
+            encodeJsonValue,
+            checkJsonAny,
+            checkJsonArray,
+            checkJsonBoolean,
+            checkJsonMap,
+            checkJsonNullable,
+            checkJsonNumber,
+            checkJsonObject,
+            checkJsonOptional,
+            checkJsonPagedResults,
+            checkJsonString
         } from "./runtime.js";
 
         \(declarations.joined(separator: "\n\n"))
@@ -295,6 +314,133 @@ struct TypeScriptModelEmitter {
             }
         }
         """
+    }
+
+    /// A check function for an object type used as event data; enums are checked inline by JSON kind.
+    private func checkDeclaration(for dataType: ApiTypeSchema) -> String? {
+        guard let uuid = dataType.declaredTypeScriptTypeID, checkedTypeIDs.contains(uuid) else {
+            return nil
+        }
+        let name: String
+        let body: String
+        switch dataType {
+            case let .object(typeName, properties, _, _, _, _) where options.mapping(for: typeName) == nil:
+                name = typeName.tsTypeName
+                body = "checkJsonObject(value, path, \(propertyChecks(properties)));"
+            case let .dynamicObject(
+            typeName,
+            objectTypePropertyName,
+            objectDataPropertyName,
+            alternateObjectDataPropertyName,
+            objectTypes,
+            _,
+            _,
+            _,
+            extraProperties,
+        ) where options.mapping(for: typeName) == nil:
+                name = typeName.tsTypeName
+                let payloadPath = objectDataPropertyName == "__self__" ? "path" : "path + \(".\(objectDataPropertyName)".tsStringLiteral)"
+                let payloadSource = objectDataPropertyName == "__self__"
+                    ? "value"
+                    : "object[\(objectDataPropertyName.tsStringLiteral)] ?? object[\(alternateObjectDataPropertyName.tsStringLiteral)]"
+                let cases = objectTypes.map { objectType in
+                    """
+                    case \(objectType.objectTypeRawName.tsStringLiteral):
+                        \(checkExpression(for: objectType.objectType))(\(payloadSource), \(payloadPath));
+                        break;
+                    """
+                }.joined(separator: "\n")
+                let published = extraProperties.filter(\.publishedAsField)
+                let extraCheck = published.isEmpty ? "" : "\ncheckJsonObject(value, path, \(propertyChecks(published)));"
+                body = """
+                const object = checkJsonObject(value, path, {});
+                switch (object[\(objectTypePropertyName.tsStringLiteral)]) {
+                \(cases.prepad())
+                    default:
+                        // Unknown discriminators are left to the decoder.
+                        return;
+                }\(extraCheck)
+                """
+            default:
+                return nil
+        }
+        return """
+        export function check\(name)(value: unknown, path: string): void {
+        \(body.prepad())
+        }
+        """
+    }
+
+    private func propertyChecks(_ properties: [ApiModelProperty]) -> String {
+        let entries = properties.filter(\.publishedAsField).map { property in
+            let check = checkExpression(for: property.dataType)
+            let presenceCheck = switch property.presence {
+                case .required:
+                    check
+                case .optionalNonNullable:
+                    "checkJsonOptional(\(check))"
+                case .optionalNullable:
+                    "checkJsonNullable(\(check))"
+            }
+            return "\(property.rawName.tsStringLiteral): \(presenceCheck),"
+        }
+        guard !entries.isEmpty else {
+            return "{}"
+        }
+        return """
+        {
+        \(entries.joined(separator: "\n").prepad())
+        }
+        """
+    }
+
+    /// A `JsonCheck` expression accepting exactly the JSON kinds the schema's decoder expects.
+    func checkExpression(for dataType: ApiTypeSchema) -> String {
+        switch dataType {
+            case .uuid,
+                 .string,
+                 .timelessDate,
+                 .time,
+                 .date,
+                 .url,
+                 .binary,
+                 .stringEnum:
+                return "checkJsonString"
+            case .int,
+                 .int64,
+                 .int32,
+                 .int16,
+                 .int8,
+                 .uint,
+                 .uint64,
+                 .uint32,
+                 .uint16,
+                 .uint8,
+                 .double,
+                 .intEnum:
+                return "checkJsonNumber"
+            case .bool:
+                return "checkJsonBoolean"
+            case let .keyedByString(type, isOptional):
+                let item = checkExpression(for: type)
+                return "checkJsonMap(\(isOptional ? "checkJsonNullable(\(item))" : item))"
+            case let .array(type):
+                return "checkJsonArray(\(checkExpression(for: type)))"
+            case let .object(typeName, _, _, _, _, _),
+                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
+                return options.mapping(for: typeName) == nil ? "\(codecPrefix)check\(typeName.tsTypeName)" : "checkJsonAny"
+            case let .reference(typeName, _, _, _, referencedDataType):
+                if let referencedDataType {
+                    return checkExpression(for: referencedDataType)
+                }
+                return options.mapping(for: typeName) == nil ? "\(codecPrefix)check\(typeName.tsTypeName)" : "checkJsonAny"
+            case let .genericReference(typeName, types):
+                guard typeName == "PagedResults", let first = types.first else {
+                    // Other generic types are not decoded either.
+                    return "checkJsonAny"
+                }
+                return "checkJsonPagedResults(\(checkExpression(for: first)))"
+        }
     }
 
     private func propertyDeclaration(for property: ApiModelProperty) -> String {

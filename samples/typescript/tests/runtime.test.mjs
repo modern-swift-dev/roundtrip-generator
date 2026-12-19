@@ -209,6 +209,86 @@ test("a declared event that fails to decode ends the stream with an error", asyn
     });
 });
 
+/** Collects events until the stream ends with an error, which it returns along with the events. */
+async function collectUntilError(stream) {
+    const events = [];
+    try {
+        for await (const event of stream) {
+            events.push(event);
+        }
+    } catch (error) {
+        return { events, error };
+    }
+    assert.fail("the stream ended without an error");
+}
+
+test("a declared event missing a required field ends the stream with a TypeError", async () => {
+    await withStubServer((request, response) => {
+        openStream(response);
+        response.write('event: row_ready\ndata: {"index":1,"value":"alpha"}\n\n');
+        response.write('event: row_ready\ndata: {"index":2}\n\n');
+        response.end('event: progress\ndata: {"percent":99}\n\n');
+    }, async (api) => {
+        const { events, error } = await collectUntilError(await api.generateReport({ body: { query: "sales" } }));
+        assert.deepEqual(events, [{ type: "rowReady", data: { index: 1, value: "alpha" } }]);
+        assert.ok(error instanceof TypeError);
+        assert.equal(error.message, "row_ready.value is missing");
+    });
+});
+
+test("a declared event with a wrongly typed field ends the stream with a TypeError", async () => {
+    await withStubServer((request, response) => {
+        openStream(response);
+        response.end('event: completed\ndata: {"row_count":"1","completed_at":"2026-01-02T03:04:05.000Z"}\n\n');
+    }, async (api) => {
+        const { events, error } = await collectUntilError(await api.generateReport({ body: { query: "sales" } }));
+        assert.deepEqual(events, []);
+        assert.ok(error instanceof TypeError);
+        assert.equal(error.message, "completed.row_count must be a number");
+    });
+    await withStubServer((request, response) => {
+        openStream(response);
+        response.end('event: notification\ndata: {"channel":"email","payload":{"id":"n1","subject":"Hi","body":"Hello","recipients":["a@example.com",2]},"visibility":"public"}\n\n');
+    }, async (api) => {
+        const { error } = await collectUntilError(await api.watchNotifications({}));
+        assert.ok(error instanceof TypeError);
+        assert.equal(error.message, "notification.payload.recipients[1] must be a string");
+    });
+    await withStubServer((request, response) => {
+        openStream(response);
+        response.end("event: progress\ndata: null\n\n");
+    }, async (api) => {
+        const { error } = await collectUntilError(await api.generateReport({ body: { query: "sales" } }));
+        assert.ok(error instanceof TypeError);
+        assert.equal(error.message, "progress must be an object");
+    });
+});
+
+test("declared events accept unknown properties and absent or null optional fields", async () => {
+    await withStubServer((request, response) => {
+        openStream(response);
+        response.end('event: row_ready\ndata: {"index":1,"value":"alpha","added_later":{"any":[1]}}\n\n');
+    }, async (api) => {
+        assert.deepEqual(await collect(await api.generateReport({ body: { query: "sales" } })), [
+            { type: "rowReady", data: { index: 1, value: "alpha" } }
+        ]);
+    });
+    await withStubServer((request, response) => {
+        const email = '"payload":{"id":"n1","subject":"Hi","body":"Hello","recipients":[]},"visibility":"public"';
+        openStream(response);
+        response.write(`event: notification\ndata: {"channel":"email",${email}}\n\n`);
+        response.write(`event: notification\ndata: {"channel":"email",${email},"sent_at":null}\n\n`);
+        response.end('event: notification\ndata: {"channel":"future_channel","anything":1}\n\n');
+    }, async (api) => {
+        const messages = await collect(await api.watchNotifications({}));
+        assert.deepEqual(messages.map(({ event }) => [event.data.objectType, event.data.sentAt]), [
+            ["email", null],
+            ["email", null],
+            ["__garbage__", undefined]
+        ]);
+    });
+});
+
 test("a connection dropped mid-stream fails iteration", async () => {
     await withStubServer((request, response) => {
         openStream(response);
