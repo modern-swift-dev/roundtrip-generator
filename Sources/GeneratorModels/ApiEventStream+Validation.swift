@@ -20,32 +20,15 @@ public enum ApiEventStreamViolation: Sendable, Equatable {
     case unstreamableStatus(Int)
 }
 
-/// A generation target, named in errors about definitions it cannot generate yet.
-public enum ApiGenerationTarget: String, Sendable, Equatable {
-    case swiftClient = "Swift client"
-    case vapor = "Vapor"
-    case kotlinMultiplatformClient = "Kotlin Multiplatform client"
-    case androidClient = "Android client"
-    case springBoot = "Spring Boot"
-    case typeScriptClient = "TypeScript client"
-    case expressBackend = "Express backend"
-    case openApi = "OpenAPI"
-}
-
 /// An error raised by an operation's event-stream declaration.
 public enum ApiEventStreamError: Error, LocalizedError, Sendable, Equatable {
     /// The declaration breaks a model rule, whatever the generation target.
     case invalid(operationName: String, violation: ApiEventStreamViolation)
 
-    /// The generation target does not support event streams yet.
-    case unsupported(operationName: String, target: ApiGenerationTarget)
-
     public var errorDescription: String? {
         switch self {
             case let .invalid(operationName, violation):
                 "Operation \(operationName) has an invalid event stream: \(violation.reason)"
-            case let .unsupported(operationName, target):
-                "Operation \(operationName) declares an event stream, which the \(target.rawValue) target does not support yet"
         }
     }
 }
@@ -74,13 +57,6 @@ public extension ApiPackage {
             if let violation = operation.eventStreamViolation {
                 throw ApiEventStreamError.invalid(operationName: operation.name, violation: violation)
             }
-        }
-    }
-
-    /// Fails generation for a target that cannot generate event streams yet.
-    func rejectEventStreams(target: ApiGenerationTarget) throws {
-        if let operation = operationsIncludingReferencedModules.first(where: { $0.response.eventStream != nil }) {
-            throw ApiEventStreamError.unsupported(operationName: operation.name, target: target)
         }
     }
 }

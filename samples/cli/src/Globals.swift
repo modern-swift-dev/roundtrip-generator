@@ -203,29 +203,6 @@ extension ApiPackage {
     }()
 }
 
-extension ApiPackage {
-    /// Drops services with event-stream operations, for generation targets that cannot generate them yet.
-    var withoutEventStreams: ApiPackage {
-        func supported(_ module: ApiModule) -> ApiModule {
-            ApiModule(
-                name: module.name,
-                definitions: module.definitions.filter { !$0.operations.contains { $0.response.eventStream != nil } },
-                references: module.references,
-            )
-        }
-        return ApiPackage(
-            name: name,
-            targetDirUrl: targetDirUrl,
-            modules: modules.map(supported),
-            referencedModules: referencedModules.map(supported),
-            references: references,
-            commonReferences: commonReferences,
-            imports: imports,
-            generateApiModules: generateApiModules,
-        )
-    }
-}
-
 extension ApiModule {
     static let showcase = ApiModule(
         name: "Showcase",
