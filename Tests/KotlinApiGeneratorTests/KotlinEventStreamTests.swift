@@ -183,11 +183,35 @@ struct KotlinEventStreamTests {
                 request: ApiRequestConvertible,
                 validStatusCodes: Set<Int>,
                 decodeEvent: suspend (event: ServerSentEvent, decoder: ServerSentEventDataDecoder) -> E?,
-            ): Flow<StreamMessage<E>>
+            ): Flow<StreamMessage<E>> =
+                flow { throw UnsupportedOperationException("event streams need a RestClient that implements eventStream") }
+        """))
+        #expect(runtime.contains("override fun <E : Any> eventStream("))
+        #expect(runtime.contains("channelFlow {"))
+        #expect(runtime.contains("decodeEvent(event, dataDecoder)?.let { send(StreamMessage(it, event.id)) }"))
+        #expect(runtime.contains("""
+                    } catch (failure: Throwable) {
+                        // Closing instead of throwing delivers the events sent before the failure first.
+                        close(failure)
+                    }
+                }.buffer(Channel.RENDEZVOUS)
         """))
         #expect(runtime.contains(".prepareRequest {"))
         #expect(runtime.contains("response.bodyAsChannel()"))
         #expect(runtime.contains("socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS"))
+    }
+
+    @Test func `runtime fails a stream that receives no bytes for the idle timeout`() {
+        let runtime = KotlinRuntimeEmitter().kotlinCode(packageName: "com.example.api").toString()
+
+        #expect(runtime.contains("private val eventStreamIdleTimeout: Duration = 60.seconds,"))
+        #expect(runtime.contains("""
+                                    val count =
+                                        withTimeoutOrNull(eventStreamIdleTimeout) { channel.readAvailable(buffer, 0, buffer.size) }
+                                            ?: throw SocketTimeoutException("Event stream received no data for $eventStreamIdleTimeout")
+        """))
+        #expect(runtime.contains("import io.ktor.client.network.sockets.SocketTimeoutException"))
+        #expect(runtime.contains("import kotlinx.coroutines.withTimeoutOrNull"))
     }
 
     @Test func `standalone project runs android host tests against a local ktor server`() throws {
@@ -206,6 +230,11 @@ struct KotlinEventStreamTests {
                     implementation(libs.kotlinx.coroutines.test)
                     implementation(libs.ktor.server.cio)
                 }
+        """))
+        #expect(moduleBuild.contains("""
+        tasks.withType<Test>().configureEach {
+            systemProperty("io.ktor.client.statement.useEngineDispatcher", "true")
+        }
         """))
         #expect(versionCatalog.contains(#"kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }"#))
         #expect(versionCatalog.contains(#"kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinxCoroutines" }"#))

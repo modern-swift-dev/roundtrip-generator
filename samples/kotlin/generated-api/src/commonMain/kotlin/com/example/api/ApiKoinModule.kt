@@ -22,6 +22,8 @@ import com.example.api.tenant.projecttask.TenantProjectTaskApiService
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.seconds
 
 fun apiKoinModule(
     httpClient: HttpClient,
@@ -29,6 +31,7 @@ fun apiKoinModule(
     apiKeyProvider: ApiKeyProvider,
     bodyCodec: BodyCodec,
     defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
+    eventStreamIdleTimeout: Duration = 60.seconds,
 ): Module =
     module {
         single<HttpClient> { httpClient }
@@ -43,6 +46,7 @@ fun apiKoinModule(
                 apiKeyProvider = get(),
                 bodyCodec = get(),
                 defaultHttpHeaderProvider = get(),
+                eventStreamIdleTimeout = eventStreamIdleTimeout,
             )
         }
         single<AdminUserApi> {

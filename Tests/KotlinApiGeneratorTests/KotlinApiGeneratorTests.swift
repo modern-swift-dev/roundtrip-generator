@@ -176,6 +176,7 @@ import Testing
             apiKeyProvider: ApiKeyProvider,
             bodyCodec: BodyCodec,
             defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
+            eventStreamIdleTimeout: Duration = 60.seconds,
         ): Module =
         """))
         #expect(output.contains("single<DefaultHttpHeaderProvider> { defaultHttpHeaderProvider }"))
@@ -188,6 +189,7 @@ import Testing
                         apiKeyProvider = get(),
                         bodyCodec = get(),
                         defaultHttpHeaderProvider = get(),
+                        eventStreamIdleTimeout = eventStreamIdleTimeout,
                     )
         """))
     }
@@ -1691,6 +1693,7 @@ import Testing
             private val bodyCodec: BodyCodec,
             private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
+            private val eventStreamIdleTimeout: Duration = 60.seconds,
         ) : RestClient {
         """))
         #expect(runtime.contains("val errors: SharedFlow<ApiError>"))
