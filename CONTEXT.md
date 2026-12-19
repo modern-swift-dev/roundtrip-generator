@@ -36,6 +36,14 @@ _Avoid_: DTO property name
 An API payload representation whose properties use the contract's mapped property names. Conversion to and from wire names belongs to generation; conversion to application domain or persistence models belongs to the application.
 _Avoid_: Domain model
 
+**Event stream**:
+An operation response delivered as server-sent events: after success headers, the server sends a sequence of stream events until it closes the connection. Errors before the first event are ordinary operation responses.
+_Avoid_: SSE endpoint, EventSource
+
+**Stream event**:
+One named message in an event stream, identified by its wire name in the SSE `event:` field and carrying optional JSON data declared by a schema.
+_Avoid_: Message, chunk
+
 **Endpoint handler**:
 An application-owned function that receives typed, validated endpoint input and returns an output value. Generated routes own input parsing and output validation and serialization. An endpoint handler is portable between the Express and Bun backend targets.
 _Avoid_: Express controller
