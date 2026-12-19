@@ -12,6 +12,8 @@ import com.example.api.showcase.eventstreams.models.ReportSummary
 import com.example.api.testing.ShowcaseEventStreamsApiMock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -32,6 +34,10 @@ import org.junit.Test
 import org.koin.dsl.koinApplication
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.microseconds
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
 class EventStreamTest {
@@ -59,14 +65,17 @@ class EventStreamTest {
         httpClient.connectionPool.evictAll()
     }
 
-    private fun service(key: String? = "Bearer token") =
-        ShowcaseEventStreamsApiService(
-            createRestClient(
-                httpClient = httpClient,
-                baseUrlProvider = BaseUrlProvider { server.url("/").toString() },
-                apiKeyProvider = ApiKeyProvider { key },
-            ),
-        )
+    private fun service(
+        key: String? = "Bearer token",
+        idleTimeout: Duration = 60.seconds,
+    ) = ShowcaseEventStreamsApiService(
+        createRestClient(
+            httpClient = httpClient,
+            baseUrlProvider = BaseUrlProvider { server.url("/").toString() },
+            apiKeyProvider = ApiKeyProvider { key },
+            eventStreamIdleTimeout = idleTimeout,
+        ),
+    )
 
     private fun eventStream(body: String) =
         MockResponse()
@@ -252,6 +261,56 @@ class EventStreamTest {
             assertEquals("0", mock.watchNotificationsCalls.last().lastEventId)
         }
 
+    @Test fun silentStreamFailsWithTransportErrorAfterIdleTimeout() =
+        runBlocking {
+            val firstEvent = "event: heartbeat\ndata:\n\n"
+            server.enqueue(
+                eventStream(firstEvent + ": silent\n")
+                    .throttleBody(firstEvent.length.toLong(), 3, TimeUnit.SECONDS),
+            )
+            val received = mutableListOf<StreamMessage<WatchNotificationsOperation.Event>>()
+            val failure =
+                runCatching {
+                    service(idleTimeout = 200.milliseconds).watchNotifications().collect { received += it }
+                }.exceptionOrNull()
+            assertTrue("Unexpected failure: $failure", failure is ApiError.Transport)
+            assertEquals(listOf(StreamMessage(WatchNotificationsOperation.Event.Heartbeat, null)), received)
+        }
+
+    @Test fun keepAliveCommentsResetTheIdleTimeout() =
+        runBlocking {
+            val keepAlive = ": keep-alive\n\n"
+            server.enqueue(
+                eventStream(keepAlive.repeat(20) + "event: heartbeat\ndata:\n\n")
+                    .throttleBody(keepAlive.length.toLong(), 100, TimeUnit.MILLISECONDS),
+            )
+            val messages = service(idleTimeout = 500.milliseconds).watchNotifications().toList()
+            assertEquals(listOf(StreamMessage(WatchNotificationsOperation.Event.Heartbeat, null)), messages)
+        }
+
+    @Test fun idleTimeoutBelowOneMillisecondIsRejectedInsteadOfDisablingTheTimeout() {
+        val failure =
+            runCatching {
+                createRestClient(
+                    httpClient = httpClient,
+                    baseUrlProvider = BaseUrlProvider { server.url("/").toString() },
+                    eventStreamIdleTimeout = 500.microseconds,
+                )
+            }.exceptionOrNull()
+        assertTrue("Unexpected failure: $failure", failure is IllegalArgumentException)
+    }
+
+    @Test fun clientThatDoesNotOverrideStreamFailsWhenCollected() =
+        runBlocking {
+            val service = ShowcaseEventStreamsApiService(RestClientWithoutStream())
+            val failure =
+                runCatching {
+                    service.generateReport(body = ReportRequest(query = "q")).toList()
+                }.exceptionOrNull()
+            assertTrue("Unexpected failure: $failure", failure is UnsupportedOperationException)
+            assertEquals("event streams need a RestClient that implements stream", failure?.message)
+        }
+
     @Test fun koinResolvesStreamServices() {
         val application =
             koinApplication {
@@ -263,4 +322,50 @@ class EventStreamTest {
             application.close()
         }
     }
+}
+
+/** A hand-written client written before streams existed: it implements the other members and inherits `stream`. */
+private class RestClientWithoutStream : RestClient {
+    override val errors: SharedFlow<ApiError> = MutableSharedFlow()
+
+    override suspend fun apiKey(): String? = "Bearer token"
+
+    override suspend fun requireApiKey(): String = "Bearer token"
+
+    override suspend fun execute(
+        request: ApiRequestConvertible,
+        validStatusCodes: Set<Int>,
+    ): ApiResponse = error("not used by this test")
+
+    override suspend fun <T> execute(
+        request: ApiRequestConvertible,
+        responseType: ApiResponseType<T>,
+        validStatusCodes: Set<Int>,
+    ): ApiOperationResult<T> = error("not used by this test")
+
+    override suspend fun <T> upload(
+        request: ApiRequestConvertible,
+        progress: ApiProgress?,
+        responseType: ApiResponseType<T>,
+        validStatusCodes: Set<Int>,
+    ): ApiOperationResult<T> = error("not used by this test")
+
+    override suspend fun upload(
+        request: ApiRequestConvertible,
+        progress: ApiProgress?,
+        validStatusCodes: Set<Int>,
+    ): ApiResponse = error("not used by this test")
+
+    override suspend fun <T> postMultipart(
+        request: ApiRequestConvertible,
+        progress: ApiProgress?,
+        responseType: ApiResponseType<T>,
+        validStatusCodes: Set<Int>,
+    ): ApiOperationResult<T> = error("not used by this test")
+
+    override suspend fun postMultipart(
+        request: ApiRequestConvertible,
+        progress: ApiProgress?,
+        validStatusCodes: Set<Int>,
+    ): ApiResponse = error("not used by this test")
 }

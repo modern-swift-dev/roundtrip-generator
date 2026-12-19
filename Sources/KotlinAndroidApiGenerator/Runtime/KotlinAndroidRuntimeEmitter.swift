@@ -46,6 +46,8 @@ struct KotlinAndroidRuntimeEmitter {
                 "retrofit2.http.Url",
                 "kotlin.io.encoding.Base64",
                 "kotlin.io.encoding.ExperimentalEncodingApi",
+                "kotlin.time.Duration",
+                "kotlin.time.Duration.Companion.seconds",
                 "kotlin.time.Instant",
                 "kotlinx.coroutines.flow.Flow",
                 "kotlinx.coroutines.flow.MutableSharedFlow",
@@ -547,13 +549,18 @@ struct KotlinAndroidRuntimeEmitter {
             /**
              * Opens a server-sent event stream when collected. Errors before the first event throw [ApiError],
              * undeclared event names are skipped, and cancelling the collector cancels the HTTP call.
+             * Implementations that predate streams inherit a default that throws [UnsupportedOperationException]
+             * when collected, because a buffered [execute] cannot deliver an open-ended stream.
              */
             fun <E> stream(
                 request: ApiRequestConvertible,
                 events: List<ApiStreamEventType<E>>,
                 validStatusCodes: Set<Int>,
                 progress: ApiProgress? = null,
-            ): Flow<StreamMessage<E>>
+            ): Flow<StreamMessage<E>> =
+                flow {
+                    throw UnsupportedOperationException("event streams need a RestClient that implements stream")
+                }
         }
 
         @Suppress("UNCHECKED_CAST")
@@ -602,7 +609,16 @@ struct KotlinAndroidRuntimeEmitter {
             apiKeyProvider: ApiKeyProvider = ApiKeyProvider { null },
             defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             json: Json = Json { ignoreUnknownKeys = true },
-        ): RestClient = RetrofitRestClient(httpClient, baseUrlProvider, apiKeyProvider, defaultHttpHeaderProvider = defaultHttpHeaderProvider, json = json)
+            eventStreamIdleTimeout: Duration = 60.seconds,
+        ): RestClient =
+            RetrofitRestClient(
+                httpClient,
+                baseUrlProvider,
+                apiKeyProvider,
+                defaultHttpHeaderProvider = defaultHttpHeaderProvider,
+                json = json,
+                eventStreamIdleTimeout = eventStreamIdleTimeout,
+            )
 
         class RetrofitRestClient(
             httpClient: OkHttpClient,
@@ -612,11 +628,21 @@ struct KotlinAndroidRuntimeEmitter {
             private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
             private val json: Json = Json { ignoreUnknownKeys = true },
+            eventStreamIdleTimeout: Duration = 60.seconds,
         ) : RestClient {
             private val bodyCodec: BodyCodec = bodyCodec ?: JsonBodyCodec(json)
 
-            // Streams stay idle between events, so only cancellation ends them, never the read timeout.
-            private val streamHttpClient = httpClient.newBuilder().readTimeout(0, TimeUnit.MILLISECONDS).build()
+            init {
+                // OkHttp reads a zero timeout as no timeout, so values that round down to zero must fail here.
+                require(eventStreamIdleTimeout.inWholeMilliseconds >= 1) { "eventStreamIdleTimeout must be at least 1 millisecond" }
+            }
+
+            // A stream read fails after eventStreamIdleTimeout without bytes; keep-alive comments reset it.
+            private val streamHttpClient =
+                httpClient.newBuilder()
+                    .readTimeout(eventStreamIdleTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+                    .callTimeout(0, TimeUnit.MILLISECONDS)
+                    .build()
             private val transport = Retrofit.Builder()
                 .baseUrl("https://localhost/")
                 .client(httpClient)

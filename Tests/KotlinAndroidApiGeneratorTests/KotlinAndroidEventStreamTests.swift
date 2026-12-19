@@ -165,4 +165,44 @@ struct KotlinAndroidEventStreamTests {
             try KotlinAndroidApiPackageGenerator(package: package).generatedFiles()
         }
     }
+
+    @Test func `rest client stream has a default that fails clearly for clients without stream`() throws {
+        let runtime = try generatedFile("/ApiRuntime.kt", watch: watch(events: [ApiStreamEvent("heartbeat")]))
+        #expect(runtime.contains("): Flow<StreamMessage<E>> ="))
+        #expect(runtime.contains("flow {"))
+        #expect(runtime.contains("throw UnsupportedOperationException(\"event streams need a RestClient that implements stream\")"))
+    }
+
+    @Test func `event stream idle timeout is a runtime option that defaults to sixty seconds`() throws {
+        let runtime = try generatedFile("/ApiRuntime.kt", watch: watch(events: [ApiStreamEvent("heartbeat")]))
+        #expect(runtime.contains("import kotlin.time.Duration\n"))
+        #expect(runtime.contains("import kotlin.time.Duration.Companion.seconds\n"))
+        #expect(runtime.occurrences(of: "eventStreamIdleTimeout: Duration = 60.seconds,") == 2)
+        #expect(runtime.contains("eventStreamIdleTimeout = eventStreamIdleTimeout,"))
+    }
+
+    @Test func `event stream read timeout is an idle timeout with the call timeout disabled`() throws {
+        let runtime = try generatedFile("/ApiRuntime.kt", watch: watch(events: [ApiStreamEvent("heartbeat")]))
+        #expect(runtime.contains(".readTimeout(eventStreamIdleTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)"))
+        #expect(runtime.contains(".callTimeout(0, TimeUnit.MILLISECONDS)"))
+        #expect(!runtime.contains("readTimeout(0, TimeUnit.MILLISECONDS)"))
+    }
+
+    @Test func `koin module forwards the event stream idle timeout to the rest client`() throws {
+        let koin = try generatedFile(
+            "/ApiKoinModule.kt",
+            watch: watch(events: [ApiStreamEvent("heartbeat")]),
+            options: .init(generateKoinModule: true),
+        )
+        #expect(koin.contains("eventStreamIdleTimeout: Duration = 60.seconds,"))
+        #expect(koin.contains("eventStreamIdleTimeout = eventStreamIdleTimeout,"))
+        #expect(koin.contains("import kotlin.time.Duration\n"))
+        #expect(koin.contains("import kotlin.time.Duration.Companion.seconds\n"))
+    }
+}
+
+private extension String {
+    func occurrences(of needle: String) -> Int {
+        components(separatedBy: needle).count - 1
+    }
 }
