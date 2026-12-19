@@ -9,7 +9,7 @@ public extension ShowcaseSampleModelsApi {
         public struct Request: URLRequestConvertible, Sendable {
             public var idempotencyKey: String?
             public var apiKey: String
-            public var body: NotificationEnvelope
+            public var body: ShowcaseApi.NotificationEnvelope
             public var requestPath: String {
                 "/showcase/notifications"
             }
@@ -25,7 +25,7 @@ public extension ShowcaseSampleModelsApi {
                 return values
             }
 
-            public init(idempotencyKey: String? = nil, apiKey: String = "", body: NotificationEnvelope) {
+            public init(idempotencyKey: String? = nil, apiKey: String = "", body: ShowcaseApi.NotificationEnvelope) {
                 self.idempotencyKey = idempotencyKey
                 self.apiKey = apiKey
                 self.body = body
@@ -57,6 +57,6 @@ public extension ShowcaseSampleModelsApi {
             }
         }
 
-        public typealias Response = NotificationEnvelope
+        public typealias Response = ShowcaseApi.NotificationEnvelope
     }
 }
