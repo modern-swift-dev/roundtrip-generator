@@ -15,11 +15,107 @@ struct KotlinSpringBootEventStreamTests {
         ])
     }
 
-    @Test func `spring boot rejects event streams as unsupported`() {
-        let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .springBoot)) {
-            try KotlinSpringBootApiPackageGenerator(package: package).generatedFiles()
+    private func file(_ suffix: String, in package: ApiPackage) throws -> String {
+        let files = try KotlinSpringBootApiPackageGenerator(package: package).generatedFiles()
+        return try #require(files.first { $0.relativePath.hasSuffix(suffix) }).contents
+    }
+
+    @Test func `event stream generates a serializable sealed event type keyed by wire name`() throws {
+        let row = ApiTypeSchema.object(typeName: "Row", properties: [.int64("index")])
+        let package = package(watch: watch(events: [
+            ApiStreamEvent("row_ready", row.asRef, propertyName: "rowReady"),
+            ApiStreamEvent("heartbeat")
+        ]))
+        let event = try file("/live/feed/LiveFeedWatchEvent.kt", in: package)
+        #expect(event.contains("import com.example.api.live.feed.models.Row"))
+        #expect(event.contains("""
+        @Serializable
+        sealed interface LiveFeedWatchEvent {
+            @Serializable
+            @SerialName("row_ready")
+            data class RowReady(
+                val data: Row,
+            ) : LiveFeedWatchEvent
+
+            @Serializable
+            @SerialName("heartbeat")
+            data object Heartbeat : LiveFeedWatchEvent
         }
+        """))
+        _ = try file("/live/feed/models/Row.kt", in: package)
+    }
+
+    @Test func `event stream service returns a flow of events and the controller streams it`() throws {
+        let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
+        let service = try file("/live/feed/LiveFeedService.kt", in: package)
+        #expect(service.contains("import kotlinx.coroutines.flow.Flow"))
+        #expect(service.contains("suspend fun watch(request: LiveFeedWatchRequest): GeneratedResponse<Flow<LiveFeedWatchEvent>>"))
+
+        let controller = try file("/live/feed/LiveFeedController.kt", in: package)
+        #expect(controller.contains("private val eventStreams: GeneratedEventStreamEncoder,"))
+        #expect(controller.contains("import org.springframework.web.servlet.mvc.method.annotation.SseEmitter"))
+        #expect(controller.contains("@GetMapping(\"/watch\", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])"))
+        #expect(controller.contains("suspend fun watch(servletRequest: HttpServletRequest): ResponseEntity<SseEmitter> {"))
+        #expect(controller.contains(
+            "return eventStreams.events(serviceResponse, LiveFeedWatchEvent.serializer(), validStatusCodes = setOf(200))",
+        ))
+    }
+
+    @Test func `controllers without event streams do not depend on the event stream encoder`() throws {
+        let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
+        let status = ApiService(name: "Status", operations: [.get(name: "ping", path: .relative("/ping"), security: .unsecured)])
+        let withStatus = ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: package.modules + [
+            ApiModule(name: "Health", definitions: [status])
+        ])
+        #expect(try !file("/health/status/HealthStatusController.kt", in: withStatus).contains("GeneratedEventStreamEncoder"))
+    }
+
+    @Test func `resumable event stream passes the last event id and accepts stream messages`() throws {
+        let watch = ApiOperation.get(
+            name: "watch", path: .relative("/watch"), security: .secured,
+            events: .eventStream(resumable: true, events: [ApiStreamEvent("heartbeat")]),
+        )
+        let package = package(watch: watch)
+        let request = try file("/live/feed/LiveFeedWatchRequest.kt", in: package)
+        #expect(request.contains("val lastEventId: String?,"))
+
+        let service = try file("/live/feed/LiveFeedService.kt", in: package)
+        #expect(service.contains("import com.example.api.StreamMessage"))
+        #expect(service.contains(
+            "suspend fun watch(request: LiveFeedWatchRequest): GeneratedResponse<Flow<StreamMessage<LiveFeedWatchEvent>>>",
+        ))
+
+        let controller = try file("/live/feed/LiveFeedController.kt", in: package)
+        #expect(controller.contains("@RequestHeader(\"Last-Event-ID\", required = false) lastEventId: String? = null,"))
+        #expect(controller.contains("lastEventId = lastEventId,"))
+        #expect(controller.contains(
+            "return eventStreams.messages(serviceResponse, LiveFeedWatchEvent.serializer(), validStatusCodes = setOf(200))",
+        ))
+        let security = try #require(controller.range(of: "security.requireAuthorization(securityRequest)"))
+        let call = try #require(controller.range(of: "service.watch(serviceRequest)"))
+        #expect(security.lowerBound < call.lowerBound)
+    }
+
+    @Test func `resumable event stream rejects a parameter named like the last event id`() {
+        let watch = ApiOperation.get(
+            name: "watch", path: .relative("/watch"), security: .unsecured,
+            parameters: [.query("lastEventId", .string()).optional],
+            events: .eventStream(resumable: true, events: [ApiStreamEvent("heartbeat")]),
+        )
+        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
+            operationName: "Watch",
+            reason: #"has parameter names that collide with generated controller parameters: ["lastEventId"]"#,
+        )) {
+            try KotlinSpringBootApiPackageGenerator(package: package(watch: watch)).generatedFiles()
+        }
+    }
+
+    @Test func `runtime streams events into an sse emitter with a configurable keep alive`() throws {
+        let runtime = try file("/ApiRuntime.kt", in: package(watch: watch(events: [ApiStreamEvent("heartbeat")])))
+        #expect(runtime.contains("data class StreamMessage<out E>("))
+        #expect(runtime.contains("class GeneratedEventStreamEncoder("))
+        #expect(runtime.contains("@Value(\"\\${generated.event-streams.keep-alive-interval:15s}\")"))
+        #expect(runtime.contains("SseEmitter(0L)"))
     }
 
     @Test func `spring boot validates event streams before generation`() {

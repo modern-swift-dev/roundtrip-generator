@@ -130,6 +130,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                     },
                 )
                 files.append(contentsOf: emitter.requestFiles())
+                files.append(contentsOf: emitter.eventFiles())
                 files.append(emitter.serviceFile())
                 files.append(emitter.controllerFile())
             }
@@ -141,7 +142,6 @@ public struct KotlinSpringBootApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: .springBoot)
         guard options.basePackage.isValidKotlinSpringBootPackage else {
             throw KotlinSpringBootGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -391,7 +391,7 @@ public struct KotlinSpringBootApiPackageGenerator {
         guard Set(propertyNames).count == propertyNames.count else {
             throw invalidOperation(operation, "has duplicate parameter property names")
         }
-        let controllerParameterCollisions = Set(propertyNames).intersection(springBootGeneratedControllerParameterNames)
+        let controllerParameterCollisions = Set(propertyNames).intersection(springBootGeneratedControllerParameterNames(operation))
         guard controllerParameterCollisions.isEmpty else {
             throw invalidOperation(
                 operation,
@@ -632,7 +632,7 @@ public struct KotlinSpringBootApiPackageGenerator {
         guard Set(parameterNames).count == parameterNames.count else {
             throw invalidOperation(operation, "has multipart part names that generate duplicate parameters")
         }
-        let controllerParameterCollisions = Set(parameterNames).intersection(springBootGeneratedControllerParameterNames)
+        let controllerParameterCollisions = Set(parameterNames).intersection(springBootGeneratedControllerParameterNames(operation))
         guard controllerParameterCollisions.isEmpty else {
             throw invalidOperation(
                 operation,
@@ -650,14 +650,15 @@ public struct KotlinSpringBootApiPackageGenerator {
     }
 
     private func springBootGeneratedRequestMemberNames(_ operation: ApiOperation) -> Set<String> {
-        if operation.request.hasSpringBootBody {
-            return ["body"]
+        var names: Set<String> = operation.request.hasSpringBootBody ? ["body"] : []
+        if operation.response.eventStream?.resumable == true {
+            names.insert("lastEventId")
         }
-        return []
+        return names
     }
 
-    private var springBootGeneratedControllerParameterNames: Set<String> {
-        ["servletRequest"]
+    private func springBootGeneratedControllerParameterNames(_ operation: ApiOperation) -> Set<String> {
+        operation.response.eventStream?.resumable == true ? ["servletRequest", "lastEventId"] : ["servletRequest"]
     }
 
     private func validatePathPlaceholders(
@@ -1332,12 +1333,12 @@ private extension ApiOperation {
     }
 
     var usedSpringBootDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self)
+        ([request.dataType].compactMap(\.self) + response.dataTypes)
             + parameters.flatMap(\.usedSpringBootDataTypes)
     }
 
     var declaredSpringBootDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType].compactMap(\.self).flatMap(\.declaredSpringBootDataTypes)
+        ([request.dataType].compactMap(\.self) + response.dataTypes).flatMap(\.declaredSpringBootDataTypes)
             + parameters.flatMap(\.declaredSpringBootDataTypes)
     }
 }

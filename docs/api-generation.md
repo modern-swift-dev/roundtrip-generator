@@ -939,6 +939,22 @@ For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOption
 - Implement generated service interfaces in hand-written code outside generated paths.
 - Keep package names stable; generated imports are derived from `basePackage`.
 
+### Spring Boot event streams
+
+Each event-stream operation generates a `@Serializable` sealed interface named after the operation with an `Event` suffix. Events with data are data classes with a `data` property, data-less events are data objects, and each `@SerialName` is the event's wire name. The service returns a `Flow` of those events, and the generated controller streams it through an `SseEmitter` on Spring MVC:
+
+```kotlin
+override suspend fun generateReport(request: ShowcaseEventStreamsGenerateReportRequest) =
+    GeneratedResponse(flowOf(ShowcaseEventStreamsGenerateReportEvent.Progress(ReportProgress(50.0))))
+```
+
+Resumable operations return `Flow<StreamMessage<Event>>`, so the service sets each event's `id`, and their request carries the client's `Last-Event-ID` as `lastEventId`.
+
+- Errors thrown by the suspending service function, security failures and unexpected statuses happen before the stream starts and keep their usual responses. Errors thrown by the `Flow`, and events that fail to encode, abort the connection.
+- Streams never hit `spring.mvc.async.request-timeout`: the emitter has no timeout. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval` (default `15s`, any Spring `Duration` value).
+- A client disconnect is detected on the next write, at the latest at the next keep-alive, and cancels the collection of the `Flow`.
+- Open streams end when the application stops, so graceful shutdown does not wait for them.
+
 ## OpenAPI Documentation Integration
 
 Use `OpenApiYamlPackageGenerator` for contract documentation and external tooling.

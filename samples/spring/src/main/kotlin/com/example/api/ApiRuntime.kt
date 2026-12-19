@@ -3,6 +3,16 @@ package com.example.api
 
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.Part
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -15,7 +25,11 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.SmartLifecycle
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
@@ -26,6 +40,10 @@ import org.springframework.http.converter.HttpMessageConverter
 import org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter
 import org.springframework.stereotype.Component
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
+import java.nio.charset.StandardCharsets
+import java.time.Duration
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -113,6 +131,126 @@ object GeneratedResponseEntityEncoder {
             .status(response.status)
             .headers(headersWithContentType(response.headers, mediaType))
             .body(requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" })
+    }
+}
+
+/** An event of a resumable event stream, with the optional SSE `id` that clients resume from. */
+data class StreamMessage<out E>(
+    val event: E,
+    val id: String? = null,
+)
+
+/**
+ * Writes event streams to Spring MVC `SseEmitter`s.
+ *
+ * The emitter never times out (`SseEmitter(0L)`), so `spring.mvc.async.request-timeout` does not cut
+ * streams off. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval`
+ * (15 s by default), which also detects disconnected clients: the next failed write cancels the
+ * collection of the service's `Flow`. An event that fails to encode, or an error thrown by the `Flow`,
+ * aborts the connection. Open streams end when the application stops, before graceful shutdown waits for
+ * in-flight requests.
+ */
+@Component
+class GeneratedEventStreamEncoder(
+    @Value("\${generated.event-streams.keep-alive-interval:15s}")
+    private val keepAliveInterval: Duration,
+) : SmartLifecycle {
+    @Volatile
+    private var running = false
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+
+    fun <E : Any> events(
+        response: GeneratedResponse<Flow<E>>,
+        serializer: KSerializer<E>,
+        validStatusCodes: Set<Int>,
+    ): ResponseEntity<SseEmitter> =
+        messages(
+            GeneratedResponse(response.body?.map { StreamMessage(it) }, response.status, response.headers),
+            serializer,
+            validStatusCodes,
+        )
+
+    fun <E : Any> messages(
+        response: GeneratedResponse<Flow<StreamMessage<E>>>,
+        serializer: KSerializer<E>,
+        validStatusCodes: Set<Int>,
+    ): ResponseEntity<SseEmitter> {
+        require(response.status.value() in validStatusCodes) {
+            "Unexpected response status ${response.status.value()}; expected one of $validStatusCodes"
+        }
+        val messages = requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" }
+        val emitter = SseEmitter(0L)
+        val job =
+            scope.launch {
+                val keepAlive =
+                    launch {
+                        while (true) {
+                            delay(keepAliveInterval.toMillis())
+                            emitter.sendFrame(": keep-alive\n\n")
+                        }
+                    }
+                messages.collect { emitter.sendFrame(frame(it, serializer)) }
+                keepAlive.cancel()
+            }
+        job.invokeOnCompletion { cause ->
+            if (cause == null || cause is CancellationException) {
+                emitter.complete()
+            } else {
+                emitter.completeWithError(cause)
+            }
+        }
+        emitter.onError { job.cancel() }
+        emitter.onCompletion { job.cancel() }
+        val headers =
+            HttpHeaders.copyOf(response.headers).apply {
+                cacheControl = "no-cache"
+                set("X-Accel-Buffering", "no")
+            }
+        return ResponseEntity
+            .status(response.status)
+            .headers(headers)
+            .body(emitter)
+    }
+
+    override fun start() {
+        running = true
+    }
+
+    override fun stop() {
+        running = false
+        scope.coroutineContext.cancelChildren()
+    }
+
+    override fun isRunning(): Boolean = running
+
+    private fun <E : Any> frame(
+        message: StreamMessage<E>,
+        serializer: KSerializer<E>,
+    ): String {
+        val event = GeneratedJson.instance.encodeToJsonElement(serializer, message.event).jsonObject
+        return buildString {
+            message.id?.let { id ->
+                require(id.none { it == '\n' || it == '\r' || it == '\u0000' }) { "Invalid event id: $id" }
+                append("id: ").append(id).append('\n')
+            }
+            append("event: ").append(event.getValue("type").jsonPrimitive.content).append('\n')
+            val data = event["data"]
+            if (data == null) {
+                append("data:\n")
+            } else {
+                append("data: ").append(data.toString()).append('\n')
+            }
+            append('\n')
+        }
+    }
+
+    private fun SseEmitter.sendFrame(frame: String) {
+        send(setOf(ResponseBodyEmitter.DataWithMediaType(frame, textUtf8)))
+    }
+
+    private companion object {
+        val textUtf8 = MediaType("text", "plain", StandardCharsets.UTF_8)
     }
 }
 
