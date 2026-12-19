@@ -19,6 +19,8 @@ Before writing, the generator validates duplicate data-type definitions and oper
 
 The generator writes source files only. The generated project's `Package.swift` and external dependencies remain the caller's responsibility.
 
+Generated sources require roundtrip-swift 1.2.0 or later. Event-stream operations return `AsyncThrowingStream<Event, any Error>`, or `AsyncThrowingStream<StreamMessage<Event>, any Error>` when resumable, opened through `RestClientProtocol/serverSentEvents(request:validStatusCode:)`.
+
 ## Topics
 
 ### Entry Point

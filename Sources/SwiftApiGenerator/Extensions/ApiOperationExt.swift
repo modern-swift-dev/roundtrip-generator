@@ -8,21 +8,28 @@ extension ApiOperation {
         "\(name.capitalCased)Operation".swiftTypeName
     }
 
+    /// The parameters of the generated `Request`: the expanded parameters, plus the optional
+    /// `Last-Event-ID` header of a resumable event stream.
+    var swiftRequestParameters: [ApiParameter] {
+        guard response.eventStream?.resumable == true else {
+            return expandedParameters
+        }
+        return expandedParameters + [.header("Last-Event-ID", .string(), propertyName: "lastEventId").optional]
+    }
+
     var allDataTypes: [ApiTypeSchema] {
         var types = [ApiTypeSchema]()
         if let requestType = request.dataType {
             types.append(requestType)
         }
 
-        if let responseType = response.dataType {
-            types.append(responseType)
-        }
+        types.append(contentsOf: response.dataTypes)
         return types
     }
 
     var allReferences: [ApiTypeSchema] {
         let requestReferences: [ApiTypeSchema] = request.dataType?.referenceDataTypes ?? []
-        let responseReferences: [ApiTypeSchema] = response.dataType?.referenceDataTypes ?? []
+        let responseReferences: [ApiTypeSchema] = response.dataTypes.flatMap(\.referenceDataTypes)
         var paramReferences: [ApiTypeSchema] = []
         for param in parameters {
             switch param.dataType {
@@ -56,5 +63,12 @@ extension ApiOperation {
             }
         }
         return bodyImports + parameterImports
+    }
+}
+
+extension ApiStreamEvent {
+    /// The `Event` enum case name, from the mapped name
+    var swiftCaseName: String {
+        propertyName.swiftEnumValueDeclaration
     }
 }
