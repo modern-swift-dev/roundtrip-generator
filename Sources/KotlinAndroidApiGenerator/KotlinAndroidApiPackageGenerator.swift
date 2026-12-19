@@ -444,7 +444,7 @@ public struct KotlinAndroidApiPackageGenerator {
             return
         }
         let reservedNames = Set(["Event", "Companion"] + stream.events.compactMap { $0.dataType?.typeName?.kotlinTypeName })
-        let collisions = Set(stream.events.map(\.kotlinEventTypeName)).intersection(reservedNames)
+        let collisions = Set(stream.events.map(\.kotlinTypeName)).intersection(reservedNames)
         guard collisions.isEmpty else {
             throw invalidOperation(operation, "has event names that shadow generated or referenced types: \(collisions.sorted())")
         }

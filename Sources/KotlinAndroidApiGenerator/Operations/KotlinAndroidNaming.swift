@@ -33,4 +33,26 @@ extension ApiOperation {
     var kotlinMethodName: String {
         name.kotlinPropertyName
     }
+
+    /// Stream operations return a cold flow instead of suspending.
+    var kotlinAndroidIsSuspending: Bool {
+        response.eventStream == nil
+    }
+
+    func kotlinAndroidServiceReturnType(options: KotlinAndroidGeneratorOptions) -> String {
+        if let stream = response.eventStream {
+            let event = "\(kotlinOperationTypeName).Event"
+            return stream.resumable ? "Flow<StreamMessage<\(event)>>" : "Flow<\(event)>"
+        }
+        guard let dataType = response.dataType else {
+            return "ApiResponse"
+        }
+        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(options: options))>"
+    }
+}
+
+extension ApiStreamEvent {
+    var kotlinTypeName: String {
+        propertyName.kotlinTypeName
+    }
 }

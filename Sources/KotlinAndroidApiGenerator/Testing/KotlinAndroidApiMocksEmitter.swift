@@ -92,16 +92,17 @@ struct KotlinAndroidApiMocksEmitter {
     }
 
     private func handlerStorage(operation: ApiOperation) -> any Node {
-        let suspendModifier = operation.response.eventStream == nil ? "suspend " : ""
+        let suspendModifier = operation.kotlinAndroidIsSuspending ? "suspend " : ""
+        let returnType = operation.kotlinAndroidServiceReturnType(options: options)
         if operation.request.mockRequiresProgress {
             return """
-            var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: \(suspendModifier)(\(operation.kotlinOperationTypeName).Request, ApiProgress?) -> \(returnType(operation: operation)) = { _, _ ->
+            var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: \(suspendModifier)(\(operation.kotlinOperationTypeName).Request, ApiProgress?) -> \(returnType) = { _, _ ->
                 error("No mock handler for \(operation.kotlinMethodName)")
             }
             """
         }
         return """
-        var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: \(suspendModifier)(\(operation.kotlinOperationTypeName).Request) -> \(returnType(operation: operation)) = {
+        var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: \(suspendModifier)(\(operation.kotlinOperationTypeName).Request) -> \(returnType) = {
             error("No mock handler for \(operation.kotlinMethodName)")
         }
         """
@@ -142,7 +143,7 @@ struct KotlinAndroidApiMocksEmitter {
         var \(nextPageName(operation: operation))Handler: suspend (
             \(operation.response.dataType?.kotlinTypeDeclaration(options: options) ?? "Unit"),
             \(operation.kotlinOperationTypeName).Request,
-        ) -> \(returnType(operation: operation)) = { _, _ ->
+        ) -> \(operation.kotlinAndroidServiceReturnType(options: options)) = { _, _ ->
             error("No mock handler for getNextPage")
         }
         """
@@ -241,17 +242,6 @@ struct KotlinAndroidApiMocksEmitter {
             }
             "}"
         }
-    }
-
-    private func returnType(operation: ApiOperation) -> String {
-        if let stream = operation.response.eventStream {
-            let event = "\(operation.kotlinOperationTypeName).Event"
-            return stream.resumable ? "Flow<StreamMessage<\(event)>>" : "Flow<\(event)>"
-        }
-        guard let dataType = operation.response.dataType else {
-            return "ApiResponse"
-        }
-        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(options: options))>"
     }
 
     private func nextPageName(operation: ApiOperation) -> String {
