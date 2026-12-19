@@ -256,6 +256,10 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
         const rowLimit = input.body.rowLimit ?? 2n;
         return (async function* () {
             yield { type: "progress" as const, data: { percent: 0.5 } };
+            if (input.body.query === "unavailable") {
+                yield { type: "failed" as const, data: { code: "SOURCE_UNAVAILABLE", message: "The report source is unavailable" } };
+                return;
+            }
             for (let index = 0n; index < rowLimit; index += 1n) {
                 yield { type: "rowReady" as const, data: { index: 9223372036854775806n + index, value: `${input.body.query}-${index}` } };
             }

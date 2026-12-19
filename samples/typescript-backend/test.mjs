@@ -208,6 +208,22 @@ try {
         "",
         ""
     ].join("\n"));
+
+    const failedReport = await fetch(`${base}/showcase/events/reports`, {
+        method: "POST",
+        headers: { ...authorization, "content-type": "application/json" },
+        body: '{"query":"unavailable"}'
+    });
+    assert.equal(failedReport.status, 200);
+    assert.equal(await failedReport.text(), [
+        "event: progress",
+        'data: {"percent":0.5}',
+        "",
+        "event: failed",
+        'data: {"code":"SOURCE_UNAVAILABLE","message":"The report source is unavailable"}',
+        "",
+        ""
+    ].join("\n"));
 } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
