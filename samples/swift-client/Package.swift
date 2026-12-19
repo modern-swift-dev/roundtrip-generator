@@ -16,7 +16,7 @@ let package = Package(
         .library(name: "Api", targets: ["Api"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.0.1")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.2.0")
     ],
     targets: [
         .target(

@@ -13,7 +13,6 @@ public struct ApiPackageGenerator {
     public func generatedFiles() throws -> [SwiftGeneratedTextFile] {
         try ApiTypeNameResolver.shared.withExclusiveAccess {
             try ApiPackageValidator(package: package).validate()
-            try package.rejectEventStreams(target: .swiftClient)
             let directory = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
@@ -121,6 +120,11 @@ public struct ApiPackageGenerator {
             for module in package.modules {
                 try ApiModuleGenerator(module: module).write(to: tempUrl, imports: package.swiftImports)
             }
+        }
+
+        let operations = package.modules.flatMap(\.definitions).flatMap(\.operations)
+        if operations.contains(where: { $0.response.eventStream != nil }) {
+            try EventStreamSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
         }
 
         if package.generateApiModules, !modulesWithDefinitions.isEmpty {

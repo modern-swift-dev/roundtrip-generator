@@ -18,6 +18,10 @@ extension ApiResponseBody {
                     throw ApiValidationError.failed("Typed JSON response must have a data type")
                 }
                 try ApiTypeSchemaValidator(dataType: type).validate()
+            case let .eventStream(stream):
+                for dataType in stream.events.compactMap(\.dataType) {
+                    try ApiTypeSchemaValidator(dataType: dataType).validate()
+                }
             default:
                 break
         }

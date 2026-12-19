@@ -429,7 +429,7 @@ let package = Package(
         .library(name: "GeneratedApi", targets: ["GeneratedApi"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.0.1")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.2.0")
     ],
     targets: [
         .target(
@@ -446,6 +446,30 @@ let package = Package(
 ```
 
 Add any additional modules listed in `ApiPackage.imports` to your target dependencies. The generator adds the required `Foundation`, `RoundTrip`, and `RoundTripREST` imports automatically; the consuming manifest must still declare the RoundTrip products.
+
+Generated clients require roundtrip-swift 1.2.0 or later, the release that adds `RestClient.serverSentEvents(request:validStatusCode:)`.
+
+### Event streams
+
+Each event-stream operation generates an `Event` enum next to its `Request`, with one case per stream event, named after the event's mapped name. Events with data carry the decoded value; events without data have no associated value. The service method opens the stream through the same `RestClientProtocol` as other operations, so it uses the base URL, default headers, API key, server trust policy and access-token refresh of ordinary requests:
+
+```swift
+let events = try await api.generateReport(request: .init(body: reportRequest))
+for try await event in events {
+    switch event {
+        case let .progress(progress): print(progress.percent)
+        case let .rowReady(row): print(row)
+        case let .completed(summary): print(summary)
+        case let .failed(failure): print(failure)
+    }
+}
+```
+
+The method returns once success headers arrive. A status outside the operation's acceptable statuses throws `ApiError.invalidStatusCode` with the response body, as other operations do. Event data is decoded with the client's JSON decoder. Events with a name the operation does not declare are skipped. A declared event whose data does not decode ends the stream with `ApiError.responseDecodingFailed`. Cancelling the iterating task closes the connection.
+
+A resumable operation's `Request` has an optional `lastEventId`, sent as the `Last-Event-ID` header, and its stream yields `StreamMessage<Event>` values that carry the event and the stream's last event `id`. The client never reconnects on its own; to resume, open the stream again with the last `id` you received.
+
+The Swift client does not support event streams on multipart or file upload operations, and rejects them at generation time.
 
 Recommended setup:
 

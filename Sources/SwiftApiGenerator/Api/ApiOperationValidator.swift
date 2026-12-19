@@ -6,7 +6,7 @@ struct ApiOperationValidator {
     let operation: ApiOperation
 
     func validate() throws {
-        let expandedParameters = operation.expandedParameters
+        let expandedParameters = operation.swiftRequestParameters
         let paramNames = expandedParameters.map(\.propertyName)
         if Set(paramNames).count != paramNames.count {
             throw ApiValidationError.failed("Duplicate parameter found in operation \(operation.name)")
@@ -44,6 +44,10 @@ struct ApiOperationValidator {
             guard !decodableStatuses.isEmpty else {
                 throw ApiValidationError.failed("Operation \(operation.name) has a typed response but no acceptable status can carry a response body")
             }
+        }
+
+        if operation.response.eventStream != nil, operation.request.isMultipart || operation.request.isFile {
+            throw ApiValidationError.failed("Operation \(operation.name) cannot stream events in response to a multipart or file upload in the Swift client")
         }
 
         for param in expandedParameters {

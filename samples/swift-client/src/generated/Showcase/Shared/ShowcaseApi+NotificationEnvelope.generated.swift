@@ -4,16 +4,16 @@ import os
 import RoundTrip
 import RoundTripREST
 
-public extension ShowcaseSampleModelsApi {
+public extension ShowcaseApi {
     enum NotificationEnvelope: Codable, Sendable, Identifiable {
         case garbage
-        case email(ShowcaseApi.SampleVisibility, Date?, EmailNotification)
-        case push(ShowcaseApi.SampleVisibility, Date?, PushNotification)
+        case email(SampleVisibility, Date?, EmailNotification)
+        case push(SampleVisibility, Date?, PushNotification)
         public init(from decoder: Decoder) throws {
             do {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
                 let contentType = try container.decode(ObjectType.self, forKey: .contentType)
-                let visibility = try container.decode(ShowcaseApi.SampleVisibility.self, forKey: .visibility)
+                let visibility = try container.decode(SampleVisibility.self, forKey: .visibility)
                 let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
                 switch contentType {
                     case .garbage:

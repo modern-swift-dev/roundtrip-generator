@@ -235,7 +235,10 @@ extension ApiModule {
             .eventStreams
         ],
         references: [
-            .predefined.sampleVisibility
+            .predefined.sampleVisibility,
+            .predefined.emailNotification,
+            .predefined.pushNotification,
+            .predefined.notificationEnvelope
         ],
     )
 }
@@ -280,10 +283,7 @@ extension ApiService {
         ],
         references: [
             .predefined.primitiveMatrix,
-            .predefined.sampleScore,
-            .predefined.emailNotification,
-            .predefined.pushNotification,
-            .predefined.notificationEnvelope
+            .predefined.sampleScore
         ],
     )
 

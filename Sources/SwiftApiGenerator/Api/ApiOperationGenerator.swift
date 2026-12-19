@@ -214,15 +214,15 @@ struct ApiOperationGenerator {
         .compactMap(\.self)
         .joined(separator: ", ")
 
-        let pathParameters = operation.expandedParameters.filter { $0.location == .path }
-        let cookies = operation.expandedParameters.filter { $0.location == .cookie }
-        let headers = operation.expandedParameters.filter { $0.location == .header }
-        let queryParams = operation.expandedParameters.filter { $0.location == .query }
+        let pathParameters = operation.swiftRequestParameters.filter { $0.location == .path }
+        let cookies = operation.swiftRequestParameters.filter { $0.location == .cookie }
+        let headers = operation.swiftRequestParameters.filter { $0.location == .header }
+        let queryParams = operation.swiftRequestParameters.filter { $0.location == .query }
 
         let declaration = SwiftGeneratedSyntax.parse("operation \(operation.typeName).Request") {
             try StructDeclSyntax("public struct Request: \(raw: protocols)") {
-                if !operation.expandedParameters.isEmpty {
-                    for param in operation.expandedParameters {
+                if !operation.swiftRequestParameters.isEmpty {
+                    for param in operation.swiftRequestParameters {
                         param.swiftProperty.declaration
                     }
                 }
@@ -263,7 +263,7 @@ struct ApiOperationGenerator {
     }
 
     private func generateInitDeclaration() -> DeclSyntax {
-        let properties = operation.expandedParameters.map(\.swiftProperty)
+        let properties = operation.swiftRequestParameters.map(\.swiftProperty)
         let initializedProperties = properties.filter { $0.mutable || $0.defaultValue == nil }
         let isEmpty = !operation.path.isRuntime && properties.isEmpty && requestBodyTypeDeclaration == nil
         if isEmpty {
@@ -347,7 +347,61 @@ struct ApiOperationGenerator {
             )
             return declarations
         }
+        if let stream = operation.response.eventStream {
+            return generateEventDeclarations(stream: stream, parentClassName: parentClassName)
+        }
         return []
+    }
+
+    /// Generate the `Event` enum of an event-stream operation, and the inline types of its event data
+    private func generateEventDeclarations(stream: ApiEventStream, parentClassName: String) -> [DeclSyntax] {
+        let dataDeclarations = stream.events.compactMap { event in
+            event.dataType.flatMap {
+                ApiTypeSchemaGenerator(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false)
+            }
+        }
+        let caseSource = stream.events.map { event in
+            if let dataType = event.dataType {
+                "case \(event.swiftCaseName)(\(ApiTypeSchemaGenerator(dataType: dataType).swiftTypeDeclaration))"
+            } else {
+                "case \(event.swiftCaseName)"
+            }
+        }
+        .joined(separator: "\n")
+        let decodeSource = stream.events.map { event in
+            let assignment = if event.dataType != nil {
+                "self = try .\(event.swiftCaseName)(serverSentEvent.decodedData(decoder: decoder))"
+            } else {
+                "self = .\(event.swiftCaseName)"
+            }
+            return """
+            case \(event.rawName.debugDescription):
+                \(assignment)
+            """
+        }
+        .joined(separator: "\n")
+
+        let eventDeclaration = SwiftGeneratedSyntax.parse("operation \(operation.typeName).Event") {
+            try DeclSyntax(
+                EnumDeclSyntax(
+                    """
+                    public enum Event: Sendable {
+                    \(raw: caseSource)
+
+                        /// Decodes a server-sent event, or returns `nil` for an event name the operation does not declare.
+                        public init?(serverSentEvent: ServerSentEvent, decoder: JSONDecoder) throws {
+                            switch serverSentEvent.event {
+                    \(raw: decodeSource)
+                                default:
+                                    return nil
+                            }
+                        }
+                    }
+                    """,
+                ),
+            )
+        }
+        return dataDeclarations + [eventDeclaration]
     }
 
     private func generateExecuteAsyncAwaitMethodDeclaration(className: String) -> any Node {
@@ -356,7 +410,9 @@ struct ApiOperationGenerator {
 
     func generateExecuteAsyncAwaitMethodDeclarationSyntax(className: String) -> FunctionDeclSyntax {
         let progressParameter = operation.request.isMultipart || operation.request.isFile ? ", progress: Progress?" : ""
-        let returnType = if operation.response.swiftDecodableDataType != nil {
+        let returnType = if let stream = operation.response.eventStream {
+            eventStreamReturnType(stream: stream, operationTypeName: "\(className).\(operation.typeName)")
+        } else if operation.response.swiftDecodableDataType != nil {
             "ApiOperationResult<\(className).\(operation.typeName).Response>"
         } else {
             "ApiResponse"
@@ -380,7 +436,9 @@ struct ApiOperationGenerator {
     func generateExecuteAsyncAwaitMethodSyntax() -> FunctionDeclSyntax {
         let acceptableStatusCode = acceptableStatusCodes.map { String($0) }.joined(separator: ", ")
         let progressParameter = operation.request.isMultipart || operation.request.isFile ? ", progress: Progress?" : ""
-        let returnType = if operation.response.swiftDecodableDataType != nil {
+        let returnType = if let stream = operation.response.eventStream {
+            eventStreamReturnType(stream: stream, operationTypeName: operation.typeName)
+        } else if operation.response.swiftDecodableDataType != nil {
             "ApiOperationResult<\(operation.typeName).Response>"
         } else {
             "ApiResponse"
@@ -414,7 +472,19 @@ struct ApiOperationGenerator {
             securitySource = ""
         }
 
-        let executeSource = if operation.request.isMultipart {
+        let executeSource = if let stream = operation.response.eventStream {
+            """
+                let events = try await client.serverSentEvents(
+                    request: \(requestVariable),
+                    validStatusCode: [\(acceptableStatusCode)]
+                )
+                // Capturing the client keeps its network session open while the stream is iterated.
+                let client = self.client
+                return .decoding(events) { serverSentEvent in
+                    try \(operation.typeName).Event(serverSentEvent: serverSentEvent, decoder: client.decoder)\(stream.resumable ? Self.streamMessageMapSource : "")
+                }
+            """
+        } else if operation.request.isMultipart {
             """
                 return try await client.postMultipart(
                     request: \(requestVariable),
@@ -454,6 +524,18 @@ struct ApiOperationGenerator {
         }
     }
 
+    /// Wraps a decoded event with the last event ID of the server-sent event it came from
+    private static let streamMessageMapSource = """
+    .map {
+        StreamMessage(event: $0, id: serverSentEvent.id)
+    }
+    """
+
+    private func eventStreamReturnType(stream: ApiEventStream, operationTypeName: String) -> String {
+        let element = stream.resumable ? "StreamMessage<\(operationTypeName).Event>" : "\(operationTypeName).Event"
+        return "AsyncThrowingStream<\(element), any Error>"
+    }
+
     /// Generate the url request convertible method for generating a valid url request
     /// - parameter method: The http method
     /// - parameter body: The request body definition, if any
@@ -464,7 +546,7 @@ struct ApiOperationGenerator {
     private func generateUrlRequestConvertibleSyntax(hasBody: Bool, hasQueryParams: Bool, hasHeaders: Bool) -> FunctionDeclSyntax {
         let requestBuildSource = switch operation.path {
             case .relative:
-                if operation.expandedParameters.contains(where: { $0.location == .path }) {
+                if operation.swiftRequestParameters.contains(where: { $0.location == .path }) {
                     """
                     guard let baseUrl else { throw ApiError.invalidURL }
                     guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
