@@ -1,9 +1,7 @@
 package com.example.api
 
-import com.example.api.showcase.eventstreams.GenerateReportEvent
 import com.example.api.showcase.eventstreams.GenerateReportOperation
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
-import com.example.api.showcase.eventstreams.WatchNotificationsEvent
 import com.example.api.showcase.eventstreams.WatchNotificationsOperation
 import com.example.api.showcase.eventstreams.models.ReportFailure
 import com.example.api.showcase.eventstreams.models.ReportProgress
@@ -71,12 +69,12 @@ class EventStreamTest {
             val messages = api.watchNotifications(WatchNotificationsOperation.Request()).toList()
 
             assertEquals(3, messages.size)
-            val notification = assertIs<WatchNotificationsEvent.Notification>(messages[0].event)
+            val notification = assertIs<WatchNotificationsOperation.Event.Notification>(messages[0].event)
             val push = assertIs<NotificationEnvelope.Push>(notification.data)
             assertEquals("Build finished", push.payload.title)
             assertEquals("1", messages[0].id)
-            assertEquals(StreamMessage(WatchNotificationsEvent.Heartbeat, "1"), messages[1])
-            assertEquals(StreamMessage(WatchNotificationsEvent.Heartbeat, "2"), messages[2])
+            assertEquals(StreamMessage(WatchNotificationsOperation.Event.Heartbeat, "1"), messages[1])
+            assertEquals(StreamMessage(WatchNotificationsOperation.Event.Heartbeat, "2"), messages[2])
         }
 
     @Test
@@ -99,10 +97,10 @@ class EventStreamTest {
 
             assertEquals(
                 listOf(
-                    GenerateReportEvent.Progress(ReportProgress(percent = 50.0)),
-                    GenerateReportEvent.RowReady(ReportRow(index = 0, value = "a")),
-                    GenerateReportEvent.Completed(ReportSummary(rowCount = 1, completedAt = Instant.parse("2026-01-02T03:04:05Z"))),
-                    GenerateReportEvent.Failed(ReportFailure(code = "late", message = "too late")),
+                    GenerateReportOperation.Event.Progress(ReportProgress(percent = 50.0)),
+                    GenerateReportOperation.Event.RowReady(ReportRow(index = 0, value = "a")),
+                    GenerateReportOperation.Event.Completed(ReportSummary(rowCount = 1, completedAt = Instant.parse("2026-01-02T03:04:05Z"))),
+                    GenerateReportOperation.Event.Failed(ReportFailure(code = "late", message = "too late")),
                 ),
                 events,
             )
@@ -124,7 +122,7 @@ class EventStreamTest {
         }) { api, _ ->
             val events = api.watchNotifications(WatchNotificationsOperation.Request()).toList().map { it.event }
 
-            assertEquals(listOf<WatchNotificationsEvent>(WatchNotificationsEvent.Heartbeat), events)
+            assertEquals(listOf<WatchNotificationsOperation.Event>(WatchNotificationsOperation.Event.Heartbeat), events)
         }
 
     @Test
@@ -171,12 +169,12 @@ class EventStreamTest {
                 )
             }
         }) { api, _ ->
-            val received = mutableListOf<GenerateReportEvent>()
+            val received = mutableListOf<GenerateReportOperation.Event>()
 
             assertFailsWith<SerializationException> {
                 api.generateReport(GenerateReportOperation.Request(body = ReportRequest(query = "all"))).collect { received += it }
             }
-            assertEquals(listOf<GenerateReportEvent>(GenerateReportEvent.Progress(ReportProgress(percent = 1.0))), received)
+            assertEquals(listOf<GenerateReportOperation.Event>(GenerateReportOperation.Event.Progress(ReportProgress(percent = 1.0))), received)
         }
 
     @Test
@@ -190,7 +188,7 @@ class EventStreamTest {
                 }
             }
         }) { api, _ ->
-            val received = mutableListOf<WatchNotificationsEvent>()
+            val received = mutableListOf<WatchNotificationsOperation.Event>()
 
             val failure =
                 runCatching {
@@ -198,7 +196,7 @@ class EventStreamTest {
                 }.exceptionOrNull()
 
             assertTrue(failure != null && failure !is SerializationException, "expected a transport error, got $failure")
-            assertEquals(listOf<WatchNotificationsEvent>(WatchNotificationsEvent.Heartbeat), received)
+            assertEquals(listOf<WatchNotificationsOperation.Event>(WatchNotificationsOperation.Event.Heartbeat), received)
         }
 
     @Test
@@ -260,7 +258,7 @@ class EventStreamTest {
         }) { api, _ ->
             val first = api.watchNotifications(WatchNotificationsOperation.Request()).first()
 
-            assertEquals(WatchNotificationsEvent.Heartbeat, first.event)
+            assertEquals(WatchNotificationsOperation.Event.Heartbeat, first.event)
             withTimeout(5.seconds) { serverWriteFailed.await() }
         }
     }

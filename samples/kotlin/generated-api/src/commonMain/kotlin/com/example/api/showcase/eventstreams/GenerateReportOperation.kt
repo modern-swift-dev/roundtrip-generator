@@ -43,33 +43,33 @@ object GenerateReportOperation {
         }
     }
 
+    sealed interface Event {
+        data class Progress(
+            val data: ReportProgress,
+        ) : Event
+
+        data class RowReady(
+            val data: ReportRow,
+        ) : Event
+
+        data class Completed(
+            val data: ReportSummary,
+        ) : Event
+
+        data class Failed(
+            val data: ReportFailure,
+        ) : Event
+    }
+
     suspend fun decodeEvent(
         event: ServerSentEvent,
         decoder: ServerSentEventDataDecoder,
-    ): GenerateReportEvent? =
+    ): Event? =
         when (event.event) {
-            "progress" -> GenerateReportEvent.Progress(decoder.decode(event.data, ApiResponseType<ReportProgress>(typeName = "ReportProgress", mimeType = "application/json")))
-            "row_ready" -> GenerateReportEvent.RowReady(decoder.decode(event.data, ApiResponseType<ReportRow>(typeName = "ReportRow", mimeType = "application/json")))
-            "completed" -> GenerateReportEvent.Completed(decoder.decode(event.data, ApiResponseType<ReportSummary>(typeName = "ReportSummary", mimeType = "application/json")))
-            "failed" -> GenerateReportEvent.Failed(decoder.decode(event.data, ApiResponseType<ReportFailure>(typeName = "ReportFailure", mimeType = "application/json")))
+            "progress" -> Event.Progress(decoder.decode(event.data, ApiResponseType<ReportProgress>(typeName = "ReportProgress", mimeType = "application/json")))
+            "row_ready" -> Event.RowReady(decoder.decode(event.data, ApiResponseType<ReportRow>(typeName = "ReportRow", mimeType = "application/json")))
+            "completed" -> Event.Completed(decoder.decode(event.data, ApiResponseType<ReportSummary>(typeName = "ReportSummary", mimeType = "application/json")))
+            "failed" -> Event.Failed(decoder.decode(event.data, ApiResponseType<ReportFailure>(typeName = "ReportFailure", mimeType = "application/json")))
             else -> null
         }
-}
-
-sealed interface GenerateReportEvent {
-    data class Progress(
-        val data: ReportProgress,
-    ) : GenerateReportEvent
-
-    data class RowReady(
-        val data: ReportRow,
-    ) : GenerateReportEvent
-
-    data class Completed(
-        val data: ReportSummary,
-    ) : GenerateReportEvent
-
-    data class Failed(
-        val data: ReportFailure,
-    ) : GenerateReportEvent
 }

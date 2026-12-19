@@ -421,8 +421,26 @@ public struct KotlinApiPackageGenerator {
         }
 
         try parameters.forEach { try validate(parameter: $0, operation: operation) }
+        try validateEventNames(operation)
         try validateMultipartParts(operation)
         try validatePath(operation: operation, parameters: parameters)
+    }
+
+    /// Event classes are nested in the operation's `Event` interface, so a class named `Event` or
+    /// named like a type its event data declaration refers to would shadow that type.
+    private func validateEventNames(_ operation: ApiOperation) throws {
+        guard let stream = operation.response.eventStream else {
+            return
+        }
+        let referencedNames = stream.events.compactMap(\.dataType).flatMap { dataType in
+            dataType.kotlinTypeDeclaration(options: options)
+                .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
+                .map(String.init)
+        }
+        let collisions = Set(stream.events.map(\.kotlinTypeName)).intersection(["Event"] + referencedNames)
+        guard collisions.isEmpty else {
+            throw invalidOperation(operation, "has event names that shadow generated or referenced types: \(collisions.sorted())")
+        }
     }
 
     private func validate(parameter: ApiParameter, operation: ApiOperation) throws {

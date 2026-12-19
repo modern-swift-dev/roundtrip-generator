@@ -516,11 +516,11 @@ The standalone project also configures Android host tests (`withHostTest {}`) wi
 
 ### Event streams
 
-An event-stream operation generates a sealed interface named after the operation with an `Event` suffix, with one data class (`val data: T`) per event that carries data and one data object per data-less event. Its service method is a non-suspending function that returns a cold `Flow`:
+An event-stream operation nests a sealed `Event` interface in its operation object (`GenerateReportOperation.Event`), with one data class (`val data: T`) per event that carries data and one data object per data-less event, each named after the event's mapped name. Generation fails when an event class would be named `Event` or like a type its event data refers to, because the nested class would shadow that type. Its service method is a non-suspending function that returns a cold `Flow`:
 
 ```kotlin
-fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportEvent>
-fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<StreamMessage<WatchNotificationsEvent>>
+fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportOperation.Event>
+fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<StreamMessage<WatchNotificationsOperation.Event>>
 ```
 
 - The request starts when the flow is collected, including API key resolution, and cancelling the collector closes the connection.
@@ -529,6 +529,7 @@ fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<Strea
 - A transport failure after the first event ends the flow with the engine's exception.
 - Resumable operations add `lastEventId: String? = null` to the request, sent as `Last-Event-ID`, and emit `StreamMessage(event, id)`, where `id` is the last event ID the server sent, carried forward. The client never reconnects on its own and ignores `retry:`.
 - The generated runtime parses `text/event-stream` itself (`ServerSentEventParser`). Each stream request disables Ktor's request and socket timeouts so idle streams stay open; OkHttp's default 10 second read timeout would otherwise close a stream between keep-alive comments.
+- Ktor 3.5.0 delivered `bodyAsChannel()` incrementally and closed the connection when the collector stopped early with the OkHttp and CIO engines on the JVM, and with the Darwin and CIO engines on macOS native. Each engine was checked against a local Ktor CIO server that sent the second event only after the client had received the first. Darwin was not checked on an iOS simulator or device, and other engines were not checked.
 
 ## Native Kotlin Android Client Integration
 

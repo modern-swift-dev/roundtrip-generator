@@ -16,10 +16,10 @@ interface ShowcaseEventStreamsApi {
     @NativeCoroutines
     fun watchNotifications(
         request: WatchNotificationsOperation.Request,
-    ): Flow<StreamMessage<WatchNotificationsEvent>>
+    ): Flow<StreamMessage<WatchNotificationsOperation.Event>>
 
     @NativeCoroutines
-    fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportEvent>
+    fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportOperation.Event>
 }
 
 
@@ -28,7 +28,7 @@ class ShowcaseEventStreamsApiService(
 ) : ShowcaseEventStreamsApi {
     override fun watchNotifications(
         request: WatchNotificationsOperation.Request,
-    ): Flow<StreamMessage<WatchNotificationsEvent>> =
+    ): Flow<StreamMessage<WatchNotificationsOperation.Event>> =
         client
             .eventStream(
                 request = request,
@@ -36,7 +36,7 @@ class ShowcaseEventStreamsApiService(
                 decodeEvent = WatchNotificationsOperation::decodeEvent,
             )
 
-    override fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportEvent> =
+    override fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportOperation.Event> =
         flow {
             val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
             emitAll(

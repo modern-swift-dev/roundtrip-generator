@@ -45,21 +45,21 @@ object WatchNotificationsOperation {
         }
     }
 
+    sealed interface Event {
+        data class Notification(
+            val data: NotificationEnvelope,
+        ) : Event
+
+        data object Heartbeat : Event
+    }
+
     suspend fun decodeEvent(
         event: ServerSentEvent,
         decoder: ServerSentEventDataDecoder,
-    ): WatchNotificationsEvent? =
+    ): Event? =
         when (event.event) {
-            "notification" -> WatchNotificationsEvent.Notification(decoder.decode(event.data, ApiResponseType<NotificationEnvelope>(typeName = "NotificationEnvelope", mimeType = "application/json")))
-            "heartbeat" -> WatchNotificationsEvent.Heartbeat
+            "notification" -> Event.Notification(decoder.decode(event.data, ApiResponseType<NotificationEnvelope>(typeName = "NotificationEnvelope", mimeType = "application/json")))
+            "heartbeat" -> Event.Heartbeat
             else -> null
         }
-}
-
-sealed interface WatchNotificationsEvent {
-    data class Notification(
-        val data: NotificationEnvelope,
-    ) : WatchNotificationsEvent
-
-    data object Heartbeat : WatchNotificationsEvent
 }
