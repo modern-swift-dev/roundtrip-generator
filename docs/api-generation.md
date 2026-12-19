@@ -467,7 +467,7 @@ for try await event in events {
 
 The method returns once success headers arrive. A status outside the operation's acceptable statuses throws `ApiError.invalidStatusCode` with the response body, as other operations do. Event data is decoded with the client's JSON decoder. Events with a name the operation does not declare are skipped. A declared event whose data does not decode ends the stream with `ApiError.responseDecodingFailed`. Cancelling the iterating task closes the connection.
 
-A resumable operation's `Request` has an optional `lastEventId`, sent as the `Last-Event-ID` header, and its stream yields `StreamMessage<Event>` values that carry the event and the stream's last event `id`. The client never reconnects on its own; to resume, open the stream again with the last `id` you received.
+A resumable operation's `Request` has an optional `lastEventId`, sent as the `Last-Event-ID` header unless it is empty, and its stream yields `StreamMessage<Event>` values that carry the event and the stream's last event `id`. The client never reconnects on its own; to resume, open the stream again with the last `id` you received.
 
 The Swift client does not support event streams on multipart or file upload operations, and rejects them at generation time.
 
@@ -1012,6 +1012,7 @@ Run included sample generator:
 This builds `samples/cli`, runs it, and writes generated source files under:
 
 - `samples/swift-client/src/generated`: Swift client.
+- `samples/swift-client-tests`: hand-written HTTP tests of the Swift client sample's event streams (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests.
 - `samples/spring`: Kotlin Spring Boot server project.

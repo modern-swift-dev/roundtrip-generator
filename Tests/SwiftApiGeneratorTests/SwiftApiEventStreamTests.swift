@@ -81,7 +81,11 @@ struct SwiftApiEventStreamTests {
         let operation = try generatedFile("LiveFeed+WatchOperation.generated.swift", watch: resumable)
         #expect(operation.contains("public var lastEventId: String?"))
         #expect(operation.contains("public init(lastEventId: String? = nil)"))
-        #expect(operation.contains("values[\"Last-Event-ID\"] ="))
+        #expect(operation.contains("""
+        if let __api0LastEventIdValue = self.lastEventId, !__api0LastEventIdValue.isEmpty {
+            values["Last-Event-ID"] = __api0LastEventIdValue
+        }
+        """.whitespaceCollapsed))
 
         let service = try generatedFile("LiveFeedApi.generated.swift", watch: resumable)
         #expect(service.contains("""

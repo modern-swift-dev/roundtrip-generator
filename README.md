@@ -101,6 +101,7 @@ swift build --package-path samples/cli
 swift build --package-path samples/swift-client
 swift build --package-path samples/swift-vapor
 swift test --package-path samples/swift-vapor-tests
+swift test --package-path samples/swift-client-tests
 ./samples/kotlin/gradlew -p samples/kotlin build
 ./samples/kotlin/gradlew -p samples/android build
 ./samples/kotlin/gradlew -p samples/spring build

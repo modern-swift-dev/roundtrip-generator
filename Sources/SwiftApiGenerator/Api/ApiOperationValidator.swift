@@ -6,13 +6,13 @@ struct ApiOperationValidator {
     let operation: ApiOperation
 
     func validate() throws {
-        let expandedParameters = operation.swiftRequestParameters
-        let paramNames = expandedParameters.map(\.propertyName)
+        let requestParameters = operation.swiftRequestParameters
+        let paramNames = requestParameters.map(\.propertyName)
         if Set(paramNames).count != paramNames.count {
             throw ApiValidationError.failed("Duplicate parameter found in operation \(operation.name)")
         }
 
-        let wireNames = expandedParameters.map {
+        let wireNames = requestParameters.map {
             let rawName = $0.location == .header ? $0.rawName.lowercased() : $0.rawName
             return "\($0.location.rawValue):\(rawName)"
         }
@@ -20,14 +20,14 @@ struct ApiOperationValidator {
             throw ApiValidationError.failed("Duplicate parameter found in operation \(operation.name)")
         }
 
-        let reservedGeneratedNames = generatedRequestMemberNames(parameters: expandedParameters)
+        let reservedGeneratedNames = generatedRequestMemberNames(parameters: requestParameters)
         let generatedNameCollisions = Set(paramNames).intersection(reservedGeneratedNames)
         if !generatedNameCollisions.isEmpty {
             throw ApiValidationError.failed("Operation \(operation.name) has parameter names that collide with generated request members: \(generatedNameCollisions.sorted())")
         }
 
-        if expandedParameters.contains(where: { $0.location == .cookie }),
-           expandedParameters.contains(where: { $0.location == .header && $0.rawName.caseInsensitiveCompare("Cookie") == .orderedSame }) {
+        if requestParameters.contains(where: { $0.location == .cookie }),
+           requestParameters.contains(where: { $0.location == .header && $0.rawName.caseInsensitiveCompare("Cookie") == .orderedSame }) {
             throw ApiValidationError.failed("Operation \(operation.name) cannot combine Cookie header parameters with cookie parameters")
         }
 
@@ -50,11 +50,11 @@ struct ApiOperationValidator {
             throw ApiValidationError.failed("Operation \(operation.name) cannot stream events in response to a multipart or file upload in the Swift client")
         }
 
-        for param in expandedParameters {
+        for param in requestParameters {
             try param.validate()
         }
 
-        try validateURL(parameters: expandedParameters)
+        try validateURL(parameters: requestParameters)
         try operation.request.validate()
         try operation.response.validate()
     }

@@ -3,6 +3,7 @@ excluded:
   - samples/swift-vapor/.build
   - samples/swift-vapor-tests/.build
   - samples/swift-client/.build
+  - samples/swift-client-tests/.build
   - samples/cli/.build
   - .swiftpm
 
