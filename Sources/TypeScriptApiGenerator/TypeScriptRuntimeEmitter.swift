@@ -427,6 +427,99 @@ struct TypeScriptRuntimeEmitter {
             };
         }
 
+        /**
+         * Checks that parsed JSON has the JSON kinds a schema requires, throwing a `TypeError` naming `path` if not.
+         * Unknown object properties are allowed, so servers can add fields without breaking clients.
+         */
+        export type JsonCheck = (value: unknown, path: string) => void;
+
+        /** Parses an event's JSON data and checks it, so a payload that does not match its schema ends the stream. */
+        export function parseEventData(serverSentEvent: ServerSentEvent, check: JsonCheck): unknown {
+            const value: unknown = JSON.parse(serverSentEvent.data);
+            check(value, serverSentEvent.event);
+            return value;
+        }
+
+        function jsonCheckError(path: string, expected: string, value: unknown): TypeError {
+            return new TypeError(value === undefined ? `${path} is missing` : `${path} must be ${expected}`);
+        }
+
+        export function checkJsonString(value: unknown, path: string): void {
+            if (typeof value !== "string") {
+                throw jsonCheckError(path, "a string", value);
+            }
+        }
+
+        export function checkJsonNumber(value: unknown, path: string): void {
+            if (typeof value !== "number") {
+                throw jsonCheckError(path, "a number", value);
+            }
+        }
+
+        export function checkJsonBoolean(value: unknown, path: string): void {
+            if (typeof value !== "boolean") {
+                throw jsonCheckError(path, "a boolean", value);
+            }
+        }
+
+        /** Accepts any value, for types whose JSON shape the client does not know, such as mapped types. */
+        export function checkJsonAny(): void {}
+
+        /** Accepts an absent value, but not `null`. */
+        export function checkJsonOptional(check: JsonCheck): JsonCheck {
+            return (value, path) => {
+                if (value !== undefined) {
+                    check(value, path);
+                }
+            };
+        }
+
+        /** Accepts an absent or `null` value. */
+        export function checkJsonNullable(check: JsonCheck): JsonCheck {
+            return (value, path) => {
+                if (value !== undefined && value !== null) {
+                    check(value, path);
+                }
+            };
+        }
+
+        export function checkJsonArray(item: JsonCheck): JsonCheck {
+            return (value, path) => {
+                if (!Array.isArray(value)) {
+                    throw jsonCheckError(path, "an array", value);
+                }
+                value.forEach((element, index) => item(element, `${path}[${index}]`));
+            };
+        }
+
+        export function checkJsonMap(item: JsonCheck): JsonCheck {
+            return (value, path) => {
+                Object.entries(checkJsonObject(value, path, {})).forEach(([key, element]) => item(element, `${path}.${key}`));
+            };
+        }
+
+        /** Checks an object's own properties by wire name and returns the object. */
+        export function checkJsonObject(value: unknown, path: string, properties: Record<string, JsonCheck>): Record<string, unknown> {
+            if (typeof value !== "object" || value === null || Array.isArray(value)) {
+                throw jsonCheckError(path, "an object", value);
+            }
+            const object = value as Record<string, unknown>;
+            Object.entries(properties).forEach(([key, check]) => {
+                check(Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined, `${path}.${key}`);
+            });
+            return object;
+        }
+
+        export function checkJsonPagedResults(item: JsonCheck): JsonCheck {
+            return (value, path) => {
+                checkJsonObject(value, path, {
+                    results: checkJsonArray(item),
+                    next: checkJsonNullable(checkJsonString),
+                    count: checkJsonNullable(checkJsonNumber)
+                });
+            };
+        }
+
         export async function responseJson(response: ApiResponse): Promise<unknown> {
             if (!response.body || response.body.byteLength === 0) {
                 return null;

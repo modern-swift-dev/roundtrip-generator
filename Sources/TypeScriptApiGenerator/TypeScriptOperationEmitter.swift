@@ -42,10 +42,19 @@ struct TypeScriptOperationFileEmitter {
             ServerSentEvent,
             StreamMessage,
             appendQueryParameter,
+            checkJsonAny,
+            checkJsonArray,
+            checkJsonBoolean,
+            checkJsonMap,
+            checkJsonNullable,
+            checkJsonNumber,
+            checkJsonPagedResults,
+            checkJsonString,
             decodePagedResults,
             decodeStreamMessage,
             encodeFormValue,
-            makeCookieHeader
+            makeCookieHeader,
+            parseEventData
         } from "./runtime.js";
         import type * as Models from "./models.js";
         import * as ModelCodecs from "./models.js";
@@ -349,7 +358,8 @@ struct TypeScriptApiServiceEmitter {
             let type = event.propertyName.tsPropertyName.tsStringLiteral
             let value = event.dataType.map { dataType in
                 let decoder = responseDecoder(for: dataType)
-                return "{ type: \(type), data: (\(decoder))(JSON.parse(serverSentEvent.data)) }"
+                let check = TypeScriptModelEmitter(dataTypes: [], options: options, codecPrefix: "ModelCodecs.").checkExpression(for: dataType)
+                return "{ type: \(type), data: (\(decoder))(parseEventData(serverSentEvent, \(check))) }"
             } ?? "{ type: \(type) }"
             return """
             case \(event.rawName.tsStringLiteral):
