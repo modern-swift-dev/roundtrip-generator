@@ -2355,3 +2355,284 @@ extension TypeScriptBackendGeneratedPackageTests {
         try run(["exec", "--", "node", "test.mjs"], in: root)
     }
 }
+
+extension TypeScriptBackendGeneratedPackageTests {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package serves event streams over HTTP`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let notice = ApiTypeSchema.object(typeName: "Notice", properties: [
+            .int64("sequence"),
+            .date("sent_at", propertyName: "sentAt"),
+            .string("text")
+        ])
+        let failure = ApiTypeSchema.object(typeName: "Failure", properties: [.string("code")])
+        let watch = ApiOperation.get(
+            name: "watch",
+            path: .relative("/watch"),
+            security: .unsecured,
+            parameters: [.query("mode", .string())],
+            events: .eventStream(resumable: true) {
+                ApiStreamEvent("notice_sent", notice.asRef, propertyName: "noticeSent")
+                ApiStreamEvent("heartbeat")
+            },
+            publicErrors: [.init(status: 409, response: .json(failure.asRef))],
+        )
+        let generate = ApiOperation.post(
+            name: "generate",
+            path: .relative("/generate"),
+            security: .secured,
+            request: notice.asRef,
+            events: .eventStream {
+                ApiStreamEvent("echo", notice.asRef)
+            },
+        )
+        let package = ApiPackage(name: "Streams", targetDirUrl: root, modules: [
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [watch, generate], references: [notice, failure])])
+        ])
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for file in try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles() {
+            try file.write(to: root)
+        }
+        try eventStreamTypeFixture().write(to: root.appendingPathComponent("src/stream-fixture.ts"), atomically: true, encoding: .utf8)
+        try eventStreamRuntimeTest().write(to: root.appendingPathComponent("test.mjs"), atomically: true, encoding: .utf8)
+        try run(["install", "--ignore-scripts", "--package-lock=false"], in: root)
+        try run(["run", "build"], in: root)
+        try run(["exec", "--", "node", "test.mjs"], in: root)
+    }
+
+    private func eventStreamTypeFixture() -> String {
+        """
+        import type { GeneratedHandlers } from "./generated/routes.js";
+        import { generatedResponse } from "./generated/runtime.js";
+
+        const handlers: GeneratedHandlers = {
+            liveFeedWatch: async (input, _context, signal) => {
+                const lastEventId: string | undefined = input.lastEventId;
+                return (async function* () {
+                    if (signal.aborted) return;
+                    yield { event: { type: "heartbeat" as const }, id: lastEventId };
+                    yield { event: { type: "noticeSent" as const, data: { sequence: 1n, sentAt: new Date(), text: "hi" } } };
+                })();
+            },
+            liveFeedGenerate: async (input) => generatedResponse((async function* () {
+                yield { type: "echo" as const, data: input.body };
+            })())
+        };
+
+        // @ts-expect-error resumable streams yield stream messages, not bare events
+        const missingId: GeneratedHandlers["liveFeedWatch"] = async () => (async function* () {
+            yield { type: "heartbeat" as const };
+        })();
+
+        // @ts-expect-error events are a closed union keyed by mapped name
+        const undeclared: GeneratedHandlers["liveFeedGenerate"] = async () => (async function* () {
+            yield { type: "notice_sent" as const };
+        })();
+
+        void handlers;
+        void missingId;
+        void undeclared;
+        """
+    }
+
+    private func eventStreamRuntimeTest() -> String {
+        #"""
+        import assert from "node:assert/strict";
+        import express from "express";
+        import { setTimeout as sleep } from "node:timers/promises";
+        import http from "node:http";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+        import { GeneratedValidationError, generatedResponse } from "./dist/generated/runtime.js";
+
+        class Conflict extends Error {}
+        const probe = { aborted: false, finalized: false, lastEventId: undefined };
+        const notice = (sequence, text = "hello") => ({ sequence, sentAt: new Date("2026-12-19T10:00:00Z"), text });
+
+        async function* watched(input, signal) {
+            probe.lastEventId = input.lastEventId;
+            try {
+                switch (input.mode) {
+                    case "framing":
+                        yield { event: { type: "noticeSent", data: notice(9223372036854775807n, "line\nbreak") }, id: "8" };
+                        yield { event: { type: "heartbeat" }, id: "9" };
+                        yield { event: { type: "heartbeat" } };
+                        return;
+                    case "keep-alive":
+                        await sleep(120);
+                        yield { event: { type: "heartbeat" } };
+                        return;
+                    case "invalid":
+                        yield { event: { type: "heartbeat" }, id: "1" };
+                        yield { event: { type: "noticeSent", data: { sequence: "not-a-bigint" } }, id: "2" };
+                        yield { event: { type: "heartbeat" }, id: "3" };
+                        return;
+                    case "invalid-id":
+                        yield { event: { type: "heartbeat" }, id: "bad\nid" };
+                        return;
+                    case "throws":
+                        yield { event: { type: "heartbeat" }, id: "1" };
+                        throw new Error("boom");
+                    case "disconnect":
+                        yield { event: { type: "heartbeat" }, id: "1" };
+                        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+                        probe.aborted = signal.aborted;
+                        yield { event: { type: "heartbeat" }, id: "2" };
+                        return;
+                }
+            } finally {
+                probe.finalized = true;
+            }
+        }
+
+        const app = express();
+        registerGeneratedRoutes(app, {
+            liveFeedWatch: async (input, _context, signal) => {
+                if (input.mode === "conflict") throw new Conflict();
+                if (input.mode === "public") return generatedResponse({ code: "RETURNED", secret: "hidden" }, { status: 409 });
+                if (input.mode === "status") return generatedResponse(watched(input, signal), { status: 201 });
+                if (input.mode === "not-iterable") return { not: "iterable" };
+                return generatedResponse(watched(input, signal), { headers: { "x-stream": "yes" } });
+            },
+            liveFeedGenerate: async (input) => (async function* () {
+                yield { type: "echo", data: input.body };
+            })()
+        }, {}, {
+            integration: {
+                secured: {
+                    middleware: [(request, response, next) => {
+                        if (request.get("authorization") !== "Bearer ok") {
+                            response.status(401).json({ code: "AUTH_REQUIRED" });
+                            return;
+                        }
+                        next();
+                    }],
+                    context: () => ({})
+                }
+            },
+            mapError: (error) => error instanceof Conflict ? { status: 409, value: { code: "CONFLICT" } } : undefined,
+            eventStreamKeepAliveIntervalMs: 30
+        });
+        app.use((error, _request, response, _next) => {
+            response.status(error instanceof GeneratedValidationError && error.phase === "input" ? 400 : 500).json({ code: "FAILED" });
+        });
+        const server = app.listen(0);
+        await new Promise((resolve) => server.once("listening", resolve));
+
+        async function readUntil(response, predicate) {
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let text = "";
+            while (!predicate(text)) {
+                const { value, done } = await reader.read();
+                if (done) break;
+                text += decoder.decode(value, { stream: true });
+            }
+            return { text, reader };
+        }
+
+        function rawGet(url) {
+            return new Promise((resolve, reject) => {
+                http.get(url, (response) => {
+                    let text = "";
+                    response.setEncoding("utf8");
+                    response.on("data", (chunk) => { text += chunk; });
+                    response.on("error", () => undefined);
+                    response.on("close", () => resolve({ status: response.statusCode, text, complete: response.complete }));
+                }).on("error", reject);
+            });
+        }
+
+        async function waitFor(condition) {
+            for (let attempt = 0; attempt < 100 && !condition(); attempt += 1) {
+                await sleep(10);
+            }
+            assert.ok(condition());
+        }
+
+        try {
+            const base = `http://127.0.0.1:${server.address().port}`;
+
+            const framed = await fetch(`${base}/watch?mode=framing`, { headers: { "Last-Event-ID": "7" } });
+            assert.equal(framed.status, 200);
+            assert.equal(framed.headers.get("content-type"), "text/event-stream");
+            assert.equal(framed.headers.get("cache-control"), "no-cache");
+            assert.equal(framed.headers.get("x-accel-buffering"), "no");
+            assert.equal(framed.headers.get("x-stream"), "yes");
+            assert.equal(await framed.text(), [
+                "event: notice_sent",
+                "id: 8",
+                'data: {"sequence":9223372036854775807,"sent_at":"2026-12-19T10:00:00.000Z","text":"line\\nbreak"}',
+                "",
+                "event: heartbeat",
+                "id: 9",
+                "data:",
+                "",
+                "event: heartbeat",
+                "data:",
+                "",
+                ""
+            ].join("\n"));
+            assert.equal(probe.lastEventId, "7");
+
+            const withoutId = await fetch(`${base}/watch?mode=framing`);
+            await withoutId.text();
+            assert.equal(probe.lastEventId, undefined);
+
+            const keepAlive = await fetch(`${base}/watch?mode=keep-alive`);
+            const keepAliveText = await keepAlive.text();
+            assert.ok(keepAliveText.startsWith(": keep-alive\n\n"), keepAliveText);
+            assert.ok(keepAliveText.endsWith("event: heartbeat\ndata:\n\n"), keepAliveText);
+
+            const unauthorized = await fetch(`${base}/generate`, { method: "POST", body: "{}" });
+            assert.equal(unauthorized.status, 401);
+            assert.deepEqual(await unauthorized.json(), { code: "AUTH_REQUIRED" });
+
+            const accepted = await fetch(`${base}/generate`, {
+                method: "POST",
+                headers: { authorization: "Bearer ok", "content-type": "application/json" },
+                body: '{"sequence":9223372036854775807,"sent_at":"2026-12-19T10:00:00Z","text":"x"}'
+            });
+            assert.equal(await accepted.text(), 'event: echo\ndata: {"sequence":9223372036854775807,"sent_at":"2026-12-19T10:00:00.000Z","text":"x"}\n\n');
+
+            const mapped = await fetch(`${base}/watch?mode=conflict`);
+            assert.equal(mapped.status, 409);
+            assert.deepEqual(await mapped.json(), { code: "CONFLICT" });
+            const returned = await fetch(`${base}/watch?mode=public`);
+            assert.equal(returned.status, 409);
+            assert.deepEqual(await returned.json(), { code: "RETURNED" });
+            const undeclaredStatus = await fetch(`${base}/watch?mode=status`);
+            assert.equal(undeclaredStatus.status, 500);
+            assert.deepEqual(await undeclaredStatus.json(), { code: "FAILED" });
+            const notIterable = await fetch(`${base}/watch?mode=not-iterable`);
+            assert.equal(notIterable.status, 500);
+            assert.deepEqual(await notIterable.json(), { code: "FAILED" });
+
+            for (const [mode, delivered] of [
+                ["invalid", "event: heartbeat\nid: 1\ndata:\n\n"],
+                ["invalid-id", ""],
+                ["throws", "event: heartbeat\nid: 1\ndata:\n\n"]
+            ]) {
+                probe.finalized = false;
+                const aborted = await rawGet(`${base}/watch?mode=${mode}`);
+                assert.equal(aborted.status, 200, mode);
+                assert.equal(aborted.text, delivered, mode);
+                assert.equal(aborted.complete, false, mode);
+                await waitFor(() => probe.finalized);
+            }
+
+            probe.aborted = false;
+            probe.finalized = false;
+            const client = new AbortController();
+            const disconnecting = await fetch(`${base}/watch?mode=disconnect`, { signal: client.signal });
+            const { text: firstEvent } = await readUntil(disconnecting, (text) => text.includes("\n\n"));
+            assert.equal(firstEvent, "event: heartbeat\nid: 1\ndata:\n\n");
+            client.abort();
+            await waitFor(() => probe.aborted && probe.finalized);
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+        }
+        """#
+    }
+}

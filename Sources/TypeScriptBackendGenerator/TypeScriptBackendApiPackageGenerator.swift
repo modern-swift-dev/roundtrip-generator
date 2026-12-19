@@ -47,7 +47,6 @@ public struct TypeScriptBackendApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: .expressBackend)
         guard options.layout == .existingProject || options.packageName.isValidBackendPackageName else {
             throw TypeScriptBackendGeneratorError.invalidPackageName(options.packageName)
         }
@@ -71,11 +70,11 @@ public struct TypeScriptBackendApiPackageGenerator {
                     break
             }
             switch operation.response {
-                case .json:
-                    break
-                case .none,
-                     .binary,
-                     .eventStream:
+                case let .eventStream(stream):
+                    try validate(stream: stream, operation: operation)
+                case .json,
+                     .none,
+                     .binary:
                     break
             }
             let successStatuses = operation.successResponses.map(\.status)
@@ -114,8 +113,21 @@ public struct TypeScriptBackendApiPackageGenerator {
         }
     }
 
+    private func validate(stream: ApiEventStream, operation: ApiOperation) throws {
+        for event in stream.events {
+            guard !event.rawName.isEmpty, !event.rawName.contains(where: \.isNewline) else {
+                throw TypeScriptBackendGeneratorError.invalidPackage(reason: "operation \(operation.name) has an event wire name that cannot be framed: \(event.rawName.debugDescription)")
+            }
+            // Event data is validated by its generated wire schema; application schema bindings do not apply to events.
+            guard event.dataType?.containsBackendCustomizableType != true else {
+                throw TypeScriptBackendGeneratorError
+                    .invalidPackage(reason: "operation \(operation.name) event \(event.rawName) needs an application schema binding, which event streams do not support")
+            }
+        }
+    }
+
     private func validate(operation: ApiOperation) throws {
-        let parameters = operation.expandedParameters
+        let parameters = operation.backendParameters
         let propertyNames = parameters.map(\.propertyName.backendPropertyName)
         guard Set(propertyNames).count == propertyNames.count else {
             throw TypeScriptBackendGeneratorError.invalidPackage(reason: "operation \(operation.name) has duplicate parameter property names")

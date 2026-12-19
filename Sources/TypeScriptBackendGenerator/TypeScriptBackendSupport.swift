@@ -208,11 +208,21 @@ extension ApiTypeSchema {
 
 extension ApiOperation {
     var backendDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType]
+        [request.dataType]
             .compactMap(\.self)
-            + successResponses.compactMap(\.response.dataType)
-            + publicErrors.compactMap(\.response.dataType)
-            + expandedParameters.compactMap(\.dataType.backendDataType)
+            + response.dataTypes
+            + successResponses.flatMap(\.response.dataTypes)
+            + publicErrors.flatMap(\.response.dataTypes)
+            + backendParameters.compactMap(\.dataType.backendDataType)
+    }
+
+    /// The handler input parameters: the declared and security parameters, plus `lastEventId`
+    /// (read from `Last-Event-ID`) for a resumable event stream.
+    var backendParameters: [ApiParameter] {
+        guard response.eventStream?.resumable == true else {
+            return expandedParameters
+        }
+        return expandedParameters + [.header("Last-Event-ID", .string(), propertyName: "lastEventId").optional]
     }
 }
 

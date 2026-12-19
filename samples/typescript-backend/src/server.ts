@@ -1,9 +1,12 @@
 import express, { type Request } from "express";
 import { z } from "zod";
 import { createApp as createGeneratedApp } from "./app.js";
+import { setTimeout as sleep } from "node:timers/promises";
 import { generatedResponse, GeneratedValidationError } from "./generated/runtime.js";
+import type { StreamMessage } from "./generated/runtime.js";
 import type {
     GeneratedHandlers,
+    ShowcaseEventStreamsWatchNotificationsEvent,
     GeneratedMultipartAdapterFactory,
     GeneratedRequestPolicy
 } from "./generated/routes.js";
@@ -155,6 +158,64 @@ export const multipart: Multipart = {
     }
 };
 
+/** What the notification stream observed, for the HTTP test. */
+export const notificationStreamProbe = { cancelled: false, finished: false };
+
+async function* watchNotifications(
+    channel: string | undefined,
+    lastEventId: string | undefined,
+    signal: AbortSignal
+): AsyncGenerator<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent>> {
+    notificationStreamProbe.cancelled = false;
+    notificationStreamProbe.finished = false;
+    let sequence = Number(lastEventId ?? "0");
+    const nextId = () => String(sequence += 1);
+    try {
+        switch (channel) {
+            case "slow":
+                await sleep(60, undefined, { signal });
+                yield { event: { type: "heartbeat" }, id: nextId() };
+                return;
+            case "invalid":
+                yield { event: { type: "heartbeat" }, id: nextId() };
+                yield {
+                    event: {
+                        type: "notification",
+                        data: { objectType: "push", payload: { id: "not-a-uuid", title: "t", body: "b", customData: {} }, visibility: "public" }
+                    },
+                    id: nextId()
+                };
+                return;
+            case "live":
+                yield { event: { type: "heartbeat" }, id: nextId() };
+                await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+                notificationStreamProbe.cancelled = signal.aborted;
+                return;
+            default:
+                yield {
+                    event: {
+                        type: "notification",
+                        data: {
+                            objectType: "email",
+                            payload: {
+                                id: "550e8400-e29b-41d4-a716-446655440000",
+                                subject: "Welcome",
+                                body: "Hello",
+                                recipients: ["ada@example.com"]
+                            },
+                            visibility: "public",
+                            sentAt: new Date("2026-09-21T12:34:56Z")
+                        }
+                    },
+                    id: nextId()
+                };
+                yield { event: { type: "heartbeat" }, id: nextId() };
+        }
+    } finally {
+        notificationStreamProbe.finished = true;
+    }
+}
+
 export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart> = {
     futureProfilesGetProfile: async (input, context) => {
         if (context.identity !== "future-user") throw new ProfileError({ status: 403, code: "FORBIDDEN" });
@@ -185,11 +246,26 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
         if (context.identity !== "future-user") throw new ProfileError({ status: 403, code: "FORBIDDEN" });
         return input;
     },
-    futureProfilesRawReceipts: async (input) => input
+    futureProfilesRawReceipts: async (input) => input,
+    showcaseEventStreamsWatchNotifications: async (input, _context, signal) =>
+        watchNotifications(input.channel, input.lastEventId, signal),
+    showcaseEventStreamsGenerateReport: async (input, context) => {
+        if (context.identity !== "future-user" || input.body.query === "forbidden") {
+            throw new ProfileError({ status: 403, code: "FORBIDDEN" });
+        }
+        const rowLimit = input.body.rowLimit ?? 2n;
+        return (async function* () {
+            yield { type: "progress" as const, data: { percent: 0.5 } };
+            for (let index = 0n; index < rowLimit; index += 1n) {
+                yield { type: "rowReady" as const, data: { index: 9223372036854775806n + index, value: `${input.body.query}-${index}` } };
+            }
+            yield { type: "completed" as const, data: { rowCount: rowLimit, completedAt: new Date("2026-09-21T12:34:56Z") } };
+        })();
+    }
 };
 
-export function createApp() {
-    const app = createGeneratedApp(handlers, bindings, { integration, multipart });
+export function createApp(eventStreamKeepAliveIntervalMs?: number) {
+    const app = createGeneratedApp(handlers, bindings, { integration, multipart, eventStreamKeepAliveIntervalMs });
     app.use((error: unknown, _request: Request, response: express.Response, _next: express.NextFunction) => {
         if (error instanceof ProfileError) {
             response.status(error.failure.status).json({ code: error.failure.code });

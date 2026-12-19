@@ -176,7 +176,8 @@ extension ApiPackage {
                         operations: [getProfile, patchProfile, uploadPhoto, processLedger, rawReceipts],
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
                     )
-                ])
+                ]),
+                ApiModule(name: "Showcase", definitions: [.eventStreams])
             ],
         )
     }()

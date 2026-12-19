@@ -692,6 +692,7 @@ The executable sample and generated-package fixtures form the compatibility matr
 | Secured/optional/unsecured policies, typed context, middleware/parser order, custom errors, and invalid-output rejection | `generatedPackageIntegratesAuthenticationContextAndApplicationErrors`; executable sample profile routes |
 | Structured multipart required/additional parts and application upload rejection | `generatedPackageServesStructuredAndRawMultipartRequests`; sample profile-photo route |
 | Repeated receipt parts requiring byte-exact raw multipart | `generatedPackageServesStructuredAndRawMultipartRequests`; sample `POST /receipts/raw` |
+| Event streams: framing, data-less events, keep-alive, pre-stream errors, validation abort, disconnect cancellation and `Last-Event-ID` | `generated package serves event streams over HTTP`; sample `/showcase/events` routes |
 | Absolute and runtime operation URLs | Explicitly excluded and rejected by `generatedBackendRejectsAbsoluteAndRuntimeOperationPaths`; the runtime receipt-image operation has no fabricated backend route |
 | Swift protocols, imports, and value/reference implementation choices | Not applicable to the TypeScript runtime, per the accepted generation-boundary decision |
 
@@ -739,6 +740,30 @@ registerGeneratedRoutes(app, handlers, undefined, { multipart });
 Registration fails when a declared multipart operation has no adapter. On each request, generated policy middleware and context resolution run before adapter middleware; adapter `read` then runs before generated parameter and required-part validation. Missing declared parts become `GeneratedValidationError` input failures. Exceptions from application upload middleware or `read` remain application errors for the host error boundary to classify. Content-type rules, file-size limits, storage decisions, and richer part schemas belong in the adapter rather than the Swift API model.
 
 Use a binary operation with MIME type `multipart/form-data` when the handler must receive the original multipart bytes instead. That route uses `Uint8Array` and preserves the exact boundary, content, and repeated-part representation; generated code does not reinterpret it as a named-part map. Choose structured multipart for typed uploaded values and raw multipart for byte-exact forwarding, verification, or legacy protocols.
+
+### TypeScript backend event streams
+
+An event-stream operation generates a discriminated union named after the operation with an `Event` suffix, keyed by each event's mapped name. Events without data have no `data` field. The handler returns an `AsyncIterable` of that union, directly or inside `generatedResponse(...)`, and receives an `AbortSignal` as its third argument:
+
+```ts
+const handlers: GeneratedHandlers = {
+    showcaseEventStreamsGenerateReport: async (input, context, signal) => {
+        const report = await reports.open(input.body); // a thrown error here is still a pre-stream error
+        return (async function* () {
+            for await (const row of report.rows(signal)) {
+                yield { type: "rowReady", data: row };
+            }
+            yield { type: "completed", data: report.summary() };
+        })();
+    }
+};
+```
+
+Until the handler returns, the operation behaves like any other: security failures, thrown and returned public errors, and status validation keep their existing responses. Then the route sends the success status, any `generatedResponse` headers, `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and writes each event as `event:` (the wire name), `id:` for resumable operations, and one `data:` line of JSON encoded with the same wire names and lossless numeric and scalar codecs as JSON responses. Data-less events get an empty `data:` line. Every event is validated before it is written; an invalid event or an error thrown by the iterable after the headers aborts the connection, after flushing the events already written, so clients see a transport error. Errors at that point are not forwarded to the Express error boundary. The stream ends normally when the iterable completes.
+
+A `: keep-alive` comment is written every 15 seconds; change the interval with `GeneratedRouteOptions.eventStreamKeepAliveIntervalMs`. When the client disconnects, or the stream aborts, the route aborts the handler's `AbortSignal` and calls `return()` on the iterator, which runs an async generator's `finally` blocks once its pending step settles; pass the signal to whatever the generator awaits so it stops promptly. Output schema bindings do not apply to event streams, and registration fails if one is supplied; event data that needs an application schema binding (an unresolved external reference or a generic other than `PatchableValue`) is rejected at generation.
+
+A resumable operation (`.eventStream(resumable: true)`) receives the `Last-Event-ID` request header as the optional `lastEventId` input field and yields `StreamMessage<Event>` values (`{ event, id? }`, exported from `runtime.ts`), so the handler chooses each event's `id:`.
 
 ## TypeScript Client Integration
 
