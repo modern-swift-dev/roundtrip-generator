@@ -8,35 +8,51 @@ import com.example.api.NamedObject
 import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class PrimitiveMatrix(
     val uuid: String,
+    @EncodeDefault
     val title: String = "Untitled",
+    @EncodeDefault
     val count: Int = 1,
     @SerialName("large_count")
+    @EncodeDefault
     val largeCount: Long = 1L,
     @SerialName("medium_count")
+    @EncodeDefault
     val mediumCount: Int = 1,
     @SerialName("small_count")
+    @EncodeDefault
     val smallCount: Short = 1,
     @SerialName("tiny_count")
+    @EncodeDefault
     val tinyCount: Byte = 1,
     @SerialName("unsigned_count")
+    @EncodeDefault
     val unsignedCount: UInt = 1u,
     @SerialName("unsigned_large_count")
+    @EncodeDefault
     val unsignedLargeCount: ULong = 1uL,
     @SerialName("unsigned_medium_count")
+    @EncodeDefault
     val unsignedMediumCount: UInt = 1u,
     @SerialName("unsigned_small_count")
+    @EncodeDefault
     val unsignedSmallCount: UShort = 1u,
     @SerialName("unsigned_tiny_count")
+    @EncodeDefault
     val unsignedTinyCount: UByte = 1u,
+    @EncodeDefault
     val ratio: Double = 0.5,
+    @EncodeDefault
     val enabled: Boolean = true,
     @SerialName("created_at")
     val createdAt: Instant,
@@ -51,12 +67,15 @@ data class PrimitiveMatrix(
     val metadata: Map<String, String?>,
     val aliases: List<String>,
     val steps: List<Int>,
+    @EncodeDefault
     val visibility: SampleVisibility = SampleVisibility.Public,
+    @EncodeDefault
     val score: SampleScore = SampleScore.Medium,
     val audit: AuditStamp,
     val related: List<NamedObject>,
     @SerialName("external_window")
     val externalWindow: DateInterval,
+    @EncodeDefault
     val archived: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean {

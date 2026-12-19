@@ -486,7 +486,7 @@ struct KotlinSpringBootModelEmitter {
         switch dataType {
             case let .object(typeName, properties, protocols, _, isValueType, _):
                 let fields = properties.filter(\.publishedAsField)
-                let usesPatchableValue = fields.contains { $0.dataType.isKotlinSpringBootPatchableValue }
+                let usesEncodeDefault = fields.contains { $0.usesKotlinSpringBootEncodeDefault(options: options) }
                 let modelProperties = fields.map { field in
                     var property = field.kotlinSpringBootProperty(options: options)
                     property.mutable = field.dataType.isKotlinSpringBootPatchableValue
@@ -507,7 +507,7 @@ struct KotlinSpringBootModelEmitter {
                 return KotlinSpringBootDataClass(
                     name: typeName.kotlinSpringBootTypeName,
                     properties: modelProperties,
-                    annotations: (usesPatchableValue ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable"],
+                    annotations: (usesEncodeDefault ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable"],
                     interfaces: interfaces,
                     nestedDeclarations: nestedDeclarations + Self.patchableDeclarations(properties: fields),
                     isDataClass: isValueType,
@@ -994,7 +994,7 @@ struct KotlinSpringBootModelEmitter {
         switch dataType {
             case let .object(_, properties, _, _, _, _):
                 let fields = properties.filter(\.publishedAsField)
-                let usesPatchableValue = fields.contains { $0.dataType.isKotlinSpringBootPatchableValue }
+                let usesEncodeDefault = fields.contains { $0.usesKotlinSpringBootEncodeDefault(options: options) }
                 let propertyImports =
                     fields
                         .map { $0.kotlinSpringBootProperty(options: options).imports }
@@ -1011,7 +1011,7 @@ struct KotlinSpringBootModelEmitter {
                 return propertyImports
                     .union(nestedImports)
                     .union(["kotlinx.serialization.Serializable"])
-                    .union(usesPatchableValue ? ["kotlinx.serialization.ExperimentalSerializationApi"] : [])
+                    .union(usesEncodeDefault ? ["kotlinx.serialization.ExperimentalSerializationApi"] : [])
             case let .stringEnum(_, _, _, _, supportGarbage):
                 let serializerImports: Set<String> =
                     supportGarbage
@@ -1124,6 +1124,11 @@ struct KotlinSpringBootModelEmitter {
 }
 
 extension ApiModelProperty {
+    /// Whether the property carries `@EncodeDefault`, which needs `ExperimentalSerializationApi`.
+    func usesKotlinSpringBootEncodeDefault(options: KotlinSpringBootGeneratorOptions) -> Bool {
+        kotlinSpringBootProperty(options: options).annotations.contains { $0.hasPrefix("@EncodeDefault") }
+    }
+
     func kotlinSpringBootProperty(options: KotlinSpringBootGeneratorOptions)
         -> KotlinSpringBootProperty {
         let name = propertyName.kotlinSpringBootPropertyName
@@ -1135,8 +1140,11 @@ extension ApiModelProperty {
         let serializerAnnotations = dataType.usesDirectKotlinSpringBootByteArraySerializer
             ? ["@Serializable(with = ByteArrayBase64Serializer::class)"]
             : []
+        // kotlinx omits values equal to their default; a required property must always reach clients.
+        let encodesDefault = !patchable && required && dataType.kotlinSpringBootDefaultValue(required: true, options: options) != nil
+        let encodeDefaultAnnotations = encodesDefault ? ["@EncodeDefault"] : []
         var imports: Set<String> = needsSerialName ? ["kotlinx.serialization.SerialName"] : []
-        if patchable {
+        if patchable || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")
         }
         if dataType.usesDirectKotlinSpringBootByteArraySerializer {
@@ -1147,7 +1155,7 @@ extension ApiModelProperty {
             typeName: KotlinSpringBootTypeEmitter(dataType: dataType, options: options).typeName,
             nullable: patchable ? false : !required,
             defaultValue: dataType.kotlinSpringBootDefaultValue(required: required, options: options),
-            annotations: serialNameAnnotations + patchableAnnotations + serializerAnnotations,
+            annotations: serialNameAnnotations + patchableAnnotations + encodeDefaultAnnotations + serializerAnnotations,
             additionalImports: imports,
         )
     }

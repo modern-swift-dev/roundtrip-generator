@@ -230,7 +230,7 @@ class EventStreamHttpTest {
             listOf(
                 "event: notification",
                 "id: 42",
-                "data: {\"payload\":{\"id\":\"e1\",\"subject\":\"Hi\",\"body\":\"Body\",\"recipients\":[\"a@example.com\"]},\"channel\":\"email\"}",
+                "data: {\"visibility\":\"public\",\"payload\":{\"id\":\"e1\",\"subject\":\"Hi\",\"body\":\"Body\",\"recipients\":[\"a@example.com\"]},\"channel\":\"email\"}",
                 "",
                 "event: heartbeat",
                 "data:",

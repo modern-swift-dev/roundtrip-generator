@@ -51,6 +51,20 @@ struct KotlinSpringBootEventStreamTests {
         _ = try file("/live/feed/models/Row.kt", in: package)
     }
 
+    @Test func `required properties with a default are always encoded so clients receive them`() throws {
+        let row = ApiTypeSchema.object(typeName: "Row", properties: [
+            .string("title", initialValue: "Untitled"),
+            .int("count", initialValue: 1, required: false)
+        ])
+        let package = package(watch: watch(events: [ApiStreamEvent("added", row.asRef)]))
+        let model = try file("/live/feed/models/Row.kt", in: package)
+        #expect(model.contains("import kotlinx.serialization.EncodeDefault"))
+        #expect(model.contains("@OptIn(ExperimentalSerializationApi::class)\n@Serializable"))
+        #expect(model.contains("    @EncodeDefault\n    val title: String = \"Untitled\","))
+        #expect(model.contains("    val count: Int? = null,"))
+        #expect(!model.contains("@EncodeDefault\n    val count"))
+    }
+
     @Test func `binary event data is encoded as base64 like binary model properties`() throws {
         let package = package(watch: watch(events: [ApiStreamEvent("chunk", .binary)]))
         let event = try file("/live/feed/LiveFeedWatchEvent.kt", in: package)

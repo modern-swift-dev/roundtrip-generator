@@ -2,6 +2,7 @@
 package com.example.api.showcase.shared
 
 import com.example.api.Identifiable
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -32,6 +33,7 @@ sealed class NotificationEnvelope : Identifiable<String> {
     @SerialName("email")
     @Serializable
     data class Email(
+        @EncodeDefault
         val visibility: SampleVisibility = SampleVisibility.Public,
         @SerialName("sent_at")
         val sentAt: Instant? = null,
@@ -42,6 +44,7 @@ sealed class NotificationEnvelope : Identifiable<String> {
     @SerialName("push")
     @Serializable
     data class Push(
+        @EncodeDefault
         val visibility: SampleVisibility = SampleVisibility.Public,
         @SerialName("sent_at")
         val sentAt: Instant? = null,
