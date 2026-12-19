@@ -10,8 +10,11 @@ import {
     MultipartBody,
     PagedResults,
     PatchableValue,
+    ServerSentEvent,
+    StreamMessage,
     appendQueryParameter,
     decodePagedResults,
+    decodeStreamMessage,
     encodeFormValue,
     makeCookieHeader
 } from "./runtime.js";
@@ -164,6 +167,16 @@ export interface ShowcaseTransportUploadBinaryRequest {
 export interface ShowcaseTransportDeleteWithBodyRequest {
     apiKey?: string | null;
     body: Models.DeleteReceiptRequest;
+}
+
+export interface ShowcaseEventStreamsWatchNotificationsRequest {
+    channel?: string | null;
+    lastEventId?: string | null;
+}
+
+export interface ShowcaseEventStreamsGenerateReportRequest {
+    apiKey?: string | null;
+    body: Models.ReportRequest;
 }
 
 export interface TenantProjectCreateRequest {
@@ -864,6 +877,43 @@ export function buildShowcaseTransportDeleteWithBodyRequest(request: ShowcaseTra
     };
 }
 
+export function buildShowcaseEventStreamsWatchNotificationsRequest(request: ShowcaseEventStreamsWatchNotificationsRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/events/notifications" };
+    const queryParameters: Record<string, string> = {};
+    if (request.channel !== undefined && request.channel !== null) {
+        appendQueryParameter(queryParameters, "channel", request.channel);
+    }
+    const headers: Record<string, string> = {};
+    appendQueryParameter(headers, "Last-Event-ID", request.lastEventId || undefined);
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "text/event-stream"
+    };
+}
+
+export function buildShowcaseEventStreamsGenerateReportRequest(request: ShowcaseEventStreamsGenerateReportRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/events/reports" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    appendQueryParameter(headers, "Authorization", (request.apiKey ?? undefined));
+    const body = ModelCodecs.encodeReportRequest(request.body);
+    return {
+        method: "POST",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: "application/json",
+        accept: "text/event-stream"
+    };
+}
+
 export function buildTenantProjectCreateRequest(request: TenantProjectCreateRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/project" };
     const queryParameters: Record<string, string> = {};
@@ -1355,6 +1405,61 @@ export class ShowcaseTransportApiService implements ShowcaseTransportApi {
     }
 }
 
+export type ShowcaseEventStreamsWatchNotificationsEvent =
+    | { type: "notification"; data: Models.NotificationEnvelope }
+    | { type: "heartbeat" };
+
+function decodeShowcaseEventStreamsWatchNotificationsEvent(message: ServerSentEvent): ShowcaseEventStreamsWatchNotificationsEvent | undefined {
+    switch (message.event) {
+        case "notification":
+            return { type: "notification", data: ModelCodecs.decodeNotificationEnvelope(JSON.parse(message.data)) };
+        case "heartbeat":
+            return { type: "heartbeat" };
+        default:
+            return undefined;
+    }
+}
+
+export type ShowcaseEventStreamsGenerateReportEvent =
+    | { type: "progress"; data: Models.ReportProgress }
+    | { type: "rowReady"; data: Models.ReportRow }
+    | { type: "completed"; data: Models.ReportSummary }
+    | { type: "failed"; data: Models.ReportFailure };
+
+function decodeShowcaseEventStreamsGenerateReportEvent(message: ServerSentEvent): ShowcaseEventStreamsGenerateReportEvent | undefined {
+    switch (message.event) {
+        case "progress":
+            return { type: "progress", data: ModelCodecs.decodeReportProgress(JSON.parse(message.data)) };
+        case "row_ready":
+            return { type: "rowReady", data: ModelCodecs.decodeReportRow(JSON.parse(message.data)) };
+        case "completed":
+            return { type: "completed", data: ModelCodecs.decodeReportSummary(JSON.parse(message.data)) };
+        case "failed":
+            return { type: "failed", data: ModelCodecs.decodeReportFailure(JSON.parse(message.data)) };
+        default:
+            return undefined;
+    }
+}
+
+export interface ShowcaseEventStreamsApi {
+    watchNotifications(request: ShowcaseEventStreamsWatchNotificationsRequest, signal?: AbortSignal): Promise<AsyncIterable<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent>>>;
+    generateReport(request: ShowcaseEventStreamsGenerateReportRequest, signal?: AbortSignal): Promise<AsyncIterable<ShowcaseEventStreamsGenerateReportEvent>>;
+}
+
+export class ShowcaseEventStreamsApiService implements ShowcaseEventStreamsApi {
+    constructor(private readonly client: ApiClient) {}
+
+    async watchNotifications(request: ShowcaseEventStreamsWatchNotificationsRequest, signal?: AbortSignal): Promise<AsyncIterable<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent>>> {
+
+        return this.client.executeEventStream(buildShowcaseEventStreamsWatchNotificationsRequest(request), [200], (message) => decodeStreamMessage(message, decodeShowcaseEventStreamsWatchNotificationsEvent), signal);
+    }
+
+    async generateReport(request: ShowcaseEventStreamsGenerateReportRequest, signal?: AbortSignal): Promise<AsyncIterable<ShowcaseEventStreamsGenerateReportEvent>> {
+        const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
+        return this.client.executeEventStream(buildShowcaseEventStreamsGenerateReportRequest(adaptedRequest), [200], decodeShowcaseEventStreamsGenerateReportEvent, signal);
+    }
+}
+
 export interface TenantProjectApi {
     create(request: TenantProjectCreateRequest): Promise<ApiOperationResult<Models.IdProject>>;
     update(request: TenantProjectUpdateRequest): Promise<ApiOperationResult<Models.IdProject>>;
@@ -1458,10 +1563,12 @@ export class LocationApiModule {
 export class ShowcaseApiModule {
     sampleModelsApi: ShowcaseSampleModelsApi;
     transportApi: ShowcaseTransportApi;
+    eventStreamsApi: ShowcaseEventStreamsApi;
 
     constructor(client: ApiClient) {
         this.sampleModelsApi = new ShowcaseSampleModelsApiService(client);
         this.transportApi = new ShowcaseTransportApiService(client);
+        this.eventStreamsApi = new ShowcaseEventStreamsApiService(client);
     }
 }
 

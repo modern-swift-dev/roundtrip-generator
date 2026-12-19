@@ -46,6 +46,22 @@ export interface DateInterval {
     end: string;
 }
 
+/** One dispatched server-sent event: its `event:` name, joined `data:` lines and last event ID. */
+export interface ServerSentEvent {
+    event: string;
+    data: string;
+    id: string | null;
+}
+
+/** An event of a resumable stream with the last event ID received so far, to pass back as `lastEventId`. */
+export interface StreamMessage<Event> {
+    event: Event;
+    id: string | null;
+}
+
+/** Decodes a declared event, or returns `undefined` to skip an undeclared one. */
+export type ServerSentEventDecoder<T> = (message: ServerSentEvent) => T | undefined;
+
 export type PatchableValue<T> =
     | { state: "unmodified" }
     | { state: "modified"; value: T | null };
@@ -77,6 +93,10 @@ export class ApiError extends Error {
 
     static invalidStatus(response: ApiResponse): ApiError {
         return new ApiError(`Invalid HTTP status: ${response.statusCode}`, response);
+    }
+
+    static streamingUnavailable(): ApiError {
+        return new ApiError("Event streams require fetch response streaming");
     }
 }
 
@@ -136,7 +156,34 @@ export class ApiClient {
         return { value: response.body ?? new ArrayBuffer(0), response };
     }
 
+    /**
+     * Opens a server-sent event stream and resolves once success headers arrive.
+     *
+     * Requires `fetch` response streaming (a readable `Response.body`), which some runtimes,
+     * such as React Native, lack. Aborting `signal` or leaving iteration early closes the connection.
+     * Undeclared events are skipped, `retry:` is ignored, and the client never reconnects on its own.
+     */
+    async executeEventStream<T>(
+        request: ApiRequest,
+        validStatusCodes: number[],
+        decoder: ServerSentEventDecoder<T>,
+        signal?: AbortSignal
+    ): Promise<AsyncIterable<T>> {
+        const fetched = await this.fetch(request, signal);
+        if (!validStatusCodes.includes(fetched.status)) {
+            throw ApiError.invalidStatus(await apiResponse(fetched));
+        }
+        if (!fetched.body) {
+            throw ApiError.streamingUnavailable();
+        }
+        return decodeServerSentEvents(fetched.body, decoder);
+    }
+
     private async perform(request: ApiRequest): Promise<ApiResponse> {
+        return apiResponse(await this.fetch(request));
+    }
+
+    private async fetch(request: ApiRequest, signal?: AbortSignal): Promise<Response> {
         const url = buildUrl(request.path, this.baseUrl, request.queryParameters ?? {});
         const headers: Record<string, string> = {
             ...(await resolveHeaders(this.defaultHeaders)),
@@ -164,17 +211,128 @@ export class ApiClient {
             }
         }
 
-        const fetched = await fetch(url, { method: request.method, headers, body });
-        const responseHeaders: Record<string, string[]> = {};
-        fetched.headers.forEach((value, key) => {
-            responseHeaders[key] = responseHeaders[key] ? [...responseHeaders[key], value] : [value];
-        });
-        return {
-            statusCode: fetched.status,
-            headers: responseHeaders,
-            body: await fetched.arrayBuffer(),
-            mimeType: fetched.headers.get("content-type")
-        };
+        return fetch(url, { method: request.method, headers, body, signal });
+    }
+}
+
+async function apiResponse(fetched: Response): Promise<ApiResponse> {
+    const responseHeaders: Record<string, string[]> = {};
+    fetched.headers.forEach((value, key) => {
+        responseHeaders[key] = responseHeaders[key] ? [...responseHeaders[key], value] : [value];
+    });
+    return {
+        statusCode: fetched.status,
+        headers: responseHeaders,
+        body: await fetched.arrayBuffer(),
+        mimeType: fetched.headers.get("content-type")
+    };
+}
+
+export function decodeStreamMessage<Event>(
+    message: ServerSentEvent,
+    decoder: ServerSentEventDecoder<Event>
+): StreamMessage<Event> | undefined {
+    const event = decoder(message);
+    return event === undefined ? undefined : { event, id: message.id };
+}
+
+async function* decodeServerSentEvents<T>(
+    body: ReadableStream<Uint8Array>,
+    decoder: ServerSentEventDecoder<T>
+): AsyncGenerator<T, void, undefined> {
+    const reader = body.getReader();
+    const parser = new ServerSentEventParser();
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            for (const message of parser.push(done ? undefined : value)) {
+                const event = decoder(message);
+                if (event !== undefined) {
+                    yield event;
+                }
+            }
+            if (done) {
+                return;
+            }
+        }
+    } finally {
+        // Closes the connection when iteration stops early or decoding fails.
+        await reader.cancel().catch(() => undefined);
+    }
+}
+
+/** Parses an `text/event-stream` body per the WHATWG HTML event stream interpretation rules. */
+class ServerSentEventParser {
+    private readonly textDecoder = new TextDecoder();
+    private buffer = "";
+    private data = "";
+    private eventType = "";
+    private lastEventId: string | null = null;
+
+    /** Parses the next chunk, or the end of the stream when `chunk` is `undefined`. */
+    push(chunk: Uint8Array | undefined): ServerSentEvent[] {
+        this.buffer += chunk ? this.textDecoder.decode(chunk, { stream: true }) : this.textDecoder.decode();
+        const messages: ServerSentEvent[] = [];
+        const lineBreak = /\r\n|\r|\n/g;
+        let start = 0;
+        let match: RegExpExecArray | null;
+        while ((match = lineBreak.exec(this.buffer)) !== null) {
+            if (chunk && match[0] === "\r" && lineBreak.lastIndex === this.buffer.length) {
+                // A trailing CR may be the first half of a CRLF split across chunks.
+                break;
+            }
+            const message = this.line(this.buffer.slice(start, match.index));
+            if (message) {
+                messages.push(message);
+            }
+            start = lineBreak.lastIndex;
+        }
+        // An incomplete event at the end of the stream is discarded.
+        this.buffer = chunk ? this.buffer.slice(start) : "";
+        return messages;
+    }
+
+    private line(line: string): ServerSentEvent | undefined {
+        if (line === "") {
+            return this.dispatch();
+        }
+        if (line.startsWith(":")) {
+            return undefined;
+        }
+        const colon = line.indexOf(":");
+        const field = colon === -1 ? line : line.slice(0, colon);
+        let value = colon === -1 ? "" : line.slice(colon + 1);
+        if (value.startsWith(" ")) {
+            value = value.slice(1);
+        }
+        switch (field) {
+            case "event":
+                this.eventType = value;
+                break;
+            case "data":
+                this.data += `${value}\n`;
+                break;
+            case "id":
+                if (!value.includes("\0")) {
+                    this.lastEventId = value;
+                }
+                break;
+            default:
+                // `retry:` and unknown fields are ignored.
+                break;
+        }
+        return undefined;
+    }
+
+    private dispatch(): ServerSentEvent | undefined {
+        const data = this.data;
+        const eventType = this.eventType;
+        this.data = "";
+        this.eventType = "";
+        if (data === "") {
+            return undefined;
+        }
+        return { event: eventType || "message", data: data.slice(0, -1), id: this.lastEventId };
     }
 }
 

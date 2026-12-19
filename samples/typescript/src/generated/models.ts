@@ -860,6 +860,110 @@ export function encodeDeleteReceiptRequest(value: DeleteReceiptRequest): unknown
     return output;
 }
 
+export interface ReportRequest {
+    query: string;
+    rowLimit?: number | null;
+}
+
+export function decodeReportRequest(value: unknown): ReportRequest {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        query: String(object["query"]),
+        rowLimit: object["row_limit"] == null ? null : Number(object["row_limit"]),
+    };
+}
+
+export function encodeReportRequest(value: ReportRequest): unknown {
+    const output: Record<string, unknown> = {};
+    output["query"] = encodeJsonValue(value.query);
+    if (value.rowLimit !== undefined) {
+        output["row_limit"] = value.rowLimit === null ? null : encodeJsonValue(value.rowLimit);
+    }
+    return output;
+}
+
+export interface ReportProgress {
+    percent: number;
+}
+
+export function decodeReportProgress(value: unknown): ReportProgress {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        percent: Number(object["percent"]),
+    };
+}
+
+export function encodeReportProgress(value: ReportProgress): unknown {
+    const output: Record<string, unknown> = {};
+    output["percent"] = encodeJsonValue(value.percent);
+    return output;
+}
+
+export interface ReportRow {
+    index: number;
+    value: string;
+}
+
+export function decodeReportRow(value: unknown): ReportRow {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        index: Number(object["index"]),
+        value: String(object["value"]),
+    };
+}
+
+export function encodeReportRow(value: ReportRow): unknown {
+    const output: Record<string, unknown> = {};
+    output["index"] = encodeJsonValue(value.index);
+    output["value"] = encodeJsonValue(value.value);
+    return output;
+}
+
+export interface ReportSummary {
+    rowCount: number;
+    completedAt: Date;
+}
+
+export function decodeReportSummary(value: unknown): ReportSummary {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        rowCount: Number(object["row_count"]),
+        completedAt: decodeDate(object["completed_at"]),
+    };
+}
+
+export function encodeReportSummary(value: ReportSummary): unknown {
+    const output: Record<string, unknown> = {};
+    output["row_count"] = encodeJsonValue(value.rowCount);
+    output["completed_at"] = encodeJsonValue(value.completedAt);
+    return output;
+}
+
+export interface ReportFailure {
+    code: string;
+    message: string;
+}
+
+export function decodeReportFailure(value: unknown): ReportFailure {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        code: String(object["code"]),
+        message: String(object["message"]),
+    };
+}
+
+export function encodeReportFailure(value: ReportFailure): unknown {
+    const output: Record<string, unknown> = {};
+    output["code"] = encodeJsonValue(value.code);
+    output["message"] = encodeJsonValue(value.message);
+    return output;
+}
+
 export type TenantStatus = "trial" | "active" | "suspended";
 
 export function decodeTenantStatus(value: unknown): TenantStatus {
