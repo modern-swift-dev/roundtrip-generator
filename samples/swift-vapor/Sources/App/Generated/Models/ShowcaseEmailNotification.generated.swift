@@ -2,7 +2,7 @@
 import Foundation
 import Vapor
 
-public struct ShowcaseSampleModelsEmailNotification: Codable, Sendable, Equatable, Hashable, Identifiable {
+public struct ShowcaseEmailNotification: Codable, Sendable, Equatable, Hashable, Identifiable {
     public var id: UUID
     public var subject: String
     public var body: String
@@ -14,7 +14,7 @@ public struct ShowcaseSampleModelsEmailNotification: Codable, Sendable, Equatabl
         self.recipients = recipients
     }
 
-    public static func == (lhs: ShowcaseSampleModelsEmailNotification, rhs: ShowcaseSampleModelsEmailNotification) -> Bool {
+    public static func == (lhs: ShowcaseEmailNotification, rhs: ShowcaseEmailNotification) -> Bool {
         lhs.id == rhs.id
     }
 

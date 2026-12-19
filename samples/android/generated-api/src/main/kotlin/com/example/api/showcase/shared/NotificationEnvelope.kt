@@ -1,8 +1,7 @@
 // Generated code. Do not edit.
-package com.example.api.showcase.samplemodels.models
+package com.example.api.showcase.shared
 
 import com.example.api.Identifiable
-import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName

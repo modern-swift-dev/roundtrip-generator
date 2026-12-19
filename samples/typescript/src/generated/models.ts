@@ -563,6 +563,119 @@ export function encodeSampleVisibility(value: SampleVisibility): unknown {
     return value;
 }
 
+export interface EmailNotification {
+    id: string;
+    subject: string;
+    body: string;
+    recipients: string[];
+}
+
+export function decodeEmailNotification(value: unknown): EmailNotification {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        id: String(object["id"]),
+        subject: String(object["subject"]),
+        body: String(object["body"]),
+        recipients: ((object["recipients"] ?? []) as unknown[]).map((item) => String(item)),
+    };
+}
+
+export function encodeEmailNotification(value: EmailNotification): unknown {
+    const output: Record<string, unknown> = {};
+    output["id"] = encodeJsonValue(value.id);
+    output["subject"] = encodeJsonValue(value.subject);
+    output["body"] = encodeJsonValue(value.body);
+    output["recipients"] = value.recipients.map((item) => encodeJsonValue(item));
+    return output;
+}
+
+export interface PushNotification {
+    id: string;
+    title: string;
+    body: string;
+    customData: Record<string, string | null>;
+}
+
+export function decodePushNotification(value: unknown): PushNotification {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        id: String(object["id"]),
+        title: String(object["title"]),
+        body: String(object["body"]),
+        customData: Object.fromEntries(Object.entries((object["custom_data"] ?? {}) as Record<string, unknown>).map(([key, item]) => [key, item == null ? null : String(item)])),
+    };
+}
+
+export function encodePushNotification(value: PushNotification): unknown {
+    const output: Record<string, unknown> = {};
+    output["id"] = encodeJsonValue(value.id);
+    output["title"] = encodeJsonValue(value.title);
+    output["body"] = encodeJsonValue(value.body);
+    output["custom_data"] = Object.fromEntries(Object.entries(value.customData).map(([key, item]) => [key, item == null ? null : encodeJsonValue(item)]));
+    return output;
+}
+
+export type NotificationEnvelope =
+    | { objectType: "email"; payload: EmailNotification;
+visibility: SampleVisibility;
+sentAt?: Date | null; }
+    | { objectType: "push"; payload: PushNotification;
+visibility: SampleVisibility;
+sentAt?: Date | null; }
+    | { objectType: "__garbage__"; rawValue: unknown };
+
+export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope {
+    const object = (value ?? {}) as Record<string, unknown>;
+    const objectType = object["channel"];
+    switch (objectType) {
+    case "email":
+
+        return {
+            objectType: "email",
+            payload: decodeEmailNotification((object["payload"] ?? object["data"])),
+            visibility: decodeSampleVisibility(object["visibility"]),
+            sentAt: object["sent_at"] == null ? null : decodeDate(object["sent_at"]),
+        };
+    case "push":
+
+        return {
+            objectType: "push",
+            payload: decodePushNotification((object["payload"] ?? object["data"])),
+            visibility: decodeSampleVisibility(object["visibility"]),
+            sentAt: object["sent_at"] == null ? null : decodeDate(object["sent_at"]),
+        };
+        default:
+            return { objectType: "__garbage__", rawValue: value };
+    }
+}
+
+export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown {
+    if (value.objectType === "__garbage__") {
+        return value.rawValue;
+    }
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "email":
+        output["channel"] = value.objectType;
+        output["visibility"] = encodeSampleVisibility(value.visibility);
+        if (value.sentAt !== undefined) {
+            output["sent_at"] = value.sentAt === null ? null : encodeJsonValue(value.sentAt);
+        }
+        output["payload"] = encodeEmailNotification(value.payload);
+        return output;
+    case "push":
+        output["channel"] = value.objectType;
+        output["visibility"] = encodeSampleVisibility(value.visibility);
+        if (value.sentAt !== undefined) {
+            output["sent_at"] = value.sentAt === null ? null : encodeJsonValue(value.sentAt);
+        }
+        output["payload"] = encodePushNotification(value.payload);
+        return output;
+    }
+}
+
 export interface PrimitiveMatrix {
     uuid: string;
     title: string;
@@ -680,119 +793,6 @@ export function decodeSampleScore(value: unknown): SampleScore {
 
 export function encodeSampleScore(value: SampleScore): unknown {
     return value;
-}
-
-export interface EmailNotification {
-    id: string;
-    subject: string;
-    body: string;
-    recipients: string[];
-}
-
-export function decodeEmailNotification(value: unknown): EmailNotification {
-    const object = (value ?? {}) as Record<string, unknown>;
-
-    return {
-        id: String(object["id"]),
-        subject: String(object["subject"]),
-        body: String(object["body"]),
-        recipients: ((object["recipients"] ?? []) as unknown[]).map((item) => String(item)),
-    };
-}
-
-export function encodeEmailNotification(value: EmailNotification): unknown {
-    const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["subject"] = encodeJsonValue(value.subject);
-    output["body"] = encodeJsonValue(value.body);
-    output["recipients"] = value.recipients.map((item) => encodeJsonValue(item));
-    return output;
-}
-
-export interface PushNotification {
-    id: string;
-    title: string;
-    body: string;
-    customData: Record<string, string | null>;
-}
-
-export function decodePushNotification(value: unknown): PushNotification {
-    const object = (value ?? {}) as Record<string, unknown>;
-
-    return {
-        id: String(object["id"]),
-        title: String(object["title"]),
-        body: String(object["body"]),
-        customData: Object.fromEntries(Object.entries((object["custom_data"] ?? {}) as Record<string, unknown>).map(([key, item]) => [key, item == null ? null : String(item)])),
-    };
-}
-
-export function encodePushNotification(value: PushNotification): unknown {
-    const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["title"] = encodeJsonValue(value.title);
-    output["body"] = encodeJsonValue(value.body);
-    output["custom_data"] = Object.fromEntries(Object.entries(value.customData).map(([key, item]) => [key, item == null ? null : encodeJsonValue(item)]));
-    return output;
-}
-
-export type NotificationEnvelope =
-    | { objectType: "email"; payload: EmailNotification;
-visibility: SampleVisibility;
-sentAt?: Date | null; }
-    | { objectType: "push"; payload: PushNotification;
-visibility: SampleVisibility;
-sentAt?: Date | null; }
-    | { objectType: "__garbage__"; rawValue: unknown };
-
-export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope {
-    const object = (value ?? {}) as Record<string, unknown>;
-    const objectType = object["channel"];
-    switch (objectType) {
-    case "email":
-
-        return {
-            objectType: "email",
-            payload: decodeEmailNotification((object["payload"] ?? object["data"])),
-            visibility: decodeSampleVisibility(object["visibility"]),
-            sentAt: object["sent_at"] == null ? null : decodeDate(object["sent_at"]),
-        };
-    case "push":
-
-        return {
-            objectType: "push",
-            payload: decodePushNotification((object["payload"] ?? object["data"])),
-            visibility: decodeSampleVisibility(object["visibility"]),
-            sentAt: object["sent_at"] == null ? null : decodeDate(object["sent_at"]),
-        };
-        default:
-            return { objectType: "__garbage__", rawValue: value };
-    }
-}
-
-export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown {
-    if (value.objectType === "__garbage__") {
-        return value.rawValue;
-    }
-    const output: Record<string, unknown> = {};
-    switch (value.objectType) {
-    case "email":
-        output["channel"] = value.objectType;
-        output["visibility"] = encodeSampleVisibility(value.visibility);
-        if (value.sentAt !== undefined) {
-            output["sent_at"] = value.sentAt === null ? null : encodeJsonValue(value.sentAt);
-        }
-        output["payload"] = encodeEmailNotification(value.payload);
-        return output;
-    case "push":
-        output["channel"] = value.objectType;
-        output["visibility"] = encodeSampleVisibility(value.visibility);
-        if (value.sentAt !== undefined) {
-            output["sent_at"] = value.sentAt === null ? null : encodeJsonValue(value.sentAt);
-        }
-        output["payload"] = encodePushNotification(value.payload);
-        return output;
-    }
 }
 
 export interface UploadReceipt {

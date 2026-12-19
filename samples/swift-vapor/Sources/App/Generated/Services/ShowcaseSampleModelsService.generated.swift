@@ -4,7 +4,7 @@ import Vapor
 
 public protocol ShowcaseSampleModelsService: Sendable {
     func getMatrix(_ request: ShowcaseSampleModelsGetMatrixOperationRequest) async throws -> GeneratedResponse<ShowcaseSampleModelsPrimitiveMatrix>
-    func createNotification(_ request: ShowcaseSampleModelsCreateNotificationOperationRequest) async throws -> GeneratedResponse<ShowcaseSampleModelsNotificationEnvelope>
+    func createNotification(_ request: ShowcaseSampleModelsCreateNotificationOperationRequest) async throws -> GeneratedResponse<ShowcaseNotificationEnvelope>
 }
 
 public struct NotImplementedShowcaseSampleModelsService: ShowcaseSampleModelsService {
@@ -14,7 +14,7 @@ public struct NotImplementedShowcaseSampleModelsService: ShowcaseSampleModelsSer
         throw Abort(.notImplemented)
     }
 
-    public func createNotification(_: ShowcaseSampleModelsCreateNotificationOperationRequest) async throws -> GeneratedResponse<ShowcaseSampleModelsNotificationEnvelope> {
+    public func createNotification(_: ShowcaseSampleModelsCreateNotificationOperationRequest) async throws -> GeneratedResponse<ShowcaseNotificationEnvelope> {
         throw Abort(.notImplemented)
     }
 }

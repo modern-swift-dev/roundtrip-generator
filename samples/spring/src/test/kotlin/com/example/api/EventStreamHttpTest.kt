@@ -9,8 +9,8 @@ import com.example.api.showcase.eventstreams.ShowcaseEventStreamsWatchNotificati
 import com.example.api.showcase.eventstreams.models.ReportProgress
 import com.example.api.showcase.eventstreams.models.ReportRow
 import com.example.api.showcase.eventstreams.models.ReportSummary
-import com.example.api.showcase.samplemodels.models.EmailNotification
-import com.example.api.showcase.samplemodels.models.NotificationEnvelope
+import com.example.api.showcase.shared.EmailNotification
+import com.example.api.showcase.shared.NotificationEnvelope
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay

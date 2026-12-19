@@ -557,15 +557,15 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
 
     val createNotificationCalls = mutableListOf<com.example.api.showcase.samplemodels.CreateNotificationOperation.Request>()
 
-    var createNotificationHandler: suspend (com.example.api.showcase.samplemodels.CreateNotificationOperation.Request) -> ApiOperationResult<com.example.api.showcase.samplemodels.models.NotificationEnvelope> = {
+    var createNotificationHandler: suspend (com.example.api.showcase.samplemodels.CreateNotificationOperation.Request) -> ApiOperationResult<com.example.api.showcase.shared.NotificationEnvelope> = {
         error("No mock handler for createNotification")
     }
 
     override suspend fun createNotification(
         idempotencyKey: String?,
         apiKey: String?,
-        body: com.example.api.showcase.samplemodels.models.NotificationEnvelope,
-    ): ApiOperationResult<com.example.api.showcase.samplemodels.models.NotificationEnvelope> {
+        body: com.example.api.showcase.shared.NotificationEnvelope,
+    ): ApiOperationResult<com.example.api.showcase.shared.NotificationEnvelope> {
             val request = com.example.api.showcase.samplemodels.CreateNotificationOperation.Request(idempotencyKey = idempotencyKey, apiKey = apiKey, body = body)
         createNotificationCalls += request
         return createNotificationHandler(request)

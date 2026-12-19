@@ -5,11 +5,11 @@ import com.example.api.AuditStamp
 import com.example.api.DateInterval
 import com.example.api.GeneratedResponse
 import com.example.api.NamedObject
-import com.example.api.showcase.samplemodels.models.EmailNotification
-import com.example.api.showcase.samplemodels.models.NotificationEnvelope
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
-import com.example.api.showcase.samplemodels.models.PushNotification
 import com.example.api.showcase.samplemodels.models.SampleScore
+import com.example.api.showcase.shared.EmailNotification
+import com.example.api.showcase.shared.NotificationEnvelope
+import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.http.HttpStatus

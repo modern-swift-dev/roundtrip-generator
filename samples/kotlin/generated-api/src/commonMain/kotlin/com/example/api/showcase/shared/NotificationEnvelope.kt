@@ -1,8 +1,7 @@
 // Generated code. Do not edit.
-package com.example.api.showcase.samplemodels.models
+package com.example.api.showcase.shared
 
 import com.example.api.Identifiable
-import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
@@ -66,22 +65,18 @@ sealed class NotificationEnvelope : Identifiable<String> {
         override val descriptor: SerialDescriptor = buildClassSerialDescriptor("NotificationEnvelope")
 
         private fun JsonElement.withoutObjectType(): JsonObject =
-            JsonObject(
-                jsonObject.toMutableMap().apply {
-                    remove("channel")
-                    val alternatePayload = remove("data")
-                    if ("payload" !in this && alternatePayload != null) {
-                        put("payload", alternatePayload)
-                    }
-                },
-            )
+            JsonObject(jsonObject.toMutableMap().apply {
+                remove("channel")
+                val alternatePayload = remove("data")
+                if ("payload" !in this && alternatePayload != null) {
+                    put("payload", alternatePayload)
+                }
+            })
 
         private fun JsonElement.withObjectType(objectType: String): JsonObject =
-            JsonObject(
-                jsonObject.toMutableMap().apply {
-                    put("channel", JsonPrimitive(objectType))
-                },
-            )
+            JsonObject(jsonObject.toMutableMap().apply {
+                put("channel", JsonPrimitive(objectType))
+            })
 
         override fun deserialize(decoder: Decoder): NotificationEnvelope {
             val jsonDecoder = decoder as? JsonDecoder
@@ -97,29 +92,12 @@ sealed class NotificationEnvelope : Identifiable<String> {
             }.getOrElse { Garbage(element) }
         }
 
-        override fun serialize(
-            encoder: Encoder,
-            value: NotificationEnvelope,
-        ) {
+        override fun serialize(encoder: Encoder, value: NotificationEnvelope) {
             val jsonEncoder = encoder as? JsonEncoder
                 ?: throw SerializationException("NotificationEnvelope can only be encoded to JSON")
             when (value) {
-                is Email -> jsonEncoder.encodeJsonElement(
-                    jsonEncoder.json
-                        .encodeToJsonElement(
-                            Email.serializer(),
-                            value,
-                        )
-                        .withObjectType("email"),
-                )
-                is Push -> jsonEncoder.encodeJsonElement(
-                    jsonEncoder.json
-                        .encodeToJsonElement(
-                            Push.serializer(),
-                            value,
-                        )
-                        .withObjectType("push"),
-                )
+                is Email -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(Email.serializer(), value).withObjectType("email"))
+                is Push -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(Push.serializer(), value).withObjectType("push"))
                 is Garbage -> jsonEncoder.encodeJsonElement(value.raw ?: JsonObject(emptyMap()))
             }
         }

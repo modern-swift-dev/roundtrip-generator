@@ -44,7 +44,7 @@ public struct ShowcaseSampleModelsController: Sendable {
         try await security.requireAuthorization(securityRequest)
         let idempotencyKey = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Idempotency-Key"))
         let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
-        let body = try req.content.decode(ShowcaseSampleModelsNotificationEnvelope.self)
+        let body = try req.content.decode(ShowcaseNotificationEnvelope.self)
         let serviceRequest = ShowcaseSampleModelsCreateNotificationOperationRequest(
             idempotencyKey: idempotencyKey,
             apiKey: apiKey,

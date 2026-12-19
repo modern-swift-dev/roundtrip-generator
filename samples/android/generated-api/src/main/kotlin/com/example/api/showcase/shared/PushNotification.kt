@@ -1,5 +1,5 @@
 // Generated code. Do not edit.
-package com.example.api.showcase.samplemodels.models
+package com.example.api.showcase.shared
 
 import com.example.api.Identifiable
 import kotlinx.serialization.SerialName

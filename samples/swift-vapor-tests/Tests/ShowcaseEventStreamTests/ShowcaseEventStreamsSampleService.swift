@@ -11,7 +11,7 @@ struct ShowcaseEventStreamsSampleService: ShowcaseEventStreamsService {
 
     static let notifications: [NotificationMessage] = [
         NotificationMessage(
-            .notification(.push(.public, nil, ShowcaseSampleModelsPushNotification(
+            .notification(.push(.public, nil, ShowcasePushNotification(
                 id: UUID(),
                 title: "Build finished",
                 body: "All green",

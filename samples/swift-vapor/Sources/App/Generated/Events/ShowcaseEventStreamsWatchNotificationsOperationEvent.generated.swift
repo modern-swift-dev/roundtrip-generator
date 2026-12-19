@@ -3,7 +3,7 @@ import Foundation
 import Vapor
 
 public enum ShowcaseEventStreamsWatchNotificationsOperationEvent: Sendable {
-    case notification(ShowcaseSampleModelsNotificationEnvelope)
+    case notification(ShowcaseNotificationEnvelope)
     case heartbeat
 }
 

@@ -2,10 +2,10 @@
 import Foundation
 import Vapor
 
-public enum ShowcaseSampleModelsNotificationEnvelope: Codable, Sendable, Identifiable, Equatable, Hashable {
+public enum ShowcaseNotificationEnvelope: Codable, Sendable, Identifiable, Equatable, Hashable {
     case garbage
-    case email(ShowcaseSampleVisibility, Date?, ShowcaseSampleModelsEmailNotification)
-    case push(ShowcaseSampleVisibility, Date?, ShowcaseSampleModelsPushNotification)
+    case email(ShowcaseSampleVisibility, Date?, ShowcaseEmailNotification)
+    case push(ShowcaseSampleVisibility, Date?, ShowcasePushNotification)
     public init(from decoder: Decoder) throws {
         do {
             let container = try decoder.container(keyedBy: CodingKeys.self)

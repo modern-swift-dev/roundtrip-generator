@@ -1828,6 +1828,89 @@ components:
         - "private"
       default: "Public"
       x-supports-unknown-values: true
+    EmailNotification:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        subject:
+          type: "string"
+        body:
+          type: "string"
+        recipients:
+          type: "array"
+          items:
+            type: "string"
+      required:
+        - "id"
+        - "subject"
+        - "body"
+        - "recipients"
+    PushNotification:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+        body:
+          type: "string"
+        custom_data:
+          type: "object"
+          additionalProperties:
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
+      required:
+        - "id"
+        - "title"
+        - "body"
+        - "custom_data"
+    NotificationEnvelope:
+      discriminator:
+        propertyName: "channel"
+      oneOf:
+        -
+          type: "object"
+          properties:
+            channel:
+              type: "string"
+              enum:
+                - "email"
+            payload:
+              $ref: "#/components/schemas/EmailNotification"
+            visibility:
+              $ref: "#/components/schemas/SampleVisibility"
+            sent_at:
+              type: "string"
+              format: "date-time"
+          required:
+            - "channel"
+            - "payload"
+            - "visibility"
+        -
+          type: "object"
+          properties:
+            channel:
+              type: "string"
+              enum:
+                - "push"
+            payload:
+              $ref: "#/components/schemas/PushNotification"
+            visibility:
+              $ref: "#/components/schemas/SampleVisibility"
+            sent_at:
+              type: "string"
+              format: "date-time"
+          required:
+            - "channel"
+            - "payload"
+            - "visibility"
+      x-supports-unknown-values: true
     PrimitiveMatrix:
       type: "object"
       properties:
@@ -1990,89 +2073,6 @@ components:
       default: 50
     DateInterval:
       type: "object"
-    EmailNotification:
-      type: "object"
-      properties:
-        id:
-          type: "string"
-          format: "uuid"
-        subject:
-          type: "string"
-        body:
-          type: "string"
-        recipients:
-          type: "array"
-          items:
-            type: "string"
-      required:
-        - "id"
-        - "subject"
-        - "body"
-        - "recipients"
-    PushNotification:
-      type: "object"
-      properties:
-        id:
-          type: "string"
-          format: "uuid"
-        title:
-          type: "string"
-        body:
-          type: "string"
-        custom_data:
-          type: "object"
-          additionalProperties:
-            anyOf:
-              -
-                type: "string"
-              -
-                type: "null"
-      required:
-        - "id"
-        - "title"
-        - "body"
-        - "custom_data"
-    NotificationEnvelope:
-      discriminator:
-        propertyName: "channel"
-      oneOf:
-        -
-          type: "object"
-          properties:
-            channel:
-              type: "string"
-              enum:
-                - "email"
-            payload:
-              $ref: "#/components/schemas/EmailNotification"
-            visibility:
-              $ref: "#/components/schemas/SampleVisibility"
-            sent_at:
-              type: "string"
-              format: "date-time"
-          required:
-            - "channel"
-            - "payload"
-            - "visibility"
-        -
-          type: "object"
-          properties:
-            channel:
-              type: "string"
-              enum:
-                - "push"
-            payload:
-              $ref: "#/components/schemas/PushNotification"
-            visibility:
-              $ref: "#/components/schemas/SampleVisibility"
-            sent_at:
-              type: "string"
-              format: "date-time"
-          required:
-            - "channel"
-            - "payload"
-            - "visibility"
-      x-supports-unknown-values: true
     PagedResultsPrimitiveMatrix:
       type: "object"
     UploadReceipt:

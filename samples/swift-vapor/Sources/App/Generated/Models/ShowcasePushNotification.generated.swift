@@ -2,7 +2,7 @@
 import Foundation
 import Vapor
 
-public struct ShowcaseSampleModelsPushNotification: Codable, Sendable, Equatable, Hashable, Identifiable {
+public struct ShowcasePushNotification: Codable, Sendable, Equatable, Hashable, Identifiable {
     public var id: UUID
     public var title: String
     public var body: String
@@ -21,7 +21,7 @@ public struct ShowcaseSampleModelsPushNotification: Codable, Sendable, Equatable
         case customData = "custom_data"
     }
 
-    public static func == (lhs: ShowcaseSampleModelsPushNotification, rhs: ShowcaseSampleModelsPushNotification) -> Bool {
+    public static func == (lhs: ShowcasePushNotification, rhs: ShowcasePushNotification) -> Bool {
         lhs.id == rhs.id
     }
 

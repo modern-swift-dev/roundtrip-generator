@@ -10,7 +10,7 @@ import com.example.api.showcase.eventstreams.models.ReportProgress
 import com.example.api.showcase.eventstreams.models.ReportRequest
 import com.example.api.showcase.eventstreams.models.ReportRow
 import com.example.api.showcase.eventstreams.models.ReportSummary
-import com.example.api.showcase.samplemodels.models.NotificationEnvelope
+import com.example.api.showcase.shared.NotificationEnvelope
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation

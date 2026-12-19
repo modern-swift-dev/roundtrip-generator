@@ -1,9 +1,9 @@
 package com.example.api
 
 import com.example.api.admin.user.models.PatchedUser
-import com.example.api.showcase.samplemodels.models.NotificationEnvelope
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
+import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
