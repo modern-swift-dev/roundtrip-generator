@@ -17,7 +17,7 @@ struct KotlinEventStreamTests {
 
     @Test func `kotlin multiplatform client rejects event streams as unsupported`() {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "Kotlin Multiplatform client")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .kotlinMultiplatformClient)) {
             try KotlinApiPackageGenerator(package: package).generatedFiles()
         }
     }

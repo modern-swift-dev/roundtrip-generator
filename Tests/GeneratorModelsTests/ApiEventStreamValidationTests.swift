@@ -53,6 +53,18 @@ struct ApiEventStreamValidationTests {
         }
     }
 
+    @Test(arguments: [("tool_call", "toolCall"), ("delta", "Delta"), ("row-ready", "row_ready")])
+    func `event mapped names must not collide once a target applies its naming`(first: String, second: String) {
+        let operation = ApiOperation.get(name: "watch", path: .relative("/watch"), events: .eventStream {
+            ApiStreamEvent(first, delta.asRef)
+            ApiStreamEvent(second)
+        })
+
+        #expect(throws: ApiEventStreamError.invalid(operationName: "Watch", violation: .duplicatePropertyName(second))) {
+            try package(operation).validateEventStreams()
+        }
+    }
+
     @Test func `a public error cannot be an event stream`() {
         let operation = ApiOperation.get(
             name: "lookup",

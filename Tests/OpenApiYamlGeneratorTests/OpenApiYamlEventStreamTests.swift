@@ -13,7 +13,7 @@ struct OpenApiYamlEventStreamTests {
     }
 
     @Test func `openapi rejects event streams as unsupported`() {
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "OpenAPI")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .openApi)) {
             try OpenApiYamlPackageGenerator(package: package(events: [ApiStreamEvent("heartbeat")])).generatedFiles()
         }
     }

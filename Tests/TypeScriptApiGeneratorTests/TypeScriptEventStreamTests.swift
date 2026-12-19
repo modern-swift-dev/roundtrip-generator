@@ -17,7 +17,7 @@ struct TypeScriptEventStreamTests {
 
     @Test func `typescript client rejects event streams as unsupported`() {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "TypeScript client")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .typeScriptClient)) {
             try TypeScriptApiPackageGenerator(package: package).generatedFiles()
         }
     }

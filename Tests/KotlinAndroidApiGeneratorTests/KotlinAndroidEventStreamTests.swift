@@ -17,7 +17,7 @@ struct KotlinAndroidEventStreamTests {
 
     @Test func `android client rejects event streams as unsupported`() {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "Android client")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .androidClient)) {
             try KotlinAndroidApiPackageGenerator(package: package).generatedFiles()
         }
     }

@@ -31,7 +31,7 @@ public struct OpenApiYamlPackageGenerator {
 
     private func render() throws -> String {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: "OpenAPI")
+        try package.rejectEventStreams(target: .openApi)
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)

@@ -99,3 +99,4 @@ Generators validate event streams with `validateEventStreams()` and report broke
 - ``ApiValidationError``
 - ``ApiEventStreamError``
 - ``ApiEventStreamViolation``
+- ``ApiGenerationTarget``

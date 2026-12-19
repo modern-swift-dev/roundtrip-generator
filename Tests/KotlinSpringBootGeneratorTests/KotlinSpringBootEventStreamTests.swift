@@ -17,7 +17,7 @@ struct KotlinSpringBootEventStreamTests {
 
     @Test func `spring boot rejects event streams as unsupported`() {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "Spring Boot")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .springBoot)) {
             try KotlinSpringBootApiPackageGenerator(package: package).generatedFiles()
         }
     }

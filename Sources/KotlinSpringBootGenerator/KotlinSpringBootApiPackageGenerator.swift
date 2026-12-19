@@ -141,7 +141,7 @@ public struct KotlinSpringBootApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: "Spring Boot")
+        try package.rejectEventStreams(target: .springBoot)
         guard options.basePackage.isValidKotlinSpringBootPackage else {
             throw KotlinSpringBootGeneratorError.invalidBasePackage(options.basePackage)
         }

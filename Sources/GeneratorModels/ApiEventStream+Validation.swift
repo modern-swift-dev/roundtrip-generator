@@ -8,7 +8,8 @@ public enum ApiEventStreamViolation: Sendable, Equatable {
     /// Two events share a wire name.
     case duplicateRawName(String)
 
-    /// Two events share a name in generated code.
+    /// Two events' mapped names collide in generated code. Names collide when they differ only
+    /// by case or punctuation, because targets apply their own naming. Ex: `tool_call` and `toolCall`
     case duplicatePropertyName(String)
 
     /// A public error or success response override declares an event stream.
@@ -19,20 +20,32 @@ public enum ApiEventStreamViolation: Sendable, Equatable {
     case unstreamableStatus(Int)
 }
 
+/// A generation target, named in errors about definitions it cannot generate yet.
+public enum ApiGenerationTarget: String, Sendable, Equatable {
+    case swiftClient = "Swift client"
+    case vapor = "Vapor"
+    case kotlinMultiplatformClient = "Kotlin Multiplatform client"
+    case androidClient = "Android client"
+    case springBoot = "Spring Boot"
+    case typeScriptClient = "TypeScript client"
+    case expressBackend = "Express backend"
+    case openApi = "OpenAPI"
+}
+
 /// An error raised by an operation's event-stream declaration.
 public enum ApiEventStreamError: Error, LocalizedError, Sendable, Equatable {
     /// The declaration breaks a model rule, whatever the generation target.
     case invalid(operationName: String, violation: ApiEventStreamViolation)
 
     /// The generation target does not support event streams yet.
-    case unsupported(operationName: String, target: String)
+    case unsupported(operationName: String, target: ApiGenerationTarget)
 
     public var errorDescription: String? {
         switch self {
             case let .invalid(operationName, violation):
                 "Operation \(operationName) has an invalid event stream: \(violation.reason)"
             case let .unsupported(operationName, target):
-                "Operation \(operationName) declares an event stream, which the \(target) target does not support yet"
+                "Operation \(operationName) declares an event stream, which the \(target.rawValue) target does not support yet"
         }
     }
 }
@@ -57,7 +70,7 @@ private extension ApiEventStreamViolation {
 public extension ApiPackage {
     /// Validates every event-stream declaration in the package and its referenced modules.
     func validateEventStreams() throws {
-        for operation in eventStreamCandidateOperations {
+        for operation in operationsIncludingReferencedModules {
             if let violation = operation.eventStreamViolation {
                 throw ApiEventStreamError.invalid(operationName: operation.name, violation: violation)
             }
@@ -65,17 +78,15 @@ public extension ApiPackage {
     }
 
     /// Fails generation for a target that cannot generate event streams yet.
-    ///
-    /// - parameter target: The display name of the generation target. Ex: `OpenAPI`
-    func rejectEventStreams(target: String) throws {
-        if let operation = eventStreamCandidateOperations.first(where: { $0.response.eventStream != nil }) {
+    func rejectEventStreams(target: ApiGenerationTarget) throws {
+        if let operation = operationsIncludingReferencedModules.first(where: { $0.response.eventStream != nil }) {
             throw ApiEventStreamError.unsupported(operationName: operation.name, target: target)
         }
     }
 }
 
 private extension ApiPackage {
-    var eventStreamCandidateOperations: [ApiOperation] {
+    var operationsIncludingReferencedModules: [ApiOperation] {
         (referencedModules + modules).flatMap(\.definitions).flatMap(\.operations)
     }
 }
@@ -92,10 +103,10 @@ private extension ApiOperation {
         if stream.events.isEmpty {
             return .noEvents
         }
-        if let name = stream.events.map(\.rawName).firstDuplicate {
+        if let name = stream.events.map(\.rawName).firstDuplicate(by: \.self) {
             return .duplicateRawName(name)
         }
-        if let name = stream.events.map(\.propertyName).firstDuplicate {
+        if let name = stream.events.map(\.propertyName).firstDuplicate(by: \.namingKey) {
             return .duplicatePropertyName(name)
         }
         if let status = clientAcceptableStatuses.first(where: { !(200 ... 299).contains($0) || $0 == 204 || $0 == 205 }) {
@@ -106,8 +117,15 @@ private extension ApiOperation {
 }
 
 private extension [String] {
-    var firstDuplicate: String? {
+    func firstDuplicate(by key: (String) -> String) -> String? {
         var seen: Set<String> = []
-        return first { !seen.insert($0).inserted }
+        return first { !seen.insert(key($0)).inserted }
+    }
+}
+
+private extension String {
+    /// The name with case and punctuation removed, so names that targets would generate identically compare equal.
+    var namingKey: String {
+        String(lowercased().filter { $0.isLetter || $0.isNumber })
     }
 }

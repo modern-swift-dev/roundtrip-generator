@@ -17,7 +17,7 @@ struct SwiftApiEventStreamTests {
 
     @Test func `swift client rejects event streams as unsupported`() {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "Swift client")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .swiftClient)) {
             try ApiPackageGenerator(package: package).generatedFiles()
         }
     }

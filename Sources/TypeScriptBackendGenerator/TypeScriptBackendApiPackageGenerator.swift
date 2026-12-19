@@ -47,7 +47,7 @@ public struct TypeScriptBackendApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: "Express backend")
+        try package.rejectEventStreams(target: .expressBackend)
         guard options.layout == .existingProject || options.packageName.isValidBackendPackageName else {
             throw TypeScriptBackendGeneratorError.invalidPackageName(options.packageName)
         }

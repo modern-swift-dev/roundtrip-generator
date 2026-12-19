@@ -77,7 +77,7 @@ public struct SwiftVaporApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: "Vapor")
+        try package.rejectEventStreams(target: .vapor)
         try ApiPackageValidator(package: vaporValidationPackage).validate()
         guard options.layout == .existingProject || options.appName.isValidSwiftVaporPackageName else {
             throw SwiftVaporGeneratorError.invalidAppName(options.appName)

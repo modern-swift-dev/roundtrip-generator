@@ -17,7 +17,7 @@ struct SwiftVaporEventStreamTests {
 
     @Test func `vapor rejects event streams as unsupported`() {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "Vapor")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .vapor)) {
             try SwiftVaporApiPackageGenerator(package: package).generatedFiles()
         }
     }

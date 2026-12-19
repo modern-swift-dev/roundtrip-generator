@@ -17,7 +17,7 @@ struct TypeScriptBackendEventStreamTests {
 
     @Test func `express backend rejects event streams as unsupported`() {
         let package = package(watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: "Express backend")) {
+        #expect(throws: ApiEventStreamError.unsupported(operationName: "Watch", target: .expressBackend)) {
             try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles()
         }
     }
