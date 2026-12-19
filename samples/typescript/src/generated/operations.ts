@@ -1409,10 +1409,10 @@ export type ShowcaseEventStreamsWatchNotificationsEvent =
     | { type: "notification"; data: Models.NotificationEnvelope }
     | { type: "heartbeat" };
 
-function decodeShowcaseEventStreamsWatchNotificationsEvent(message: ServerSentEvent): ShowcaseEventStreamsWatchNotificationsEvent | undefined {
-    switch (message.event) {
+function decodeShowcaseEventStreamsWatchNotificationsEvent(serverSentEvent: ServerSentEvent): ShowcaseEventStreamsWatchNotificationsEvent | undefined {
+    switch (serverSentEvent.event) {
         case "notification":
-            return { type: "notification", data: ModelCodecs.decodeNotificationEnvelope(JSON.parse(message.data)) };
+            return { type: "notification", data: (ModelCodecs.decodeNotificationEnvelope)(JSON.parse(serverSentEvent.data)) };
         case "heartbeat":
             return { type: "heartbeat" };
         default:
@@ -1426,16 +1426,16 @@ export type ShowcaseEventStreamsGenerateReportEvent =
     | { type: "completed"; data: Models.ReportSummary }
     | { type: "failed"; data: Models.ReportFailure };
 
-function decodeShowcaseEventStreamsGenerateReportEvent(message: ServerSentEvent): ShowcaseEventStreamsGenerateReportEvent | undefined {
-    switch (message.event) {
+function decodeShowcaseEventStreamsGenerateReportEvent(serverSentEvent: ServerSentEvent): ShowcaseEventStreamsGenerateReportEvent | undefined {
+    switch (serverSentEvent.event) {
         case "progress":
-            return { type: "progress", data: ModelCodecs.decodeReportProgress(JSON.parse(message.data)) };
+            return { type: "progress", data: (ModelCodecs.decodeReportProgress)(JSON.parse(serverSentEvent.data)) };
         case "row_ready":
-            return { type: "rowReady", data: ModelCodecs.decodeReportRow(JSON.parse(message.data)) };
+            return { type: "rowReady", data: (ModelCodecs.decodeReportRow)(JSON.parse(serverSentEvent.data)) };
         case "completed":
-            return { type: "completed", data: ModelCodecs.decodeReportSummary(JSON.parse(message.data)) };
+            return { type: "completed", data: (ModelCodecs.decodeReportSummary)(JSON.parse(serverSentEvent.data)) };
         case "failed":
-            return { type: "failed", data: ModelCodecs.decodeReportFailure(JSON.parse(message.data)) };
+            return { type: "failed", data: (ModelCodecs.decodeReportFailure)(JSON.parse(serverSentEvent.data)) };
         default:
             return undefined;
     }
@@ -1451,7 +1451,7 @@ export class ShowcaseEventStreamsApiService implements ShowcaseEventStreamsApi {
 
     async watchNotifications(request: ShowcaseEventStreamsWatchNotificationsRequest, signal?: AbortSignal): Promise<AsyncIterable<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent>>> {
 
-        return this.client.executeEventStream(buildShowcaseEventStreamsWatchNotificationsRequest(request), [200], (message) => decodeStreamMessage(message, decodeShowcaseEventStreamsWatchNotificationsEvent), signal);
+        return this.client.executeEventStream(buildShowcaseEventStreamsWatchNotificationsRequest(request), [200], (serverSentEvent) => decodeStreamMessage(serverSentEvent, decodeShowcaseEventStreamsWatchNotificationsEvent), signal);
     }
 
     async generateReport(request: ShowcaseEventStreamsGenerateReportRequest, signal?: AbortSignal): Promise<AsyncIterable<ShowcaseEventStreamsGenerateReportEvent>> {

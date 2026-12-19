@@ -349,8 +349,7 @@ struct TypeScriptApiServiceEmitter {
             let type = event.propertyName.tsPropertyName.tsStringLiteral
             let value = event.dataType.map { dataType in
                 let decoder = responseDecoder(for: dataType)
-                let callee = decoder.hasPrefix("(") ? "(\(decoder))" : decoder
-                return "{ type: \(type), data: \(callee)(JSON.parse(message.data)) }"
+                return "{ type: \(type), data: (\(decoder))(JSON.parse(serverSentEvent.data)) }"
             } ?? "{ type: \(type) }"
             return """
             case \(event.rawName.tsStringLiteral):
@@ -361,8 +360,8 @@ struct TypeScriptApiServiceEmitter {
         export type \(emitter.eventTypeName) =
         \(members.prepad());
 
-        function \(emitter.eventDecoderName)(message: ServerSentEvent): \(emitter.eventTypeName) | undefined {
-            switch (message.event) {
+        function \(emitter.eventDecoderName)(serverSentEvent: ServerSentEvent): \(emitter.eventTypeName) | undefined {
+            switch (serverSentEvent.event) {
         \(cases.prepad(2))
                 default:
                     return undefined;
@@ -421,7 +420,7 @@ struct TypeScriptApiServiceEmitter {
                 return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses))"
             case let .eventStream(stream):
                 let decoder = stream.resumable
-                    ? "(message) => decodeStreamMessage(message, \(emitter.eventDecoderName))"
+                    ? "(serverSentEvent) => decodeStreamMessage(serverSentEvent, \(emitter.eventDecoderName))"
                     : emitter.eventDecoderName
                 return "this.client.executeEventStream(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
         }

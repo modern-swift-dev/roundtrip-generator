@@ -142,7 +142,7 @@ test("resumable streams resolve on headers and yield data-less events with carri
                 id: "7"
             },
             { event: { type: "heartbeat" }, id: "7" },
-            { event: { type: "heartbeat" }, id: "" }
+            { event: { type: "heartbeat" }, id: null }
         ]);
     });
     assert.equal(received.url, "/showcase/events/notifications?channel=news");
@@ -297,5 +297,25 @@ test("streams parse multi-line data, comments, CR, CRLF and chunk boundaries per
             { type: "progress", data: { percent: 8 } },
             { type: "progress", data: { percent: 9 } }
         ]);
+    });
+});
+
+test("a CR that ends a chunk dispatches its event without waiting for the next chunk", async () => {
+    let laterChunkSent = false;
+    await withStubServer(async (request, response) => {
+        openStream(response);
+        response.write('event: progress\rdata: {"percent":40}\r\r');
+        await new Promise((resolve) => setTimeout(resolve, 1000));
+        laterChunkSent = true;
+        response.end('event: progress\rdata: {"percent":41}\r\r');
+    }, async (api) => {
+        const events = [];
+        for await (const event of await api.generateReport({ body: { query: "sales" } })) {
+            events.push(event);
+            // The server sends nothing more until the delay ends, so the event must already have arrived.
+            assert.equal(laterChunkSent, false);
+            break;
+        }
+        assert.deepEqual(events, [{ type: "progress", data: { percent: 40 } }]);
     });
 });
