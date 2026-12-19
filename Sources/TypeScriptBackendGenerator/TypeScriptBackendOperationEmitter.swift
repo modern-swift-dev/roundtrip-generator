@@ -39,9 +39,80 @@ struct TypeScriptBackendOperationEmitter {
         let requestType = handlerRequestType()
         let responseType = handlerResponseType()
         let inputDeclaration = parameterInputDeclaration()
+        // Output schema bindings do not apply to event streams: each event is validated by its generated wire schema.
+        let (streamParameter, outputBinding) = eventStream == nil
+            ? ("", "Bindings[\"\(handlerName)\"]")
+            : (", signal: AbortSignal", "{}")
         return """
         \(inputDeclaration)
-        export type \(operationTypeName)Handler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}\(isMultipart ? ", Multipart extends GeneratedMultipartAdapters = {}" : "")> = (input: GeneratedHandlerInput<Bindings[\"\(handlerName)\"], \(requestType)>, context: GeneratedHandlerContext<Integration, "\(requestPolicy.rawValue)">) => GeneratedHandlerOutput<Bindings[\"\(handlerName)\"], \(responseType)>;
+        \(eventStreamDeclarations())
+        export type \(operationTypeName)Handler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}\(isMultipart ? ", Multipart extends GeneratedMultipartAdapters = {}" : "")> = (input: GeneratedHandlerInput<Bindings[\"\(handlerName)\"], \(requestType)>, context: GeneratedHandlerContext<Integration, "\(requestPolicy.rawValue)">\(streamParameter)) => GeneratedHandlerOutput<\(outputBinding), \(responseType)>;
+        """
+    }
+
+    var eventStream: ApiEventStream? {
+        operation.response.eventStream
+    }
+
+    private var eventTypeName: String {
+        "\(operationTypeName)Event"
+    }
+
+    private var eventEncoderName: String {
+        "encodeEvent_\(handlerName)"
+    }
+
+    private var streamMessageEncoderName: String {
+        "encodeStreamMessage_\(handlerName)"
+    }
+
+    /// The event union and the encoders that validate each event and turn it into an SSE frame.
+    private func eventStreamDeclarations() -> String {
+        guard let eventStream else {
+            return ""
+        }
+        let members = eventStream.events.map { event in
+            let type = event.propertyName.backendPropertyName.backendStringLiteral
+            return if let dataType = event.dataType {
+                "    | { type: \(type); data: \(models.typeDeclaration(for: dataType)) }"
+            } else {
+                "    | { type: \(type) }"
+            }
+        }
+        let cases = eventStream.events.map { event in
+            let type = event.propertyName.backendPropertyName.backendStringLiteral
+            let wireName = event.rawName.backendStringLiteral
+            guard let dataType = event.dataType else {
+                return "case \(type): return { event: \(wireName) };"
+            }
+            let encoded = models.encodeRootExpression(for: dataType, value: "event.data", schemas: schemas)
+            return "case \(type): return { event: \(wireName), data: stringifyJsonResponse(\(encoded)) };"
+        }
+        let messageEncoder = eventStream.resumable
+            ? """
+
+            function \(streamMessageEncoderName)(message: StreamMessage<\(eventTypeName)>): GeneratedEventFrame {
+                if (typeof message !== "object" || message === null) {
+                    throw new Error("Invalid stream message");
+                }
+                return { ...\(eventEncoderName)(message.event), id: message.id };
+            }
+            """
+            : ""
+        return """
+        export type \(eventTypeName) =
+        \(members.joined(separator: "\n"));
+
+        function \(eventEncoderName)(event: \(eventTypeName)): GeneratedEventFrame {
+            if (typeof event !== "object" || event === null) {
+                throw new Error("Invalid event");
+            }
+            switch (event.type) {
+        \(cases.joined(separator: "\n").prepad(2))
+                default:
+                    throw new Error("Undeclared event type");
+            }
+        }\(messageEncoder)
         """
     }
 
@@ -91,6 +162,9 @@ struct TypeScriptBackendOperationEmitter {
         }
         if requiresOutputSchemaBinding {
             lines.append("if (!bindings?.\(handlerName)?.output) { throw new Error(\"Missing schema binding for \(handlerName) output\"); }")
+        }
+        if eventStream != nil {
+            lines.append("if (bindings?.\(handlerName)?.output) { throw new Error(\"Event stream operation \(handlerName) does not support an output schema binding\"); }")
         }
         return lines.joined(separator: "\n")
     }
@@ -145,8 +219,9 @@ struct TypeScriptBackendOperationEmitter {
                     return;
                 }
 
+            \(eventStreamCancellationSource().prepad(4))
                 try {
-                    const handlerOutput = await \(handlerVariable)(input, generatedRequestContext<GeneratedHandlerContext<Integration, "\(requestPolicy.rawValue)">>(request));
+                    const handlerOutput = await \(handlerVariable)(input, generatedRequestContext<GeneratedHandlerContext<Integration, "\(requestPolicy.rawValue)">>(request)\(eventStream == nil ? "" : ", eventStreamController.signal"));
                     try {
                         const output = normalizeGeneratedResponse(handlerOutput, \(status));
                         validateGeneratedResponseStatus(output.status, [\(responseStatuses.map(String.init).joined(separator: ", "))]);
@@ -158,6 +233,21 @@ struct TypeScriptBackendOperationEmitter {
                     next(error);
                 }
             }, \(errorMiddlewareSource()));
+        """
+    }
+
+    /// Aborts the handler's signal when the client disconnects before the stream ends.
+    private func eventStreamCancellationSource() -> String {
+        guard eventStream != nil else {
+            return ""
+        }
+        return """
+        const eventStreamController = new AbortController();
+        response.once("close", () => {
+            if (!response.writableEnded) {
+                eventStreamController.abort();
+            }
+        });
         """
     }
 
@@ -241,7 +331,7 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     private func handlerRequestType() -> String {
-        if !operation.expandedParameters.isEmpty {
+        if !operation.backendParameters.isEmpty {
             return "\(operationTypeName)Input\(isMultipart ? "<Multipart>" : "")"
         }
         return switch operation.request {
@@ -272,8 +362,8 @@ struct TypeScriptBackendOperationEmitter {
                 "Uint8Array"
             case let .json(dataType):
                 dataType.map { models.typeDeclaration(for: $0) } ?? "void"
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                stream.resumable ? "AsyncIterable<StreamMessage<\(eventTypeName)>>" : "AsyncIterable<\(eventTypeName)>"
         }
     }
 
@@ -293,7 +383,7 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     private func requestDecodeLines() -> String {
-        if !operation.expandedParameters.isEmpty {
+        if !operation.backendParameters.isEmpty {
             return parameterizedRequestDecodeLines()
         }
         switch operation.request {
@@ -402,8 +492,9 @@ struct TypeScriptBackendOperationEmitter {
                 }
                 response.status(output.status).type("application/json").send(responseBody);
                 """
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                let encoder = stream.resumable ? streamMessageEncoderName : eventEncoderName
+                return "await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, \(encoder));"
         }
     }
 
@@ -420,10 +511,10 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     private func parameterInputDeclaration() -> String {
-        guard !operation.expandedParameters.isEmpty else {
+        guard !operation.backendParameters.isEmpty else {
             return ""
         }
-        var properties = operation.expandedParameters.map { parameter in
+        var properties = operation.backendParameters.map { parameter in
             let optional = parameter.isRequired ? "" : "?"
             return "    \(parameter.propertyName.backendPropertyName)\(optional): \(parameterTypeDeclaration(for: parameter.dataType));"
         }
@@ -438,7 +529,7 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     private func parameterizedRequestDecodeLines() -> String {
-        let parameterLines = operation.expandedParameters.map(parameterDecodeLines).joined(separator: "\n")
+        let parameterLines = operation.backendParameters.map(parameterDecodeLines).joined(separator: "\n")
         let bodyLines: String = switch operation.request {
             case let .json(dataType):
                 dataType.map {
@@ -457,7 +548,7 @@ struct TypeScriptBackendOperationEmitter {
             case .none:
                 ""
         }
-        var fields = operation.expandedParameters.map { parameter in
+        var fields = operation.backendParameters.map { parameter in
             "\(parameter.propertyName.backendPropertyName): parsed_\(parameterVariableName(parameter)),"
         }
         if hasRequestBody {
@@ -657,7 +748,7 @@ struct TypeScriptBackendOperationEmitter {
             return "/"
         }
         let normalizedPath = path.hasPrefix("/") ? path : "/\(path)"
-        return operation.expandedParameters
+        return operation.backendParameters
             .filter { $0.location == .path }
             .reduce(normalizedPath) { result, parameter in
                 result.replacingOccurrences(of: "{\(parameter.rawName)}", with: ":\(parameter.rawName)")
@@ -687,10 +778,11 @@ struct TypeScriptBackendRoutesEmitter {
         let fields = operations.map { $0.handlerField() }.joined(separator: "\n")
         let routes = operations.map { $0.registrationSource() }.joined(separator: "\n")
         let importedDataTypes: [ApiTypeSchema] = operations.flatMap { operation in
-            [operation.operation.request.dataType, operation.operation.response.dataType]
+            [operation.operation.request.dataType]
                 .compactMap(\.self)
+                + operation.operation.response.dataTypes
                 + operation.operation.publicErrors.compactMap(\.response.dataType)
-                + operation.operation.expandedParameters.compactMap(\.dataType.backendDataType)
+                + operation.operation.backendParameters.compactMap(\.dataType.backendDataType)
         }
         let importedSymbols = importedDataTypes.flatMap { codecImports(for: $0) ?? [] }
             .uniqued()
@@ -701,12 +793,16 @@ struct TypeScriptBackendRoutesEmitter {
                 case .binary: "Uint8Array"
                 case .none: "undefined"
                 case .eventStream:
-                    preconditionFailure("Event streams are rejected before generation")
+                    preconditionFailure("Model validation allows an event stream only as an operation's main response")
             }
         }.uniqued()
         let publicErrorBodyType = publicErrorBodies.isEmpty ? "never" : publicErrorBodies.joined(separator: " | ")
         let schemaDeclarations = schemas.source()
-        let generatedContent = [handlers, fields, routes, publicErrorBodyType, schemaDeclarations]
+        let hasEventStreams = operations.contains { $0.eventStream != nil }
+        let keepAliveResolution = hasEventStreams
+            ? "const eventStreamKeepAliveIntervalMs = generatedEventStreamKeepAliveInterval(options?.eventStreamKeepAliveIntervalMs);\n"
+            : ""
+        let generatedContent = [handlers, fields, keepAliveResolution, routes, publicErrorBodyType, schemaDeclarations]
             .joined(separator: "\n")
         let imports = importedSymbols
             .filter { symbol in
@@ -724,10 +820,15 @@ struct TypeScriptBackendRoutesEmitter {
             "parseParameterString", "parseParameterTime", "parseDate", "parseDouble",
             "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
             "generatedResponseHasBody", "normalizeGeneratedResponse", "serializeDate",
-            "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64"
+            "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64",
+            "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval"
         ]
         .filter(generatedContent.contains)
         .joined(separator: ",\n    ")
+        let runtimeTypeImports = ["GeneratedEventFrame", "StreamMessage"]
+            .filter(generatedContent.contains)
+            .map { ", type \($0)" }
+            .joined()
         return """
         // Generated code. Do not edit.
 
@@ -736,7 +837,7 @@ struct TypeScriptBackendRoutesEmitter {
         import {
             \(runtimeImports)
         } from "./runtime.js";
-        import { GeneratedValidationError, type GeneratedResponse } from "./runtime.js";
+        import { GeneratedValidationError, type GeneratedResponse\(runtimeTypeImports) } from "./runtime.js";
         import {
             \(imports)
         } from "./models.js";
@@ -816,6 +917,8 @@ struct TypeScriptBackendRoutesEmitter {
             rawBodyParser?: RequestHandler;
             integration?: Integration;
             multipart?: Multipart;
+            /** Milliseconds between `: keep-alive` comments on event streams. Defaults to 15 000. */
+            eventStreamKeepAliveIntervalMs?: number;
         }
 
         const generatedRequestContexts = new WeakMap<Request, unknown>();
@@ -873,7 +976,7 @@ struct TypeScriptBackendRoutesEmitter {
         }
 
         export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
-        \(routes.prepad())
+        \((keepAliveResolution + routes).prepad())
         }
         """
     }

@@ -3,6 +3,8 @@ struct TypeScriptBackendRuntimeEmitter {
         """
         // Generated code. Do not edit.
 
+        import { once } from "node:events";
+        import type { ServerResponse } from "node:http";
         import { parse, parseNumberAndBigInt, stringify } from "lossless-json";
 
         export class GeneratedValidationError extends Error {
@@ -64,6 +66,130 @@ struct TypeScriptBackendRuntimeEmitter {
 
         export function generatedResponseHasBody(status: number): boolean {
             return !(status >= 100 && status < 200) && ![204, 205, 304].includes(status);
+        }
+
+        /** An event of a resumable stream with the SSE `id:` that clients send back as `Last-Event-ID`. */
+        export interface StreamMessage<Event> {
+            readonly event: Event;
+            readonly id?: string;
+        }
+
+        /** One validated server-sent event: its wire name, JSON data (absent for an event without data) and optional id. */
+        export interface GeneratedEventFrame {
+            readonly event: string;
+            readonly data?: string;
+            readonly id?: string;
+        }
+
+        export function formatGeneratedEventFrame(frame: GeneratedEventFrame): string {
+            const lines = [`event: ${frame.event}`];
+            if (frame.id !== undefined) {
+                if (typeof frame.id !== "string" || /[\\r\\n\\0]/.test(frame.id)) {
+                    throw new Error("Invalid event id");
+                }
+                lines.push(`id: ${frame.id}`);
+            }
+            if (frame.data === undefined) {
+                lines.push("data:");
+            } else {
+                for (const line of frame.data.split(/\\r\\n|\\r|\\n/)) {
+                    lines.push(`data: ${line}`);
+                }
+            }
+            return `${lines.join("\\n")}\\n\\n`;
+        }
+
+        export function generatedEventStreamKeepAliveInterval(milliseconds: number | undefined): number {
+            if (milliseconds === undefined) {
+                return 15_000;
+            }
+            if (!Number.isFinite(milliseconds) || milliseconds <= 0) {
+                throw new Error("Event stream keep-alive interval must be a positive number of milliseconds");
+            }
+            return milliseconds;
+        }
+
+        function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
+            return typeof value === "object"
+                && value !== null
+                && typeof (value as Partial<AsyncIterable<unknown>>)[Symbol.asyncIterator] === "function";
+        }
+
+        /**
+         * Streams the handler's events as server-sent events.
+         *
+         * It rejects only before the headers are sent, when the response value is not an `AsyncIterable`.
+         * Afterwards, a handler error or an event that fails validation aborts the connection. A client
+         * disconnect (which aborts `controller`) or an aborted stream also calls `return()` on the iterator.
+         */
+        export async function sendGeneratedEventStream<Item>(
+            response: ServerResponse,
+            output: GeneratedResponse<unknown>,
+            controller: AbortController,
+            keepAliveIntervalMs: number,
+            encode: (item: Item) => GeneratedEventFrame
+        ): Promise<void> {
+            if (!isAsyncIterable(output.value)) {
+                throw new Error("Event stream response value must be an AsyncIterable");
+            }
+            const iterator = (output.value as AsyncIterable<Item>)[Symbol.asyncIterator]();
+            for (const [name, value] of Object.entries(output.headers)) {
+                response.setHeader(name, value);
+            }
+            response.statusCode = output.status;
+            response.setHeader("Content-Type", "text/event-stream");
+            response.setHeader("Cache-Control", "no-cache");
+            response.setHeader("X-Accel-Buffering", "no");
+            response.flushHeaders();
+
+            const closed = new Promise<void>((resolve) => response.once("close", () => resolve()));
+            const aborted = new Promise<"aborted">((resolve) => {
+                if (controller.signal.aborted) {
+                    resolve("aborted");
+                }
+                controller.signal.addEventListener("abort", () => resolve("aborted"), { once: true });
+            });
+            const keepAlive = setInterval(() => {
+                if (!response.writableEnded && !response.destroyed) {
+                    response.write(": keep-alive\\n\\n");
+                }
+            }, keepAliveIntervalMs);
+            let completed = false;
+            let flushed: Promise<void> = Promise.resolve();
+            try {
+                while (!controller.signal.aborted) {
+                    const result = await Promise.race([iterator.next(), aborted]);
+                    if (result === "aborted") {
+                        break;
+                    }
+                    if (result.done) {
+                        completed = true;
+                        break;
+                    }
+                    const frame = formatGeneratedEventFrame(encode(result.value));
+                    let accepted = true;
+                    flushed = new Promise<void>((resolve) => {
+                        accepted = response.write(frame, () => resolve());
+                    });
+                    if (!accepted) {
+                        await Promise.race([once(response, "drain"), aborted]);
+                    }
+                }
+            } catch {
+                // A handler error or an invalid event after the headers were sent aborts the connection.
+            } finally {
+                clearInterval(keepAlive);
+            }
+            if (completed) {
+                response.end();
+                return;
+            }
+            controller.abort();
+            void Promise.resolve().then(() => iterator.return?.()).catch(() => undefined);
+            // Close the connection without ending the response once the events already written are flushed,
+            // so clients receive them and then see a transport error.
+            await Promise.race([flushed, closed]);
+            response.destroy();
         }
 
         export function parseJsonBody(value: unknown): unknown {
