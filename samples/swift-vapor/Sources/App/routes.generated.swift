@@ -8,6 +8,7 @@ public struct GeneratedApiServices: Sendable {
     public let locationStructureService: any LocationStructureService
     public let showcaseSampleModelsService: any ShowcaseSampleModelsService
     public let showcaseTransportService: any ShowcaseTransportService
+    public let showcaseEventStreamsService: any ShowcaseEventStreamsService
     public let tenantProjectService: any TenantProjectService
     public let tenantProjectTaskService: any TenantProjectTaskService
     public init(
@@ -17,6 +18,7 @@ public struct GeneratedApiServices: Sendable {
         locationStructureService: any LocationStructureService,
         showcaseSampleModelsService: any ShowcaseSampleModelsService,
         showcaseTransportService: any ShowcaseTransportService,
+        showcaseEventStreamsService: any ShowcaseEventStreamsService,
         tenantProjectService: any TenantProjectService,
         tenantProjectTaskService: any TenantProjectTaskService
     ) {
@@ -26,6 +28,7 @@ public struct GeneratedApiServices: Sendable {
         self.locationStructureService = locationStructureService
         self.showcaseSampleModelsService = showcaseSampleModelsService
         self.showcaseTransportService = showcaseTransportService
+        self.showcaseEventStreamsService = showcaseEventStreamsService
         self.tenantProjectService = tenantProjectService
         self.tenantProjectTaskService = tenantProjectTaskService
     }
@@ -38,6 +41,7 @@ public struct GeneratedApiServices: Sendable {
             locationStructureService: NotImplementedLocationStructureService(),
             showcaseSampleModelsService: NotImplementedShowcaseSampleModelsService(),
             showcaseTransportService: NotImplementedShowcaseTransportService(),
+            showcaseEventStreamsService: NotImplementedShowcaseEventStreamsService(),
             tenantProjectService: NotImplementedTenantProjectService(),
             tenantProjectTaskService: NotImplementedTenantProjectTaskService()
         )
@@ -79,6 +83,10 @@ public func routes(
     ).register(routes: routes)
     try ShowcaseTransportController(
         service: services.showcaseTransportService,
+        security: security
+    ).register(routes: routes)
+    try ShowcaseEventStreamsController(
+        service: services.showcaseEventStreamsService,
         security: security
     ).register(routes: routes)
     try TenantProjectController(

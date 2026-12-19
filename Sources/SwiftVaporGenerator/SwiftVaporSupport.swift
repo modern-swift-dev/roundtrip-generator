@@ -326,14 +326,23 @@ extension ApiOperation {
         "\(moduleName.capitalCased)\(definitionName.capitalCased)\(swiftVaporOperationTypeName)Request".swiftTypeName
     }
 
+    func swiftVaporEventTypeName(moduleName: String, definitionName: String) -> String {
+        "\(moduleName.capitalCased)\(definitionName.capitalCased)\(swiftVaporOperationTypeName)Event".swiftTypeName
+    }
+
     func swiftVaporMultipartTypeName(moduleName: String, definitionName: String) -> String {
         "\(moduleName.capitalCased)\(definitionName.capitalCased)\(swiftVaporOperationTypeName)MultipartBody".swiftTypeName
     }
 
     var swiftVaporDeclaredDataTypes: [ApiTypeSchema] {
-        [request.dataType, response.dataType]
-            .compactMap(\.self)
+        ([request.dataType].compactMap(\.self) + response.dataTypes)
             .flatMap(\.swiftVaporDeclaredDataTypes)
+    }
+}
+
+extension ApiStreamEvent {
+    var swiftVaporCaseName: String {
+        propertyName.swiftEnumValueDeclaration
     }
 }
 

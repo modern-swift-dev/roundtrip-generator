@@ -29,6 +29,17 @@ struct SwiftVaporOperationEmitter {
         }
     }
 
+    func eventFiles() -> [SwiftVaporGeneratedTextFile] {
+        routableOperations.compactMap { operation in
+            operation.response.eventStream.map { stream in
+                SwiftVaporGeneratedTextFile(
+                    relativePath: "\(sourceRoot)/Generated/Events/\(eventTypeName(operation)).generated.swift",
+                    syntax: eventFileSyntax(operation, stream: stream),
+                )
+            }
+        }
+    }
+
     func serviceFile() -> SwiftVaporGeneratedTextFile {
         SwiftVaporGeneratedTextFile(
             relativePath: "\(sourceRoot)/Generated/Services/\(serviceName).generated.swift",
@@ -60,6 +71,56 @@ struct SwiftVaporOperationEmitter {
         )
     }
 
+    private func eventTypeName(_ operation: ApiOperation) -> String {
+        operation.swiftVaporEventTypeName(moduleName: module.name, definitionName: definition.name)
+    }
+
+    private func eventFileSyntax(_ operation: ApiOperation, stream: ApiEventStream) -> SourceFileSyntax {
+        let eventName = eventTypeName(operation)
+        let event = SwiftGeneratedSyntax.parse("event \(eventName)") {
+            try EnumDeclSyntax("public enum \(raw: eventName): Sendable") {
+                for event in stream.events {
+                    if let dataType = event.dataType {
+                        try EnumCaseDeclSyntax("case \(raw: event.swiftVaporCaseName)(\(raw: registry.swiftType(for: dataType)))")
+                    } else {
+                        try EnumCaseDeclSyntax("case \(raw: event.swiftVaporCaseName)")
+                    }
+                }
+            }
+        }
+        let cases = stream.events.map { event in
+            if event.dataType == nil {
+                """
+                case .\(event.swiftVaporCaseName):
+                    GeneratedServerSentEvent(name: \(event.rawName.swiftVaporStringLiteral))
+                """
+            } else {
+                """
+                case let .\(event.swiftVaporCaseName)(data):
+                    try GeneratedServerSentEvent(name: \(event.rawName.swiftVaporStringLiteral), data: data)
+                """
+            }
+        }
+        .joined(separator: "\n")
+        let conformance = SwiftGeneratedSyntax.parse("event conformance \(eventName)") {
+            try ExtensionDeclSyntax("extension \(raw: eventName): GeneratedServerSentEventConvertible") {
+                try FunctionDeclSyntax(
+                    """
+                    public func generatedServerSentEvent() throws -> GeneratedServerSentEvent {
+                        switch self {
+                    \(raw: cases)
+                        }
+                    }
+                    """,
+                )
+            }
+        }
+        return SwiftVaporSyntax.sourceFile(
+            imports: importLines(for: [operation]),
+            declarations: [DeclSyntax(event), DeclSyntax(conformance)],
+        )
+    }
+
     private func initializer(properties: [(name: String, type: String)], defaultValue: String? = nil) -> InitializerDeclSyntax {
         let parameters = properties.map { property in
             "\(property.name): \(property.type)\(defaultValue.map { " = \($0)" } ?? "")"
@@ -81,7 +142,7 @@ struct SwiftVaporOperationEmitter {
             try ProtocolDeclSyntax("public protocol \(raw: serviceName): Sendable") {
                 for operation in routableOperations {
                     try FunctionDeclSyntax(
-                        "func \(raw: operation.swiftVaporOperationName)(_ request: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))) async throws -> \(raw: responseType(operation.response))",
+                        "func \(raw: operation.swiftVaporOperationName)(_ request: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))) async throws -> \(raw: responseType(operation))",
                     )
                 }
             }
@@ -92,7 +153,7 @@ struct SwiftVaporOperationEmitter {
                 for operation in routableOperations {
                     try FunctionDeclSyntax(
                         """
-                        public func \(raw: operation.swiftVaporOperationName)(_: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))) async throws -> \(raw: responseType(operation.response)) {
+                        public func \(raw: operation.swiftVaporOperationName)(_: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))) async throws -> \(raw: responseType(operation)) {
                             throw Abort(.notImplemented)
                         }
                         """,
@@ -174,6 +235,10 @@ struct SwiftVaporOperationEmitter {
         let paramLines = zip(operation.expandedParameters, propertyBindings.prefix(operation.expandedParameters.count))
             .map { parameterDecodeLine($0, localName: $1.localName) }
         let bodyLines = requestBodyDecodeLines(operation, localName: propertyBindings.first { $0.propertyName == "body" }?.localName ?? "body")
+        let lastEventIdLines = lastEventIdDecodeLines(
+            operation,
+            localName: propertyBindings.first { $0.propertyName == Self.lastEventIdPropertyName }?.localName,
+        )
         let requestName = operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name)
         let serviceRequestSource = if properties.isEmpty {
             "\(requestName)()"
@@ -187,7 +252,7 @@ struct SwiftVaporOperationEmitter {
         let securityLines = securityLines(operation)
         let responseLine = responseEncodeLine(operation)
 
-        let body = (securityLines + paramLines + bodyLines + [
+        let body = (securityLines + paramLines + bodyLines + lastEventIdLines + [
             "        let serviceRequest = \(serviceRequestSource)",
             "        let serviceResponse = try await service.\(operation.swiftVaporOperationName)(serviceRequest)",
             "        return \(responseLine)"
@@ -302,7 +367,20 @@ struct SwiftVaporOperationEmitter {
                 break
         }
 
+        if operation.response.eventStream?.resumable == true {
+            properties.append((name: Self.lastEventIdPropertyName, type: "String?"))
+        }
+
         return properties
+    }
+
+    private static let lastEventIdPropertyName = "lastEventId"
+
+    private func lastEventIdDecodeLines(_ operation: ApiOperation, localName: String?) -> [String] {
+        guard operation.response.eventStream?.resumable == true, let localName else {
+            return []
+        }
+        return ["        let \(localName) = GeneratedRequestValueParser.optionalString(req.headers.first(name: \"Last-Event-ID\"))"]
     }
 
     private func localBindings(for propertyNames: [String]) -> [(propertyName: String, localName: String)] {
@@ -428,7 +506,7 @@ struct SwiftVaporOperationEmitter {
             case let .binary(mimeType):
                 "try GeneratedResponseEncoder.binary(serviceResponse, contentType: \(mimeType.swiftVaporStringLiteral), validStatusCodes: \(statusCodes))"
             case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+                "try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: \(statusCodes))"
         }
     }
 
@@ -436,16 +514,16 @@ struct SwiftVaporOperationEmitter {
         operation.acceptableStatuses
     }
 
-    private func responseType(_ response: ApiResponseBody) -> String {
-        switch response {
+    private func responseType(_ operation: ApiOperation) -> String {
+        switch operation.response {
             case .none:
                 "GeneratedResponse<Void>"
             case .binary:
                 "GeneratedResponse<Data>"
             case let .json(type):
                 "GeneratedResponse<\(type.map { registry.swiftType(for: $0) } ?? "Void")>"
-            case .eventStream:
-                preconditionFailure("Event streams are rejected before generation")
+            case let .eventStream(stream):
+                "GeneratedResponse<AsyncThrowingStream<\(stream.resumable ? "StreamMessage<\(eventTypeName(operation))>" : eventTypeName(operation)), any Error>>"
         }
     }
 
@@ -502,8 +580,7 @@ private extension ApiParameter {
 
 private extension ApiOperation {
     var swiftVaporImports: [ApiImport] {
-        let bodyImports = [request.dataType, response.dataType]
-            .compactMap(\.self)
+        let bodyImports = ([request.dataType].compactMap(\.self) + response.dataTypes)
             .flatMap(\.swiftVaporImports)
         let parameterImports = expandedParameters.compactMap(\.swiftVaporDeclaredDataType)
             .flatMap(\.swiftVaporImports)

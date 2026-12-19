@@ -53,6 +53,26 @@ public enum GeneratedResponseEncoder {
         return Response(status: response.status, headers: headers, body: .init(data: value))
     }
 
+    public static func eventStream<Event: GeneratedServerSentEventConvertible>(
+        _ response: GeneratedResponse<AsyncThrowingStream<Event, any Error>>,
+        request: Request,
+        validStatusCodes: [Int]
+    ) throws -> Response {
+        try validateStatus(response.status, validStatusCodes: validStatusCodes)
+        guard let events = response.value else {
+            throw Abort(.internalServerError, reason: "Missing response value")
+        }
+        var headers = response.headers
+        headers.replaceOrAdd(name: .contentType, value: "text/event-stream")
+        headers.replaceOrAdd(name: .cacheControl, value: "no-cache")
+        headers.replaceOrAdd(name: "X-Accel-Buffering", value: "no")
+        let writer = GeneratedEventStreamWriter(
+            events: events,
+            keepAliveInterval: request.application.generatedEventStreams.keepAliveInterval
+        )
+        return Response(status: response.status, headers: headers, body: .init(managedAsyncStream: writer.write))
+    }
+
     private static func validateStatus(_ status: HTTPResponseStatus, validStatusCodes: [Int]) throws {
         guard validStatusCodes.contains(Int(status.code)) else {
             throw Abort(.internalServerError, reason: "Unexpected response status: \(status.code)")
@@ -61,6 +81,139 @@ public enum GeneratedResponseEncoder {
 
     private static func isBodyAllowed(for status: HTTPResponseStatus) -> Bool {
         !(100 ..< 200 ~= Int(status.code) || [204, 205, 304].contains(Int(status.code)))
+    }
+}
+
+/// One server-sent event, validated and ready to write.
+public struct GeneratedServerSentEvent: Sendable, Equatable {
+    public var name: String
+    public var data: String
+    public var id: String?
+    public init(name: String) {
+        self.name = name
+        data = ""
+        id = nil
+    }
+
+    /// Encodes the data with the JSON encoder Vapor uses for JSON responses.
+    public init(name: String, data: some Encodable) throws {
+        var buffer = ByteBuffer()
+        var headers = HTTPHeaders()
+        try ContentConfiguration.global.requireEncoder(for: .json).encode(data, to: &buffer, headers: &headers)
+        self.name = name
+        self.data = String(buffer: buffer)
+        id = nil
+    }
+
+    /// The event's frame: `event:`, then `id:` when set, then one `data:` line per data line.
+    public func frame() throws -> String {
+        var frame = "event: \(name)\n"
+        if let id {
+            guard !id.contains(where: { $0.isNewline || $0 == "\0"
+            }) else {
+                throw Abort(.internalServerError, reason: "Invalid server-sent event id")
+            }
+            frame += "id: \(id)\n"
+        }
+        for line in data.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+            frame += line.isEmpty ? "data:\n" : "data: \(line)\n"
+        }
+        return frame + "\n"
+    }
+}
+
+public protocol GeneratedServerSentEventConvertible: Sendable {
+    func generatedServerSentEvent() throws -> GeneratedServerSentEvent
+}
+
+/// An event of a resumable stream, with the id clients send back as `Last-Event-ID`.
+public struct StreamMessage<Event> {
+    public var event: Event
+    public var id: String?
+    public init(_ event: Event, id: String? = nil) {
+        self.event = event
+        self.id = id
+    }
+}
+
+extension StreamMessage: Sendable where Event: Sendable {}
+
+extension StreamMessage: GeneratedServerSentEventConvertible where Event: GeneratedServerSentEventConvertible {
+    public func generatedServerSentEvent() throws -> GeneratedServerSentEvent {
+        var serverSentEvent = try event.generatedServerSentEvent()
+        serverSentEvent.id = id
+        return serverSentEvent
+    }
+}
+
+/// Runtime settings of generated event-stream routes. Set them with `app.generatedEventStreams`.
+public struct GeneratedEventStreamConfiguration: Sendable {
+    /// How often, in seconds, an idle stream sends a `: keep-alive` comment. Must be positive.
+    public var keepAliveInterval: TimeInterval
+    public init(keepAliveInterval: TimeInterval = 15) {
+        precondition(keepAliveInterval > 0, "The keep-alive interval must be positive")
+        self.keepAliveInterval = keepAliveInterval
+    }
+}
+
+public extension Application {
+    var generatedEventStreams: GeneratedEventStreamConfiguration {
+        get {
+            storage[GeneratedEventStreamConfigurationKey.self] ?? GeneratedEventStreamConfiguration()
+        }
+        set {
+            storage[GeneratedEventStreamConfigurationKey.self] = newValue
+        }
+    }
+
+    private struct GeneratedEventStreamConfigurationKey: StorageKey {
+        typealias Value = GeneratedEventStreamConfiguration
+    }
+}
+
+/// Writes a handler's events as server-sent events, with keep-alive comments while idle.
+/// A failed write, a handler error or an invalid event aborts the connection and cancels the events.
+struct GeneratedEventStreamWriter<Event: GeneratedServerSentEventConvertible>: Sendable {
+    let events: AsyncThrowingStream<Event, any Error>
+    let keepAliveInterval: TimeInterval
+    private let started = Started()
+    @Sendable func write(to writer: any AsyncBodyStreamWriter) async throws {
+        // Vapor calls the body again with a failing writer after an aborted stream: write only once.
+        guard started.start() else {
+            return
+        }
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            group.addTask {
+                for try await event in events {
+                    try await writer.write(.buffer(ByteBuffer(string: event.generatedServerSentEvent().frame())))
+                }
+            }
+            group.addTask {
+                while true {
+                    try await Task.sleep(nanoseconds: UInt64(keepAliveInterval * 1_000_000_000))
+                    try await writer.write(.buffer(ByteBuffer(string: ": keep-alive\n\n")))
+                }
+            }
+            _ = try await group.next()
+            group.cancelAll()
+        }
+    }
+
+    /// The flag is only read and written under the lock.
+    private final class Started: @unchecked Sendable {
+        private let startLock = NSLock()
+        private var isStarted = false
+        func start() -> Bool {
+            startLock.lock()
+            defer {
+                startLock.unlock()
+            }
+            guard !isStarted else {
+                return false
+            }
+            isStarted = true
+            return true
+        }
     }
 }
 

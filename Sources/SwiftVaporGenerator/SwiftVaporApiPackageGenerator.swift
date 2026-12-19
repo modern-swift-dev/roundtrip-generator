@@ -77,7 +77,6 @@ public struct SwiftVaporApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
-        try package.rejectEventStreams(target: .vapor)
         try ApiPackageValidator(package: vaporValidationPackage).validate()
         guard options.layout == .existingProject || options.appName.isValidSwiftVaporPackageName else {
             throw SwiftVaporGeneratorError.invalidAppName(options.appName)
@@ -109,6 +108,17 @@ public struct SwiftVaporApiPackageGenerator {
                             guard !bodyStatuses.isEmpty else {
                                 throw ApiValidationError.failed(
                                     "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has a typed response but no acceptable status can carry a response body",
+                                )
+                            }
+                        case let .eventStream(stream):
+                            if let event = stream.events.first(where: { !($0.dataType?.isSwiftVaporSendable ?? true) }) {
+                                throw ApiValidationError.failed(
+                                    "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has event \(event.rawName) whose data type is not Sendable",
+                                )
+                            }
+                            if stream.resumable, operation.expandedParameters.contains(where: { $0.propertyName == "lastEventId" }) {
+                                throw ApiValidationError.failed(
+                                    "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has a parameter named lastEventId, which resumable event streams reserve",
                                 )
                             }
                         default:
@@ -215,6 +225,7 @@ public struct SwiftVaporApiPackageGenerator {
                     packageImports: package.imports,
                 )
                 files.append(contentsOf: emitter.requestFiles())
+                files.append(contentsOf: emitter.eventFiles())
                 files.append(emitter.serviceFile())
                 files.append(emitter.controllerFile())
             }
@@ -543,8 +554,7 @@ private extension ApiService {
 private extension ApiOperation {
     var swiftVaporPortableImports: [ApiImport] {
         extraImports
-            + [request.dataType, response.dataType]
-            .compactMap(\.self)
+            + ([request.dataType].compactMap(\.self) + response.dataTypes)
             .flatMap(\.swiftVaporImports)
             + parameters.compactMap(\.swiftVaporPortableDeclaredDataType)
             .flatMap(\.swiftVaporImports)

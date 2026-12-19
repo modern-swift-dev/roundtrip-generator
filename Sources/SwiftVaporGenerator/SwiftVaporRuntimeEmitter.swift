@@ -14,6 +14,14 @@ struct SwiftVaporRuntimeEmitter {
                     DeclSyntax(generatedResponse),
                     DeclSyntax(generatedResponseConformance),
                     DeclSyntax(generatedResponseEncoder),
+                    DeclSyntax(generatedServerSentEvent),
+                    DeclSyntax(generatedServerSentEventConvertible),
+                    DeclSyntax(streamMessage),
+                    DeclSyntax(streamMessageSendableConformance),
+                    DeclSyntax(streamMessageServerSentEventConformance),
+                    DeclSyntax(generatedEventStreamConfiguration),
+                    DeclSyntax(generatedEventStreamConfigurationStorage),
+                    DeclSyntax(generatedEventStreamWriter),
                     DeclSyntax(generatedSecurityMiddleware),
                     DeclSyntax(allowAllGeneratedSecurityMiddleware),
                     DeclSyntax(generatedSecurityRequest),
@@ -115,6 +123,29 @@ struct SwiftVaporRuntimeEmitter {
                 )
                 try FunctionDeclSyntax(
                     """
+                    public static func eventStream<Event: GeneratedServerSentEventConvertible>(
+                        _ response: GeneratedResponse<AsyncThrowingStream<Event, any Error>>,
+                        request: Request,
+                        validStatusCodes: [Int]
+                    ) throws -> Response {
+                        try validateStatus(response.status, validStatusCodes: validStatusCodes)
+                        guard let events = response.value else {
+                            throw Abort(.internalServerError, reason: "Missing response value")
+                        }
+                        var headers = response.headers
+                        headers.replaceOrAdd(name: .contentType, value: "text/event-stream")
+                        headers.replaceOrAdd(name: .cacheControl, value: "no-cache")
+                        headers.replaceOrAdd(name: "X-Accel-Buffering", value: "no")
+                        let writer = GeneratedEventStreamWriter(
+                            events: events,
+                            keepAliveInterval: request.application.generatedEventStreams.keepAliveInterval
+                        )
+                        return Response(status: response.status, headers: headers, body: .init(managedAsyncStream: writer.write))
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
                     private static func validateStatus(_ status: HTTPResponseStatus, validStatusCodes: [Int]) throws {
                         guard validStatusCodes.contains(Int(status.code)) else {
                             throw Abort(.internalServerError, reason: "Unexpected response status: \\(status.code)")
@@ -129,6 +160,232 @@ struct SwiftVaporRuntimeEmitter {
                     }
                     """,
                 )
+            }
+        }
+    }
+
+    private var generatedServerSentEvent: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedServerSentEvent") {
+            try StructDeclSyntax(
+                """
+                /// One server-sent event, validated and ready to write.
+                public struct GeneratedServerSentEvent: Sendable, Equatable
+                """,
+            ) {
+                try VariableDeclSyntax("public var name: String")
+                try VariableDeclSyntax("public var data: String")
+                try VariableDeclSyntax("public var id: String?")
+                try InitializerDeclSyntax(
+                    """
+                    public init(name: String) {
+                        self.name = name
+                        data = ""
+                        id = nil
+                    }
+                    """,
+                )
+                try InitializerDeclSyntax(
+                    """
+                    /// Encodes the data with the JSON encoder Vapor uses for JSON responses.
+                    public init(name: String, data: some Encodable) throws {
+                        var buffer = ByteBuffer()
+                        var headers = HTTPHeaders()
+                        try ContentConfiguration.global.requireEncoder(for: .json).encode(data, to: &buffer, headers: &headers)
+                        self.name = name
+                        self.data = String(buffer: buffer)
+                        id = nil
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// The event's frame: `event:`, then `id:` when set, then one `data:` line per data line.
+                    public func frame() throws -> String {
+                        var frame = "event: \\(name)\\n"
+                        if let id {
+                            guard !id.contains(where: { $0.isNewline || $0 == "\\0" }) else {
+                                throw Abort(.internalServerError, reason: "Invalid server-sent event id")
+                            }
+                            frame += "id: \\(id)\\n"
+                        }
+                        for line in data.split(omittingEmptySubsequences: false, whereSeparator: \\.isNewline) {
+                            frame += line.isEmpty ? "data:\\n" : "data: \\(line)\\n"
+                        }
+                        return frame + "\\n"
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedServerSentEventConvertible: ProtocolDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedServerSentEventConvertible") {
+            try ProtocolDeclSyntax("public protocol GeneratedServerSentEventConvertible: Sendable") {
+                try FunctionDeclSyntax("func generatedServerSentEvent() throws -> GeneratedServerSentEvent")
+            }
+        }
+    }
+
+    private var streamMessage: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime streamMessage") {
+            try StructDeclSyntax(
+                """
+                /// An event of a resumable stream, with the id clients send back as `Last-Event-ID`.
+                public struct StreamMessage<Event>
+                """,
+            ) {
+                try VariableDeclSyntax("public var event: Event")
+                try VariableDeclSyntax("public var id: String?")
+                try InitializerDeclSyntax(
+                    """
+                    public init(_ event: Event, id: String? = nil) {
+                        self.event = event
+                        self.id = id
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    private var streamMessageSendableConformance: ExtensionDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime streamMessageSendableConformance") {
+            try ExtensionDeclSyntax("extension StreamMessage: Sendable where Event: Sendable") {}
+        }
+    }
+
+    private var streamMessageServerSentEventConformance: ExtensionDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime streamMessageServerSentEventConformance") {
+            try ExtensionDeclSyntax("extension StreamMessage: GeneratedServerSentEventConvertible where Event: GeneratedServerSentEventConvertible") {
+                try FunctionDeclSyntax(
+                    """
+                    public func generatedServerSentEvent() throws -> GeneratedServerSentEvent {
+                        var serverSentEvent = try event.generatedServerSentEvent()
+                        serverSentEvent.id = id
+                        return serverSentEvent
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedEventStreamConfiguration: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedEventStreamConfiguration") {
+            try StructDeclSyntax(
+                """
+                /// Runtime settings of generated event-stream routes. Set them with `app.generatedEventStreams`.
+                public struct GeneratedEventStreamConfiguration: Sendable
+                """,
+            ) {
+                try VariableDeclSyntax(
+                    """
+                    /// How often, in seconds, an idle stream sends a `: keep-alive` comment. Must be positive.
+                    public var keepAliveInterval: TimeInterval
+                    """,
+                )
+                try InitializerDeclSyntax(
+                    """
+                    public init(keepAliveInterval: TimeInterval = 15) {
+                        precondition(keepAliveInterval > 0, "The keep-alive interval must be positive")
+                        self.keepAliveInterval = keepAliveInterval
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedEventStreamConfigurationStorage: ExtensionDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedEventStreamConfigurationStorage") {
+            try ExtensionDeclSyntax("public extension Application") {
+                try VariableDeclSyntax(
+                    """
+                    var generatedEventStreams: GeneratedEventStreamConfiguration {
+                        get {
+                            storage[GeneratedEventStreamConfigurationKey.self] ?? GeneratedEventStreamConfiguration()
+                        }
+                        set {
+                            storage[GeneratedEventStreamConfigurationKey.self] = newValue
+                        }
+                    }
+                    """,
+                )
+                try StructDeclSyntax("private struct GeneratedEventStreamConfigurationKey: StorageKey") {
+                    try TypeAliasDeclSyntax("typealias Value = GeneratedEventStreamConfiguration")
+                }
+            }
+        }
+    }
+
+    private var generatedEventStreamWriter: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedEventStreamWriter") {
+            try StructDeclSyntax(
+                """
+                /// Writes a handler's events as server-sent events, with keep-alive comments while idle.
+                /// A failed write, a handler error or an invalid event aborts the connection and cancels the events.
+                struct GeneratedEventStreamWriter<Event: GeneratedServerSentEventConvertible>: Sendable
+                """,
+            ) {
+                try VariableDeclSyntax("let events: AsyncThrowingStream<Event, any Error>")
+                try VariableDeclSyntax("let keepAliveInterval: TimeInterval")
+                try VariableDeclSyntax("private let started = Started()")
+                try InitializerDeclSyntax(
+                    """
+                    init(events: AsyncThrowingStream<Event, any Error>, keepAliveInterval: TimeInterval) {
+                        self.events = events
+                        self.keepAliveInterval = keepAliveInterval
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    @Sendable func write(to writer: any AsyncBodyStreamWriter) async throws {
+                        // Vapor calls the body again with a failing writer after an aborted stream: write only once.
+                        guard started.start() else {
+                            return
+                        }
+                        try await withThrowingTaskGroup(of: Void.self) { group in
+                            group.addTask {
+                                for try await event in events {
+                                    try await writer.write(.buffer(ByteBuffer(string: event.generatedServerSentEvent().frame())))
+                                }
+                            }
+                            group.addTask {
+                                while true {
+                                    try await Task.sleep(nanoseconds: UInt64(keepAliveInterval * 1_000_000_000))
+                                    try await writer.write(.buffer(ByteBuffer(string: ": keep-alive\\n\\n")))
+                                }
+                            }
+                            _ = try await group.next()
+                            group.cancelAll()
+                        }
+                    }
+                    """,
+                )
+                try ClassDeclSyntax(
+                    """
+                    // The flag is only read and written under the lock.
+                    private final class Started: @unchecked Sendable
+                    """,
+                ) {
+                    try VariableDeclSyntax("private let startLock = NSLock()")
+                    try VariableDeclSyntax("private var isStarted = false")
+                    try FunctionDeclSyntax(
+                        """
+                        func start() -> Bool {
+                            startLock.lock()
+                            defer { startLock.unlock() }
+                            guard !isStarted else {
+                                return false
+                            }
+                            isStarted = true
+                            return true
+                        }
+                        """,
+                    )
+                }
             }
         }
     }
