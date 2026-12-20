@@ -232,6 +232,8 @@ import Testing
             bodyCodec: BodyCodec = JsonBodyCodec(),
             defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             eventStreamIdleTimeout: Duration = 60.seconds,
+            maxChannelMessageSize: Int = 1_048_576,
+            channelMessageBufferSize: Int = 64,
         ): Module =
         """))
         #expect(output.contains("single<DefaultHttpHeaderProvider> { defaultHttpHeaderProvider }"))
@@ -245,6 +247,8 @@ import Testing
                         bodyCodec = get(),
                         defaultHttpHeaderProvider = get(),
                         eventStreamIdleTimeout = eventStreamIdleTimeout,
+                        maxChannelMessageSize = maxChannelMessageSize,
+                        channelMessageBufferSize = channelMessageBufferSize,
                     )
         """))
     }
@@ -1810,6 +1814,8 @@ import Testing
             private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
             private val eventStreamIdleTimeout: Duration = 60.seconds,
+            private val maxChannelMessageSize: Int = 1_048_576,
+            private val channelMessageBufferSize: Int = 64,
         ) : RestClient {
         """))
         #expect(runtime.contains("""

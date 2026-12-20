@@ -51,3 +51,10 @@ extension ApiStreamEvent {
         propertyName.kotlinTypeName
     }
 }
+
+extension ApiChannelMessage {
+    /// The nested class or object generated for this message inside the operation's `ClientMessage` or `ServerMessage` interface.
+    var kotlinTypeName: String {
+        propertyName.kotlinTypeName
+    }
+}

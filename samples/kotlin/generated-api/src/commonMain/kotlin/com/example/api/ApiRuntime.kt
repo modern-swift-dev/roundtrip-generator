@@ -4,11 +4,14 @@ package com.example.api
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore
 import io.ktor.client.HttpClient
+import io.ktor.client.call.body
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpTimeoutConfig
 import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.plugins.onUpload
 import io.ktor.client.plugins.timeout
+import io.ktor.client.plugins.websocket.DefaultClientWebSocketSession
+import io.ktor.client.plugins.websocket.WebSockets
 import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.forms.MultiPartFormDataContent
 import io.ktor.client.request.forms.formData
@@ -21,23 +24,37 @@ import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
 import io.ktor.http.Headers
 import io.ktor.http.HttpMethod
+import io.ktor.http.URLProtocol
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.contentType
+import io.ktor.http.isSecure
 import io.ktor.http.takeFrom
 import io.ktor.util.reflect.TypeInfo
 import io.ktor.utils.io.readAvailable
+import io.ktor.websocket.CloseReason
+import io.ktor.websocket.Frame
+import io.ktor.websocket.close
+import io.ktor.websocket.readText
 import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -48,12 +65,15 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.resume
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -552,6 +572,37 @@ sealed class ApiError(message: String) : Exception(message) {
     data class UnexpectedStatusCode(val statusCode: Int) : ApiError("Unexpected HTTP status $statusCode")
 }
 
+/**
+ * A message channel opened by an accepted WebSocket handshake: it sends client messages, delivers server
+ * messages through [incoming] and closes. Clients never reconnect on their own.
+ */
+interface MessageChannel<C : Any, S : Any> {
+    /**
+     * The server messages, in the order they arrived; collect it once. It completes when either side closes
+     * the channel with `1000`, and fails with [MessageChannelClosedException] on any other close code or a
+     * connection failure. Messages wait in a bounded buffer until collected; a full buffer closes with `1008`.
+     */
+    @NativeCoroutines
+    val incoming: Flow<S>
+
+    /**
+     * Sends a client message. Concurrent sends go out in the order they were made.
+     * Throws [MessageChannelClosedException] once the channel is closed.
+     */
+    @NativeCoroutines
+    suspend fun send(message: C)
+
+    /** Closes the channel with `1000`, which completes [incoming]. */
+    fun close()
+}
+
+/** Ends a message channel with its close [code] and [reason]; a connection failure carries `1006`. */
+class MessageChannelClosedException(
+    val code: Int,
+    val reason: String,
+    cause: Throwable? = null,
+) : Exception(if (reason.isEmpty()) "Message channel closed with code $code" else "Message channel closed with code $code: $reason", cause)
+
 fun interface ApiProgress {
     fun update(
         bytesSent: Long,
@@ -689,6 +740,20 @@ interface RestClient {
         decodeEvent: suspend (event: ServerSentEvent, decoder: ServerSentEventDataDecoder) -> E?,
     ): Flow<StreamMessage<E>> =
         flow { throw UnsupportedOperationException("event streams need a RestClient that implements eventStream") }
+
+    /**
+     * Opens a message channel and returns it once the server accepts the WebSocket handshake. A refused
+     * handshake throws [ApiError.UnexpectedStatusCode] when the engine reports its status.
+     *
+     * The default throws, so clients written before message channels keep compiling.
+     */
+    @NativeCoroutinesIgnore
+    suspend fun <C : Any, S : Any> messageChannel(
+        request: ApiRequestConvertible,
+        validStatusCodes: Set<Int>,
+        clientMessageSerializer: KSerializer<C>,
+        serverMessageSerializer: KSerializer<S>,
+    ): MessageChannel<C, S> = throw UnsupportedOperationException("message channels need a RestClient that implements messageChannel")
 }
 
 class KtorRestClient(
@@ -699,6 +764,8 @@ class KtorRestClient(
     private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
     private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
     private val eventStreamIdleTimeout: Duration = 60.seconds,
+    private val maxChannelMessageSize: Int = 1_048_576,
+    private val channelMessageBufferSize: Int = 64,
 ) : RestClient {
     /**
      * Creates a client on the platform's default Ktor engine, such as Darwin on iOS, for Swift, which can neither
@@ -712,7 +779,12 @@ class KtorRestClient(
 
     init {
         require(eventStreamIdleTimeout.inWholeMilliseconds >= 1) { "eventStreamIdleTimeout must be at least 1 millisecond" }
+        require(maxChannelMessageSize >= 1) { "maxChannelMessageSize must be at least 1 byte" }
+        require(channelMessageBufferSize >= 1) { "channelMessageBufferSize must be at least 1 message" }
     }
+
+    // A copy of the client that shares its engine and adds WebSockets, so callers need not install the plugin.
+    private val webSocketClient: HttpClient by lazy { httpClient.config { install(WebSockets) } }
 
     override val errors: SharedFlow<ApiError> = errorFlow
 
@@ -835,6 +907,60 @@ class KtorRestClient(
             }
         }.buffer(Channel.RENDEZVOUS)
 
+    override suspend fun <C : Any, S : Any> messageChannel(
+        request: ApiRequestConvertible,
+        validStatusCodes: Set<Int>,
+        clientMessageSerializer: KSerializer<C>,
+        serverMessageSerializer: KSerializer<S>,
+    ): MessageChannel<C, S> {
+        val apiRequest = request.toApiRequest()
+        val opened = CompletableDeferred<MessageChannel<C, S>>()
+        // The connection outlives this call, so it runs in the client's scope until the channel ends.
+        val connection =
+            webSocketClient.launch {
+                try {
+                    webSocketClient
+                        .prepareRequest {
+                            configure(apiRequest)
+                            url.protocol = if (url.protocol.isSecure()) URLProtocol.WSS else URLProtocol.WS
+                            // An open channel has no idle timeout: servers ping it and engines answer.
+                            timeout {
+                                requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                                socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                            }
+                        }.execute { response ->
+                            val statusCode = response.status.value
+                            if (statusCode !in validStatusCodes) {
+                                // Darwin keeps a refused handshake open until its response is cancelled.
+                                response.cancel()
+                                opened.completeExceptionally(ApiError.UnexpectedStatusCode(statusCode))
+                                return@execute
+                            }
+                            val channel =
+                                KtorMessageChannel(
+                                    session = response.body<DefaultClientWebSocketSession>(),
+                                    clientMessageSerializer = clientMessageSerializer,
+                                    serverMessageSerializer = serverMessageSerializer,
+                                    maxMessageSize = maxChannelMessageSize,
+                                    bufferSize = channelMessageBufferSize,
+                                )
+                            opened.complete(channel)
+                            channel.receiveUntilClosed()
+                        }
+                } catch (failure: Throwable) {
+                    opened.completeExceptionally(failure)
+                }
+            }
+        return try {
+            opened.await()
+        } catch (error: ApiError) {
+            throwError(error)
+        } catch (failure: Throwable) {
+            connection.cancel()
+            throw failure
+        }
+    }
+
     private suspend fun executeRaw(
         apiRequest: ApiRequest,
         validStatusCodes: Set<Int>,
@@ -945,6 +1071,124 @@ class KtorRestClient(
                 )
             else -> request.bodyType?.let { setBody(body, it) } ?: setBody(body)
         }
+    }
+}
+
+/** Codes channel messages as `{"type": "<wire name>", "data": <data>}`, the wire name being the class discriminator. */
+private val channelMessageJson =
+    Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        classDiscriminator = "type"
+    }
+
+private class KtorMessageChannel<C : Any, S : Any>(
+    private val session: DefaultClientWebSocketSession,
+    private val clientMessageSerializer: KSerializer<C>,
+    private val serverMessageSerializer: KSerializer<S>,
+    private val maxMessageSize: Int,
+    private val bufferSize: Int,
+) : MessageChannel<C, S> {
+    private val messages = Channel<S>(bufferSize)
+    private val ending = CompletableDeferred<MessageChannelClosedException>()
+    private val sendLock = Mutex()
+
+    // A sealed type's descriptor lists its subclasses' serial names: the declared wire names.
+    private val serverMessageTypes = serverMessageSerializer.descriptor.getElementDescriptor(1).elementNames.toSet()
+
+    override val incoming: Flow<S> = messages.receiveAsFlow()
+
+    override suspend fun send(message: C) {
+        sendLock.withLock {
+            if (ending.isCompleted) throw ending.await()
+            val frame = Frame.Text(channelMessageJson.encodeToString(clientMessageSerializer, message))
+            try {
+                session.outgoing.send(frame)
+            } catch (failure: Throwable) {
+                currentCoroutineContext().ensureActive()
+                throw if (ending.isCompleted) ending.await() else MessageChannelClosedException(CONNECTION_FAILED, "The connection closed", failure)
+            }
+        }
+    }
+
+    override fun close() = closeWith(NORMAL_CLOSURE, "")
+
+    /** Delivers server messages until the connection ends, then ends [incoming] with the close code. */
+    suspend fun receiveUntilClosed() {
+        try {
+            for (frame in session.incoming) {
+                if (ending.isCompleted) continue
+                when (frame) {
+                    is Frame.Text -> receive(frame)
+                    is Frame.Binary -> closeWith(UNSUPPORTED_DATA, "Binary messages are not supported")
+                    else -> Unit
+                }
+            }
+            val reason = session.closeReason.await()
+            end(
+                MessageChannelClosedException(
+                    reason?.code?.toInt() ?: CONNECTION_FAILED,
+                    reason?.message ?: "The connection closed without a close frame",
+                ),
+            )
+        } catch (failure: CancellationException) {
+            end(MessageChannelClosedException(CONNECTION_FAILED, "The connection was cancelled", failure))
+            throw failure
+        } catch (failure: Throwable) {
+            end(MessageChannelClosedException(CONNECTION_FAILED, failure.message ?: "The connection failed", failure))
+        }
+    }
+
+    private fun receive(frame: Frame.Text) {
+        if (frame.data.size > maxMessageSize) {
+            return closeWith(MESSAGE_TOO_BIG, "A server message is larger than $maxMessageSize bytes")
+        }
+        val message =
+            try {
+                decode(frame.readText())
+            } catch (failure: IllegalArgumentException) {
+                // kotlinx.serialization's exceptions are IllegalArgumentExceptions.
+                return closeWith(INVALID_DATA, "A server message could not be decoded", failure)
+            } ?: return
+        if (!messages.trySend(message).isSuccess) {
+            closeWith(POLICY_VIOLATION, "More than $bufferSize server messages are waiting")
+        }
+    }
+
+    /** Decodes a server message, or returns `null` for a wire name the channel does not declare. */
+    private fun decode(text: String): S? {
+        val element = channelMessageJson.parseToJsonElement(text)
+        val type =
+            ((element as? JsonObject)?.get("type") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SerializationException("A channel message must be a JSON object with a string type")
+        return if (type in serverMessageTypes) channelMessageJson.decodeFromJsonElement(serverMessageSerializer, element) else null
+    }
+
+    /** Ends the channel and closes the connection with [code]. */
+    private fun closeWith(
+        code: Int,
+        reason: String,
+        cause: Throwable? = null,
+    ) {
+        if (end(MessageChannelClosedException(code, reason, cause))) {
+            session.launch { session.close(CloseReason(code.toShort(), reason)) }
+        }
+    }
+
+    /** Ends [incoming] once: normally on `1000`, otherwise with the exception. */
+    private fun end(ending: MessageChannelClosedException): Boolean {
+        if (!this.ending.complete(ending)) return false
+        messages.close(ending.takeIf { it.code != NORMAL_CLOSURE })
+        return true
+    }
+
+    private companion object {
+        const val NORMAL_CLOSURE = 1000
+        const val UNSUPPORTED_DATA = 1003
+        const val CONNECTION_FAILED = 1006
+        const val INVALID_DATA = 1007
+        const val POLICY_VIOLATION = 1008
+        const val MESSAGE_TOO_BIG = 1009
     }
 }
 

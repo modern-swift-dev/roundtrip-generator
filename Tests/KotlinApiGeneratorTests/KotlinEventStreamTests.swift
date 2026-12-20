@@ -249,6 +249,7 @@ struct KotlinEventStreamTests {
                     implementation(libs.kotlin.test)
                     implementation(libs.kotlinx.coroutines.test)
                     implementation(libs.ktor.server.cio)
+                    implementation(libs.ktor.server.websockets)
                 }
         """))
         #expect(moduleBuild.contains("""

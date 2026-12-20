@@ -64,7 +64,7 @@ extension ApiPackage {
     /// The Spring Boot and Vapor servers are generated from ``global`` and serve every major.
     static let globalV2 = global.major(.v2)
 
-    static let globalKotlin = globalV2.withoutMessageChannels.output(
+    static let globalKotlin = globalV2.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("kotlin"),
     )

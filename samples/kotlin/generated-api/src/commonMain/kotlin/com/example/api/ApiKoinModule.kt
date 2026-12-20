@@ -19,6 +19,8 @@ import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.transport.ShowcaseTransportApi
 import com.example.api.showcase.transport.ShowcaseTransportApiService
+import com.example.api.showcase.websockets.ShowcaseWebSocketsApi
+import com.example.api.showcase.websockets.ShowcaseWebSocketsApiService
 import com.example.api.tenant.project.TenantProjectApi
 import com.example.api.tenant.project.TenantProjectApiService
 import com.example.api.tenant.projecttask.TenantProjectTaskApi
@@ -36,6 +38,8 @@ fun apiKoinModule(
     bodyCodec: BodyCodec = JsonBodyCodec(),
     defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
     eventStreamIdleTimeout: Duration = 60.seconds,
+    maxChannelMessageSize: Int = 1_048_576,
+    channelMessageBufferSize: Int = 64,
 ): Module =
     module {
         single<HttpClient> { httpClient }
@@ -51,6 +55,8 @@ fun apiKoinModule(
                 bodyCodec = get(),
                 defaultHttpHeaderProvider = get(),
                 eventStreamIdleTimeout = eventStreamIdleTimeout,
+                maxChannelMessageSize = maxChannelMessageSize,
+                channelMessageBufferSize = channelMessageBufferSize,
             )
         }
         single<AdminUserApi> {
@@ -74,6 +80,9 @@ fun apiKoinModule(
         single<ShowcaseEventStreamsApi> {
             ShowcaseEventStreamsApiService(client = get())
         }
+        single<ShowcaseWebSocketsApi> {
+            ShowcaseWebSocketsApiService(client = get())
+        }
         single<MetaInfoApi> {
             MetaInfoApiService(client = get())
         }
@@ -88,7 +97,7 @@ fun apiKoinModule(
         }
         single { AdminApiModule(userApi = get(), roleApi = get(), groupApi = get()) }
         single { LocationApiModule(structureApi = get()) }
-        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get()) }
+        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get(), webSocketsApi = get()) }
         single { MetaApiModule(infoApi = get()) }
         single { CatalogApiModule(productsApi = get()) }
         single { TenantApiModule(projectApi = get(), projectTaskApi = get()) }

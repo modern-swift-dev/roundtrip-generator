@@ -72,6 +72,8 @@ struct KotlinKoinEmitter {
                 bodyCodec: BodyCodec = JsonBodyCodec(),
                 defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
                 eventStreamIdleTimeout: Duration = 60.seconds,
+                maxChannelMessageSize: Int = 1_048_576,
+                channelMessageBufferSize: Int = 64,
             ): Module =
             """
             restClientBinding = Block {
@@ -90,6 +92,8 @@ struct KotlinKoinEmitter {
                         "bodyCodec = get(),"
                         "defaultHttpHeaderProvider = get(),"
                         "eventStreamIdleTimeout = eventStreamIdleTimeout,"
+                        "maxChannelMessageSize = maxChannelMessageSize,"
+                        "channelMessageBufferSize = channelMessageBufferSize,"
                     }
                     ")"
                 }

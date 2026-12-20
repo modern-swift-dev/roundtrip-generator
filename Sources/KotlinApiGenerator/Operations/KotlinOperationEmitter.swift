@@ -35,6 +35,10 @@ struct KotlinOperationEmitter {
                     NewLine()
                     decodeEventDeclaration(stream: stream)
                 }
+                if let channel = operation.response.messageChannel {
+                    NewLine()
+                    messageTypeDeclarations(channel: channel)
+                }
             }
             "}"
         }
@@ -87,6 +91,9 @@ struct KotlinOperationEmitter {
         if let stream = operation.response.eventStream {
             return eventStreamMethodImplementation(stream: stream)
         }
+        if operation.response.messageChannel != nil {
+            return messageChannelMethodImplementation()
+        }
         let requestArgument = operation.security == .unsecured ? "request" : "adaptedRequest"
         var callArguments = ["request = \(requestArgument)"]
         if operation.request.requiresProgress {
@@ -122,6 +129,10 @@ struct KotlinOperationEmitter {
         if let stream = operation.response.eventStream {
             let eventTypeName = "\(operation.kotlinOperationTypeName).Event"
             return stream.resumable ? "Flow<StreamMessage<\(eventTypeName)>>" : "Flow<\(eventTypeName)>"
+        }
+        if operation.response.messageChannel != nil {
+            let operationType = operation.kotlinOperationTypeName
+            return "MessageChannel<\(operationType).ClientMessage, \(operationType).ServerMessage>"
         }
         guard let dataType = operation.response.dataType else {
             return "ApiResponse"

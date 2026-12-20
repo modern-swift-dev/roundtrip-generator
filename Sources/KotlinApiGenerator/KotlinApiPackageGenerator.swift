@@ -170,7 +170,6 @@ public struct KotlinApiPackageGenerator {
     private func validate() throws {
         try package.validateEventStreams()
         try package.validateMessageChannels()
-        try package.rejectMessageChannels(target: .kotlinMultiplatformClient)
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -457,6 +456,7 @@ public struct KotlinApiPackageGenerator {
 
         try parameters.forEach { try validate(parameter: $0, operation: operation) }
         try validateEventNames(operation)
+        try validateChannelMessageNames(operation)
         try validateMultipartParts(operation)
         try validatePath(operation: operation, parameters: parameters)
     }
@@ -475,6 +475,26 @@ public struct KotlinApiPackageGenerator {
         let collisions = Set(stream.events.map(\.kotlinTypeName)).intersection(["Event"] + referencedNames)
         guard collisions.isEmpty else {
             throw invalidOperation(operation, "has event names that shadow generated or referenced types: \(collisions.sorted())")
+        }
+    }
+
+    /// Message classes are nested in the operation's `ClientMessage` and `ServerMessage` interfaces, beside the
+    /// companion object kotlinx.serialization generates for them, so a class named like either interface, that
+    /// companion, an annotation or a type its data declaration refers to would shadow that name.
+    private func validateChannelMessageNames(_ operation: ApiOperation) throws {
+        guard let channel = operation.response.messageChannel else {
+            return
+        }
+        let messages = channel.clientMessages + channel.serverMessages
+        let referencedNames = messages.compactMap(\.dataType).flatMap { dataType in
+            dataType.kotlinTypeDeclaration(options: options)
+                .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
+                .map(String.init)
+        }
+        let reservedNames = ["ClientMessage", "ServerMessage", "Companion", "Serializable", "SerialName"]
+        let collisions = Set(messages.map(\.kotlinTypeName)).intersection(reservedNames + referencedNames)
+        guard collisions.isEmpty else {
+            throw invalidOperation(operation, "has channel message names that shadow generated or referenced types: \(collisions.sorted())")
         }
     }
 
@@ -830,6 +850,7 @@ public struct KotlinApiPackageGenerator {
             ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
             ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
             ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
+            ktor-server-websockets = { module = "io.ktor:ktor-server-websockets", version.ref = "ktor" }
             kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
             koin-bom = { module = "io.insert-koin:koin-bom", version.ref = "koin" }
             koin-core = { module = "io.insert-koin:koin-core" }
@@ -913,6 +934,7 @@ public struct KotlinApiPackageGenerator {
                         implementation(libs.kotlin.test)
                         implementation(libs.kotlinx.coroutines.test)
                         implementation(libs.ktor.server.cio)
+                        implementation(libs.ktor.server.websockets)
                     }
                 }
             }
@@ -1099,6 +1121,9 @@ public struct KotlinApiPackageGenerator {
                     imports.formUnion(["kotlinx.coroutines.flow.emitAll", "kotlinx.coroutines.flow.flow"])
                 }
             }
+            if operation.response.messageChannel != nil {
+                imports.formUnion(runtimeImports(["MessageChannel"], currentPackage: currentPackage))
+            }
         }
         return Array(imports)
     }
@@ -1143,6 +1168,15 @@ public struct KotlinApiPackageGenerator {
             imports.formUnion(responseSerializerImports(stream.events.compactMap(\.dataType), currentPackage: currentPackage))
             for eventType in stream.events.compactMap(\.dataType) {
                 imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
+            }
+        }
+        if let channel = operation.response.messageChannel {
+            imports.formUnion(["kotlinx.serialization.SerialName", "kotlinx.serialization.Serializable"])
+            if channel.dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
+                imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
+            }
+            for messageType in channel.dataTypes {
+                imports.formUnion(localTypeImports(for: messageType, currentPackage: currentPackage))
             }
         }
         return Array(imports)
