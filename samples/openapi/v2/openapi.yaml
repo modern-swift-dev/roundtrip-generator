@@ -259,6 +259,8 @@ paths:
           name: "status"
           in: "query"
           required: false
+          style: "form"
+          explode: false
           schema:
             type: "array"
             items:
@@ -961,6 +963,8 @@ paths:
           name: "scores"
           in: "query"
           required: false
+          style: "form"
+          explode: false
           schema:
             type: "array"
             items:
@@ -1256,6 +1260,8 @@ paths:
           name: "type"
           in: "query"
           required: true
+          style: "form"
+          explode: false
           schema:
             type: "array"
             items:

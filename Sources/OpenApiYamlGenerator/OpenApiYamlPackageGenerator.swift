@@ -209,6 +209,12 @@ public struct OpenApiYamlPackageGenerator {
         yaml.scalar("name", parameter.rawName)
         yaml.scalar("in", parameter.location.rawValue)
         yaml.scalar("required", parameter.location == .path ? true : parameter.isRequired)
+        // Generated clients and servers carry an array as one comma-separated value, which
+        // OpenAPI's default `form` style for query and cookie parameters would explode.
+        if parameter.dataType.isArray, parameter.location == .query || parameter.location == .cookie {
+            yaml.scalar("style", "form")
+            yaml.scalar("explode", false)
+        }
         yaml.map("schema") {
             renderParameterSchema(parameter.dataType, &yaml, context: context)
         }
@@ -1064,6 +1070,42 @@ private final class OpenApiYamlWriter {
             .replacingOccurrences(of: #"\"#, with: #"\\"#)
             .replacingOccurrences(of: #"""#, with: #"\""#)
         return "\"\(escaped)\""
+    }
+}
+
+private extension ApiParameter.DataType {
+    var isArray: Bool {
+        switch self {
+            case .boolArray,
+                 .stringArray,
+                 .intArray,
+                 .int16Array,
+                 .int32Array,
+                 .int64Array,
+                 .uintArray,
+                 .uint16Array,
+                 .uint32Array,
+                 .uint64Array,
+                 .stringEnumArray,
+                 .intEnumArray:
+                true
+            case .bool,
+                 .string,
+                 .int,
+                 .int16,
+                 .int32,
+                 .int64,
+                 .uint,
+                 .uint16,
+                 .uint32,
+                 .uint64,
+                 .stringEnumValue,
+                 .intEnumValue,
+                 .date,
+                 .time,
+                 .dateTime:
+                false
+        }
     }
 }
 
