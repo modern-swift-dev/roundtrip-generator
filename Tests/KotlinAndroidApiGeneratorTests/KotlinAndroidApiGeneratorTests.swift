@@ -79,6 +79,27 @@ import Testing
         #expect(output.contains("@SerialName(\"extras\")"))
     }
 
+    @Test func `required properties with a default remain present on the wire`() throws {
+        let defaults = ApiTypeSchema.object(typeName: "Defaults", properties: [
+            .string("name"),
+            .string("title", initialValue: "Untitled"),
+            .int("count", initialValue: 1),
+            .stringEnum("state", values: ["queued", "stored"], initialValue: "queued"),
+            .int("limit", initialValue: 10, required: false)
+        ])
+        let files = try KotlinAndroidApiPackageGenerator(
+            package: testPackage(response: defaults.asRef, references: [defaults]),
+        ).generatedFiles()
+        let model = try #require(files.first { $0.relativePath.hasSuffix("/Defaults.kt") }).contents
+
+        #expect(model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val title: String = \"Untitled\""))
+        #expect(model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    @Serializable(with = StrictIntSerializer::class)\n    val count: Int = 1"))
+        #expect(model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val state: "))
+        #expect(!model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val name"))
+        #expect(!model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    @Serializable(with = StrictIntSerializer::class)\n    val limit"))
+        #expect(model.contains("import kotlinx.serialization.EncodeDefault"))
+    }
+
     @Test func `string enum garbage uses custom serializer for unknown json values`() throws {
         let visibility = ApiTypeSchema.stringEnum(
             typeName: "Visibility",

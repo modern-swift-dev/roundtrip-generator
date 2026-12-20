@@ -15,16 +15,15 @@ extension ApiModelProperty {
         let patchableAnnotations = dataType.isKotlinPatchableValue
             ? ["@EncodeDefault(EncodeDefault.Mode.NEVER)"]
             : []
-        let requiredBooleanAnnotations: [String] = if required, case .bool = dataType {
-            ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"]
-        } else {
-            []
-        }
+        // kotlinx omits values equal to their default; a required property must always reach the server.
+        let encodesDefault = required && !dataType.isKotlinPatchableValue
+            && dataType.kotlinDefaultValue(required: true, options: options) != nil
+        let requiredDefaultAnnotations = encodesDefault ? ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"] : []
         let serializerAnnotations = dataType.usesDirectKotlinByteArraySerializer
             ? ["@Serializable(with = ByteArrayBase64Serializer::class)"]
             : []
         var imports: Set<String> = needsSerialName ? ["kotlinx.serialization.SerialName"] : []
-        if dataType.isKotlinPatchableValue || !requiredBooleanAnnotations.isEmpty {
+        if dataType.isKotlinPatchableValue || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")
         }
 
@@ -33,7 +32,7 @@ extension ApiModelProperty {
             typeName: KotlinTypeEmitter(dataType: dataType, options: options).typeName,
             nullable: dataType.isKotlinPatchableValue ? false : !required,
             defaultValue: dataType.kotlinDefaultValue(required: required, options: options),
-            annotations: annotations + patchableAnnotations + requiredBooleanAnnotations + serializerAnnotations,
+            annotations: annotations + patchableAnnotations + requiredDefaultAnnotations + serializerAnnotations,
             additionalImports: imports,
         )
     }

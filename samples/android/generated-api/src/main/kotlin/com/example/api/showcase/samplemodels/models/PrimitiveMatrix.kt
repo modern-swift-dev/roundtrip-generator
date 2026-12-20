@@ -19,29 +19,41 @@ import kotlin.time.Instant
 @Serializable
 data class PrimitiveMatrix(
     val uuid: String,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val title: String = "Untitled",
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     @Serializable(with = StrictIntSerializer::class)
     val count: Int = 1,
     @SerialName("large_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     @Serializable(with = StrictLongSerializer::class)
     val largeCount: Long = 1L,
     @SerialName("medium_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     @Serializable(with = StrictIntSerializer::class)
     val mediumCount: Int = 1,
     @SerialName("small_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val smallCount: Short = 1,
     @SerialName("tiny_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val tinyCount: Byte = 1,
     @SerialName("unsigned_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val unsignedCount: UInt = 1u,
     @SerialName("unsigned_large_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val unsignedLargeCount: ULong = 1uL,
     @SerialName("unsigned_medium_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val unsignedMediumCount: UInt = 1u,
     @SerialName("unsigned_small_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val unsignedSmallCount: UShort = 1u,
     @SerialName("unsigned_tiny_count")
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val unsignedTinyCount: UByte = 1u,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val ratio: Double = 0.5,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val enabled: Boolean = true,
@@ -58,7 +70,9 @@ data class PrimitiveMatrix(
     val metadata: Map<String, String?>,
     val aliases: List<String>,
     val steps: List<Int>,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val visibility: SampleVisibility = SampleVisibility.Public,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val score: SampleScore = SampleScore.Medium,
     val audit: AuditStamp,
     val related: List<NamedObject>,

@@ -15,11 +15,10 @@ extension ApiModelProperty {
         let patchableAnnotations = dataType.isKotlinAndroidPatchableValue
             ? ["@EncodeDefault(EncodeDefault.Mode.NEVER)"]
             : []
-        let requiredBooleanAnnotations: [String] = if required, case .bool = dataType {
-            ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"]
-        } else {
-            []
-        }
+        // kotlinx omits values equal to their default; a required property must always reach the server.
+        let encodesDefault = required && !dataType.isKotlinAndroidPatchableValue
+            && dataType.kotlinDefaultValue(required: true, options: options) != nil
+        let requiredDefaultAnnotations = encodesDefault ? ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"] : []
         let serializerAnnotations: [String] = if dataType.usesDirectKotlinAndroidByteArraySerializer {
             ["@Serializable(with = ByteArrayBase64Serializer::class)"]
         } else if let serializer = dataType.kotlinAndroidStrictIntegerSerializerName {
@@ -31,7 +30,7 @@ extension ApiModelProperty {
         if let serializer = dataType.kotlinAndroidStrictIntegerSerializerName {
             imports.insert("\(options.basePackage).\(serializer)")
         }
-        if dataType.isKotlinAndroidPatchableValue || !requiredBooleanAnnotations.isEmpty {
+        if dataType.isKotlinAndroidPatchableValue || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")
         }
 
@@ -40,7 +39,7 @@ extension ApiModelProperty {
             typeName: KotlinAndroidTypeEmitter(dataType: dataType, options: options).typeName,
             nullable: dataType.isKotlinAndroidPatchableValue ? false : !required,
             defaultValue: dataType.kotlinDefaultValue(required: required, options: options),
-            annotations: annotations + patchableAnnotations + requiredBooleanAnnotations + serializerAnnotations,
+            annotations: annotations + patchableAnnotations + requiredDefaultAnnotations + serializerAnnotations,
             additionalImports: imports,
         )
     }

@@ -3,6 +3,7 @@ package com.example.api.showcase.transport.models
 
 import com.example.api.Identifiable
 import com.example.api.StrictLongSerializer
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,6 +14,7 @@ data class UploadReceipt(
     val uploadId: String,
     @Serializable(with = StrictLongSerializer::class)
     val bytes: Long,
+    @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val state: UploadState = UploadState.Queued,
 ) {
     // Generated code. Modify at your own risk.
