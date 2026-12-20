@@ -183,9 +183,23 @@ struct KotlinAndroidEventStreamTests {
 
     @Test func `event stream read timeout is an idle timeout with the call timeout disabled`() throws {
         let runtime = try generatedFile("/ApiRuntime.kt", watch: watch(events: [ApiStreamEvent("heartbeat")]))
-        #expect(runtime.contains(".readTimeout(eventStreamIdleTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)"))
+        #expect(runtime.contains("""
+                    .readTimeout(
+                        if (eventStreamIdleTimeout.isInfinite()) 0 else eventStreamIdleTimeout.inWholeMilliseconds,
+                        TimeUnit.MILLISECONDS,
+                    )
+        """))
         #expect(runtime.contains(".callTimeout(0, TimeUnit.MILLISECONDS)"))
         #expect(!runtime.contains("readTimeout(0, TimeUnit.MILLISECONDS)"))
+    }
+
+    @Test func `event stream idle timeout accepts infinity and rejects values okhttp cannot take`() throws {
+        let runtime = try generatedFile("/ApiRuntime.kt", watch: watch(events: [ApiStreamEvent("heartbeat")]))
+        #expect(runtime.contains("""
+                require(eventStreamIdleTimeout.isInfinite() || eventStreamIdleTimeout.inWholeMilliseconds in 1L..Int.MAX_VALUE) {
+                    "eventStreamIdleTimeout must be Duration.INFINITE or between 1 and ${Int.MAX_VALUE} milliseconds"
+                }
+        """))
     }
 
     @Test func `koin module forwards the event stream idle timeout to the rest client`() throws {

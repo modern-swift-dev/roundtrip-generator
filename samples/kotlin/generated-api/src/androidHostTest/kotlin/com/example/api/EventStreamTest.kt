@@ -263,6 +263,29 @@ class EventStreamTest {
         }
 
     @Test
+    fun aServerThatWithholdsTheResponseHeadersLongerThanTheIdleTimeoutFailsWithASocketTimeout() =
+        withServer({
+            get("/showcase/events/notifications") {
+                delay(5.seconds)
+                respondEvents("event: heartbeat\ndata:\n\n")
+            }
+        }, eventStreamIdleTimeout = 500.milliseconds) { api, _ ->
+            assertFailsWith<SocketTimeoutException> {
+                api.watchNotifications(WatchNotificationsOperation.Request()).toList()
+            }
+        }
+
+    @Test
+    fun anInfiniteIdleTimeoutDisablesTheTimeout() =
+        withServer({
+            get("/showcase/events/notifications") {
+                respondEvents("event: heartbeat\ndata:\n\n")
+            }
+        }, eventStreamIdleTimeout = Duration.INFINITE) { api, _ ->
+            assertEquals(1, api.watchNotifications(WatchNotificationsOperation.Request()).toList().size)
+        }
+
+    @Test
     fun keepAliveCommentsKeepAStreamAlivePastTheIdleTimeout() =
         withServer({
             get("/showcase/events/notifications") {

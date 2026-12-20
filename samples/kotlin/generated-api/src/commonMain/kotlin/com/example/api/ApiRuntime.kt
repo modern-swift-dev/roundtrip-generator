@@ -25,12 +25,15 @@ import io.ktor.http.takeFrom
 import io.ktor.util.reflect.TypeInfo
 import io.ktor.utils.io.readAvailable
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -654,50 +657,59 @@ class KtorRestClient(
         channelFlow {
             try {
                 val apiRequest = request.toApiRequest()
-                httpClient
-                    .prepareRequest {
-                        configure(apiRequest)
-                        // A stream is long-lived, and engines time out idle reads differently (OkHttp after
-                        // 10 seconds, some engines never), so the read loop enforces the idle timeout instead.
-                        timeout {
-                            requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                            socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                coroutineScope {
+                    // The read loop times out idle reads, and this timer the wait for the response headers.
+                    val headersTimeout =
+                        launch {
+                            delay(eventStreamIdleTimeout)
+                            throw SocketTimeoutException("Event stream received no response headers for $eventStreamIdleTimeout")
                         }
-                    }.execute { response ->
-                        val statusCode = response.status.value
-                        if (statusCode !in validStatusCodes) {
-                            throwError(ApiError.UnexpectedStatusCode(statusCode))
-                        }
-                        val headers = response.headers.entries().associate { it.key to it.value }
-                        val dataDecoder =
-                            object : ServerSentEventDataDecoder {
-                                override suspend fun <T> decode(
-                                    data: String,
-                                    responseType: ApiResponseType<T>,
-                                ): T =
-                                    bodyCodec.decode(
-                                        ApiResponse(
-                                            statusCode = statusCode,
-                                            headers = headers,
-                                            body = data.encodeToByteArray(),
-                                            mimeType = responseType.mimeType,
-                                        ),
-                                        responseType,
-                                    )
+                    httpClient
+                        .prepareRequest {
+                            configure(apiRequest)
+                            // A stream is long-lived, and engines time out idle reads differently (OkHttp after
+                            // 10 seconds, some engines never), so this client enforces the idle timeout instead.
+                            timeout {
+                                requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                                socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
                             }
-                        val parser = ServerSentEventParser()
-                        val channel = response.bodyAsChannel()
-                        val buffer = ByteArray(8192)
-                        while (true) {
-                            val count =
-                                withTimeoutOrNull(eventStreamIdleTimeout) { channel.readAvailable(buffer, 0, buffer.size) }
-                                    ?: throw SocketTimeoutException("Event stream received no data for $eventStreamIdleTimeout")
-                            if (count == -1) break
-                            for (event in parser.parse(buffer, count)) {
-                                decodeEvent(event, dataDecoder)?.let { send(StreamMessage(it, event.id)) }
+                        }.execute { response ->
+                            headersTimeout.cancel()
+                            val statusCode = response.status.value
+                            if (statusCode !in validStatusCodes) {
+                                throwError(ApiError.UnexpectedStatusCode(statusCode))
+                            }
+                            val headers = response.headers.entries().associate { it.key to it.value }
+                            val dataDecoder =
+                                object : ServerSentEventDataDecoder {
+                                    override suspend fun <T> decode(
+                                        data: String,
+                                        responseType: ApiResponseType<T>,
+                                    ): T =
+                                        bodyCodec.decode(
+                                            ApiResponse(
+                                                statusCode = statusCode,
+                                                headers = headers,
+                                                body = data.encodeToByteArray(),
+                                                mimeType = responseType.mimeType,
+                                            ),
+                                            responseType,
+                                        )
+                                }
+                            val parser = ServerSentEventParser()
+                            val channel = response.bodyAsChannel()
+                            val buffer = ByteArray(8192)
+                            while (true) {
+                                val count =
+                                    withTimeoutOrNull(eventStreamIdleTimeout) { channel.readAvailable(buffer, 0, buffer.size) }
+                                        ?: throw SocketTimeoutException("Event stream received no data for $eventStreamIdleTimeout")
+                                if (count == -1) break
+                                for (event in parser.parse(buffer, count)) {
+                                    decodeEvent(event, dataDecoder)?.let { send(StreamMessage(it, event.id)) }
+                                }
                             }
                         }
-                    }
+                }
             } catch (failure: Throwable) {
                 // Closing instead of throwing delivers the events sent before the failure first.
                 close(failure)

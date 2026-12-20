@@ -622,14 +622,21 @@ class RetrofitRestClient(
     private val bodyCodec: BodyCodec = bodyCodec ?: JsonBodyCodec(json)
 
     init {
-        // OkHttp reads a zero timeout as no timeout, so values that round down to zero must fail here.
-        require(eventStreamIdleTimeout.inWholeMilliseconds >= 1) { "eventStreamIdleTimeout must be at least 1 millisecond" }
+        // OkHttp reads a zero timeout as no timeout and rejects one above Int.MAX_VALUE milliseconds,
+        // so values that round down to zero or exceed it must fail here.
+        require(eventStreamIdleTimeout.isInfinite() || eventStreamIdleTimeout.inWholeMilliseconds in 1L..Int.MAX_VALUE) {
+            "eventStreamIdleTimeout must be Duration.INFINITE or between 1 and ${Int.MAX_VALUE} milliseconds"
+        }
     }
 
     // A stream read fails after eventStreamIdleTimeout without bytes; keep-alive comments reset it.
+    // Duration.INFINITE disables the timeout.
     private val streamHttpClient =
         httpClient.newBuilder()
-            .readTimeout(eventStreamIdleTimeout.inWholeMilliseconds, TimeUnit.MILLISECONDS)
+            .readTimeout(
+                if (eventStreamIdleTimeout.isInfinite()) 0 else eventStreamIdleTimeout.inWholeMilliseconds,
+                TimeUnit.MILLISECONDS,
+            )
             .callTimeout(0, TimeUnit.MILLISECONDS)
             .build()
     private val transport = Retrofit.Builder()

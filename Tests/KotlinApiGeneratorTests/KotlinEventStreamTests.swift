@@ -206,12 +206,31 @@ struct KotlinEventStreamTests {
 
         #expect(runtime.contains("private val eventStreamIdleTimeout: Duration = 60.seconds,"))
         #expect(runtime.contains("""
-                                    val count =
-                                        withTimeoutOrNull(eventStreamIdleTimeout) { channel.readAvailable(buffer, 0, buffer.size) }
-                                            ?: throw SocketTimeoutException("Event stream received no data for $eventStreamIdleTimeout")
+                                        val count =
+                                            withTimeoutOrNull(eventStreamIdleTimeout) { channel.readAvailable(buffer, 0, buffer.size) }
+                                                ?: throw SocketTimeoutException("Event stream received no data for $eventStreamIdleTimeout")
         """))
         #expect(runtime.contains("import io.ktor.client.network.sockets.SocketTimeoutException"))
         #expect(runtime.contains("import kotlinx.coroutines.withTimeoutOrNull"))
+    }
+
+    @Test func `runtime fails a stream whose response headers do not arrive within the idle timeout`() {
+        let runtime = KotlinRuntimeEmitter().kotlinCode(packageName: "com.example.api").toString()
+
+        #expect(runtime.contains("""
+                            val headersTimeout =
+                                launch {
+                                    delay(eventStreamIdleTimeout)
+                                    throw SocketTimeoutException("Event stream received no response headers for $eventStreamIdleTimeout")
+                                }
+        """))
+        #expect(runtime.contains("""
+                                }.execute { response ->
+                                    headersTimeout.cancel()
+        """))
+        #expect(runtime.contains("import kotlinx.coroutines.coroutineScope"))
+        #expect(runtime.contains("import kotlinx.coroutines.delay"))
+        #expect(runtime.contains("import kotlinx.coroutines.launch"))
     }
 
     @Test func `standalone project runs android host tests against a local ktor server`() throws {

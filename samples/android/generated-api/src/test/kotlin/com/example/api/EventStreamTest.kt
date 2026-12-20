@@ -300,6 +300,29 @@ class EventStreamTest {
         assertTrue("Unexpected failure: $failure", failure is IllegalArgumentException)
     }
 
+    @Test fun idleTimeoutAboveTheOkHttpLimitIsRejectedWithTheAllowedRange() {
+        val failure =
+            runCatching {
+                createRestClient(
+                    httpClient = httpClient,
+                    baseUrlProvider = BaseUrlProvider { server.url("/").toString() },
+                    eventStreamIdleTimeout = Int.MAX_VALUE.milliseconds + 1.milliseconds,
+                )
+            }.exceptionOrNull()
+        assertTrue("Unexpected failure: $failure", failure is IllegalArgumentException)
+        assertEquals(
+            "eventStreamIdleTimeout must be Duration.INFINITE or between 1 and 2147483647 milliseconds",
+            failure?.message,
+        )
+    }
+
+    @Test fun infiniteIdleTimeoutDisablesTheTimeout() =
+        runBlocking {
+            server.enqueue(eventStream("event: heartbeat\ndata:\n\n"))
+            val messages = service(idleTimeout = Duration.INFINITE).watchNotifications().toList()
+            assertEquals(listOf(StreamMessage(WatchNotificationsOperation.Event.Heartbeat, null)), messages)
+        }
+
     @Test fun clientThatDoesNotOverrideStreamFailsWhenCollected() =
         runBlocking {
             val service = ShowcaseEventStreamsApiService(RestClientWithoutStream())
