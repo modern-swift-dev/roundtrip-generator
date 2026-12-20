@@ -29,10 +29,7 @@ func main() {
         }
         try ApiPackageGenerator(package: .globalV2).write()
         try ApiPackageGenerator(package: .catalogV1).write()
-        try KotlinApiPackageGenerator(
-            package: .globalKotlin,
-            options: KotlinGeneratorOptions(gradle: KotlinGradleOptions(appleFramework: KotlinAppleFrameworkOptions(baseName: "Api"))),
-        ).write()
+        try KotlinApiPackageGenerator(package: .globalKotlin).write()
         try KotlinApiPackageGenerator(
             package: .catalogV1Kotlin,
             options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api", objCNamePrefix: "V1"),

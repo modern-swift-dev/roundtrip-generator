@@ -604,7 +604,7 @@ Integration choices:
 
 Use `KotlinGradleOptions(overwritePolicy: .neverOverwriteExisting)` if you want generation to fail instead of replacing existing files.
 
-The generated project builds for Android only unless `KotlinGradleOptions(appleFramework:)` is set. `KotlinAppleFrameworkOptions(baseName: "Api")` adds the `iosArm64` and `iosSimulatorArm64` targets, each building a framework that Swift imports as `Api`, and the Ktor Darwin engine in `iosMain`. Pass `targets:` to build for fewer targets. The base name must be an ASCII identifier. Frameworks link only on macOS with Xcode. The repository sample builds both frameworks, and CI builds the sample on macOS.
+The generated project builds for Android and for iOS: the `iosArm64` and `iosSimulatorArm64` targets each build a framework that Swift imports as `Api`, and `iosMain` depends on the Ktor Darwin engine. `KotlinGradleOptions(iosFrameworkName:)` renames the framework; the name must be an ASCII identifier. Frameworks link only on macOS with Xcode. With `.existingProject(...)`, the host project declares its own targets. CI builds the repository sample, including both frameworks, on macOS.
 
 `KtorRestClient` and `apiKoinModule` decode response bodies with `JsonBodyCodec` unless given another `BodyCodec`. It decodes JSON with the serializer in the operation's `ApiResponseType` and a `Json { ignoreUnknownKeys = true }`; pass `JsonBodyCodec(json = …)` to decode with another `Json`.
 

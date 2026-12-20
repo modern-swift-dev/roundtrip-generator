@@ -117,8 +117,8 @@ public struct KotlinGradleOptions: Sendable, Equatable {
     public let jvmToolchain: Int
     public let ktlintCodeStyle: KotlinKtlintCodeStyle
     public let overwritePolicy: KotlinGeneratedFileOverwritePolicy
-    /// The iOS framework the project builds for Swift apps, or `nil` to build for Android only.
-    public let appleFramework: KotlinAppleFrameworkOptions?
+    /// The name of the iOS framework the project builds, which Swift imports as a module.
+    public let iosFrameworkName: String
 
     public init(
         projectName: String = "generated-api",
@@ -142,7 +142,7 @@ public struct KotlinGradleOptions: Sendable, Equatable {
         jvmToolchain: Int = 21,
         ktlintCodeStyle: KotlinKtlintCodeStyle = .ktlintOfficial,
         overwritePolicy: KotlinGeneratedFileOverwritePolicy = .replaceManagedFiles,
-        appleFramework: KotlinAppleFrameworkOptions? = nil,
+        iosFrameworkName: String = "Api",
     ) {
         self.projectName = projectName
         self.moduleName = moduleName
@@ -165,25 +165,7 @@ public struct KotlinGradleOptions: Sendable, Equatable {
         self.jvmToolchain = jvmToolchain
         self.ktlintCodeStyle = ktlintCodeStyle
         self.overwritePolicy = overwritePolicy
-        self.appleFramework = appleFramework
-    }
-}
-
-/// An Apple target the generated project builds its iOS framework for.
-public enum KotlinAppleTarget: String, Sendable, Equatable {
-    case iosArm64
-    case iosSimulatorArm64
-}
-
-/// The framework a generated Kotlin Multiplatform project builds for Swift apps.
-public struct KotlinAppleFrameworkOptions: Sendable, Equatable {
-    /// The framework's name, which Swift imports as a module.
-    public let baseName: String
-    public let targets: [KotlinAppleTarget]
-
-    public init(baseName: String, targets: [KotlinAppleTarget] = [.iosArm64, .iosSimulatorArm64]) {
-        self.baseName = baseName
-        self.targets = targets
+        self.iosFrameworkName = iosFrameworkName
     }
 }
 

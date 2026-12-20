@@ -39,6 +39,7 @@ import Testing
         #expect(options.gradle.ktlintGradlePluginVersion == "15.0.1")
         #expect(options.gradle.jvmToolchain == 21)
         #expect(options.gradle.ktlintCodeStyle == .ktlintOfficial)
+        #expect(options.gradle.iosFrameworkName == "Api")
         #expect(options.generateRuntime)
         #expect(options.generateKoinModule)
     }
@@ -102,15 +103,10 @@ import Testing
         #expect(!moduleBuild.contains("alias(libs.plugins.android.library)"))
         #expect(!moduleBuild.contains("implementation(platform(libs.koin.bom))"))
         #expect(moduleBuild.contains("ktlint {"))
-        #expect(!moduleBuild.contains("binaries.framework"))
-        #expect(!moduleBuild.contains("iosMain"))
     }
 
-    @Test func `generated project builds an ios framework for the chosen apple targets`() throws {
-        let options = KotlinGeneratorOptions(
-            gradle: KotlinGradleOptions(appleFramework: KotlinAppleFrameworkOptions(baseName: "Api")),
-        )
-        let files = try KotlinApiPackageGenerator(package: testPackage(), options: options).generatedFiles()
+    @Test func `generated project builds an ios framework`() throws {
+        let files = try KotlinApiPackageGenerator(package: testPackage()).generatedFiles()
 
         let moduleBuild = try #require(files.first { $0.relativePath == "generated-api/build.gradle.kts" }?.contents)
         #expect(moduleBuild.contains("""
@@ -140,16 +136,19 @@ import Testing
         #expect(versionCatalog.contains("ktor-client-darwin = { module = \"io.ktor:ktor-client-darwin\", version.ref = \"ktor\" }"))
     }
 
-    @Test func `ios framework needs a swift module name and at least one target`() {
-        for framework in [
-            KotlinAppleFrameworkOptions(baseName: "generated-api"),
-            KotlinAppleFrameworkOptions(baseName: "1Api"),
-            KotlinAppleFrameworkOptions(baseName: ""),
-            KotlinAppleFrameworkOptions(baseName: "Api", targets: [])
-        ] {
-            let options = KotlinGeneratorOptions(gradle: KotlinGradleOptions(appleFramework: framework))
+    @Test func `ios framework is named as configured`() throws {
+        let options = KotlinGeneratorOptions(gradle: KotlinGradleOptions(iosFrameworkName: "ShopApi"))
+        let files = try KotlinApiPackageGenerator(package: testPackage(), options: options).generatedFiles()
 
-            #expect(throws: KotlinGeneratorError.invalidAppleFramework(framework)) {
+        let moduleBuild = try #require(files.first { $0.relativePath == "generated-api/build.gradle.kts" }?.contents)
+        #expect(moduleBuild.contains("baseName = \"ShopApi\""))
+    }
+
+    @Test func `ios framework name must be a swift module name`() {
+        for name in ["generated-api", "1Api", ""] {
+            let options = KotlinGeneratorOptions(gradle: KotlinGradleOptions(iosFrameworkName: name))
+
+            #expect(throws: KotlinGeneratorError.invalidIosFrameworkName(name)) {
                 try KotlinApiPackageGenerator(package: testPackage(), options: options).generatedFiles()
             }
         }
