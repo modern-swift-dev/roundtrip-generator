@@ -80,6 +80,10 @@ struct ApiServiceGenerator {
         }
     }
 
+    private var hasMessageChannels: Bool {
+        definition.operations.contains { $0.response.messageChannel != nil }
+    }
+
     private func hasPagedResultsDataType() -> Bool {
         !pagedResultsOperations.isEmpty
     }
@@ -200,13 +204,30 @@ struct ApiServiceGenerator {
                 try ClassDeclSyntax("public final class \(raw: computedClassName): \(raw: computedClassName)AsyncAwaitProtocol, Sendable") {
                     try VariableDeclSyntax("private let client: any RestClientProtocol")
 
-                    try InitializerDeclSyntax(
-                        """
-                        public init(client: any RestClientProtocol) {
-                            self.client = client
-                        }
-                        """,
-                    )
+                    if hasMessageChannels {
+                        try VariableDeclSyntax("private let incomingMessageBufferSize: Int")
+
+                        try InitializerDeclSyntax(
+                            """
+                            /// - parameter client: The client that opens the requests and message channels
+                            /// - parameter incomingMessageBufferSize: How many server messages each message channel buffers until
+                            ///   they are iterated. A channel whose buffer overflows closes with `1008`.
+                            public init(client: any RestClientProtocol, incomingMessageBufferSize: Int = 64) {
+                                precondition(incomingMessageBufferSize > 0, "The incoming message buffer size must be positive")
+                                self.client = client
+                                self.incomingMessageBufferSize = incomingMessageBufferSize
+                            }
+                            """,
+                        )
+                    } else {
+                        try InitializerDeclSyntax(
+                            """
+                            public init(client: any RestClientProtocol) {
+                                self.client = client
+                            }
+                            """,
+                        )
+                    }
 
                     if hasPagedResultsDataType() {
                         try StructDeclSyntax(

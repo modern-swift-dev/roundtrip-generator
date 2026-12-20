@@ -80,3 +80,10 @@ extension ApiStreamEvent {
         propertyName.swiftEnumValueDeclaration
     }
 }
+
+extension ApiChannelMessage {
+    /// The `ClientMessage` or `ServerMessage` enum case name, from the mapped name
+    var swiftCaseName: String {
+        propertyName.swiftEnumValueDeclaration
+    }
+}

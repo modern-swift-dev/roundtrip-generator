@@ -350,7 +350,93 @@ struct ApiOperationGenerator {
         if let stream = operation.response.eventStream {
             return generateEventDeclarations(stream: stream, parentClassName: parentClassName)
         }
+        if let channel = operation.response.messageChannel {
+            return generateChannelMessageDeclarations(channel: channel, parentClassName: parentClassName)
+        }
         return []
+    }
+
+    /// Generate the `ClientMessage` and `ServerMessage` enums of a message-channel operation, and the inline types of their data
+    private func generateChannelMessageDeclarations(channel: ApiMessageChannel, parentClassName: String) -> [DeclSyntax] {
+        let dataDeclarations = channel.dataTypes.compactMap {
+            ApiTypeSchemaGenerator(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false)
+        }
+        func caseSource(_ messages: [ApiChannelMessage]) -> String {
+            messages.map { message in
+                if let dataType = message.dataType {
+                    "case \(message.swiftCaseName)(\(ApiTypeSchemaGenerator(dataType: dataType).swiftTypeDeclaration))"
+                } else {
+                    "case \(message.swiftCaseName)"
+                }
+            }
+            .joined(separator: "\n")
+        }
+        let encodeSource = channel.clientMessages.map { message in
+            if message.dataType != nil {
+                """
+                case let .\(message.swiftCaseName)(data):
+                    try MessageChannelFrame.encode(type: \(message.rawName.debugDescription), data: data, encoder: encoder)
+                """
+            } else {
+                """
+                case .\(message.swiftCaseName):
+                    try MessageChannelFrame.encode(type: \(message.rawName.debugDescription), encoder: encoder)
+                """
+            }
+        }
+        .joined(separator: "\n")
+        let decodeSource = channel.serverMessages.map { message in
+            let assignment = if message.dataType != nil {
+                "self = try .\(message.swiftCaseName)(MessageChannelFrame.data(of: frame, decoder: decoder))"
+            } else {
+                "self = .\(message.swiftCaseName)"
+            }
+            return """
+            case \(message.rawName.debugDescription):
+                \(assignment)
+            """
+        }
+        .joined(separator: "\n")
+
+        let clientMessageDeclaration = SwiftGeneratedSyntax.parse("operation \(operation.typeName).ClientMessage") {
+            try DeclSyntax(
+                EnumDeclSyntax(
+                    """
+                    public enum ClientMessage: MessageChannelClientMessage {
+                    \(raw: caseSource(channel.clientMessages))
+
+                        /// Encodes the message as its JSON text frame.
+                        public func frame(encoder: JSONEncoder) throws -> String {
+                            switch self {
+                    \(raw: encodeSource)
+                            }
+                        }
+                    }
+                    """,
+                ),
+            )
+        }
+        let serverMessageDeclaration = SwiftGeneratedSyntax.parse("operation \(operation.typeName).ServerMessage") {
+            try DeclSyntax(
+                EnumDeclSyntax(
+                    """
+                    public enum ServerMessage: MessageChannelServerMessage {
+                    \(raw: caseSource(channel.serverMessages))
+
+                        /// Decodes a JSON text frame, or returns `nil` for a message type the operation does not declare.
+                        public init?(frame: String, decoder: JSONDecoder) throws {
+                            switch try MessageChannelFrame.type(of: frame, decoder: decoder) {
+                    \(raw: decodeSource)
+                                default:
+                                    return nil
+                            }
+                        }
+                    }
+                    """,
+                ),
+            )
+        }
+        return dataDeclarations + [clientMessageDeclaration, serverMessageDeclaration]
     }
 
     /// Generate the `Event` enum of an event-stream operation, and the inline types of its event data
@@ -412,6 +498,8 @@ struct ApiOperationGenerator {
         let progressParameter = operation.request.isMultipart || operation.request.isFile ? ", progress: Progress?" : ""
         let returnType = if let stream = operation.response.eventStream {
             eventStreamReturnType(stream: stream, operationTypeName: "\(className).\(operation.typeName)")
+        } else if operation.response.messageChannel != nil {
+            messageChannelReturnType(operationTypeName: "\(className).\(operation.typeName)")
         } else if operation.response.swiftDecodableDataType != nil {
             "ApiOperationResult<\(className).\(operation.typeName).Response>"
         } else {
@@ -438,6 +526,8 @@ struct ApiOperationGenerator {
         let progressParameter = operation.request.isMultipart || operation.request.isFile ? ", progress: Progress?" : ""
         let returnType = if let stream = operation.response.eventStream {
             eventStreamReturnType(stream: stream, operationTypeName: operation.typeName)
+        } else if operation.response.messageChannel != nil {
+            messageChannelReturnType(operationTypeName: operation.typeName)
         } else if operation.response.swiftDecodableDataType != nil {
             "ApiOperationResult<\(operation.typeName).Response>"
         } else {
@@ -483,6 +573,11 @@ struct ApiOperationGenerator {
                 return .decoding(events) { serverSentEvent in
                     try \(operation.typeName).Event(serverSentEvent: serverSentEvent, decoder: client.decoder)\(stream.resumable ? Self.streamMessageMapSource : "")
                 }
+            """
+        } else if operation.response.messageChannel != nil {
+            """
+                let connection = try await client.webSocket(request: \(requestVariable))
+                return MessageChannel(connection: connection, client: client, incomingBufferSize: incomingMessageBufferSize)
             """
         } else if operation.request.isMultipart {
             """
@@ -534,6 +629,10 @@ struct ApiOperationGenerator {
     private func eventStreamReturnType(stream: ApiEventStream, operationTypeName: String) -> String {
         let element = stream.resumable ? "StreamMessage<\(operationTypeName).Event>" : "\(operationTypeName).Event"
         return "AsyncThrowingStream<\(element), any Error>"
+    }
+
+    private func messageChannelReturnType(operationTypeName: String) -> String {
+        "MessageChannel<\(operationTypeName).ClientMessage, \(operationTypeName).ServerMessage>"
     }
 
     /// Generate the url request convertible method for generating a valid url request

@@ -521,7 +521,7 @@ let package = Package(
         .library(name: "GeneratedApi", targets: ["GeneratedApi"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.2.0")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.3.0")
     ],
     targets: [
         .target(
@@ -539,7 +539,7 @@ let package = Package(
 
 Add any additional modules listed in `ApiPackage.imports` to your target dependencies. The generator adds the required `Foundation`, `RoundTrip`, and `RoundTripREST` imports automatically; the consuming manifest must still declare the RoundTrip products.
 
-Generated clients require roundtrip-swift 1.2.0 or later, the release that adds `RestClient.serverSentEvents(request:validStatusCode:)`.
+Generated clients require roundtrip-swift 1.3.0 or later, the release that adds `RestClient.webSocket(request:)`, whether or not the contract declares a message channel.
 
 ### Event streams
 
@@ -562,6 +562,32 @@ The method returns once success headers arrive. A status outside the operation's
 A resumable operation's `Request` has an optional `lastEventId`, sent as the `Last-Event-ID` header unless it is empty, and its stream yields `StreamMessage<Event>` values that carry the event and the stream's last event `id`. The client never reconnects on its own; to resume, open the stream again with the last `id` you received.
 
 The Swift client does not support event streams on multipart or file upload operations, and rejects them at generation time.
+
+### Message channels
+
+Each message-channel operation generates `ClientMessage` and `ServerMessage` enums next to its `Request`, with one case per channel message, named after the message's mapped name. The service method opens the channel through `RestClientProtocol.webSocket(request:)`, so it uses the base URL, default headers, API key, server trust policy, access-token refresh and error publisher of ordinary requests, and sends header parameters and `Authorization` as real headers. It returns a `MessageChannel<ClientMessage, ServerMessage>` once the server accepts the handshake:
+
+```swift
+let channel = try await api.chat(request: .init(roomId: "lobby", nickname: "ada"))
+try await channel.send(.say(ShowcaseWebSocketsApi.ChatDraft(requestId: "r1", text: "hello")))
+for try await message in channel {
+    switch message {
+        case let .message(message): print(message.text)
+        case .roomClosing: channel.close()
+        default: break
+    }
+}
+```
+
+A refused handshake throws `ApiError.invalidStatusCode`, without a body. Messages are JSON text frames coded with the client's encoder and decoder. Iteration skips message types the operation does not declare and ends normally when either side closes the channel with `1000`, for example after `close()`. Otherwise it throws `MessageChannelError`, which carries the close code and reason: the channel closes with `1007` when a declared message does not decode, with `1003` on a binary message, and with `1008` when more messages wait than the incoming buffer holds. A server message over 1 MiB, the fixed limit of roundtrip-swift's `WebSocketConnection`, ends iteration with close code `1009`, and a connection that fails without a close frame with `1006`. Cancelling the iterating task closes the channel. `send(_:)` throws once the channel closed, and concurrent sends go out in the order they were made. The channel never reconnects.
+
+Each channel buffers 64 server messages by default. Set another size when creating the service API:
+
+```swift
+let api = ShowcaseWebSocketsApi(client: client, incomingMessageBufferSize: 256)
+```
+
+roundtrip-swift sends the client's close frame best effort: `URLSessionWebSocketTask` sometimes ends the connection without it, so servers see an abrupt disconnect instead.
 
 Recommended setup:
 
@@ -1262,7 +1288,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 
 - `samples/swift-client/src/generated`: Swift client, generated from the v2 contract.
 - `samples/swift-client/src-v1/generated`: the catalog's v1 Swift client, used next to the v2 client.
-- `samples/swift-client-tests`: hand-written HTTP tests of the Swift client sample (not generated).
+- `samples/swift-client-tests`: hand-written HTTP and WebSocket tests of the Swift client sample (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project.

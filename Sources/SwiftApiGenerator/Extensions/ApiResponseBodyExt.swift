@@ -22,6 +22,10 @@ extension ApiResponseBody {
                 for dataType in stream.events.compactMap(\.dataType) {
                     try ApiTypeSchemaValidator(dataType: dataType).validate()
                 }
+            case let .messageChannel(channel):
+                for dataType in channel.dataTypes {
+                    try ApiTypeSchemaValidator(dataType: dataType).validate()
+                }
             default:
                 break
         }

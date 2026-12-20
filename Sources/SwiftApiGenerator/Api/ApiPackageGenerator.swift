@@ -14,7 +14,6 @@ public struct ApiPackageGenerator {
         try package.requireResolvedMajors()
         return try ApiTypeNameResolver.shared.withExclusiveAccess {
             try ApiPackageValidator(package: package).validate()
-            try package.rejectMessageChannels(target: .swiftClient)
             let directory = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
@@ -127,6 +126,9 @@ public struct ApiPackageGenerator {
         let operations = package.modules.flatMap(\.definitions).flatMap(\.operations)
         if operations.contains(where: { $0.response.eventStream != nil }) {
             try EventStreamSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
+        }
+        if operations.contains(where: { $0.response.messageChannel != nil }) {
+            try MessageChannelSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
         }
 
         if package.generateApiModules, !modulesWithDefinitions.isEmpty {
