@@ -26,7 +26,7 @@ import {
     encodeFormValue,
     makeCookieHeader,
     parseEventData
-} from "../generated/runtime.js";
+} from "../runtime.js";
 import type * as Models from "./models.js";
 import * as ModelCodecs from "./models.js";
 

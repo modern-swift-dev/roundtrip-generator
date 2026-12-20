@@ -179,7 +179,7 @@ public struct TypeScriptApiPackageGenerator {
             "strict": true,
             "skipLibCheck": true
           },
-          "include": \(sourcesAreUnderSrc ? #"["src/**/*.ts"]"# : "[\"src/index.ts\", \((options.sourceDirectory + "/**/*.ts").tsStringLiteral)]")
+          "include": ["src/index.ts", \((options.sourceDirectory + "/**/*.ts").tsStringLiteral)]
         }
         """
     }
@@ -369,6 +369,8 @@ public struct TypeScriptApiPackageGenerator {
         }
     }
 
+    /// Removes generated files this client no longer writes. Its files are all directly in the source directory, so
+    /// subdirectories are left alone: one may hold another client, such as another major's (`src/generated/v1`).
     private func removeStaleManagedTypeScriptSources(keeping relativePaths: Set<String>) throws {
         let sourceURL = options.sourceDirectory
             .split(separator: "/")
@@ -381,7 +383,7 @@ public struct TypeScriptApiPackageGenerator {
         let enumerator = FileManager.default.enumerator(
             at: sourceURL,
             includingPropertiesForKeys: [.isRegularFileKey],
-            options: [.skipsHiddenFiles],
+            options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants],
         )
         let basePath = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
         while let fileURL = enumerator?.nextObject() as? URL {

@@ -452,7 +452,7 @@ test("optional idempotency key is omitted when not given", async () => {
 });
 
 // The catalog's v1 client is generated next to the v2 client and shares its runtime, so one ApiClient serves both.
-const { CatalogProductsApiService: CatalogProductsApiServiceV1 } = await import("../dist/generated-v1/operations.js");
+const { CatalogProductsApiService: CatalogProductsApiServiceV1 } = await import("../dist/generated/v1/operations.js");
 const { CatalogProductsApiService, MetaInfoApiService } = await import("../dist/generated/operations.js");
 
 /** Runs `run` against a server serving the catalog's `servedMajors` and the unversioned meta endpoint. */

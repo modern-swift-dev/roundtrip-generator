@@ -465,13 +465,13 @@ let web = root.appendingPathComponent("web")
 try TypeScriptApiPackageGenerator(package: v2.output(to: web), options: .existingProject(sourceDirectory: "src/api")).write()
 try TypeScriptApiPackageGenerator(
     package: v1.output(to: web),
-    options: .existingProject(sourceDirectory: "src/api-v1", runtimeModule: "../api/runtime.js")
+    options: .existingProject(sourceDirectory: "src/api/v1", runtimeModule: "../runtime.js")
 ).write()
 ```
 
 - Swift: one target per major, imported side by side and qualified by module (`ApiV1.CatalogProductsApi`, `Api.CatalogProductsApi`). Every major uses the RoundTrip library's runtime.
 - Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package. `runtimePackage` points a client at another client's runtime, so it generates none and its services take the same `RestClient`.
-- TypeScript: one source directory per major. `runtimeModule`, relative to the source directory, points a client at another client's `runtime.js`, so its services take the same `ApiClient`. A standalone package compiles every file under `src`, so a second major generated next to its client is built with it.
+- TypeScript: one source directory per major, which may sit inside another client's, such as `src/api/v1` inside `src/api`: each generator writes its files directly into its source directory and only removes stale generated files there, never in subdirectories. `runtimeModule`, relative to the source directory, points a client at another client's `runtime.js`, so its services take the same `ApiClient`. A v1 client inside a standalone package's source directory is compiled with it.
 
 With a shared runtime, one client instance serves every major: the Swift `RestClient`, the Android `RestClient`, and the TypeScript `ApiClient`. A Kotlin Multiplatform `KtorRestClient` decodes with its `BodyCodec`, which looks types up by name; majors whose types share names, such as `Product`, take one `KtorRestClient` each, with its own codec. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side, on one runtime, in the Swift, Kotlin Multiplatform, Android and TypeScript samples.
 
@@ -1142,7 +1142,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project.
-- `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated-v1`.
+- `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP tests of the Vapor sample's event streams (not generated).
@@ -1157,7 +1157,7 @@ Operations are unversioned unless marked with `versioned(_:)`, so existing contr
 
 Kotlin Multiplatform and Android client generators now remove stale generated files only inside their base package, so clients of several majors can share a source root. Generated files left in another package after changing `basePackage` must be deleted by hand.
 
-A standalone TypeScript package whose sources are under `src` now compiles every TypeScript file under `src` (`"include": ["src/**/*.ts"]`), not only `src/index.ts` and the generated directory, so a second major's client generated next to it is built with it.
+The TypeScript client generator now removes stale generated files only directly in its source directory, not in its subdirectories, so another client can be generated inside it. Generated files left in a subdirectory by an older layout must be deleted by hand.
 
 ### Spring Boot projects import the BOM with Gradle platforms
 

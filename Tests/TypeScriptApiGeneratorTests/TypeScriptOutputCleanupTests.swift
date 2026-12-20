@@ -24,4 +24,26 @@ struct TypeScriptOutputCleanupTests {
         }
         #expect(!FileManager.default.fileExists(atPath: stale.path))
     }
+
+    @Test func `regeneration keeps hand-written files and another client's files nested in the source directory`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let package = ApiPackage(name: "Example", targetDirUrl: root, modules: [], referencedModules: [], references: [], commonReferences: [], imports: [])
+        let kept = [
+            "src/generated/handwritten.ts": "export const handwritten = true;\n",
+            "src/handwritten.ts": "export const alsoHandwritten = true;\n",
+            "src/generated/v1/models.ts": TypeScriptGeneratedTextFile.managedHeader + "\n"
+        ]
+        for (path, contents) in kept {
+            let url = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try contents.write(to: url, atomically: true, encoding: .utf8)
+        }
+
+        try TypeScriptApiPackageGenerator(package: package).write()
+
+        for path in kept.keys {
+            #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent(path).path), "\(path) was deleted")
+        }
+    }
 }

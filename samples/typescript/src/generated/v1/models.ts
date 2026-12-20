@@ -1,8 +1,8 @@
 // Generated code. Do not edit.
 
 
-import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from "../generated/runtime.js";
-import * as runtime from "../generated/runtime.js";
+import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from "../runtime.js";
+import * as runtime from "../runtime.js";
 
 export interface ApiMeta {
     majors: number[];
