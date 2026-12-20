@@ -32,6 +32,10 @@ generated_checksum_after=$(shasum "$script_dir/typescript-backend/src/generated/
 npm run --prefix "$script_dir/typescript-backend" build
 node "$script_dir/typescript-backend/test.mjs"
 
+# the generated TypeScript client talks to the generated backend over the showcase message channel;
+# the script imports both builds, so neither package depends on the other
+node --test "$script_dir/typescript-e2e/message-channel.test.mjs"
+
 # validate each major's OpenAPI YAML and build browsable documentation
 for major in v1 v2; do
     redocly lint --extends minimal "$script_dir/openapi/$major/openapi.yaml"

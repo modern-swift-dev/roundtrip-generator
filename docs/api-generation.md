@@ -1237,6 +1237,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project.
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
+- `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample over the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP tests of the Vapor sample's event streams (not generated).
