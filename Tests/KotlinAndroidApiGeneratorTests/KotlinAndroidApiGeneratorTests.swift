@@ -1510,6 +1510,17 @@ import Testing
         }
     }
 
+    @Test func `byte array json responses decode base64 strings`() throws {
+        let files = try KotlinAndroidApiPackageGenerator(package: testPackage(response: .binary)).generatedFiles()
+        let service = try #require(files.first {
+            $0.relativePath == "generated-api/src/main/kotlin/com/example/api/admin/users/AdminUsersApi.kt"
+        })
+
+        #expect(service.contents.contains("ApiResponseType<ByteArray>(typeName = \"ByteArray\", mimeType = \"application/json\", serializer = ByteArrayBase64Serializer)"))
+        #expect(service.contents.contains("import com.example.api.ByteArrayBase64Serializer"))
+        #expect(!service.contents.contains("import kotlinx.serialization.serializer"))
+    }
+
     private func testPackage(
         response: ApiTypeSchema? = nil,
         operations: [ApiOperation]? = nil,

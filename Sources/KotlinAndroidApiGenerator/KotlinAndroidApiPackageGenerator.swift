@@ -919,7 +919,11 @@ public struct KotlinAndroidApiPackageGenerator {
         if definition.operations.contains(where: { KotlinAndroidOperationEmitter(operation: $0, options: options).hasPagedResultsResponse }) {
             imports.formUnion(runtimeImports(["ApiError", "ApiRequest", "ApiRequestConvertible", "ApiRequestPath"], currentPackage: currentPackage))
         }
-        if !definition.operations.isEmpty {
+        let decodedResponseTypes = definition.operations.filter { $0.response.eventStream == nil }.compactMap(\.response.dataType)
+        if decodedResponseTypes.contains(where: \.usesDirectKotlinAndroidByteArraySerializer) {
+            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
+        }
+        if decodedResponseTypes.contains(where: { !$0.usesDirectKotlinAndroidByteArraySerializer }) {
             imports.insert("kotlinx.serialization.serializer")
         }
         if definition.operations.contains(where: { $0.response.eventStream != nil }) {
