@@ -3,21 +3,44 @@ import GeneratorBuilder
 import GeneratorModels
 
 struct TypeScriptModelEmitter {
+    /// The file the emitted code goes into, which decides how it reaches model codecs and runtime helpers.
+    enum Destination {
+        /// `models.ts`, which declares the model codecs and imports the runtime as a namespace, so a model
+        /// whose codec is named like a runtime helper (a `Url` model's `decodeUrl`) does not clash with it.
+        case models
+        /// `operations.ts`, which imports the model codecs as `ModelCodecs` and the runtime helpers by name.
+        case operations
+
+        var codecPrefix: String {
+            switch self {
+                case .models: ""
+                case .operations: "ModelCodecs."
+            }
+        }
+
+        var runtimePrefix: String {
+            switch self {
+                case .models: "runtime."
+                case .operations: ""
+            }
+        }
+    }
+
     let dataTypes: [ApiTypeSchema]
     let options: TypeScriptGeneratorOptions
-    let codecPrefix: String
+    let destination: Destination
     /// The declared types used as event data, which get a strict structural check.
     let checkedTypeIDs: Set<UUID>
 
     init(
         dataTypes: [ApiTypeSchema],
         options: TypeScriptGeneratorOptions,
-        codecPrefix: String = "",
+        destination: Destination = .models,
         checkedTypeIDs: Set<UUID> = [],
     ) {
         self.dataTypes = dataTypes
         self.options = options
-        self.codecPrefix = codecPrefix
+        self.destination = destination
         self.checkedTypeIDs = checkedTypeIDs
     }
 
@@ -34,28 +57,8 @@ struct TypeScriptModelEmitter {
         // Generated code. Do not edit.
 
         \(mappedImports)
-        import {
-            DateInterval,
-            LocalizedData,
-            PagedResults,
-            PatchableValue,
-            JsonDecoder,
-            decodeArrayBuffer,
-            decodeDate,
-            decodePagedResults,
-            decodeUrl,
-            encodeJsonValue,
-            checkJsonAny,
-            checkJsonArray,
-            checkJsonBoolean,
-            checkJsonMap,
-            checkJsonNullable,
-            checkJsonNumber,
-            checkJsonObject,
-            checkJsonOptional,
-            checkJsonPagedResults,
-            checkJsonString
-        } from "./runtime.js";
+        import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from "./runtime.js";
+        import * as runtime from "./runtime.js";
 
         \(declarations.joined(separator: "\n\n"))
         """
@@ -326,7 +329,7 @@ struct TypeScriptModelEmitter {
         switch dataType {
             case let .object(typeName, properties, _, _, _, _) where options.mapping(for: typeName) == nil:
                 name = typeName.tsTypeName
-                body = "checkJsonObject(value, path, \(propertyChecks(properties)));"
+                body = "\(destination.runtimePrefix)checkJsonObject(value, path, \(propertyChecks(properties)));"
             case let .dynamicObject(
             typeName,
             objectTypePropertyName,
@@ -351,9 +354,9 @@ struct TypeScriptModelEmitter {
                     """
                 }.joined(separator: "\n")
                 let published = extraProperties.filter(\.publishedAsField)
-                let extraCheck = published.isEmpty ? "" : "\ncheckJsonObject(value, path, \(propertyChecks(published)));"
+                let extraCheck = published.isEmpty ? "" : "\n\(destination.runtimePrefix)checkJsonObject(value, path, \(propertyChecks(published)));"
                 body = """
-                const object = checkJsonObject(value, path, {});
+                const object = \(destination.runtimePrefix)checkJsonObject(value, path, {});
                 switch (object[\(objectTypePropertyName.tsStringLiteral)]) {
                 \(cases.prepad())
                     default:
@@ -378,9 +381,9 @@ struct TypeScriptModelEmitter {
                 case .required:
                     check
                 case .optionalNonNullable:
-                    "checkJsonOptional(\(check))"
+                    "\(destination.runtimePrefix)checkJsonOptional(\(check))"
                 case .optionalNullable:
-                    "checkJsonNullable(\(check))"
+                    "\(destination.runtimePrefix)checkJsonNullable(\(check))"
             }
             return "\(property.rawName.tsStringLiteral): \(presenceCheck),"
         }
@@ -405,7 +408,7 @@ struct TypeScriptModelEmitter {
                  .url,
                  .binary,
                  .stringEnum:
-                return "checkJsonString"
+                return "\(destination.runtimePrefix)checkJsonString"
             case .int,
                  .int64,
                  .int32,
@@ -418,28 +421,28 @@ struct TypeScriptModelEmitter {
                  .uint8,
                  .double,
                  .intEnum:
-                return "checkJsonNumber"
+                return "\(destination.runtimePrefix)checkJsonNumber"
             case .bool:
-                return "checkJsonBoolean"
+                return "\(destination.runtimePrefix)checkJsonBoolean"
             case let .keyedByString(type, isOptional):
                 let item = checkExpression(for: type)
-                return "checkJsonMap(\(isOptional ? "checkJsonNullable(\(item))" : item))"
+                return "\(destination.runtimePrefix)checkJsonMap(\(isOptional ? "\(destination.runtimePrefix)checkJsonNullable(\(item))" : item))"
             case let .array(type):
-                return "checkJsonArray(\(checkExpression(for: type)))"
+                return "\(destination.runtimePrefix)checkJsonArray(\(checkExpression(for: type)))"
             case let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                return options.mapping(for: typeName) == nil ? "\(codecPrefix)check\(typeName.tsTypeName)" : "checkJsonAny"
+                return options.mapping(for: typeName) == nil ? "\(destination.codecPrefix)check\(typeName.tsTypeName)" : "\(destination.runtimePrefix)checkJsonAny"
             case let .reference(typeName, _, _, _, referencedDataType):
                 if let referencedDataType {
                     return checkExpression(for: referencedDataType)
                 }
-                return options.mapping(for: typeName) == nil ? "\(codecPrefix)check\(typeName.tsTypeName)" : "checkJsonAny"
+                return options.mapping(for: typeName) == nil ? "\(destination.codecPrefix)check\(typeName.tsTypeName)" : "\(destination.runtimePrefix)checkJsonAny"
             case let .genericReference(typeName, types):
                 guard typeName == "PagedResults", let first = types.first else {
                     // Other generic types are not decoded either.
-                    return "checkJsonAny"
+                    return "\(destination.runtimePrefix)checkJsonAny"
                 }
-                return "checkJsonPagedResults(\(checkExpression(for: first)))"
+                return "\(destination.runtimePrefix)checkJsonPagedResults(\(checkExpression(for: first)))"
         }
     }
 
@@ -476,13 +479,13 @@ struct TypeScriptModelEmitter {
                  .double:
                 expression = "Number(\(value))"
             case .date:
-                expression = "decodeDate(\(value))"
+                expression = "\(destination.runtimePrefix)decodeDate(\(value))"
             case .url:
-                expression = "decodeUrl(\(value))"
+                expression = "\(destination.runtimePrefix)decodeUrl(\(value))"
             case .bool:
                 expression = "Boolean(\(value))"
             case .binary:
-                expression = "decodeArrayBuffer(\(value))"
+                expression = "\(destination.runtimePrefix)decodeArrayBuffer(\(value))"
             case let .keyedByString(type, isOptional):
                 let item = decodeExpression(for: type, value: "item", optional: isOptional)
                 expression = "Object.fromEntries(Object.entries((\(value) ?? {}) as Record<string, unknown>).map(([key, item]) => [key, \(item)]))"
@@ -496,7 +499,7 @@ struct TypeScriptModelEmitter {
                 if options.mapping(for: typeName) != nil {
                     expression = "\(value) as \(TypeScriptTypeEmitter(dataType: dataType, options: options).declaration)"
                 } else {
-                    expression = "\(codecPrefix)decode\(typeName.tsTypeName)(\(value))"
+                    expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
                 }
             case let .reference(typeName, _, _, _, referencedDataType):
                 if let referencedDataType {
@@ -504,12 +507,12 @@ struct TypeScriptModelEmitter {
                 } else if options.mapping(for: typeName) != nil {
                     expression = "\(value) as \(TypeScriptTypeEmitter(dataType: dataType, options: options).declaration)"
                 } else {
-                    expression = "\(codecPrefix)decode\(typeName.tsTypeName)(\(value))"
+                    expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
                 }
             case let .genericReference(typeName, types):
                 if typeName == "PagedResults", let first = types.first {
                     let item = decodeExpression(for: first, value: "item")
-                    expression = "decodePagedResults(\(value), (item) => \(item))"
+                    expression = "\(destination.runtimePrefix)decodePagedResults(\(value), (item) => \(item))"
                 } else {
                     expression = "\(value) as \(TypeScriptTypeEmitter(dataType: dataType, options: options).declaration)"
                 }
@@ -535,19 +538,19 @@ struct TypeScriptModelEmitter {
                  let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
                 if options.mapping(for: typeName) != nil {
-                    return "encodeJsonValue(\(value))"
+                    return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
                 }
-                return "\(codecPrefix)encode\(typeName.tsTypeName)(\(value))"
+                return "\(destination.codecPrefix)encode\(typeName.tsTypeName)(\(value))"
             case let .reference(typeName, _, _, _, referencedDataType):
                 if let referencedDataType {
                     return encodeExpression(for: referencedDataType, value: value)
                 }
                 if options.mapping(for: typeName) != nil {
-                    return "encodeJsonValue(\(value))"
+                    return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
                 }
-                return "\(codecPrefix)encode\(typeName.tsTypeName)(\(value))"
+                return "\(destination.codecPrefix)encode\(typeName.tsTypeName)(\(value))"
             default:
-                return "encodeJsonValue(\(value))"
+                return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
         }
     }
 }

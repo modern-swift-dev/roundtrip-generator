@@ -143,6 +143,69 @@ import Testing
         try runNpm(["exec", "--", "node", "test.mjs"], in: root)
     }
 
+    @Test func `models reach runtime helpers through a namespace so model names cannot clash with them`() throws {
+        let files = try runtimeNameClashFiles()
+        let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
+        let index = try #require(files.first { $0.relativePath == "src/generated/index.ts" }?.contents)
+
+        #expect(models.contains("import * as runtime from \"./runtime.js\";"))
+        #expect(models.contains("import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from \"./runtime.js\";"))
+        #expect(!models.contains("} from \"./runtime.js\";\n\nexport"))
+        #expect(models.contains("export function decodeUrl("))
+        #expect(models.contains("export function encodeJsonValue("))
+        #expect(models.contains("export function checkJsonObject("))
+        #expect(models.contains("runtime.checkJsonObject(value, path, {"))
+        #expect(models.contains("runtime.decodeDate("))
+        #expect(models.contains("runtime.encodeJsonValue("))
+        #expect(index.contains("""
+        export * from "./models.js";
+        export * from "./operations.js";
+        export { checkJsonObject, decodeUrl, encodeJsonValue } from "./models.js";
+        """))
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_TYPESCRIPT_RUNTIME_TEST"] != nil))
+    func `generated type script client compiles models named like runtime helpers`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for file in try runtimeNameClashFiles() {
+            try file.write(to: root)
+        }
+        try """
+        import assert from "node:assert/strict";
+        import { checkJsonObject, decodeJsonValue, encodeJsonValue } from "./dist/generated/models.js";
+
+        const wire = { inner: { url: { href: "https://example.com" }, count: 1 }, at: "2026-01-02T03:04:05.000Z" };
+        const value = decodeJsonValue(wire);
+        assert.equal(value.inner.url.href, "https://example.com");
+        assert.deepEqual(encodeJsonValue(value), wire);
+        checkJsonObject(wire.inner, "$");
+        assert.throws(() => checkJsonObject({ url: { href: "x" } }, "$"));
+        """.write(to: root.appendingPathComponent("test.mjs"), atomically: true, encoding: .utf8)
+
+        try runNpm(["install", "--ignore-scripts", "--package-lock=false"], in: root)
+        try runNpm(["run", "build"], in: root)
+        try runNpm(["exec", "--", "node", "test.mjs"], in: root)
+    }
+
+    /// A client whose models share names with runtime helpers: `decodeUrl`, `checkJsonObject` and `encodeJsonValue`.
+    private func runtimeNameClashFiles() throws -> [TypeScriptGeneratedTextFile] {
+        let url = ApiTypeSchema.object(typeName: "Url", properties: [.string("href")])
+        let jsonObject = ApiTypeSchema.object(typeName: "JsonObject", properties: [.ref("url", of: url), .int("count")])
+        let jsonValue = ApiTypeSchema.object(typeName: "JsonValue", properties: [.ref("inner", of: jsonObject), .date("at")])
+        let read = ApiOperation.get(name: "read", path: .relative("/values"), security: .unsecured, response: jsonValue.asRef)
+        let watch = ApiOperation.get(
+            name: "watch",
+            path: .relative("/values/live"),
+            security: .unsecured,
+            events: .eventStream(events: [ApiStreamEvent("changed", jsonObject.asRef)]),
+        )
+        return try TypeScriptApiPackageGenerator(
+            package: testPackage(operations: [read, watch], references: [jsonValue, jsonObject, url]),
+        ).generatedFiles()
+    }
+
     @Test func `generated type script uses swift defaults for optional bool and dynamic garbage`() throws {
         let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("value")])
         let dynamic = ApiTypeSchema.dynamicObject(

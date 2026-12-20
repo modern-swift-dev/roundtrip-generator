@@ -287,7 +287,7 @@ struct TypeScriptOperationEmitter {
                 guard let type else {
                     return "const body = undefined;"
                 }
-                let encoder = TypeScriptModelEmitter(dataTypes: [], options: options, codecPrefix: "ModelCodecs.")
+                let encoder = TypeScriptModelEmitter(dataTypes: [], options: options, destination: .operations)
                 return "const body = \(encoder.encodeExpression(for: type, value: "request.body"));"
         }
     }
@@ -358,7 +358,7 @@ struct TypeScriptApiServiceEmitter {
             let type = event.propertyName.tsPropertyName.tsStringLiteral
             let value = event.dataType.map { dataType in
                 let decoder = responseDecoder(for: dataType)
-                let check = TypeScriptModelEmitter(dataTypes: [], options: options, codecPrefix: "ModelCodecs.").checkExpression(for: dataType)
+                let check = TypeScriptModelEmitter(dataTypes: [], options: options, destination: .operations).checkExpression(for: dataType)
                 return "{ type: \(type), data: (\(decoder))(parseEventData(serverSentEvent, \(check))) }"
             } ?? "{ type: \(type) }"
             return """

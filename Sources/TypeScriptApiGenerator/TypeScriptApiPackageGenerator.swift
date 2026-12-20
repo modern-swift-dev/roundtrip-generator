@@ -30,13 +30,13 @@ public struct TypeScriptApiPackageGenerator {
         if options.generateRuntime {
             files.append(sourceFile(name: "runtime.ts", contents: TypeScriptRuntimeEmitter().source()))
         }
-        let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: options, checkedTypeIDs: eventDataTypeIDs())
-        files.append(sourceFile(name: "models.ts", contents: models.source()))
+        let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: options, checkedTypeIDs: eventDataTypeIDs()).source()
+        files.append(sourceFile(name: "models.ts", contents: models))
         files.append(sourceFile(name: "operations.ts", contents: TypeScriptOperationFileEmitter(package: package, options: options).source()))
         if options.flavor == .tanStackQuery {
             files.append(sourceFile(name: "tanstack-query.ts", contents: TypeScriptTanStackQueryEmitter(package: package, options: options).source()))
         }
-        files.append(sourceFile(name: "index.ts", contents: generatedIndex()))
+        files.append(sourceFile(name: "index.ts", contents: generatedIndex(models: models)))
         if options.layout == .standaloneProject {
             files.append(TypeScriptGeneratedTextFile(relativePath: "src/index.ts", contents: rootIndex()))
         }
@@ -56,20 +56,34 @@ public struct TypeScriptApiPackageGenerator {
         TypeScriptGeneratedTextFile(relativePath: "\(options.sourceDirectory)/\(name)", contents: contents)
     }
 
-    private func generatedIndex() -> String {
+    private func generatedIndex(models: String) -> String {
         let flavorExports = switch options.flavor {
             case .plain:
                 ""
             case .tanStackQuery:
                 "\nexport * from \"./tanstack-query.js\";"
         }
+        // A model can be named like a runtime export (a `Url` model's `decodeUrl`). Two star exports of one name
+        // are ambiguous, so the model's export is named explicitly, which takes precedence.
+        let sharedNames = Self.exportedNames(in: models)
+            .intersection(Self.exportedNames(in: TypeScriptRuntimeEmitter().source()))
+            .sorted()
+        let modelOverrides = sharedNames.isEmpty ? "" : "\nexport { \(sharedNames.joined(separator: ", ")) } from \"./models.js\";"
         return """
         // Generated code. Do not edit.
 
         export * from "./runtime.js";
         export * from "./models.js";
-        export * from "./operations.js";\(flavorExports)
+        export * from "./operations.js";\(flavorExports)\(modelOverrides)
         """
+    }
+
+    /// The names a generated TypeScript source declares with a top-level `export`.
+    static func exportedNames(in source: String) -> Set<String> {
+        let declaration = /^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/
+        return Set(source.split(separator: "\n").compactMap { line in
+            line.firstMatch(of: declaration).map { String($0.1) }
+        })
     }
 
     private func rootIndex() -> String {

@@ -74,20 +74,20 @@ struct TypeScriptEventStreamTests {
 
         #expect(models.contains("""
         export function checkUpdate(value: unknown, path: string): void {
-            checkJsonObject(value, path, {
-                "title_text": checkJsonString,
-                "sent_at": checkJsonNullable(checkJsonString),
-                "pinned": checkJsonOptional(checkJsonBoolean),
-                "status": checkJsonString,
-                "items": checkJsonArray(checkItem),
-                "labels": checkJsonMap(checkJsonNullable(checkJsonString)),
+            runtime.checkJsonObject(value, path, {
+                "title_text": runtime.checkJsonString,
+                "sent_at": runtime.checkJsonNullable(runtime.checkJsonString),
+                "pinned": runtime.checkJsonOptional(runtime.checkJsonBoolean),
+                "status": runtime.checkJsonString,
+                "items": runtime.checkJsonArray(checkItem),
+                "labels": runtime.checkJsonMap(runtime.checkJsonNullable(runtime.checkJsonString)),
             });
         }
         """))
         #expect(models.contains("""
         export function checkItem(value: unknown, path: string): void {
-            checkJsonObject(value, path, {
-                "size": checkJsonNumber,
+            runtime.checkJsonObject(value, path, {
+                "size": runtime.checkJsonNumber,
             });
         }
         """))
@@ -127,7 +127,7 @@ struct TypeScriptEventStreamTests {
 
         #expect(models.contains("""
         export function checkEnvelope(value: unknown, path: string): void {
-            const object = checkJsonObject(value, path, {});
+            const object = runtime.checkJsonObject(value, path, {});
             switch (object["kind"]) {
                 case "message":
                     checkPayload(object["payload"] ?? object["data"], path + ".payload");
@@ -136,8 +136,8 @@ struct TypeScriptEventStreamTests {
                     // Unknown discriminators are left to the decoder.
                     return;
             }
-            checkJsonObject(value, path, {
-                "visible": checkJsonNullable(checkJsonBoolean),
+            runtime.checkJsonObject(value, path, {
+                "visible": runtime.checkJsonNullable(runtime.checkJsonBoolean),
             });
         }
         """))

@@ -1,28 +1,8 @@
 // Generated code. Do not edit.
 
 
-import {
-    DateInterval,
-    LocalizedData,
-    PagedResults,
-    PatchableValue,
-    JsonDecoder,
-    decodeArrayBuffer,
-    decodeDate,
-    decodePagedResults,
-    decodeUrl,
-    encodeJsonValue,
-    checkJsonAny,
-    checkJsonArray,
-    checkJsonBoolean,
-    checkJsonMap,
-    checkJsonNullable,
-    checkJsonNumber,
-    checkJsonObject,
-    checkJsonOptional,
-    checkJsonPagedResults,
-    checkJsonString
-} from "./runtime.js";
+import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from "./runtime.js";
+import * as runtime from "./runtime.js";
 
 export interface IdObject {
     id: number;
@@ -38,7 +18,7 @@ export function decodeIdObject(value: unknown): IdObject {
 
 export function encodeIdObject(value: IdObject): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
+    output["id"] = runtime.encodeJsonValue(value.id);
     return output;
 }
 
@@ -58,8 +38,8 @@ export function decodeNamedObject(value: unknown): NamedObject {
 
 export function encodeNamedObject(value: NamedObject): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["name"] = encodeJsonValue(value.name);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["name"] = runtime.encodeJsonValue(value.name);
     return output;
 }
 
@@ -79,8 +59,8 @@ export function decodeLocalizedNamedObject(value: unknown): LocalizedNamedObject
 
 export function encodeLocalizedNamedObject(value: LocalizedNamedObject): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["name"] = encodeJsonValue(value.name);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["name"] = runtime.encodeJsonValue(value.name);
     return output;
 }
 
@@ -114,17 +94,17 @@ export function decodeAuditStamp(value: unknown): AuditStamp {
 
     return {
         createdBy: String(object["created_by"]),
-        createdAt: decodeDate(object["created_at"]),
-        updatedAt: object["updated_at"] == null ? null : decodeDate(object["updated_at"]),
+        createdAt: runtime.decodeDate(object["created_at"]),
+        updatedAt: object["updated_at"] == null ? null : runtime.decodeDate(object["updated_at"]),
     };
 }
 
 export function encodeAuditStamp(value: AuditStamp): unknown {
     const output: Record<string, unknown> = {};
-    output["created_by"] = encodeJsonValue(value.createdBy);
-    output["created_at"] = encodeJsonValue(value.createdAt);
+    output["created_by"] = runtime.encodeJsonValue(value.createdBy);
+    output["created_at"] = runtime.encodeJsonValue(value.createdAt);
     if (value.updatedAt !== undefined) {
-        output["updated_at"] = value.updatedAt === null ? null : encodeJsonValue(value.updatedAt);
+        output["updated_at"] = value.updatedAt === null ? null : runtime.encodeJsonValue(value.updatedAt);
     }
     return output;
 }
@@ -149,31 +129,31 @@ export function decodeUser(value: unknown): User {
         username: String(object["username"]),
         email: object["email"] == null ? null : String(object["email"]),
         phone: object["phone"] == null ? null : String(object["phone"]),
-        hireDate: object["hire_date"] == null ? null : decodeDate(object["hire_date"]),
-        birthDate: object["birth_date"] == null ? null : decodeDate(object["birth_date"]),
-        picture: object["picture"] == null ? null : decodeUrl(object["picture"]),
+        hireDate: object["hire_date"] == null ? null : runtime.decodeDate(object["hire_date"]),
+        birthDate: object["birth_date"] == null ? null : runtime.decodeDate(object["birth_date"]),
+        picture: object["picture"] == null ? null : runtime.decodeUrl(object["picture"]),
     };
 }
 
 export function encodeUser(value: User): unknown {
     const output: Record<string, unknown> = {};
-    output["first_name"] = encodeJsonValue(value.firstName);
-    output["last_name"] = encodeJsonValue(value.lastName);
-    output["username"] = encodeJsonValue(value.username);
+    output["first_name"] = runtime.encodeJsonValue(value.firstName);
+    output["last_name"] = runtime.encodeJsonValue(value.lastName);
+    output["username"] = runtime.encodeJsonValue(value.username);
     if (value.email !== undefined) {
-        output["email"] = value.email === null ? null : encodeJsonValue(value.email);
+        output["email"] = value.email === null ? null : runtime.encodeJsonValue(value.email);
     }
     if (value.phone !== undefined) {
-        output["phone"] = value.phone === null ? null : encodeJsonValue(value.phone);
+        output["phone"] = value.phone === null ? null : runtime.encodeJsonValue(value.phone);
     }
     if (value.hireDate !== undefined) {
-        output["hire_date"] = value.hireDate === null ? null : encodeJsonValue(value.hireDate);
+        output["hire_date"] = value.hireDate === null ? null : runtime.encodeJsonValue(value.hireDate);
     }
     if (value.birthDate !== undefined) {
-        output["birth_date"] = value.birthDate === null ? null : encodeJsonValue(value.birthDate);
+        output["birth_date"] = value.birthDate === null ? null : runtime.encodeJsonValue(value.birthDate);
     }
     if (value.picture !== undefined) {
-        output["picture"] = value.picture === null ? null : encodeJsonValue(value.picture);
+        output["picture"] = value.picture === null ? null : runtime.encodeJsonValue(value.picture);
     }
     return output;
 }
@@ -202,37 +182,37 @@ export function decodeIdentifiedUser(value: unknown): IdentifiedUser {
         username: String(object["username"]),
         email: object["email"] == null ? null : String(object["email"]),
         phone: object["phone"] == null ? null : String(object["phone"]),
-        hireDate: object["hire_date"] == null ? null : decodeDate(object["hire_date"]),
-        birthDate: object["birth_date"] == null ? null : decodeDate(object["birth_date"]),
-        picture: object["picture"] == null ? null : decodeUrl(object["picture"]),
-        creationDate: decodeDate(object["creation_date"]),
-        lastUpdateDate: decodeDate(object["last_update_date"]),
+        hireDate: object["hire_date"] == null ? null : runtime.decodeDate(object["hire_date"]),
+        birthDate: object["birth_date"] == null ? null : runtime.decodeDate(object["birth_date"]),
+        picture: object["picture"] == null ? null : runtime.decodeUrl(object["picture"]),
+        creationDate: runtime.decodeDate(object["creation_date"]),
+        lastUpdateDate: runtime.decodeDate(object["last_update_date"]),
     };
 }
 
 export function encodeIdentifiedUser(value: IdentifiedUser): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["first_name"] = encodeJsonValue(value.firstName);
-    output["last_name"] = encodeJsonValue(value.lastName);
-    output["username"] = encodeJsonValue(value.username);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["first_name"] = runtime.encodeJsonValue(value.firstName);
+    output["last_name"] = runtime.encodeJsonValue(value.lastName);
+    output["username"] = runtime.encodeJsonValue(value.username);
     if (value.email !== undefined) {
-        output["email"] = value.email === null ? null : encodeJsonValue(value.email);
+        output["email"] = value.email === null ? null : runtime.encodeJsonValue(value.email);
     }
     if (value.phone !== undefined) {
-        output["phone"] = value.phone === null ? null : encodeJsonValue(value.phone);
+        output["phone"] = value.phone === null ? null : runtime.encodeJsonValue(value.phone);
     }
     if (value.hireDate !== undefined) {
-        output["hire_date"] = value.hireDate === null ? null : encodeJsonValue(value.hireDate);
+        output["hire_date"] = value.hireDate === null ? null : runtime.encodeJsonValue(value.hireDate);
     }
     if (value.birthDate !== undefined) {
-        output["birth_date"] = value.birthDate === null ? null : encodeJsonValue(value.birthDate);
+        output["birth_date"] = value.birthDate === null ? null : runtime.encodeJsonValue(value.birthDate);
     }
     if (value.picture !== undefined) {
-        output["picture"] = value.picture === null ? null : encodeJsonValue(value.picture);
+        output["picture"] = value.picture === null ? null : runtime.encodeJsonValue(value.picture);
     }
-    output["creation_date"] = encodeJsonValue(value.creationDate);
-    output["last_update_date"] = encodeJsonValue(value.lastUpdateDate);
+    output["creation_date"] = runtime.encodeJsonValue(value.creationDate);
+    output["last_update_date"] = runtime.encodeJsonValue(value.lastUpdateDate);
     return output;
 }
 
@@ -250,7 +230,7 @@ export function decodeIdUser(value: unknown): IdUser {
 
 export function encodeIdUser(value: IdUser): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
+    output["id"] = runtime.encodeJsonValue(value.id);
     return output;
 }
 
@@ -282,23 +262,23 @@ export function decodePatchedUser(value: unknown): PatchedUser {
 
 export function encodePatchedUser(value: PatchedUser): unknown {
     const output: Record<string, unknown> = {};
-    output["first_name"] = encodeJsonValue(value.firstName);
-    output["last_name"] = encodeJsonValue(value.lastName);
-    output["username"] = encodeJsonValue(value.username);
+    output["first_name"] = runtime.encodeJsonValue(value.firstName);
+    output["last_name"] = runtime.encodeJsonValue(value.lastName);
+    output["username"] = runtime.encodeJsonValue(value.username);
     if (value.email !== undefined) {
-        output["email"] = value.email === null ? null : encodeJsonValue(value.email);
+        output["email"] = value.email === null ? null : runtime.encodeJsonValue(value.email);
     }
     if (value.phone !== undefined) {
-        output["phone"] = value.phone === null ? null : encodeJsonValue(value.phone);
+        output["phone"] = value.phone === null ? null : runtime.encodeJsonValue(value.phone);
     }
     if (value.hireDate !== undefined) {
-        output["hire_date"] = value.hireDate === null ? null : encodeJsonValue(value.hireDate);
+        output["hire_date"] = value.hireDate === null ? null : runtime.encodeJsonValue(value.hireDate);
     }
     if (value.birthDate !== undefined) {
-        output["birth_date"] = value.birthDate === null ? null : encodeJsonValue(value.birthDate);
+        output["birth_date"] = value.birthDate === null ? null : runtime.encodeJsonValue(value.birthDate);
     }
     if (value.picture !== undefined) {
-        output["picture"] = value.picture === null ? null : encodeJsonValue(value.picture);
+        output["picture"] = value.picture === null ? null : runtime.encodeJsonValue(value.picture);
     }
     return output;
 }
@@ -317,7 +297,7 @@ export function decodeRole(value: unknown): Role {
 
 export function encodeRole(value: Role): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
+    output["name"] = runtime.encodeJsonValue(value.name);
     return output;
 }
 
@@ -334,17 +314,17 @@ export function decodeIdentifiedRole(value: unknown): IdentifiedRole {
     return {
         id: Number(object["id"]),
         name: String(object["name"]),
-        creationDate: decodeDate(object["creation_date"]),
-        lastUpdateDate: decodeDate(object["last_update_date"]),
+        creationDate: runtime.decodeDate(object["creation_date"]),
+        lastUpdateDate: runtime.decodeDate(object["last_update_date"]),
     };
 }
 
 export function encodeIdentifiedRole(value: IdentifiedRole): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["name"] = encodeJsonValue(value.name);
-    output["creation_date"] = encodeJsonValue(value.creationDate);
-    output["last_update_date"] = encodeJsonValue(value.lastUpdateDate);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["name"] = runtime.encodeJsonValue(value.name);
+    output["creation_date"] = runtime.encodeJsonValue(value.creationDate);
+    output["last_update_date"] = runtime.encodeJsonValue(value.lastUpdateDate);
     return output;
 }
 
@@ -362,7 +342,7 @@ export function decodeIdRole(value: unknown): IdRole {
 
 export function encodeIdRole(value: IdRole): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
+    output["id"] = runtime.encodeJsonValue(value.id);
     return output;
 }
 
@@ -380,7 +360,7 @@ export function decodePatchedRole(value: unknown): PatchedRole {
 
 export function encodePatchedRole(value: PatchedRole): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
+    output["name"] = runtime.encodeJsonValue(value.name);
     return output;
 }
 
@@ -398,7 +378,7 @@ export function decodeGroup(value: unknown): Group {
 
 export function encodeGroup(value: Group): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
+    output["name"] = runtime.encodeJsonValue(value.name);
     return output;
 }
 
@@ -415,17 +395,17 @@ export function decodeIdentifiedGroup(value: unknown): IdentifiedGroup {
     return {
         id: Number(object["id"]),
         name: String(object["name"]),
-        creationDate: decodeDate(object["creation_date"]),
-        lastUpdateDate: decodeDate(object["last_update_date"]),
+        creationDate: runtime.decodeDate(object["creation_date"]),
+        lastUpdateDate: runtime.decodeDate(object["last_update_date"]),
     };
 }
 
 export function encodeIdentifiedGroup(value: IdentifiedGroup): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["name"] = encodeJsonValue(value.name);
-    output["creation_date"] = encodeJsonValue(value.creationDate);
-    output["last_update_date"] = encodeJsonValue(value.lastUpdateDate);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["name"] = runtime.encodeJsonValue(value.name);
+    output["creation_date"] = runtime.encodeJsonValue(value.creationDate);
+    output["last_update_date"] = runtime.encodeJsonValue(value.lastUpdateDate);
     return output;
 }
 
@@ -443,7 +423,7 @@ export function decodeIdGroup(value: unknown): IdGroup {
 
 export function encodeIdGroup(value: IdGroup): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
+    output["id"] = runtime.encodeJsonValue(value.id);
     return output;
 }
 
@@ -461,7 +441,7 @@ export function decodePatchedGroup(value: unknown): PatchedGroup {
 
 export function encodePatchedGroup(value: PatchedGroup): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
+    output["name"] = runtime.encodeJsonValue(value.name);
     return output;
 }
 
@@ -481,7 +461,7 @@ export function decodeStructure(value: unknown): Structure {
 
 export function encodeStructure(value: Structure): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
+    output["name"] = runtime.encodeJsonValue(value.name);
     output["type"] = encodeStructureType(value.type_);
     return output;
 }
@@ -501,18 +481,18 @@ export function decodeIdentifiedStructure(value: unknown): IdentifiedStructure {
         id: Number(object["id"]),
         name: String(object["name"]),
         type_: decodeStructureType(object["type"]),
-        creationDate: decodeDate(object["creation_date"]),
-        lastUpdateDate: decodeDate(object["last_update_date"]),
+        creationDate: runtime.decodeDate(object["creation_date"]),
+        lastUpdateDate: runtime.decodeDate(object["last_update_date"]),
     };
 }
 
 export function encodeIdentifiedStructure(value: IdentifiedStructure): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["name"] = encodeJsonValue(value.name);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["name"] = runtime.encodeJsonValue(value.name);
     output["type"] = encodeStructureType(value.type_);
-    output["creation_date"] = encodeJsonValue(value.creationDate);
-    output["last_update_date"] = encodeJsonValue(value.lastUpdateDate);
+    output["creation_date"] = runtime.encodeJsonValue(value.creationDate);
+    output["last_update_date"] = runtime.encodeJsonValue(value.lastUpdateDate);
     return output;
 }
 
@@ -530,7 +510,7 @@ export function decodeIdStructure(value: unknown): IdStructure {
 
 export function encodeIdStructure(value: IdStructure): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
+    output["id"] = runtime.encodeJsonValue(value.id);
     return output;
 }
 
@@ -550,8 +530,8 @@ export function decodePatchedStructure(value: unknown): PatchedStructure {
 
 export function encodePatchedStructure(value: PatchedStructure): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
-    output["type"] = encodeJsonValue(value.type_);
+    output["name"] = runtime.encodeJsonValue(value.name);
+    output["type"] = runtime.encodeJsonValue(value.type_);
     return output;
 }
 
@@ -593,19 +573,19 @@ export function decodeEmailNotification(value: unknown): EmailNotification {
 
 export function encodeEmailNotification(value: EmailNotification): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["subject"] = encodeJsonValue(value.subject);
-    output["body"] = encodeJsonValue(value.body);
-    output["recipients"] = value.recipients.map((item) => encodeJsonValue(item));
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["subject"] = runtime.encodeJsonValue(value.subject);
+    output["body"] = runtime.encodeJsonValue(value.body);
+    output["recipients"] = value.recipients.map((item) => runtime.encodeJsonValue(item));
     return output;
 }
 
 export function checkEmailNotification(value: unknown, path: string): void {
-    checkJsonObject(value, path, {
-        "id": checkJsonString,
-        "subject": checkJsonString,
-        "body": checkJsonString,
-        "recipients": checkJsonArray(checkJsonString),
+    runtime.checkJsonObject(value, path, {
+        "id": runtime.checkJsonString,
+        "subject": runtime.checkJsonString,
+        "body": runtime.checkJsonString,
+        "recipients": runtime.checkJsonArray(runtime.checkJsonString),
     });
 }
 
@@ -629,19 +609,19 @@ export function decodePushNotification(value: unknown): PushNotification {
 
 export function encodePushNotification(value: PushNotification): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["title"] = encodeJsonValue(value.title);
-    output["body"] = encodeJsonValue(value.body);
-    output["custom_data"] = Object.fromEntries(Object.entries(value.customData).map(([key, item]) => [key, item == null ? null : encodeJsonValue(item)]));
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["title"] = runtime.encodeJsonValue(value.title);
+    output["body"] = runtime.encodeJsonValue(value.body);
+    output["custom_data"] = Object.fromEntries(Object.entries(value.customData).map(([key, item]) => [key, item == null ? null : runtime.encodeJsonValue(item)]));
     return output;
 }
 
 export function checkPushNotification(value: unknown, path: string): void {
-    checkJsonObject(value, path, {
-        "id": checkJsonString,
-        "title": checkJsonString,
-        "body": checkJsonString,
-        "custom_data": checkJsonMap(checkJsonNullable(checkJsonString)),
+    runtime.checkJsonObject(value, path, {
+        "id": runtime.checkJsonString,
+        "title": runtime.checkJsonString,
+        "body": runtime.checkJsonString,
+        "custom_data": runtime.checkJsonMap(runtime.checkJsonNullable(runtime.checkJsonString)),
     });
 }
 
@@ -664,7 +644,7 @@ export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope
             objectType: "email",
             payload: decodeEmailNotification((object["payload"] ?? object["data"])),
             visibility: decodeSampleVisibility(object["visibility"]),
-            sentAt: object["sent_at"] == null ? null : decodeDate(object["sent_at"]),
+            sentAt: object["sent_at"] == null ? null : runtime.decodeDate(object["sent_at"]),
         };
     case "push":
 
@@ -672,7 +652,7 @@ export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope
             objectType: "push",
             payload: decodePushNotification((object["payload"] ?? object["data"])),
             visibility: decodeSampleVisibility(object["visibility"]),
-            sentAt: object["sent_at"] == null ? null : decodeDate(object["sent_at"]),
+            sentAt: object["sent_at"] == null ? null : runtime.decodeDate(object["sent_at"]),
         };
         default:
             return { objectType: "__garbage__", rawValue: value };
@@ -689,7 +669,7 @@ export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown
         output["channel"] = value.objectType;
         output["visibility"] = encodeSampleVisibility(value.visibility);
         if (value.sentAt !== undefined) {
-            output["sent_at"] = value.sentAt === null ? null : encodeJsonValue(value.sentAt);
+            output["sent_at"] = value.sentAt === null ? null : runtime.encodeJsonValue(value.sentAt);
         }
         output["payload"] = encodeEmailNotification(value.payload);
         return output;
@@ -697,7 +677,7 @@ export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown
         output["channel"] = value.objectType;
         output["visibility"] = encodeSampleVisibility(value.visibility);
         if (value.sentAt !== undefined) {
-            output["sent_at"] = value.sentAt === null ? null : encodeJsonValue(value.sentAt);
+            output["sent_at"] = value.sentAt === null ? null : runtime.encodeJsonValue(value.sentAt);
         }
         output["payload"] = encodePushNotification(value.payload);
         return output;
@@ -705,7 +685,7 @@ export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown
 }
 
 export function checkNotificationEnvelope(value: unknown, path: string): void {
-    const object = checkJsonObject(value, path, {});
+    const object = runtime.checkJsonObject(value, path, {});
     switch (object["channel"]) {
         case "email":
             checkEmailNotification(object["payload"] ?? object["data"], path + ".payload");
@@ -717,9 +697,9 @@ export function checkNotificationEnvelope(value: unknown, path: string): void {
             // Unknown discriminators are left to the decoder.
             return;
     }
-    checkJsonObject(value, path, {
-        "visibility": checkJsonString,
-        "sent_at": checkJsonNullable(checkJsonString),
+    runtime.checkJsonObject(value, path, {
+        "visibility": runtime.checkJsonString,
+        "sent_at": runtime.checkJsonNullable(runtime.checkJsonString),
     });
 }
 
@@ -772,11 +752,11 @@ export function decodePrimitiveMatrix(value: unknown): PrimitiveMatrix {
         unsignedTinyCount: Number(object["unsigned_tiny_count"]),
         ratio: Number(object["ratio"]),
         enabled: Boolean(object["enabled"]),
-        createdAt: decodeDate(object["created_at"]),
+        createdAt: runtime.decodeDate(object["created_at"]),
         businessDate: String(object["business_date"]),
         businessTime: String(object["business_time"]),
-        callbackUrl: object["callback_url"] == null ? null : decodeUrl(object["callback_url"]),
-        payload: decodeArrayBuffer(object["payload"]),
+        callbackUrl: object["callback_url"] == null ? null : runtime.decodeUrl(object["callback_url"]),
+        payload: runtime.decodeArrayBuffer(object["payload"]),
         metadata: Object.fromEntries(Object.entries((object["metadata"] ?? {}) as Record<string, unknown>).map(([key, item]) => [key, item == null ? null : String(item)])),
         aliases: ((object["aliases"] ?? []) as unknown[]).map((item) => String(item)),
         steps: ((object["steps"] ?? []) as unknown[]).map((item) => Number(item)),
@@ -791,36 +771,36 @@ export function decodePrimitiveMatrix(value: unknown): PrimitiveMatrix {
 
 export function encodePrimitiveMatrix(value: PrimitiveMatrix): unknown {
     const output: Record<string, unknown> = {};
-    output["uuid"] = encodeJsonValue(value.uuid);
-    output["title"] = encodeJsonValue(value.title);
-    output["count"] = encodeJsonValue(value.count);
-    output["large_count"] = encodeJsonValue(value.largeCount);
-    output["medium_count"] = encodeJsonValue(value.mediumCount);
-    output["small_count"] = encodeJsonValue(value.smallCount);
-    output["tiny_count"] = encodeJsonValue(value.tinyCount);
-    output["unsigned_count"] = encodeJsonValue(value.unsignedCount);
-    output["unsigned_large_count"] = encodeJsonValue(value.unsignedLargeCount);
-    output["unsigned_medium_count"] = encodeJsonValue(value.unsignedMediumCount);
-    output["unsigned_small_count"] = encodeJsonValue(value.unsignedSmallCount);
-    output["unsigned_tiny_count"] = encodeJsonValue(value.unsignedTinyCount);
-    output["ratio"] = encodeJsonValue(value.ratio);
-    output["enabled"] = encodeJsonValue(value.enabled);
-    output["created_at"] = encodeJsonValue(value.createdAt);
-    output["business_date"] = encodeJsonValue(value.businessDate);
-    output["business_time"] = encodeJsonValue(value.businessTime);
+    output["uuid"] = runtime.encodeJsonValue(value.uuid);
+    output["title"] = runtime.encodeJsonValue(value.title);
+    output["count"] = runtime.encodeJsonValue(value.count);
+    output["large_count"] = runtime.encodeJsonValue(value.largeCount);
+    output["medium_count"] = runtime.encodeJsonValue(value.mediumCount);
+    output["small_count"] = runtime.encodeJsonValue(value.smallCount);
+    output["tiny_count"] = runtime.encodeJsonValue(value.tinyCount);
+    output["unsigned_count"] = runtime.encodeJsonValue(value.unsignedCount);
+    output["unsigned_large_count"] = runtime.encodeJsonValue(value.unsignedLargeCount);
+    output["unsigned_medium_count"] = runtime.encodeJsonValue(value.unsignedMediumCount);
+    output["unsigned_small_count"] = runtime.encodeJsonValue(value.unsignedSmallCount);
+    output["unsigned_tiny_count"] = runtime.encodeJsonValue(value.unsignedTinyCount);
+    output["ratio"] = runtime.encodeJsonValue(value.ratio);
+    output["enabled"] = runtime.encodeJsonValue(value.enabled);
+    output["created_at"] = runtime.encodeJsonValue(value.createdAt);
+    output["business_date"] = runtime.encodeJsonValue(value.businessDate);
+    output["business_time"] = runtime.encodeJsonValue(value.businessTime);
     if (value.callbackUrl !== undefined) {
-        output["callback_url"] = value.callbackUrl === null ? null : encodeJsonValue(value.callbackUrl);
+        output["callback_url"] = value.callbackUrl === null ? null : runtime.encodeJsonValue(value.callbackUrl);
     }
-    output["payload"] = encodeJsonValue(value.payload);
-    output["metadata"] = Object.fromEntries(Object.entries(value.metadata).map(([key, item]) => [key, item == null ? null : encodeJsonValue(item)]));
-    output["aliases"] = value.aliases.map((item) => encodeJsonValue(item));
-    output["steps"] = value.steps.map((item) => encodeJsonValue(item));
+    output["payload"] = runtime.encodeJsonValue(value.payload);
+    output["metadata"] = Object.fromEntries(Object.entries(value.metadata).map(([key, item]) => [key, item == null ? null : runtime.encodeJsonValue(item)]));
+    output["aliases"] = value.aliases.map((item) => runtime.encodeJsonValue(item));
+    output["steps"] = value.steps.map((item) => runtime.encodeJsonValue(item));
     output["visibility"] = encodeSampleVisibility(value.visibility);
     output["score"] = encodeSampleScore(value.score);
     output["audit"] = encodeAuditStamp(value.audit);
     output["related"] = value.related.map((item) => encodeNamedObject(item));
-    output["external_window"] = encodeJsonValue(value.externalWindow);
-    output["archived"] = encodeJsonValue(value.archived);
+    output["external_window"] = runtime.encodeJsonValue(value.externalWindow);
+    output["archived"] = runtime.encodeJsonValue(value.archived);
     return output;
 }
 
@@ -860,8 +840,8 @@ export function decodeUploadReceipt(value: unknown): UploadReceipt {
 
 export function encodeUploadReceipt(value: UploadReceipt): unknown {
     const output: Record<string, unknown> = {};
-    output["upload_id"] = encodeJsonValue(value.uploadId);
-    output["bytes"] = encodeJsonValue(value.bytes);
+    output["upload_id"] = runtime.encodeJsonValue(value.uploadId);
+    output["bytes"] = runtime.encodeJsonValue(value.bytes);
     output["state"] = encodeUploadState(value.state);
     return output;
 }
@@ -900,9 +880,9 @@ export function decodeDeleteReceiptRequest(value: unknown): DeleteReceiptRequest
 
 export function encodeDeleteReceiptRequest(value: DeleteReceiptRequest): unknown {
     const output: Record<string, unknown> = {};
-    output["upload_ids"] = value.uploadIds.map((item) => encodeJsonValue(item));
+    output["upload_ids"] = value.uploadIds.map((item) => runtime.encodeJsonValue(item));
     if (value.reason !== undefined) {
-        output["reason"] = value.reason === null ? null : encodeJsonValue(value.reason);
+        output["reason"] = value.reason === null ? null : runtime.encodeJsonValue(value.reason);
     }
     return output;
 }
@@ -923,9 +903,9 @@ export function decodeReportRequest(value: unknown): ReportRequest {
 
 export function encodeReportRequest(value: ReportRequest): unknown {
     const output: Record<string, unknown> = {};
-    output["query"] = encodeJsonValue(value.query);
+    output["query"] = runtime.encodeJsonValue(value.query);
     if (value.rowLimit !== undefined) {
-        output["row_limit"] = value.rowLimit === null ? null : encodeJsonValue(value.rowLimit);
+        output["row_limit"] = value.rowLimit === null ? null : runtime.encodeJsonValue(value.rowLimit);
     }
     return output;
 }
@@ -944,13 +924,13 @@ export function decodeReportProgress(value: unknown): ReportProgress {
 
 export function encodeReportProgress(value: ReportProgress): unknown {
     const output: Record<string, unknown> = {};
-    output["percent"] = encodeJsonValue(value.percent);
+    output["percent"] = runtime.encodeJsonValue(value.percent);
     return output;
 }
 
 export function checkReportProgress(value: unknown, path: string): void {
-    checkJsonObject(value, path, {
-        "percent": checkJsonNumber,
+    runtime.checkJsonObject(value, path, {
+        "percent": runtime.checkJsonNumber,
     });
 }
 
@@ -970,15 +950,15 @@ export function decodeReportRow(value: unknown): ReportRow {
 
 export function encodeReportRow(value: ReportRow): unknown {
     const output: Record<string, unknown> = {};
-    output["index"] = encodeJsonValue(value.index);
-    output["value"] = encodeJsonValue(value.value);
+    output["index"] = runtime.encodeJsonValue(value.index);
+    output["value"] = runtime.encodeJsonValue(value.value);
     return output;
 }
 
 export function checkReportRow(value: unknown, path: string): void {
-    checkJsonObject(value, path, {
-        "index": checkJsonNumber,
-        "value": checkJsonString,
+    runtime.checkJsonObject(value, path, {
+        "index": runtime.checkJsonNumber,
+        "value": runtime.checkJsonString,
     });
 }
 
@@ -992,21 +972,21 @@ export function decodeReportSummary(value: unknown): ReportSummary {
 
     return {
         rowCount: Number(object["row_count"]),
-        completedAt: decodeDate(object["completed_at"]),
+        completedAt: runtime.decodeDate(object["completed_at"]),
     };
 }
 
 export function encodeReportSummary(value: ReportSummary): unknown {
     const output: Record<string, unknown> = {};
-    output["row_count"] = encodeJsonValue(value.rowCount);
-    output["completed_at"] = encodeJsonValue(value.completedAt);
+    output["row_count"] = runtime.encodeJsonValue(value.rowCount);
+    output["completed_at"] = runtime.encodeJsonValue(value.completedAt);
     return output;
 }
 
 export function checkReportSummary(value: unknown, path: string): void {
-    checkJsonObject(value, path, {
-        "row_count": checkJsonNumber,
-        "completed_at": checkJsonString,
+    runtime.checkJsonObject(value, path, {
+        "row_count": runtime.checkJsonNumber,
+        "completed_at": runtime.checkJsonString,
     });
 }
 
@@ -1026,15 +1006,15 @@ export function decodeReportFailure(value: unknown): ReportFailure {
 
 export function encodeReportFailure(value: ReportFailure): unknown {
     const output: Record<string, unknown> = {};
-    output["code"] = encodeJsonValue(value.code);
-    output["message"] = encodeJsonValue(value.message);
+    output["code"] = runtime.encodeJsonValue(value.code);
+    output["message"] = runtime.encodeJsonValue(value.message);
     return output;
 }
 
 export function checkReportFailure(value: unknown, path: string): void {
-    checkJsonObject(value, path, {
-        "code": checkJsonString,
-        "message": checkJsonString,
+    runtime.checkJsonObject(value, path, {
+        "code": runtime.checkJsonString,
+        "message": runtime.checkJsonString,
     });
 }
 
@@ -1076,10 +1056,10 @@ export function decodeProject(value: unknown): Project {
 
 export function encodeProject(value: Project): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
+    output["name"] = runtime.encodeJsonValue(value.name);
     output["status"] = encodeTenantStatus(value.status);
     output["owners"] = value.owners.map((item) => encodeNamedObject(item));
-    output["labels"] = Object.fromEntries(Object.entries(value.labels).map(([key, item]) => [key, item == null ? null : encodeJsonValue(item)]));
+    output["labels"] = Object.fromEntries(Object.entries(value.labels).map(([key, item]) => [key, item == null ? null : runtime.encodeJsonValue(item)]));
     return output;
 }
 
@@ -1102,20 +1082,20 @@ export function decodeIdentifiedProject(value: unknown): IdentifiedProject {
         status: decodeTenantStatus(object["status"]),
         owners: ((object["owners"] ?? []) as unknown[]).map((item) => decodeNamedObject(item)),
         labels: Object.fromEntries(Object.entries((object["labels"] ?? {}) as Record<string, unknown>).map(([key, item]) => [key, item == null ? null : String(item)])),
-        creationDate: decodeDate(object["creation_date"]),
-        lastUpdateDate: decodeDate(object["last_update_date"]),
+        creationDate: runtime.decodeDate(object["creation_date"]),
+        lastUpdateDate: runtime.decodeDate(object["last_update_date"]),
     };
 }
 
 export function encodeIdentifiedProject(value: IdentifiedProject): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["name"] = encodeJsonValue(value.name);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["name"] = runtime.encodeJsonValue(value.name);
     output["status"] = encodeTenantStatus(value.status);
     output["owners"] = value.owners.map((item) => encodeNamedObject(item));
-    output["labels"] = Object.fromEntries(Object.entries(value.labels).map(([key, item]) => [key, item == null ? null : encodeJsonValue(item)]));
-    output["creation_date"] = encodeJsonValue(value.creationDate);
-    output["last_update_date"] = encodeJsonValue(value.lastUpdateDate);
+    output["labels"] = Object.fromEntries(Object.entries(value.labels).map(([key, item]) => [key, item == null ? null : runtime.encodeJsonValue(item)]));
+    output["creation_date"] = runtime.encodeJsonValue(value.creationDate);
+    output["last_update_date"] = runtime.encodeJsonValue(value.lastUpdateDate);
     return output;
 }
 
@@ -1133,7 +1113,7 @@ export function decodeIdProject(value: unknown): IdProject {
 
 export function encodeIdProject(value: IdProject): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
+    output["id"] = runtime.encodeJsonValue(value.id);
     return output;
 }
 
@@ -1157,10 +1137,10 @@ export function decodePatchedProject(value: unknown): PatchedProject {
 
 export function encodePatchedProject(value: PatchedProject): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = encodeJsonValue(value.name);
-    output["status"] = encodeJsonValue(value.status);
-    output["owners"] = encodeJsonValue(value.owners);
-    output["labels"] = encodeJsonValue(value.labels);
+    output["name"] = runtime.encodeJsonValue(value.name);
+    output["status"] = runtime.encodeJsonValue(value.status);
+    output["owners"] = runtime.encodeJsonValue(value.owners);
+    output["labels"] = runtime.encodeJsonValue(value.labels);
     return output;
 }
 
@@ -1177,21 +1157,21 @@ export function decodeTask(value: unknown): Task {
     return {
         title: String(object["title"]),
         details: object["details"] == null ? null : String(object["details"]),
-        dueAt: object["due_at"] == null ? null : decodeDate(object["due_at"]),
+        dueAt: object["due_at"] == null ? null : runtime.decodeDate(object["due_at"]),
         done: Boolean(object["done"]),
     };
 }
 
 export function encodeTask(value: Task): unknown {
     const output: Record<string, unknown> = {};
-    output["title"] = encodeJsonValue(value.title);
+    output["title"] = runtime.encodeJsonValue(value.title);
     if (value.details !== undefined) {
-        output["details"] = value.details === null ? null : encodeJsonValue(value.details);
+        output["details"] = value.details === null ? null : runtime.encodeJsonValue(value.details);
     }
     if (value.dueAt !== undefined) {
-        output["due_at"] = value.dueAt === null ? null : encodeJsonValue(value.dueAt);
+        output["due_at"] = value.dueAt === null ? null : runtime.encodeJsonValue(value.dueAt);
     }
-    output["done"] = encodeJsonValue(value.done);
+    output["done"] = runtime.encodeJsonValue(value.done);
     return output;
 }
 
@@ -1212,26 +1192,26 @@ export function decodeIdentifiedTask(value: unknown): IdentifiedTask {
         id: String(object["id"]),
         title: String(object["title"]),
         details: object["details"] == null ? null : String(object["details"]),
-        dueAt: object["due_at"] == null ? null : decodeDate(object["due_at"]),
+        dueAt: object["due_at"] == null ? null : runtime.decodeDate(object["due_at"]),
         done: Boolean(object["done"]),
-        creationDate: decodeDate(object["creation_date"]),
-        lastUpdateDate: decodeDate(object["last_update_date"]),
+        creationDate: runtime.decodeDate(object["creation_date"]),
+        lastUpdateDate: runtime.decodeDate(object["last_update_date"]),
     };
 }
 
 export function encodeIdentifiedTask(value: IdentifiedTask): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
-    output["title"] = encodeJsonValue(value.title);
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["title"] = runtime.encodeJsonValue(value.title);
     if (value.details !== undefined) {
-        output["details"] = value.details === null ? null : encodeJsonValue(value.details);
+        output["details"] = value.details === null ? null : runtime.encodeJsonValue(value.details);
     }
     if (value.dueAt !== undefined) {
-        output["due_at"] = value.dueAt === null ? null : encodeJsonValue(value.dueAt);
+        output["due_at"] = value.dueAt === null ? null : runtime.encodeJsonValue(value.dueAt);
     }
-    output["done"] = encodeJsonValue(value.done);
-    output["creation_date"] = encodeJsonValue(value.creationDate);
-    output["last_update_date"] = encodeJsonValue(value.lastUpdateDate);
+    output["done"] = runtime.encodeJsonValue(value.done);
+    output["creation_date"] = runtime.encodeJsonValue(value.creationDate);
+    output["last_update_date"] = runtime.encodeJsonValue(value.lastUpdateDate);
     return output;
 }
 
@@ -1249,7 +1229,7 @@ export function decodeIdTask(value: unknown): IdTask {
 
 export function encodeIdTask(value: IdTask): unknown {
     const output: Record<string, unknown> = {};
-    output["id"] = encodeJsonValue(value.id);
+    output["id"] = runtime.encodeJsonValue(value.id);
     return output;
 }
 
@@ -1273,14 +1253,14 @@ export function decodePatchedTask(value: unknown): PatchedTask {
 
 export function encodePatchedTask(value: PatchedTask): unknown {
     const output: Record<string, unknown> = {};
-    output["title"] = encodeJsonValue(value.title);
+    output["title"] = runtime.encodeJsonValue(value.title);
     if (value.details !== undefined) {
-        output["details"] = value.details === null ? null : encodeJsonValue(value.details);
+        output["details"] = value.details === null ? null : runtime.encodeJsonValue(value.details);
     }
     if (value.dueAt !== undefined) {
-        output["due_at"] = value.dueAt === null ? null : encodeJsonValue(value.dueAt);
+        output["due_at"] = value.dueAt === null ? null : runtime.encodeJsonValue(value.dueAt);
     }
-    output["done"] = encodeJsonValue(value.done);
+    output["done"] = runtime.encodeJsonValue(value.done);
     return output;
 }
 
@@ -1292,12 +1272,12 @@ export function decodeCompleteTaskRequest(value: unknown): CompleteTaskRequest {
     const object = (value ?? {}) as Record<string, unknown>;
 
     return {
-        completedAt: decodeDate(object["completed_at"]),
+        completedAt: runtime.decodeDate(object["completed_at"]),
     };
 }
 
 export function encodeCompleteTaskRequest(value: CompleteTaskRequest): unknown {
     const output: Record<string, unknown> = {};
-    output["completed_at"] = encodeJsonValue(value.completedAt);
+    output["completed_at"] = runtime.encodeJsonValue(value.completedAt);
     return output;
 }
