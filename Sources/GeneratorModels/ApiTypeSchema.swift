@@ -119,6 +119,9 @@ public indirect enum ApiTypeSchema: Sendable {
     ///   - typeName: The name of the type defined. `TestEnum` would create a enum type `enum TestEnum: String {}`
     ///   - values: An array of 2-value tuple for the enum values.
     ///   - initialValue: In the context of a `ApiModelProperty`, the initial value of the enum field is set. Must match a `name` in the array of values
+    ///   - supportGarbage: When `true` (the default), decoding a value the enum does not declare yields an extra
+    ///     `garbage` case (wire value `__garbage__`) instead of failing, so adding a value never breaks an older
+    ///     client or server. Pass `false` to make unknown values a decoding error.
     ///
     /// Example:
     ///
@@ -139,7 +142,7 @@ public indirect enum ApiTypeSchema: Sendable {
     /// ```
     ///
     /// > The `initialValue` must match the `name` of one of the values.
-    case stringEnum(typeName: String, values: [(name: String, rawName: String)], initialValue: String? = nil, uuid: UUID = .init(), supportGarbage: Bool = false)
+    case stringEnum(typeName: String, values: [(name: String, rawName: String)], initialValue: String? = nil, uuid: UUID = .init(), supportGarbage: Bool = true)
 
     /// A `enum` with a base-type of `Swift.Int`
     ///

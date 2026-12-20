@@ -5,6 +5,9 @@ import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
 import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.SampleVisibility
+import com.example.api.tenant.project.models.Project
+import com.example.api.tenant.shared.TenantStatus
+import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.decodeFromString
@@ -28,6 +31,25 @@ class ModelTest {
         assertEquals("\"internal\"", json.encodeToString(SampleVisibility.Internal))
         assertEquals(SampleVisibility.Garbage, json.decodeFromString<SampleVisibility>("\"future-value\""))
     }
+
+    @Test
+    fun enumsTolerateUnknownValuesByDefault() {
+        assertEquals(TenantStatus.Garbage, Json.decodeFromString<TenantStatus>("\"archived\""))
+        assertEquals(TenantStatus.Garbage, TenantStatus.fromValue("archived"))
+    }
+
+    @Test
+    fun runtimeCodecDecodesUnknownFieldsAndUnknownEnumValues() =
+        runBlocking {
+            val body = """{"name":"Plant 1","status":"archived","owners":[],"labels":{},"archived_by":"someone"}"""
+            val project =
+                JsonBodyCodec().decode(
+                    ApiResponse(statusCode = 200, body = body.encodeToByteArray(), mimeType = "application/json"),
+                    ApiResponseType("Project", "application/json", Project.serializer()),
+                )
+            assertEquals("Plant 1", project.name)
+            assertEquals(TenantStatus.Garbage, project.status)
+        }
 
     @Test
     fun polymorphicAlternatePayloadAndUnknownValueRoundTrip() {

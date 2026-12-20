@@ -64,7 +64,7 @@ export function encodeLocalizedNamedObject(value: LocalizedNamedObject): unknown
     return output;
 }
 
-export type StructureType = "plant" | "production_line" | "workstation" | "equipment";
+export type StructureType = "plant" | "production_line" | "workstation" | "equipment" | "__garbage__";
 
 export function decodeStructureType(value: unknown): StructureType {
     const rawValue = String(value);
@@ -75,7 +75,7 @@ export function decodeStructureType(value: unknown): StructureType {
         case "equipment":
             return rawValue as StructureType;
         default:
-            throw new Error(`Unknown StructureType value: ${String(value)}`);
+            return "__garbage__";
     }
 }
 
@@ -1018,7 +1018,7 @@ export function checkReportFailure(value: unknown, path: string): void {
     });
 }
 
-export type TenantStatus = "trial" | "active" | "suspended";
+export type TenantStatus = "trial" | "active" | "suspended" | "__garbage__";
 
 export function decodeTenantStatus(value: unknown): TenantStatus {
     const rawValue = String(value);
@@ -1028,7 +1028,7 @@ export function decodeTenantStatus(value: unknown): TenantStatus {
         case "suspended":
             return rawValue as TenantStatus;
         default:
-            throw new Error(`Unknown TenantStatus value: ${String(value)}`);
+            return "__garbage__";
     }
 }
 

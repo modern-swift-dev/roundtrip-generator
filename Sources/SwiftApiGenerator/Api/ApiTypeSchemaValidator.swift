@@ -73,7 +73,9 @@ struct ApiTypeSchemaValidator {
 
                 if supportGarbage,
                    values.map(\.name.swiftEnumValueDeclaration).contains("garbage") || values.map(\.rawName).contains("__garbage__") {
-                    throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
+                    throw ApiValidationError.failed(
+                        "Enum Type named \(typeName) declares the reserved garbage case or __garbage__ value; pass supportGarbage: false to declare it",
+                    )
                 }
 
                 if let initialValue, !values.map(\.name).contains(initialValue) {

@@ -444,6 +444,7 @@ public extension ApiModelProperty {
     /// - parameter required: Boolean that dictates if this property is required or optional
     /// - parameter equatable: Boolean that dictates if this property is part of the `Equatable` protocol
     /// - parameter hashable: Boolean that dictates if this property is part of the `Hashable` protocol
+    /// - parameter supportGarbage: Decode values the enum does not declare to a `garbage` case instead of failing
     static func stringEnum(
         _ named: String,
         propertyName: String? = nil,
@@ -453,7 +454,7 @@ public extension ApiModelProperty {
         required: Bool = true,
         equatable: Bool = false,
         hashable: Bool = false,
-        supportGarbage: Bool = false,
+        supportGarbage: Bool = true,
     ) -> ApiModelProperty {
         make(
             named,
@@ -479,6 +480,7 @@ public extension ApiModelProperty {
     /// - parameter required: Boolean that dictates if this property is required or optional
     /// - parameter equatable: Boolean that dictates if this property is part of the `Equatable` protocol
     /// - parameter hashable: Boolean that dictates if this property is part of the `Hashable` protocol
+    /// - parameter supportGarbage: Decode values the enum does not declare to a `garbage` case instead of failing
     static func stringEnum(
         _ named: String,
         propertyName: String? = nil,
@@ -488,11 +490,17 @@ public extension ApiModelProperty {
         required: Bool = true,
         equatable: Bool = false,
         hashable: Bool = false,
+        supportGarbage: Bool = true,
     ) -> ApiModelProperty {
         make(
             named,
             propertyName: propertyName,
-            dataType: .stringEnum(typeName: (typeName ?? named).capitalCased, values: values, initialValue: initialValue),
+            dataType: .stringEnum(
+                typeName: (typeName ?? named).capitalCased,
+                values: values,
+                initialValue: initialValue,
+                supportGarbage: supportGarbage,
+            ),
             required: required,
             equatable: equatable,
             hashable: hashable,

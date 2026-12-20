@@ -11,14 +11,16 @@ test("base64 encoding preserves padding and bytes across chunk boundaries", () =
     }
 });
 
-const { decodeStructureType, decodeSampleVisibility, decodeSampleScore } = await import("../dist/generated/models.js");
+const { decodeStructureType, decodeSampleVisibility, decodeSampleScore, decodeUploadState, decodeProject } = await import("../dist/generated/models.js");
 
 test("enum decoding preserves coercion, unknown fallback, and rejection", () => {
     for (const value of ["plant", "production_line", "workstation", "equipment"]) {
         assert.equal(decodeStructureType(value), value);
     }
     assert.equal(decodeStructureType({ toString: () => "plant" }), "plant");
-    assert.throws(() => decodeStructureType("unknown"), /Unknown StructureType value/);
+    assert.equal(decodeStructureType("unknown"), "__garbage__");
+    assert.equal(decodeUploadState("stored"), "stored");
+    assert.throws(() => decodeUploadState("unknown"), /Unknown UploadState value/);
     for (const value of ["public", "internal", "private"]) {
         assert.equal(decodeSampleVisibility(value), value);
     }
@@ -398,4 +400,11 @@ test("a CR that ends a chunk dispatches its event without waiting for the next c
         }
         assert.deepEqual(events, [{ type: "progress", data: { percent: 40 } }]);
     });
+});
+
+test("objects with unknown fields and unknown enum values decode", () => {
+    const project = decodeProject({ name: "Plant 1", status: "archived", owners: [], labels: {}, archived_by: "someone" });
+    assert.equal(project.name, "Plant 1");
+    assert.equal(project.status, "__garbage__");
+    assert.equal("archived_by" in project, false);
 });

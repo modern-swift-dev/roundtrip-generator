@@ -150,6 +150,23 @@ swift run --package-path api-generator ApiGenerator
 
 `ApiTypeSchema` describes generated or referenced payload types. Common shapes include objects, arrays, enums, dictionaries, binary/file payloads, dynamic objects, references, and generic references.
 
+### Unknown enum values and fields
+
+Clients and servers meet peers that are older and newer than themselves, so adding an enum value or an object field must not break either side.
+
+String enums tolerate unknown values by default (`supportGarbage: true`). Decoding a value the enum does not declare yields an extra `garbage` case (`Garbage` in Kotlin, `"__garbage__"` in TypeScript) instead of failing. This applies to the Swift client, the Kotlin Multiplatform and Android clients, the TypeScript client, and the Vapor and Spring Boot servers. Spring Boot passes an unknown value in a request body, path, query, or header to the service as `Garbage` instead of answering 400. OpenAPI marks these enums with `x-supports-unknown-values: true`. The Express backend validates enums strictly and does not apply this fallback.
+
+Turn it off for an enum whose unknown values must be rejected:
+
+```swift
+ApiTypeSchema.stringEnum(typeName: "UploadState", values: [(name: "queued", rawName: "queued")], supportGarbage: false)
+ApiModelProperty.stringEnum("state", values: ["queued", "stored"], supportGarbage: false)
+```
+
+The `garbage` case is reserved: an enum that tolerates unknown values cannot declare a case named `garbage` or a raw value `__garbage__`. The case exists for decoding; do not send it.
+
+Unknown object fields are ignored by generated Swift `Codable` models, the Android runtime's `JsonBodyCodec`, the TypeScript client's decoders, and the Spring Boot server's JSON configuration. The Kotlin Multiplatform client decodes with the application's `BodyCodec`: configure its `Json` with `ignoreUnknownKeys = true`.
+
 `ApiParameter` describes path, query, header, and cookie parameters. Parameters can be optional or immutable, can use custom property names, and can hold defaults depending on the data type.
 
 `ApiAuthorizationHeaderPolicy` controls whether the generator injects authorization-related parameters. Secured operations include the predefined `Authorization` header parameter.
@@ -1057,6 +1074,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### String enums tolerate unknown values by default
+
+`supportGarbage` now defaults to `true` for every string enum. Regenerated enums gain a `garbage` case, and decoding an undeclared value no longer fails in the Swift, Kotlin Multiplatform, Android and TypeScript clients or the Vapor and Spring Boot servers. Exhaustive `switch`/`when` statements over these enums must handle the new case. An enum that already declares a case named `garbage` or a raw value `__garbage__` now fails validation; pass `supportGarbage: false` to keep the previous strict behavior. See [Unknown enum values and fields](#unknown-enum-values-and-fields).
 
 URL properties now follow the same requiredness rules as other property helpers. `ApiModelProperty.url("website")` is required; use `.optional` or `required: false` to retain the earlier optional behavior. `.mandatory` always makes the property required, including URLs. This can change generated model initializers and decoding behavior, so declare nullable fields explicitly.
 

@@ -21,6 +21,12 @@ let package = Package(
                 .product(name: "RoundTripREST", package: "roundtrip-swift"),
                 .product(name: "Vapor", package: "vapor")
             ]
+        ),
+        .testTarget(
+            name: "ModelDecodingTests",
+            dependencies: [
+                .product(name: "Api", package: "swift-client")
+            ]
         )
     ]
 )

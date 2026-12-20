@@ -491,6 +491,7 @@ extension ApiTypeSchema.predefined {
                 (name: "Scanned", rawName: "scanned")
             ],
             initialValue: "Queued",
+            supportGarbage: false,
         )
     ])
 

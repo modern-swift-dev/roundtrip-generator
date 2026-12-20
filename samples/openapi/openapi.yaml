@@ -1205,6 +1205,7 @@ paths:
                 - "production_line"
                 - "workstation"
                 - "equipment"
+              x-supports-unknown-values: true
       responses:
         "200":
           description: "No Error"
@@ -1503,6 +1504,7 @@ components:
         - "production_line"
         - "workstation"
         - "equipment"
+      x-supports-unknown-values: true
     AuditStamp:
       type: "object"
       properties:
@@ -2179,6 +2181,7 @@ components:
         - "trial"
         - "active"
         - "suspended"
+      x-supports-unknown-values: true
     Project:
       type: "object"
       properties:

@@ -211,6 +211,21 @@ import Testing
         }
     }
 
+    @Test func `enum declaring the reserved garbage value names the opt out`() throws {
+        let reserved = ApiTypeSchema.stringEnum(typeName: "State", values: [(name: "garbage", rawName: "garbage")])
+
+        let error = #expect(throws: ApiValidationError.self) {
+            try ApiTypeSchemaValidator(dataType: reserved).validate()
+        }
+        #expect(
+            error?.localizedDescription
+                == "Enum Type named State declares the reserved garbage case or __garbage__ value; pass supportGarbage: false to declare it",
+        )
+        try ApiTypeSchemaValidator(
+            dataType: .stringEnum(typeName: "State", values: [(name: "garbage", rawName: "garbage")], supportGarbage: false),
+        ).validate()
+    }
+
     @Test func `non finite double defaults fail validation`() throws {
         #expect(throws: ApiValidationError.self) {
             try ApiTypeSchemaValidator(dataType: .double(.infinity)).validate()
@@ -1747,7 +1762,7 @@ import Testing
             #expect(values.map(\.name) == ["active"])
             #expect(values.map(\.rawName) == ["ACTIVE"])
             #expect(initialValue == nil)
-            #expect(!supportGarbage)
+            #expect(supportGarbage)
         } else {
             Issue.record("Expected string enum")
         }
