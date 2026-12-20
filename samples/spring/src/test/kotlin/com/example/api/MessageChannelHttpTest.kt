@@ -33,6 +33,8 @@ import java.io.DataInputStream
 import java.net.Socket
 import java.net.URI
 import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
 import java.net.http.WebSocket
 import java.net.http.WebSocketHandshakeException
 import java.nio.ByteBuffer
@@ -281,6 +283,20 @@ class MessageChannelHttpTest {
     @Test
     fun aHeaderTheRequestCarriesWinsOverItsSubprotocolEntry() {
         assertEquals(401, handshakeStatus("lobby", headers = mapOf("Authorization" to "Bearer bad")))
+    }
+
+    @Test
+    fun aPlainGetAnswers426WithoutRunningSecurityOrTheService() {
+        ChatService.lastRequest = null
+        val response =
+            HttpClient.newHttpClient().send(
+                HttpRequest.newBuilder(URI("http://localhost:$port/showcase/rooms/plain/chat")).header("Authorization", "Bearer bad").build(),
+                HttpResponse.BodyHandlers.discarding(),
+            )
+
+        assertEquals(426, response.statusCode())
+        assertEquals("websocket", response.headers().firstValue("Upgrade").orElse(null))
+        assertEquals(null, ChatService.lastRequest)
     }
 
     @Test

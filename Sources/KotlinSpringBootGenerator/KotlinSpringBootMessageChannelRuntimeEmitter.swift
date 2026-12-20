@@ -175,8 +175,9 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                 /**
                  * Serves generated message channels with spring-websocket on Spring MVC.
                  *
-                 * A `HandshakeInterceptor` runs security, parameter parsing and the service method before the upgrade, blocking the
-                 * request thread on the runtime dispatcher, so their exceptions keep their HTTP error responses. The `Flow` the service
+                 * A request that is not a WebSocket upgrade answers `426 Upgrade Required` without running security or the service
+                 * method. For an upgrade, a `HandshakeInterceptor` runs security, parameter parsing and the service method first,
+                 * blocking the request thread on the runtime dispatcher, so their exceptions keep their HTTP error responses. The `Flow` the service
                  * returns is collected once the connection opens, and every send goes through one lock because a `WebSocketSession`
                  * does not allow concurrent sends. A received message is limited to `generated.message-channels.max-message-size`
                  * (1 MiB by default, closing with `1009`), and up to `generated.message-channels.incoming-buffer-size` received messages
@@ -232,6 +233,11 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                             wsHandler: WebSocketHandler,
                             attributes: MutableMap<String, Any>,
                         ): Boolean {
+                            if (!request.headers.upgrade.equals("websocket", ignoreCase = true)) {
+                                response.setStatusCode(HttpStatus.UPGRADE_REQUIRED)
+                                response.headers.upgrade = "websocket"
+                                return false
+                            }
                             val handshakeRequest = GeneratedHandshakeRequest((request as ServletServerHttpRequest).servletRequest)
                             val incoming = Channel<C>(incomingBufferSize)
                             val outgoing = runBlocking(Dispatchers.IO) { accept(handshakeRequest, incoming.consumeAsFlow()) }
