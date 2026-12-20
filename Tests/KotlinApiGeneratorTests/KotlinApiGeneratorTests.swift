@@ -76,6 +76,7 @@ import Testing
         let gradleProperties = try #require(files.first { $0.relativePath == "gradle.properties" }?.contents)
         #expect(gradleProperties.hasPrefix("# Generated code. Do not edit."))
         #expect(!gradleProperties.hasPrefix("//"))
+        #expect(gradleProperties.contains("kotlin.native.parallelThreads=0\n"))
 
         let settings = try #require(files.first { $0.relativePath == "settings.gradle.kts" }?.contents)
         #expect(settings.hasPrefix("// Generated code. Do not edit."))

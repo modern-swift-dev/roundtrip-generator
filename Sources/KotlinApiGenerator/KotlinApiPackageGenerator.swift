@@ -847,6 +847,8 @@ public struct KotlinApiPackageGenerator {
             org.gradle.jvmargs=-Xmx2g -Dfile.encoding=UTF-8
             android.useAndroidX=true
             kotlin.code.style=official
+            # Debug iOS links use 4 compiler threads unless set, and warn on machines with fewer processors; 0 uses one per processor.
+            kotlin.native.parallelThreads=0
             """, commentPrefix: "#")),
             KotlinEditorConfigEmitter(sections: KotlinEditorConfigEmitter.defaultSections(ktlintCodeStyle: gradle.ktlintCodeStyle)).fileWithManagedHeader(),
             KotlinGeneratedTextFile(relativePath: "\(gradle.moduleName)/build.gradle.kts", contents: managed("""
