@@ -773,7 +773,7 @@ struct KotlinAndroidRuntimeEmitter {
                 }
 
             private fun openEventStream(response: okhttp3.Response, validStatusCodes: Set<Int>): ServerSentEventParser {
-                val body = response.body
+                val body = requireBody(response.body)
                 if (response.code !in validStatusCodes) {
                     val failure = ApiResponse(
                         statusCode = response.code,
@@ -785,6 +785,9 @@ struct KotlinAndroidRuntimeEmitter {
                 }
                 return ServerSentEventParser(body.source())
             }
+
+            // OkHttp 4 declares a response body nullable and OkHttp 5 does not; a nullable parameter compiles against both.
+            private fun requireBody(body: ResponseBody?): ResponseBody = body ?: throw IOException("Event stream response has no body")
 
             private suspend fun <T> blockingIo(block: () -> T): T = guarded { withContext(Dispatchers.IO) { block() } }
 
