@@ -1130,7 +1130,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/swift-client/src-v1/generated`: the catalog's v1 Swift client, used next to the v2 client.
 - `samples/swift-client-tests`: hand-written HTTP tests of the Swift client sample (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
-- `samples/android`: native Android client library and HTTP/content-URI integration tests.
+- `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project.
 - `samples/typescript`: TypeScript client package.
 - `samples/typescript-v1`: the catalog's v1 TypeScript client package, used next to the v2 client.

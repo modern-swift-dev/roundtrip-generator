@@ -234,6 +234,11 @@ extension ApiPackage {
             .appendingPathComponent("kotlin/generated-api"),
     )
 
+    static let catalogV1Android = catalogV1.output(
+        to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("android/generated-api"),
+    )
+
     static let catalogV1TypeScript = catalogV1.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("typescript-v1"),

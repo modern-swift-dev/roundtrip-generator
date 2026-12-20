@@ -15,6 +15,7 @@ func main() {
                 package: .globalAndroid,
                 options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),
             ).write()
+            try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1")).write()
             print("Success!")
             return
         }
@@ -34,6 +35,7 @@ func main() {
             package: .globalAndroid,
             options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),
         ).write()
+        try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1")).write()
         try KotlinSpringBootApiPackageGenerator(package: .globalSpring).write()
         try TypeScriptApiPackageGenerator(
             package: .globalTypeScript,
