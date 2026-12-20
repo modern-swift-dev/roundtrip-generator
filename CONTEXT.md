@@ -44,6 +44,14 @@ _Avoid_: SSE endpoint, EventSource
 One named message in an event stream, identified by its wire name in the SSE `event:` field and carrying optional JSON data declared by a schema.
 _Avoid_: Message, chunk
 
+**Message channel**:
+An operation upgraded to a WebSocket: after the handshake, the client and server exchange channel messages in both directions until either side closes the connection. Errors before the upgrade are ordinary operation responses.
+_Avoid_: WebSocket endpoint, socket
+
+**Channel message**:
+One named message in a message channel, sent either by the client (a client message) or by the server (a server message). It is identified by its wire name in the `type` field of a JSON text frame and carries optional JSON data declared by a schema.
+_Avoid_: Frame, event (reserved for stream events)
+
 **Endpoint handler**:
 An application-owned function that receives typed, validated endpoint input and returns an output value. Generated routes own input parsing and output validation and serialization. An endpoint handler is portable between the Express and Bun backend targets.
 _Avoid_: Express controller
