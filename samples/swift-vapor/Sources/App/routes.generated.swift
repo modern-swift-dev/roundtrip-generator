@@ -9,6 +9,7 @@ public struct GeneratedApiServices: Sendable {
     public let showcaseSampleModelsService: any ShowcaseSampleModelsService
     public let showcaseTransportService: any ShowcaseTransportService
     public let showcaseEventStreamsService: any ShowcaseEventStreamsService
+    public let showcaseWebSocketsService: any ShowcaseWebSocketsService
     public let metaInfoService: any MetaInfoService
     public let tenantProjectService: any TenantProjectService
     public let tenantProjectTaskService: any TenantProjectTaskService
@@ -22,6 +23,7 @@ public struct GeneratedApiServices: Sendable {
         showcaseSampleModelsService: any ShowcaseSampleModelsService,
         showcaseTransportService: any ShowcaseTransportService,
         showcaseEventStreamsService: any ShowcaseEventStreamsService,
+        showcaseWebSocketsService: any ShowcaseWebSocketsService,
         metaInfoService: any MetaInfoService,
         tenantProjectService: any TenantProjectService,
         tenantProjectTaskService: any TenantProjectTaskService,
@@ -35,6 +37,7 @@ public struct GeneratedApiServices: Sendable {
         self.showcaseSampleModelsService = showcaseSampleModelsService
         self.showcaseTransportService = showcaseTransportService
         self.showcaseEventStreamsService = showcaseEventStreamsService
+        self.showcaseWebSocketsService = showcaseWebSocketsService
         self.metaInfoService = metaInfoService
         self.tenantProjectService = tenantProjectService
         self.tenantProjectTaskService = tenantProjectTaskService
@@ -51,6 +54,7 @@ public struct GeneratedApiServices: Sendable {
             showcaseSampleModelsService: NotImplementedShowcaseSampleModelsService(),
             showcaseTransportService: NotImplementedShowcaseTransportService(),
             showcaseEventStreamsService: NotImplementedShowcaseEventStreamsService(),
+            showcaseWebSocketsService: NotImplementedShowcaseWebSocketsService(),
             metaInfoService: NotImplementedMetaInfoService(),
             tenantProjectService: NotImplementedTenantProjectService(),
             tenantProjectTaskService: NotImplementedTenantProjectTaskService(),
@@ -99,6 +103,10 @@ public func routes(
     ).register(routes: routes)
     try ShowcaseEventStreamsController(
         service: services.showcaseEventStreamsService,
+        security: security
+    ).register(routes: routes)
+    try ShowcaseWebSocketsController(
+        service: services.showcaseWebSocketsService,
         security: security
     ).register(routes: routes)
     try MetaInfoController(

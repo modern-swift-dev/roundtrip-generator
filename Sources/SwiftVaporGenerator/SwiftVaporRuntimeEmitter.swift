@@ -22,6 +22,13 @@ struct SwiftVaporRuntimeEmitter {
                     DeclSyntax(generatedEventStreamConfiguration),
                     DeclSyntax(generatedEventStreamConfigurationStorage),
                     DeclSyntax(generatedEventStreamWriter),
+                    DeclSyntax(generatedMessageChannelConfiguration),
+                    DeclSyntax(generatedMessageChannelConfigurationStorage),
+                    DeclSyntax(generatedClientChannelMessage),
+                    DeclSyntax(generatedServerChannelMessage),
+                    DeclSyntax(generatedChannelFrame),
+                    DeclSyntax(generatedMessageChannelClosed),
+                    DeclSyntax(generatedMessageChannel),
                     DeclSyntax(generatedSecurityMiddleware),
                     DeclSyntax(allowAllGeneratedSecurityMiddleware),
                     DeclSyntax(generatedSecurityRequest),
@@ -386,6 +393,403 @@ struct SwiftVaporRuntimeEmitter {
                         """,
                     )
                 }
+            }
+        }
+    }
+
+    private var generatedMessageChannelConfiguration: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedMessageChannelConfiguration") {
+            try StructDeclSyntax(
+                """
+                /// Runtime settings of generated message-channel routes. Set them with `app.generatedMessageChannels`.
+                public struct GeneratedMessageChannelConfiguration: Sendable
+                """,
+            ) {
+                try VariableDeclSyntax(
+                    """
+                    /// How often, in seconds, the server pings a channel. A channel that has not answered
+                    /// the previous ping is terminated. Must be positive.
+                    public var pingInterval: TimeInterval
+                    """,
+                )
+                try VariableDeclSyntax(
+                    """
+                    /// The largest client message, in bytes. A larger one closes the channel with `1009`. Must be positive.
+                    public var maxMessageSize: Int
+                    """,
+                )
+                try VariableDeclSyntax(
+                    """
+                    /// How many client messages wait for the handler. One more closes the channel with `1008`. Must be positive.
+                    public var incomingBufferSize: Int
+                    """,
+                )
+                try InitializerDeclSyntax(
+                    """
+                    public init(pingInterval: TimeInterval = 15, maxMessageSize: Int = 1 << 20, incomingBufferSize: Int = 64) {
+                        precondition(pingInterval > 0, "The ping interval must be positive")
+                        precondition(maxMessageSize > 0, "The maximum message size must be positive")
+                        precondition(incomingBufferSize > 0, "The incoming buffer size must be positive")
+                        self.pingInterval = pingInterval
+                        self.maxMessageSize = maxMessageSize
+                        self.incomingBufferSize = incomingBufferSize
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedMessageChannelConfigurationStorage: ExtensionDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedMessageChannelConfigurationStorage") {
+            try ExtensionDeclSyntax("public extension Application") {
+                try VariableDeclSyntax(
+                    """
+                    var generatedMessageChannels: GeneratedMessageChannelConfiguration {
+                        get {
+                            storage[GeneratedMessageChannelConfigurationKey.self] ?? GeneratedMessageChannelConfiguration()
+                        }
+                        set {
+                            storage[GeneratedMessageChannelConfigurationKey.self] = newValue
+                        }
+                    }
+                    """,
+                )
+                try StructDeclSyntax("private struct GeneratedMessageChannelConfigurationKey: StorageKey") {
+                    try TypeAliasDeclSyntax("typealias Value = GeneratedMessageChannelConfiguration")
+                }
+            }
+        }
+    }
+
+    private var generatedClientChannelMessage: ProtocolDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedClientChannelMessage") {
+            try ProtocolDeclSyntax(
+                """
+                /// A client message of a message channel, decoded from its JSON text frame.
+                public protocol GeneratedClientChannelMessage: Sendable
+                """,
+            ) {
+                try InitializerDeclSyntax(
+                    """
+                    /// Decodes a frame, or returns `nil` for a message type the channel does not declare.
+                    /// Throws when the frame is malformed or the data of a declared message does not decode.
+                    init?(generatedChannelFrame frame: String) throws
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedServerChannelMessage: ProtocolDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedServerChannelMessage") {
+            try ProtocolDeclSyntax(
+                """
+                /// A server message of a message channel, encoded as its JSON text frame.
+                public protocol GeneratedServerChannelMessage: Sendable
+                """,
+            ) {
+                try FunctionDeclSyntax(
+                    """
+                    /// Encodes the message. Throws when its data does not encode.
+                    func generatedChannelFrame() throws -> String
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedChannelFrame: EnumDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedChannelFrame") {
+            try EnumDeclSyntax(
+                """
+                /// Encodes and decodes the JSON text frames of message channels, `{"type": "<wire name>", "data": <data>}`,
+                /// with the JSON coders Vapor uses for request and response bodies.
+                public enum GeneratedChannelFrame
+                """,
+            ) {
+                try FunctionDeclSyntax(
+                    """
+                    /// Encodes a message without data.
+                    public static func encode(type: String) throws -> String {
+                        try json(Envelope<Bool>(type: type, data: nil))
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// Encodes a message and its data.
+                    public static func encode(type: String, data: some Encodable) throws -> String {
+                        try json(Envelope(type: type, data: data))
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// The wire name of a frame. Throws when the frame is not a JSON object with a string `type`.
+                    public static func type(of frame: String) throws -> String {
+                        try decode(TypeField.self, from: frame).type
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// Decodes the data of a frame. Throws when the frame has no `data` or it does not decode.
+                    public static func data<Value: Decodable>(of frame: String, as _: Value.Type) throws -> Value {
+                        try decode(DataField<Value>.self, from: frame).data
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    private static func json(_ value: some Encodable) throws -> String {
+                        var buffer = ByteBuffer()
+                        var headers = HTTPHeaders()
+                        try ContentConfiguration.global.requireEncoder(for: .json).encode(value, to: &buffer, headers: &headers)
+                        return String(buffer: buffer)
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    private static func decode<Value: Decodable>(_ type: Value.Type, from frame: String) throws -> Value {
+                        try ContentConfiguration.global.requireDecoder(for: .json).decode(type, from: ByteBuffer(string: frame), headers: HTTPHeaders())
+                    }
+                    """,
+                )
+                try StructDeclSyntax(
+                    """
+                    /// Omits `data` when it is `nil`.
+                    private struct Envelope<Value: Encodable>: Encodable
+                    """,
+                ) {
+                    try VariableDeclSyntax("let type: String")
+                    try VariableDeclSyntax("let data: Value?")
+                }
+                try StructDeclSyntax("private struct TypeField: Decodable") {
+                    try VariableDeclSyntax("let type: String")
+                }
+                try StructDeclSyntax("private struct DataField<Value: Decodable>: Decodable") {
+                    try VariableDeclSyntax("let data: Value")
+                }
+            }
+        }
+    }
+
+    private var generatedMessageChannelClosed: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedMessageChannelClosed") {
+            try StructDeclSyntax(
+                """
+                /// Ends the client messages of a channel that closed with a code other than `1000`.
+                public struct GeneratedMessageChannelClosed: Error, Sendable, Equatable
+                """,
+            ) {
+                try VariableDeclSyntax(
+                    """
+                    /// The close code, `1006` when the connection dropped without a close frame.
+                    public var code: Int
+                    """,
+                )
+                try InitializerDeclSyntax(
+                    """
+                    public init(code: Int) {
+                        self.code = code
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedMessageChannel: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedMessageChannel") {
+            try StructDeclSyntax(
+                """
+                /// Serves a message-channel operation over a WebSocket. It reads headers carried as subprotocols
+                /// before security and parameters run, buffers the client messages for the handler, and writes
+                /// the handler's server messages once the request is upgraded.
+                public struct GeneratedMessageChannel<
+                    ClientMessage: GeneratedClientChannelMessage,
+                    ServerMessage: GeneratedServerChannelMessage
+                >: Sendable
+                """,
+            ) {
+                try VariableDeclSyntax(
+                    """
+                    /// The client messages, in the order received. They end when the channel closes: normally on `1000`,
+                    /// with ``GeneratedMessageChannelClosed`` otherwise.
+                    public let clientMessages: AsyncThrowingStream<ClientMessage, any Error>
+                    """,
+                )
+                try VariableDeclSyntax("private let continuation: AsyncThrowingStream<ClientMessage, any Error>.Continuation")
+                try VariableDeclSyntax("private let request: Request")
+                try VariableDeclSyntax("private let configuration: GeneratedMessageChannelConfiguration")
+                try VariableDeclSyntax(#"private static var subprotocol: String { "roundtrip" }"#)
+                try VariableDeclSyntax(#"private static var headerEntryPrefix: String { "roundtrip.header." }"#)
+                try InitializerDeclSyntax(
+                    """
+                    /// Validates the handshake and adds the headers carried as `roundtrip.header.<name>.<value>` subprotocol
+                    /// entries to the request, unless the request carries a header with the same name.
+                    /// A request without `Upgrade: websocket` gets `426 Upgrade Required`, and a malformed handshake `400`.
+                    public init(request: Request) throws {
+                        guard request.headers[canonicalForm: "Upgrade"].contains(where: { $0.lowercased() == "websocket" }) else {
+                            throw Abort(.upgradeRequired, headers: ["Upgrade": "websocket"], reason: "Expected a WebSocket handshake")
+                        }
+                        guard Self.isWebSocketHandshake(request.headers) else {
+                            throw Abort(.badRequest, reason: "Invalid WebSocket handshake")
+                        }
+                        let carried = Self.subprotocols(request.headers).compactMap(Self.header(entry:))
+                        for (name, value) in carried where !request.headers.contains(name: name) {
+                            request.headers.add(name: name, value: value)
+                        }
+                        self.request = request
+                        configuration = request.application.generatedMessageChannels
+                        (clientMessages, continuation) = AsyncThrowingStream.makeStream(
+                            of: ClientMessage.self,
+                            bufferingPolicy: .bufferingOldest(configuration.incomingBufferSize)
+                        )
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// Upgrades the request, selecting the `roundtrip` subprotocol when the client offers it, then writes
+                    /// the server messages. The channel closes with `1000` when they finish and `1011` when they throw or
+                    /// one does not encode. The client closing or disconnecting cancels them.
+                    public func upgrade(serverMessages: AsyncThrowingStream<ServerMessage, any Error>) -> Response {
+                        let responseHeaders: HTTPHeaders = Self.subprotocols(request.headers).contains(Self.subprotocol)
+                            ? ["Sec-WebSocket-Protocol": Self.subprotocol]
+                            : [:]
+                        let continuation = continuation
+                        let configuration = configuration
+                        return request.webSocket(
+                            maxFrameSize: WebSocketMaxFrameSize(integerLiteral: configuration.maxMessageSize),
+                            shouldUpgrade: { request in
+                                request.eventLoop.makeSucceededFuture(responseHeaders)
+                            },
+                            onUpgrade: { _, socket in
+                                Self.serve(socket, serverMessages: serverMessages, continuation: continuation, configuration: configuration)
+                            }
+                        )
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// Runs on the event loop as soon as the socket opens, before it reads any message.
+                    private static func serve(
+                        _ socket: WebSocket,
+                        serverMessages: AsyncThrowingStream<ServerMessage, any Error>,
+                        continuation: AsyncThrowingStream<ClientMessage, any Error>.Continuation,
+                        configuration: GeneratedMessageChannelConfiguration
+                    ) {
+                        socket.pingInterval = .nanoseconds(Int64(configuration.pingInterval * 1_000_000_000))
+                        socket.onText { socket, frame in
+                            guard frame.utf8.count <= configuration.maxMessageSize else {
+                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1009))
+                                socket.close(code: .messageTooLarge, promise: nil)
+                                return
+                            }
+                            let message: ClientMessage?
+                            do {
+                                message = try ClientMessage(generatedChannelFrame: frame)
+                            } catch {
+                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1007))
+                                socket.close(code: .dataInconsistentWithMessage, promise: nil)
+                                return
+                            }
+                            if let message, case .dropped = continuation.yield(message) {
+                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1008))
+                                socket.close(code: .policyViolation, promise: nil)
+                            }
+                        }
+                        socket.onBinary { socket, _ in
+                            continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1003))
+                            socket.close(code: .unacceptableData, promise: nil)
+                        }
+                        let writer = Task {
+                            do {
+                                for try await message in serverMessages {
+                                    try await socket.send(message.generatedChannelFrame())
+                                }
+                                try await socket.close(code: .normalClosure)
+                            } catch {
+                                try? await socket.close(code: .unexpectedServerError)
+                            }
+                        }
+                        socket.onClose.whenComplete { _ in
+                            writer.cancel()
+                            let code = closeCode(socket)
+                            if code == 1000 {
+                                continuation.finish()
+                            } else {
+                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: code))
+                            }
+                        }
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    private static func closeCode(_ socket: WebSocket) -> Int {
+                        switch socket.closeCode {
+                            case .none: 1006
+                            case .normalClosure: 1000
+                            case .goingAway: 1001
+                            case .protocolError: 1002
+                            case .unacceptableData: 1003
+                            case .dataInconsistentWithMessage: 1007
+                            case .policyViolation: 1008
+                            case .messageTooLarge: 1009
+                            case .missingExtension: 1010
+                            case .unexpectedServerError: 1011
+                            case let .unknown(code): Int(code)
+                        }
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// Checks what Vapor and NIO check before upgrading, so that a handshake they would drop is refused
+                    /// before the handler runs.
+                    private static func isWebSocketHandshake(_ headers: HTTPHeaders) -> Bool {
+                        headers[canonicalForm: "Connection"].contains { $0.lowercased() == "upgrade" }
+                            && headers["Sec-WebSocket-Version"] == ["13"]
+                            && headers["Sec-WebSocket-Key"].count == 1
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    private static func subprotocols(_ headers: HTTPHeaders) -> [String] {
+                        headers[canonicalForm: "Sec-WebSocket-Protocol"].map(String.init)
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// The header of a `roundtrip.header.<name>.<value>` entry, whose parts are unpadded base64url.
+                    private static func header(entry: String) -> (name: String, value: String)? {
+                        guard entry.hasPrefix(headerEntryPrefix) else {
+                            return nil
+                        }
+                        let parts = entry.dropFirst(headerEntryPrefix.count).split(separator: ".", omittingEmptySubsequences: false)
+                        guard parts.count == 2, let name = base64URLDecoded(parts[0]), !name.isEmpty, let value = base64URLDecoded(parts[1]) else {
+                            return nil
+                        }
+                        return (name, value)
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    private static func base64URLDecoded(_ text: Substring) -> String? {
+                        var base64 = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+                        base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
+                        return Data(base64Encoded: base64).flatMap { String(data: $0, encoding: .utf8) }
+                    }
+                    """,
+                )
             }
         }
     }

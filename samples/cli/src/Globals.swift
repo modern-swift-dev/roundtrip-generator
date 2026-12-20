@@ -207,8 +207,8 @@ extension ApiPackage {
         return ApiPackage(
             name: global.name,
             targetDirUrl: codeDir,
-            modules: global.withoutMessageChannels.modules.map(\.linuxPortableVaporSample),
-            referencedModules: global.withoutMessageChannels.referencedModules.map(\.linuxPortableVaporSample),
+            modules: global.modules.map(\.linuxPortableVaporSample),
+            referencedModules: global.referencedModules.map(\.linuxPortableVaporSample),
             references: global.references.map(\.linuxPortableVaporSample),
             commonReferences: global.commonReferences.map(\.linuxPortableVaporSample),
             imports: [],

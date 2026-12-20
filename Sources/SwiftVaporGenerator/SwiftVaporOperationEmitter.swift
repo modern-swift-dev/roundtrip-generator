@@ -40,6 +40,24 @@ struct SwiftVaporOperationEmitter {
         }
     }
 
+    func messageFiles() -> [SwiftVaporGeneratedTextFile] {
+        routableOperations.flatMap { operation -> [SwiftVaporGeneratedTextFile] in
+            guard let channel = operation.response.messageChannel else {
+                return []
+            }
+            return [
+                SwiftVaporGeneratedTextFile(
+                    relativePath: "\(sourceRoot)/Generated/Messages/\(clientMessageTypeName(operation)).generated.swift",
+                    syntax: clientMessageFileSyntax(operation, messages: channel.clientMessages),
+                ),
+                SwiftVaporGeneratedTextFile(
+                    relativePath: "\(sourceRoot)/Generated/Messages/\(serverMessageTypeName(operation)).generated.swift",
+                    syntax: serverMessageFileSyntax(operation, messages: channel.serverMessages),
+                )
+            ]
+        }
+    }
+
     func serviceFile() -> SwiftVaporGeneratedTextFile {
         SwiftVaporGeneratedTextFile(
             relativePath: "\(sourceRoot)/Generated/Services/\(serviceName).generated.swift",
@@ -121,6 +139,100 @@ struct SwiftVaporOperationEmitter {
         )
     }
 
+    private func clientMessageTypeName(_ operation: ApiOperation) -> String {
+        operation.swiftVaporClientMessageTypeName(moduleName: module.name, definitionName: definition.name)
+    }
+
+    private func serverMessageTypeName(_ operation: ApiOperation) -> String {
+        operation.swiftVaporServerMessageTypeName(moduleName: module.name, definitionName: definition.name)
+    }
+
+    private func messageEnum(_ name: String, messages: [ApiChannelMessage]) -> EnumDeclSyntax {
+        SwiftGeneratedSyntax.parse("channel message \(name)") {
+            try EnumDeclSyntax("public enum \(raw: name): Sendable") {
+                for message in messages {
+                    if let dataType = message.dataType {
+                        try EnumCaseDeclSyntax("case \(raw: message.swiftVaporCaseName)(\(raw: registry.swiftType(for: dataType)))")
+                    } else {
+                        try EnumCaseDeclSyntax("case \(raw: message.swiftVaporCaseName)")
+                    }
+                }
+            }
+        }
+    }
+
+    private func clientMessageFileSyntax(_ operation: ApiOperation, messages: [ApiChannelMessage]) -> SourceFileSyntax {
+        let name = clientMessageTypeName(operation)
+        let cases = messages.map { message in
+            if let dataType = message.dataType {
+                """
+                case \(message.rawName.swiftVaporStringLiteral):
+                    self = try .\(message.swiftVaporCaseName)(GeneratedChannelFrame.data(of: frame, as: \(registry.swiftType(for: dataType)).self))
+                """
+            } else {
+                """
+                case \(message.rawName.swiftVaporStringLiteral):
+                    self = .\(message.swiftVaporCaseName)
+                """
+            }
+        }
+        .joined(separator: "\n")
+        let conformance = SwiftGeneratedSyntax.parse("channel message conformance \(name)") {
+            try ExtensionDeclSyntax("extension \(raw: name): GeneratedClientChannelMessage") {
+                try InitializerDeclSyntax(
+                    """
+                    public init?(generatedChannelFrame frame: String) throws {
+                        switch try GeneratedChannelFrame.type(of: frame) {
+                    \(raw: cases)
+                        default:
+                            return nil
+                        }
+                    }
+                    """,
+                )
+            }
+        }
+        return SwiftVaporSyntax.sourceFile(
+            imports: importLines(for: [operation]),
+            declarations: [DeclSyntax(messageEnum(name, messages: messages)), DeclSyntax(conformance)],
+        )
+    }
+
+    private func serverMessageFileSyntax(_ operation: ApiOperation, messages: [ApiChannelMessage]) -> SourceFileSyntax {
+        let name = serverMessageTypeName(operation)
+        let cases = messages.map { message in
+            if message.dataType == nil {
+                """
+                case .\(message.swiftVaporCaseName):
+                    try GeneratedChannelFrame.encode(type: \(message.rawName.swiftVaporStringLiteral))
+                """
+            } else {
+                """
+                case let .\(message.swiftVaporCaseName)(data):
+                    try GeneratedChannelFrame.encode(type: \(message.rawName.swiftVaporStringLiteral), data: data)
+                """
+            }
+        }
+        .joined(separator: "\n")
+        let conformance = SwiftGeneratedSyntax.parse("channel message conformance \(name)") {
+            try ExtensionDeclSyntax("extension \(raw: name): GeneratedServerChannelMessage") {
+                try FunctionDeclSyntax(
+                    """
+                    public func generatedChannelFrame() throws -> String {
+                        switch self {
+                    \(raw: cases)
+                        }
+                    }
+                    """,
+                )
+            }
+        }
+        return SwiftVaporSyntax.sourceFile(
+            imports: importLines(for: [operation]),
+            declarations: [DeclSyntax(messageEnum(name, messages: messages)), DeclSyntax(conformance)],
+        )
+    }
+
     private func initializer(properties: [(name: String, type: String)], defaultValue: String? = nil) -> InitializerDeclSyntax {
         let parameters = properties.map { property in
             "\(property.name): \(property.type)\(defaultValue.map { " = \($0)" } ?? "")"
@@ -142,7 +254,7 @@ struct SwiftVaporOperationEmitter {
             try ProtocolDeclSyntax("public protocol \(raw: serviceName): Sendable") {
                 for operation in routableOperations {
                     try FunctionDeclSyntax(
-                        "func \(raw: operation.swiftVaporOperationName)(_ request: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))) async throws -> \(raw: responseType(operation))",
+                        "func \(raw: operation.swiftVaporOperationName)(_ request: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))\(raw: messagesParameter(operation))) async throws -> \(raw: responseType(operation))",
                     )
                 }
             }
@@ -153,7 +265,7 @@ struct SwiftVaporOperationEmitter {
                 for operation in routableOperations {
                     try FunctionDeclSyntax(
                         """
-                        public func \(raw: operation.swiftVaporOperationName)(_: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))) async throws -> \(raw: responseType(operation)) {
+                        public func \(raw: operation.swiftVaporOperationName)(_: \(raw: operation.swiftVaporRequestTypeName(moduleName: module.name, definitionName: definition.name))\(raw: messagesParameter(operation, named: false))) async throws -> \(raw: responseType(operation)) {
                             throw Abort(.notImplemented)
                         }
                         """,
@@ -199,6 +311,14 @@ struct SwiftVaporOperationEmitter {
             imports: importLines(for: routableOperations),
             declarations: [DeclSyntax(controller)],
         )
+    }
+
+    /// The incoming client messages of a message-channel operation, after the request.
+    private func messagesParameter(_ operation: ApiOperation, named: Bool = true) -> String {
+        guard operation.response.messageChannel != nil else {
+            return ""
+        }
+        return ", messages\(named ? "" : " _"): AsyncThrowingStream<\(clientMessageTypeName(operation)), any Error>"
     }
 
     private var routableOperations: [ApiOperation] {
@@ -251,10 +371,12 @@ struct SwiftVaporOperationEmitter {
         }
         let securityLines = securityLines(operation)
         let responseLine = responseEncodeLine(operation)
+        let channelLines = messageChannelLines(operation)
+        let messagesArgument = channelLines.isEmpty ? "" : ", messages: \(Self.messageChannelLocalName).clientMessages"
 
-        let body = (securityLines + paramLines + bodyLines + lastEventIdLines + [
+        let body = (channelLines + securityLines + paramLines + bodyLines + lastEventIdLines + [
             "        let serviceRequest = \(serviceRequestSource)",
-            "        let serviceResponse = try await service.\(operation.swiftVaporOperationName)(serviceRequest)",
+            "        let serviceResponse = try await service.\(operation.swiftVaporOperationName)(serviceRequest\(messagesArgument))",
             "        return \(responseLine)"
         ])
         .joined(separator: "\n")
@@ -383,8 +505,20 @@ struct SwiftVaporOperationEmitter {
         return ["        let \(localName) = GeneratedRequestValueParser.optionalString(req.headers.first(name: \"Last-Event-ID\"))"]
     }
 
+    static let messageChannelLocalName = "messageChannel"
+
+    /// Message channels decode headers carried as subprotocols before security and parameters read them.
+    private func messageChannelLines(_ operation: ApiOperation) -> [String] {
+        guard operation.response.messageChannel != nil else {
+            return []
+        }
+        let types = "\(clientMessageTypeName(operation)), \(serverMessageTypeName(operation))"
+        return ["        let \(Self.messageChannelLocalName) = try GeneratedMessageChannel<\(types)>(request: req)"]
+    }
+
     private func localBindings(for propertyNames: [String]) -> [(propertyName: String, localName: String)] {
         var usedNames: Set = [
+            Self.messageChannelLocalName,
             "decodedMultipart",
             "req",
             "securityRequest",
@@ -508,7 +642,7 @@ struct SwiftVaporOperationEmitter {
             case .eventStream:
                 "try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: \(statusCodes))"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                "\(Self.messageChannelLocalName).upgrade(serverMessages: serviceResponse)"
         }
     }
 
@@ -527,7 +661,7 @@ struct SwiftVaporOperationEmitter {
             case let .eventStream(stream):
                 "GeneratedResponse<AsyncThrowingStream<\(stream.resumable ? "StreamMessage<\(eventTypeName(operation))>" : eventTypeName(operation)), any Error>>"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                "AsyncThrowingStream<\(serverMessageTypeName(operation)), any Error>"
         }
     }
 

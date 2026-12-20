@@ -79,7 +79,6 @@ public struct SwiftVaporApiPackageGenerator {
     private func validate() throws {
         try package.validateEventStreams()
         try package.validateMessageChannels()
-        try package.rejectMessageChannels(target: .vapor)
         try ApiPackageValidator(package: vaporValidationPackage).validate()
         guard options.layout == .existingProject || options.appName.isValidSwiftVaporPackageName else {
             throw SwiftVaporGeneratorError.invalidAppName(options.appName)
@@ -122,6 +121,13 @@ public struct SwiftVaporApiPackageGenerator {
                             if stream.resumable, operation.expandedParameters.contains(where: { $0.propertyName == SwiftVaporOperationEmitter.lastEventIdPropertyName }) {
                                 throw ApiValidationError.failed(
                                     "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has a parameter named lastEventId, which resumable event streams reserve",
+                                )
+                            }
+                        case let .messageChannel(channel):
+                            let messages = channel.clientMessages + channel.serverMessages
+                            if let message = messages.first(where: { !($0.dataType?.isSwiftVaporSendable ?? true) }) {
+                                throw ApiValidationError.failed(
+                                    "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has channel message \(message.rawName) whose data type is not Sendable",
                                 )
                             }
                         default:
@@ -229,6 +235,7 @@ public struct SwiftVaporApiPackageGenerator {
                 )
                 files.append(contentsOf: emitter.requestFiles())
                 files.append(contentsOf: emitter.eventFiles())
+                files.append(contentsOf: emitter.messageFiles())
                 files.append(emitter.serviceFile())
                 files.append(emitter.controllerFile())
             }

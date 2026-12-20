@@ -1,0 +1,35 @@
+// Generated code. Do not edit.
+import Foundation
+import Vapor
+
+public struct ShowcaseWebSocketsController: Sendable {
+    private let service: any ShowcaseWebSocketsService
+    private let security: any GeneratedSecurityMiddleware
+    public init(service: any ShowcaseWebSocketsService, security: any GeneratedSecurityMiddleware) {
+        self.service = service
+        self.security = security
+    }
+
+    public func register(routes: RoutesBuilder) throws {
+        routes.on(.GET, .constant("showcase"), .constant("rooms"), .parameter("room_id"), .constant("chat"), use: chat)
+
+    }
+
+    private func chat(req: Request) async throws -> Response {
+        let messageChannel = try GeneratedMessageChannel<ShowcaseWebSocketsChatOperationClientMessage, ShowcaseWebSocketsChatOperationServerMessage>(request: req)
+        let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.WebSockets.Chat")
+        try await security.requireAuthorization(securityRequest)
+        let roomId = try GeneratedRequestValueParser.requiredString(req.parameters.get("room_id"), name: "room_id")
+        let nickname = GeneratedRequestValueParser.optionalString(req.query[String.self, at: "nickname"])
+        let clientVersion = GeneratedRequestValueParser.optionalString(req.headers.first(name: "X-Client-Version"))
+        let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+        let serviceRequest = ShowcaseWebSocketsChatOperationRequest(
+            roomId: roomId,
+            nickname: nickname,
+            clientVersion: clientVersion,
+            apiKey: apiKey
+        )
+        let serviceResponse = try await service.chat(serviceRequest, messages: messageChannel.clientMessages)
+        return messageChannel.upgrade(serverMessages: serviceResponse)
+    }
+}

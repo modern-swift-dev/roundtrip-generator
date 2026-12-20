@@ -1103,6 +1103,36 @@ app.generatedEventStreams = GeneratedEventStreamConfiguration(keepAliveInterval:
 
 Errors thrown before the service returns, security failures and unexpected statuses keep their usual responses. After that, an event that fails JSON encoding or an error thrown by the sequence aborts the connection. When the client disconnects, the next write fails and the sequence is cancelled; with an idle stream that happens at the next keep-alive.
 
+### Vapor message channels
+
+A message-channel operation generates two `Sendable` enums per operation, named after its request type with `ClientMessage` and `ServerMessage` suffixes (for example `ShowcaseWebSocketsChatOperationClientMessage`). Messages with data carry it as an associated value; data-less messages are plain cases. The service method receives the client messages and returns the server messages:
+
+```swift
+func chat(
+    _ request: ShowcaseWebSocketsChatOperationRequest,
+    messages: AsyncThrowingStream<ShowcaseWebSocketsChatOperationClientMessage, any Error>
+) async throws -> AsyncThrowingStream<ShowcaseWebSocketsChatOperationServerMessage, any Error>
+```
+
+Consume `messages` from inside the sequence you return, never before returning: the generated route upgrades the request only once the method returns. Until then, the operation behaves like any other: security failures, parameter errors and errors the method throws keep their usual HTTP responses. A `GET` without `Upgrade: websocket` gets `426 Upgrade Required` and never reaches the service. The route reads headers carried as `roundtrip.header.<name>.<value>` subprotocol entries into the request before security and parameters run, unless the request carries the header itself, and selects the `roundtrip` subprotocol whenever a client offers it. It does not check `Origin`.
+
+Every message is a JSON text frame, `{"type": "<wire name>", "data": <data>}`. The route skips client messages whose type the channel does not declare, and closes the channel with:
+
+- `1000` when the returned sequence finishes;
+- `1003` on a binary frame;
+- `1007` on a frame that is not a JSON object with a string `type`, or declared data that does not decode;
+- `1008` when more client messages wait than the incoming buffer holds;
+- `1009` on a client message larger than the size limit;
+- `1011` when the returned sequence throws or a server message fails JSON encoding.
+
+`messages` ends normally when the channel closes with `1000`, and throws `GeneratedMessageChannelClosed`, which carries the close code, otherwise (`1006` when the client disconnects without a close frame). The client closing or disconnecting also cancels the returned sequence. The server pings every 15 seconds and terminates a channel that has not answered the previous ping. Change the ping interval, the size limit (1 MiB) and the incoming buffer (64 messages) at runtime:
+
+```swift
+app.generatedMessageChannels = GeneratedMessageChannelConfiguration(pingInterval: 30, maxMessageSize: 64 * 1024, incomingBufferSize: 16)
+```
+
+Vapor's frame limit rejects a single frame over the size limit before buffering it. A message split into several frames is only checked once it has been reassembled, because Vapor's WebSocket upgrade does not expose the frame aggregator's limits.
+
 ## Kotlin Spring Boot Server Integration
 
 Use `KotlinSpringBootApiPackageGenerator` to generate Spring Boot server skeletons.
@@ -1240,7 +1270,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample over the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
-- `samples/swift-vapor-tests`: hand-written HTTP tests of the Vapor sample's event streams (not generated).
+- `samples/swift-vapor-tests`: hand-written HTTP and WebSocket tests of the Vapor sample's event streams and message channels (not generated).
 
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 

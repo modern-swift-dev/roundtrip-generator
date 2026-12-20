@@ -24,6 +24,16 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "ShowcaseMessageChannelTests",
+            dependencies: [
+                .product(name: "App", package: "swift-vapor"),
+                .product(name: "Vapor", package: "vapor"),
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio"),
+                .product(name: "NIOWebSocket", package: "swift-nio")
+            ]
+        ),
+        .testTarget(
             name: "ShowcaseEventStreamTests",
             dependencies: [
                 .product(name: "App", package: "swift-vapor"),

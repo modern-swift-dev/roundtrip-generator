@@ -330,6 +330,14 @@ extension ApiOperation {
         "\(moduleName.capitalCased)\(definitionName.capitalCased)\(swiftVaporOperationTypeName)Event".swiftTypeName
     }
 
+    func swiftVaporClientMessageTypeName(moduleName: String, definitionName: String) -> String {
+        "\(moduleName.capitalCased)\(definitionName.capitalCased)\(swiftVaporOperationTypeName)ClientMessage".swiftTypeName
+    }
+
+    func swiftVaporServerMessageTypeName(moduleName: String, definitionName: String) -> String {
+        "\(moduleName.capitalCased)\(definitionName.capitalCased)\(swiftVaporOperationTypeName)ServerMessage".swiftTypeName
+    }
+
     func swiftVaporMultipartTypeName(moduleName: String, definitionName: String) -> String {
         "\(moduleName.capitalCased)\(definitionName.capitalCased)\(swiftVaporOperationTypeName)MultipartBody".swiftTypeName
     }
@@ -341,6 +349,12 @@ extension ApiOperation {
 }
 
 extension ApiStreamEvent {
+    var swiftVaporCaseName: String {
+        propertyName.swiftEnumValueDeclaration
+    }
+}
+
+extension ApiChannelMessage {
     var swiftVaporCaseName: String {
         propertyName.swiftEnumValueDeclaration
     }
