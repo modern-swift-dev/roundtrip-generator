@@ -20,15 +20,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import com.example.api.catalog.products.models.Product as ProductV2
 import com.example.api.meta.info.GetOperation as MetaGetOperation
-import com.example.apiv1.ApiResponse as ApiResponseV1
-import com.example.apiv1.ApiResponseType as ApiResponseTypeV1
-import com.example.apiv1.BodyCodec as BodyCodecV1
-import com.example.apiv1.KtorRestClient as KtorRestClientV1
 import com.example.apiv1.catalog.products.CatalogProductsApiService as CatalogProductsApiServiceV1
 import com.example.apiv1.catalog.products.GetOperation as GetOperationV1
 import com.example.apiv1.catalog.products.models.Product as ProductV1
 
-// One app carries the catalog's v1 client next to the v2 client and uses the newest major the server serves.
+// One app carries the catalog's v1 client next to the v2 client, both on the v2 client's runtime, and uses the
+// newest major the server serves. Each major decodes with its own BodyCodec: their types share names.
 class ApiMajorsTest {
     @Test
     fun v1AndV2ClientsReadTheirOwnProductShapeSideBySide() =
@@ -49,7 +46,7 @@ class ApiMajorsTest {
     }
 
     private suspend fun productName(
-        v1: KtorRestClientV1,
+        v1: KtorRestClient,
         v2: KtorRestClient,
     ): String {
         val meta = MetaInfoApiService(v2).get(MetaGetOperation.Request()).value
@@ -61,7 +58,7 @@ class ApiMajorsTest {
 
     private fun <T> withServer(
         servedMajors: List<Int>,
-        block: suspend (v1: KtorRestClientV1, v2: KtorRestClient) -> T,
+        block: suspend (v1: KtorRestClient, v2: KtorRestClient) -> T,
     ): T =
         runBlocking {
             val server: EmbeddedServer<*, *> =
@@ -86,7 +83,7 @@ class ApiMajorsTest {
             try {
                 val baseUrl = "http://127.0.0.1:${server.engine.resolvedConnectors().first().port}"
                 block(
-                    KtorRestClientV1(httpClient = httpClient, baseUrlProvider = { baseUrl }, apiKeyProvider = { null }, bodyCodec = V1Codec),
+                    KtorRestClient(httpClient = httpClient, baseUrlProvider = { baseUrl }, apiKeyProvider = { null }, bodyCodec = V1Codec),
                     KtorRestClient(httpClient = httpClient, baseUrlProvider = { baseUrl }, apiKeyProvider = { null }, bodyCodec = V2Codec),
                 )
             } finally {
@@ -95,11 +92,11 @@ class ApiMajorsTest {
             }
         }
 
-    private object V1Codec : BodyCodecV1 {
+    private object V1Codec : BodyCodec {
         @Suppress("UNCHECKED_CAST")
         override suspend fun <T> decode(
-            response: ApiResponseV1,
-            responseType: ApiResponseTypeV1<T>,
+            response: ApiResponse,
+            responseType: ApiResponseType<T>,
         ): T = json.decodeFromString(ProductV1.serializer(), response.body?.decodeToString().orEmpty()) as T
     }
 

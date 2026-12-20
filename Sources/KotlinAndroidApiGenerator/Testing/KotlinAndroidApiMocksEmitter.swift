@@ -299,6 +299,7 @@ struct KotlinAndroidApiMocksEmitter {
                 typeMappings: mappings,
                 gradle: options.gradle,
                 generateRuntime: options.generateRuntime,
+                runtimePackage: options.runtimePackage,
                 generateKoinModule: options.generateKoinModule,
                 generateMocks: options.generateMocks,
             ),
@@ -357,10 +358,10 @@ struct KotlinAndroidApiMocksEmitter {
     }
 
     private func runtimeImports(_ names: [String], currentPackage: String) -> Set<String> {
-        guard currentPackage != options.basePackage else {
+        guard currentPackage != options.runtimePackage else {
             return []
         }
-        return Set(names.map { "\(options.basePackage).\($0)" })
+        return Set(names.map { "\(options.runtimePackage).\($0)" })
     }
 
     private func typeImports(

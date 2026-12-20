@@ -55,7 +55,7 @@ struct TypeScriptOperationFileEmitter {
             encodeFormValue,
             makeCookieHeader,
             parseEventData
-        } from "./runtime.js";
+        } from \(options.runtimeModule.tsStringLiteral);
         import type * as Models from "./models.js";
         import * as ModelCodecs from "./models.js";
 

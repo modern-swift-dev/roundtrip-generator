@@ -15,7 +15,7 @@ func main() {
                 package: .globalAndroid,
                 options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),
             ).write()
-            try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1")).write()
+            try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")).write()
             print("Success!")
             return
         }
@@ -30,12 +30,12 @@ func main() {
         try ApiPackageGenerator(package: .globalV2).write()
         try ApiPackageGenerator(package: .catalogV1).write()
         try KotlinApiPackageGenerator(package: .globalKotlin).write()
-        try KotlinApiPackageGenerator(package: .catalogV1Kotlin, options: .existingProject(basePackage: "com.example.apiv1")).write()
+        try KotlinApiPackageGenerator(package: .catalogV1Kotlin, options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")).write()
         try KotlinAndroidApiPackageGenerator(
             package: .globalAndroid,
             options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),
         ).write()
-        try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1")).write()
+        try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")).write()
         try KotlinSpringBootApiPackageGenerator(package: .globalSpring).write()
         try TypeScriptApiPackageGenerator(
             package: .globalTypeScript,
@@ -43,7 +43,7 @@ func main() {
         ).write()
         try TypeScriptApiPackageGenerator(
             package: .catalogV1TypeScript,
-            options: .standaloneProject(packageName: "generated-api-v1"),
+            options: .existingProject(sourceDirectory: "src/generated-v1", runtimeModule: "../generated/runtime.js"),
         ).write()
         try TypeScriptBackendApiPackageGenerator(
             package: .globalBackend,

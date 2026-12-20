@@ -1,16 +1,16 @@
 // Generated code. Do not edit.
 package com.example.apiv1.catalog.products
 
-import com.example.apiv1.ApiOperationResult
-import com.example.apiv1.ApiRequest
-import com.example.apiv1.ApiRequestConvertible
-import com.example.apiv1.ApiRequestPath
-import com.example.apiv1.ApiResponse
-import com.example.apiv1.ApiResponseType
-import com.example.apiv1.RestClient
+import com.example.api.ApiOperationResult
+import com.example.api.ApiRequest
+import com.example.api.ApiRequestConvertible
+import com.example.api.ApiRequestPath
+import com.example.api.ApiResponse
+import com.example.api.ApiResponseType
+import com.example.api.RestClient
+import com.example.api.toApiPathSegment
 import com.example.apiv1.catalog.products.models.Product
 import com.example.apiv1.catalog.shared.ProductCategory
-import com.example.apiv1.toApiPathSegment
 import kotlinx.serialization.serializer
 
 interface CatalogProductsApi {

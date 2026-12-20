@@ -451,8 +451,8 @@ test("optional idempotency key is omitted when not given", async () => {
     assert.deepEqual(receivedKeys, [null]);
 });
 
-const { ApiClient: ApiClientV1 } = await import("../../typescript-v1/dist/generated/runtime.js");
-const { CatalogProductsApiService: CatalogProductsApiServiceV1 } = await import("../../typescript-v1/dist/generated/operations.js");
+// The catalog's v1 client is generated next to the v2 client and shares its runtime, so one ApiClient serves both.
+const { CatalogProductsApiService: CatalogProductsApiServiceV1 } = await import("../dist/generated-v1/operations.js");
 const { CatalogProductsApiService, MetaInfoApiService } = await import("../dist/generated/operations.js");
 
 /** Runs `run` against a server serving the catalog's `servedMajors` and the unversioned meta endpoint. */
@@ -476,7 +476,8 @@ async function withCatalogServer(servedMajors, run) {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     const baseUrl = `http://127.0.0.1:${server.address().port}`;
     try {
-        return await run({ v1: new ApiClientV1({ baseUrl }), v2: new ApiClient({ baseUrl }) });
+        const client = new ApiClient({ baseUrl });
+        return await run({ v1: client, v2: client });
     } finally {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));

@@ -450,24 +450,30 @@ Resolve the majors before generating code:
 
 Both take a `pathPrefix`, `/api` by default, placed before the major segment. Absolute and runtime paths are not prefixed. Server generators resolve with the default prefix; to serve another one, pass `package.allMajors(pathPrefix:)` to the server generator, which leaves an already-resolved contract unchanged.
 
-An app carries one client per major the server still serves. Generate each into its own place so both can be used side by side:
+An app carries one client per major the server still serves. Generate each into its own place so both can be used side by side, and let the older major's client use the newer one's runtime:
 
 ```swift
-for (major, swiftDirectory, kotlinPackage) in [(ApiMajor.v1, "generated/swift-v1", "com.example.api.v1"), (.v2, "generated/swift-v2", "com.example.api.v2")] {
-    let contract = basePackage.major(major)
-    try ApiPackageGenerator(package: contract.output(to: root.appendingPathComponent(swiftDirectory))).write()
-    try KotlinApiPackageGenerator(
-        package: contract.output(to: root.appendingPathComponent("app/shared")),
-        options: .existingProject(basePackage: kotlinPackage)
-    ).write()
-}
+let v2 = basePackage.major(.v2), v1 = basePackage.major(.v1)
+let shared = root.appendingPathComponent("app/shared")
+try KotlinApiPackageGenerator(package: v2.output(to: shared), options: .existingProject(basePackage: "com.example.api")).write()
+try KotlinApiPackageGenerator(
+    package: v1.output(to: shared),
+    options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")
+).write()
+
+let web = root.appendingPathComponent("web")
+try TypeScriptApiPackageGenerator(package: v2.output(to: web), options: .existingProject(sourceDirectory: "src/api")).write()
+try TypeScriptApiPackageGenerator(
+    package: v1.output(to: web),
+    options: .existingProject(sourceDirectory: "src/api-v1", runtimeModule: "../api/runtime.js")
+).write()
 ```
 
-- Swift: one target per major, imported side by side and qualified by module (`ApiV1.CatalogProductsApi`, `Api.CatalogProductsApi`).
-- Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package.
-- TypeScript: one source directory or package per major.
+- Swift: one target per major, imported side by side and qualified by module (`ApiV1.CatalogProductsApi`, `Api.CatalogProductsApi`). Every major uses the RoundTrip library's runtime.
+- Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package. `runtimePackage` points a client at another client's runtime, so it generates none and its services take the same `RestClient`.
+- TypeScript: one source directory per major. `runtimeModule`, relative to the source directory, points a client at another client's `runtime.js`, so its services take the same `ApiClient`. A standalone package compiles every file under `src`, so a second major generated next to its client is built with it.
 
-Swift clients of every major share one RoundTrip `RestClient`. Kotlin and TypeScript clients each carry their own generated runtime, so each major takes its own runtime client instance. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side in the Swift, Kotlin Multiplatform and TypeScript samples.
+With a shared runtime, one client instance serves every major: the Swift `RestClient`, the Android `RestClient`, and the TypeScript `ApiClient`. A Kotlin Multiplatform `KtorRestClient` decodes with its `BodyCodec`, which looks types up by name; majors whose types share names, such as `Product`, take one `KtorRestClient` each, with its own codec. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side, on one runtime, in the Swift, Kotlin Multiplatform, Android and TypeScript samples.
 
 ## Standalone and Existing Projects
 
@@ -1136,8 +1142,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project.
-- `samples/typescript`: TypeScript client package.
-- `samples/typescript-v1`: the catalog's v1 TypeScript client package, used next to the v2 client.
+- `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated-v1`.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP tests of the Vapor sample's event streams (not generated).
@@ -1151,6 +1156,8 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 Operations are unversioned unless marked with `versioned(_:)`, so existing contracts generate the same code. Code that constructs a replacement `ApiOperation` must pass `majors: operation.majors` explicitly; built-in operation-copy helpers preserve it. Generate clients and OpenAPI from `package.major(_:)` once any operation is versioned. See [API Majors](#api-majors).
 
 Kotlin Multiplatform and Android client generators now remove stale generated files only inside their base package, so clients of several majors can share a source root. Generated files left in another package after changing `basePackage` must be deleted by hand.
+
+A standalone TypeScript package whose sources are under `src` now compiles every TypeScript file under `src` (`"include": ["src/**/*.ts"]`), not only `src/index.ts` and the generated directory, so a second major's client generated next to it is built with it.
 
 ### Spring Boot projects import the BOM with Gradle platforms
 

@@ -1,10 +1,10 @@
 // Generated code. Do not edit.
 package com.example.apiv1.meta.info
 
-import com.example.apiv1.ApiOperationResult
-import com.example.apiv1.ApiResponse
-import com.example.apiv1.ApiResponseType
-import com.example.apiv1.RestClient
+import com.example.api.ApiOperationResult
+import com.example.api.ApiResponse
+import com.example.api.ApiResponseType
+import com.example.api.RestClient
 import com.example.apiv1.meta.shared.ApiMeta
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 

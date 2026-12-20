@@ -242,7 +242,7 @@ extension ApiPackage {
 
     static let catalogV1TypeScript = catalogV1.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appendingPathComponent("typescript-v1"),
+            .appendingPathComponent("typescript"),
     )
 }
 

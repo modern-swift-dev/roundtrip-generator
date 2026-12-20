@@ -57,8 +57,8 @@ struct TypeScriptModelEmitter {
         // Generated code. Do not edit.
 
         \(mappedImports)
-        import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from "./runtime.js";
-        import * as runtime from "./runtime.js";
+        import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from \(options.runtimeModule.tsStringLiteral);
+        import * as runtime from \(options.runtimeModule.tsStringLiteral);
 
         \(declarations.joined(separator: "\n\n"))
         """

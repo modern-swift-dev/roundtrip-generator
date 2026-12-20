@@ -79,7 +79,7 @@ public struct TypeScriptApiPackageGenerator {
         return """
         // Generated code. Do not edit.
 
-        export * from "./runtime.js";
+        export * from \(options.runtimeModule.tsStringLiteral);
         export * from "./models.js";
         export * from "./operations.js";\(flavorExports)\(modelOverrides)
         """
@@ -179,7 +179,7 @@ public struct TypeScriptApiPackageGenerator {
             "strict": true,
             "skipLibCheck": true
           },
-          "include": ["src/index.ts", \((options.sourceDirectory + "/**/*.ts").tsStringLiteral)]
+          "include": \(sourcesAreUnderSrc ? #"["src/**/*.ts"]"# : "[\"src/index.ts\", \((options.sourceDirectory + "/**/*.ts").tsStringLiteral)]")
         }
         """
     }
@@ -190,6 +190,9 @@ public struct TypeScriptApiPackageGenerator {
         }
         guard isValidRelativeDirectory(options.sourceDirectory) else {
             throw TypeScriptGeneratorError.invalidSourceDirectory(options.sourceDirectory)
+        }
+        if options.generateRuntime, options.runtimeModule != TypeScriptGeneratorOptions.ownRuntimeModule {
+            throw TypeScriptGeneratorError.runtimeOutsideSourceDirectory(runtimeModule: options.runtimeModule)
         }
 
         let typeNames = dataTypes.compactMap { dataType -> String? in

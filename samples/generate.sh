@@ -8,9 +8,7 @@ swift build --package-path "$script_dir/cli" -c release
 cd "$script_dir"
 "$script_dir/cli/.build/release/cli"
 
-# compile generated TypeScript samples: the v2 client and the catalog's v1 client used side by side
-npm install --prefix "$script_dir/typescript-v1" --ignore-scripts --package-lock=false
-npm run --prefix "$script_dir/typescript-v1" build
+# compile the generated TypeScript sample: the v2 client and, on its runtime, the catalog's v1 client
 npm install --prefix "$script_dir/typescript" --ignore-scripts --package-lock=false
 npm run --prefix "$script_dir/typescript" build
 node --test "$script_dir/typescript/tests/runtime.test.mjs"

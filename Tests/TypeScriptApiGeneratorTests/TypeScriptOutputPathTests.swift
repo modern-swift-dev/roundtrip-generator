@@ -13,7 +13,7 @@ struct TypeScriptOutputPathTests {
         let metadata = try #require(files.first { $0.relativePath == "package.json" })
         let config = try #require(files.first { $0.relativePath == "tsconfig.json" })
         #expect(metadata.contents.contains(directory == "src/client" ? "./dist/index.js" : "./dist/src/index.js"))
-        #expect(config.contents.contains("\(directory)/**/*.ts"))
+        #expect(config.contents.contains(directory == "src/client" ? "src/**/*.ts" : "\(directory)/**/*.ts"))
         #expect(config.contents.contains(directory == "src/client" ? #""rootDir": "src""# : #""rootDir": ".""#))
     }
 

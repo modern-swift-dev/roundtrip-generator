@@ -14,6 +14,7 @@ enum TypeScriptGeneratorError: Error, LocalizedError, Equatable {
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
     /// Two generated files export the same names, which the index re-exports ambiguously.
     case ambiguousExports(names: [String], files: [String])
+    case runtimeOutsideSourceDirectory(runtimeModule: String)
 
     var errorDescription: String? {
         switch self {
@@ -31,6 +32,8 @@ enum TypeScriptGeneratorError: Error, LocalizedError, Equatable {
                 "TypeScript operation \(operationName) has invalid HTTP status \(statusCode)"
             case let .typedResponseWithBodylessStatus(operationName, statusCode):
                 "TypeScript operation \(operationName) has a typed response but accepts bodyless HTTP status \(statusCode)"
+            case let .runtimeOutsideSourceDirectory(runtimeModule):
+                "The runtime is generated into the source directory; pass generateRuntime: false to use the runtime in \(runtimeModule)"
             case let .ambiguousExports(names, files):
                 "TypeScript client exports \(names.joined(separator: ", ")) from both \(files.joined(separator: " and ")); "
                     + "rename the model, or the module, service or operation that generates the other declaration"

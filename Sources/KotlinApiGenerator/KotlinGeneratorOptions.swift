@@ -6,6 +6,8 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     public let typeMappings: [KotlinTypeMapping]
     public let gradle: KotlinGradleOptions
     public let generateRuntime: Bool
+    /// The package of the runtime the generated code uses: `basePackage` unless another client's runtime is shared.
+    public let runtimePackage: String
     public let generateKoinModule: Bool
 
     public static func standaloneProject(basePackage: String = "com.example.api", gradle: KotlinGradleOptions = .init()) -> Self {
@@ -13,8 +15,17 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     }
 
     /// Generates sources into an existing module root. The host supplies Gradle configuration and dependencies.
-    public static func existingProject(basePackage: String = "com.example.api", generateKoinModule: Bool = false) -> Self {
-        Self(basePackage: basePackage, generateKoinModule: generateKoinModule, layout: .existingProject)
+    ///
+    /// Pass `runtimePackage` to use the runtime of another client generated into the same module, such as the client
+    /// of another API major: this client then generates no runtime of its own.
+    public static func existingProject(basePackage: String = "com.example.api", generateKoinModule: Bool = false, runtimePackage: String? = nil) -> Self {
+        Self(
+            basePackage: basePackage,
+            generateRuntime: runtimePackage == nil,
+            runtimePackage: runtimePackage,
+            generateKoinModule: generateKoinModule,
+            layout: .existingProject,
+        )
     }
 
     public init(
@@ -22,6 +33,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
         typeMappings: [KotlinTypeMapping] = KotlinTypeMapping.defaultMappings,
         gradle: KotlinGradleOptions = .init(),
         generateRuntime: Bool = true,
+        runtimePackage: String? = nil,
         generateKoinModule: Bool = true,
         layout: KotlinProjectLayout = .standaloneProject,
     ) {
@@ -30,6 +42,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
         self.typeMappings = typeMappings
         self.gradle = gradle
         self.generateRuntime = generateRuntime
+        self.runtimePackage = runtimePackage ?? basePackage
         self.generateKoinModule = generateKoinModule
     }
 
@@ -40,6 +53,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
             typeMappings: typeMappings.filter { $0.apiTypeName != mapping.apiTypeName } + [mapping],
             gradle: gradle,
             generateRuntime: generateRuntime,
+            runtimePackage: runtimePackage,
             generateKoinModule: generateKoinModule,
             layout: layout,
         )

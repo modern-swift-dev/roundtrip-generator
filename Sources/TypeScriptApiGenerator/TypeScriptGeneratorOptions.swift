@@ -7,6 +7,9 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
     public let sourceDirectory: String
     public let typeMappings: [TypeScriptTypeMapping]
     public let generateRuntime: Bool
+    /// The module the generated code imports the runtime from, relative to `sourceDirectory`: its own `./runtime.js`
+    /// unless another client's runtime is shared.
+    public let runtimeModule: String
     public let flavor: TypeScriptGeneratorFlavor
     public let overwritePolicy: TypeScriptGeneratedFileOverwritePolicy
 
@@ -15,8 +18,17 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
     }
 
     /// Generates sources only. The host supplies TypeScript configuration and any flavor dependencies.
-    public static func existingProject(sourceDirectory: String = "src/generated", flavor: TypeScriptGeneratorFlavor = .plain) -> Self {
-        Self(sourceDirectory: sourceDirectory, flavor: flavor, layout: .existingProject)
+    ///
+    /// Pass `runtimeModule` to use the runtime of another client generated into the same project, such as the client
+    /// of another API major (`"../generated/runtime.js"`): this client then generates no runtime of its own.
+    public static func existingProject(sourceDirectory: String = "src/generated", flavor: TypeScriptGeneratorFlavor = .plain, runtimeModule: String? = nil) -> Self {
+        Self(
+            sourceDirectory: sourceDirectory,
+            generateRuntime: runtimeModule == nil,
+            runtimeModule: runtimeModule,
+            flavor: flavor,
+            layout: .existingProject,
+        )
     }
 
     public init(
@@ -25,6 +37,7 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
         sourceDirectory: String = "src/generated",
         typeMappings: [TypeScriptTypeMapping] = TypeScriptTypeMapping.defaultMappings,
         generateRuntime: Bool = true,
+        runtimeModule: String? = nil,
         flavor: TypeScriptGeneratorFlavor = .plain,
         overwritePolicy: TypeScriptGeneratedFileOverwritePolicy = .replaceManagedFiles,
         layout: TypeScriptProjectLayout = .standaloneProject,
@@ -35,6 +48,7 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
         self.sourceDirectory = sourceDirectory
         self.typeMappings = typeMappings
         self.generateRuntime = generateRuntime
+        self.runtimeModule = runtimeModule ?? Self.ownRuntimeModule
         self.flavor = flavor
         self.overwritePolicy = overwritePolicy
     }
@@ -47,11 +61,14 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
             sourceDirectory: sourceDirectory,
             typeMappings: typeMappings.filter { $0.apiTypeName != mapping.apiTypeName } + [mapping],
             generateRuntime: generateRuntime,
+            runtimeModule: runtimeModule,
             flavor: flavor,
             overwritePolicy: overwritePolicy,
             layout: layout,
         )
     }
+
+    static let ownRuntimeModule = "./runtime.js"
 
     public func mapping(for apiTypeName: String) -> TypeScriptTypeMapping? {
         typeMappings.first { $0.apiTypeName == apiTypeName }

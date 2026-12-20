@@ -1,6 +1,8 @@
 // Generated code. Do not edit.
 package com.example.apiv1
 
+import com.example.api.ApiError
+import com.example.api.RestClient
 import com.example.apiv1.catalog.products.CatalogProductsApi
 import com.example.apiv1.catalog.products.CatalogProductsApiService
 import com.example.apiv1.meta.info.MetaInfoApi

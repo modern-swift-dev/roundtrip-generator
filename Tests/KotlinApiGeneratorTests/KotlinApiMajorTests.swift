@@ -18,6 +18,28 @@ struct KotlinApiMajorTests {
         }
     }
 
+    @Test func `a major's client uses the runtime of another major's client`() throws {
+        let files = try KotlinApiPackageGenerator(
+            package: package.major(.v1),
+            options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api"),
+        ).generatedFiles()
+        let operations = try #require(files.first { $0.relativePath.hasSuffix("/apiv1/catalog/items/CatalogItemsApi.kt") })
+        let modules = try #require(files.first { $0.relativePath.hasSuffix("/apiv1/ApiModules.kt") })
+
+        #expect(!files.contains { $0.relativePath.hasSuffix("ApiRuntime.kt") })
+        #expect(operations.contents.contains("import com.example.api.RestClient"))
+        #expect(!operations.contents.contains("import com.example.apiv1.RestClient"))
+        #expect(modules.contents.contains("import com.example.api.ApiError"))
+    }
+
+    @Test func `a client cannot generate a runtime it takes from another package`() {
+        let options = KotlinGeneratorOptions(basePackage: "com.example.apiv1", runtimePackage: "com.example.api", layout: .existingProject)
+
+        #expect(throws: KotlinGeneratorError.runtimeOutsideBasePackage(runtimePackage: "com.example.api")) {
+            try KotlinApiPackageGenerator(package: package.major(.v1), options: options).generatedFiles()
+        }
+    }
+
     private func generated(_ package: ApiPackage) throws -> [KotlinGeneratedTextFile] {
         try KotlinApiPackageGenerator(package: package).generatedFiles()
     }

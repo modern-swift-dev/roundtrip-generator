@@ -28,7 +28,7 @@ extension ApiModelProperty {
         }
         var imports: Set<String> = needsSerialName ? ["kotlinx.serialization.SerialName"] : []
         if let serializer = dataType.kotlinAndroidStrictIntegerSerializerName {
-            imports.insert("\(options.basePackage).\(serializer)")
+            imports.insert("\(options.runtimePackage).\(serializer)")
         }
         if dataType.isKotlinAndroidPatchableValue || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")

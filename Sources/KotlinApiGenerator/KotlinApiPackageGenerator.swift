@@ -11,11 +11,14 @@ public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
     case invalidAcceptableStatus(operationName: String, statusCode: Int)
     case invalidOperation(operationName: String, reason: String)
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
+    case runtimeOutsideBasePackage(runtimePackage: String)
 
     public var errorDescription: String? {
         switch self {
             case let .invalidBasePackage(value):
                 "Invalid Kotlin base package: \(value)"
+            case let .runtimeOutsideBasePackage(runtimePackage):
+                "The runtime is generated into the base package; pass generateRuntime: false to use the runtime in \(runtimePackage)"
             case let .invalidModuleName(value):
                 "Invalid Gradle module name: \(value)"
             case let .invalidPackage(reason):
@@ -151,6 +154,12 @@ public struct KotlinApiPackageGenerator {
         try package.validateEventStreams()
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinGeneratorError.invalidBasePackage(options.basePackage)
+        }
+        guard options.runtimePackage.isValidKotlinPackage else {
+            throw KotlinGeneratorError.invalidPackage(reason: "invalid runtime package \(options.runtimePackage)")
+        }
+        if options.generateRuntime, options.runtimePackage != options.basePackage {
+            throw KotlinGeneratorError.runtimeOutsideBasePackage(runtimePackage: options.runtimePackage)
         }
         guard options.layout == .existingProject || options.gradle.moduleName.isValidGradleModuleName else {
             throw KotlinGeneratorError.invalidModuleName(options.gradle.moduleName)
@@ -1099,10 +1108,10 @@ public struct KotlinApiPackageGenerator {
     }
 
     private func runtimeImports(_ names: [String], currentPackage: String) -> Set<String> {
-        guard currentPackage != options.basePackage else {
+        guard currentPackage != options.runtimePackage else {
             return []
         }
-        return Set(names.map { "\(options.basePackage).\($0)" })
+        return Set(names.map { "\(options.runtimePackage).\($0)" })
     }
 
     private func localTypeImports(for dataType: ApiTypeSchema?, currentPackage: String, excludingTypeName: String? = nil) -> Set<String> {
@@ -1191,10 +1200,10 @@ public struct KotlinApiPackageGenerator {
         }
         guard apiTypeName != excludingTypeName,
               defaultRuntimeMappedTypeNames.contains(apiTypeName),
-              currentPackage != options.basePackage else {
+              currentPackage != options.runtimePackage else {
             return []
         }
-        return ["\(options.basePackage).\(mapping.kotlinType)"]
+        return ["\(options.runtimePackage).\(mapping.kotlinType)"]
     }
 
     private func declaredTypeImport(typeName: String, uuid: UUID, currentPackage: String, excludingTypeName: String?) -> Set<String> {

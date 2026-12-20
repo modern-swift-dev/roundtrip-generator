@@ -1,7 +1,7 @@
 // Generated code. Do not edit.
 package com.example.apiv1.catalog.products.models
 
-import com.example.apiv1.StrictIntSerializer
+import com.example.api.StrictIntSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
