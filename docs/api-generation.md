@@ -165,6 +165,8 @@ ApiModelProperty.stringEnum("state", values: ["queued", "stored"], supportGarbag
 
 The `garbage` case is reserved: an enum that tolerates unknown values cannot declare a case named `garbage` or a raw value `__garbage__`. The case exists for decoding; do not send it.
 
+Dynamic objects tolerate unknown variants the same way, also by default: a discriminator value no variant declares decodes to an extra `garbage` variant that keeps the raw payload, in every target that tolerates unknown enum values. OpenAPI marks them with `x-supports-unknown-values: true`, and the Express backend rejects them. Pass `supportGarbage: false` to `ApiTypeSchema.dynamicObject(...)` to make an unknown variant a decoding error; a dynamic object that tolerates unknown variants cannot declare a variant named `garbage` or a raw value `__garbage__`.
+
 Unknown object fields are ignored by generated Swift `Codable` models, the Android runtime's `JsonBodyCodec`, the TypeScript client's decoders, and the Spring Boot server's JSON configuration. Kotlin Multiplatform models carry `@JsonIgnoreUnknownKeys`, so they ignore unknown fields whatever `Json` the application's `BodyCodec` decodes with. The annotation needs kotlinx.serialization 1.8 or later; versions before 1.13 may report it as experimental (1.11 does) with a compiler warning.
 
 `ApiParameter` describes path, query, header, and cookie parameters. Parameters can be optional or immutable, can use custom property names, and can hold defaults depending on the data type.
@@ -1155,6 +1157,8 @@ Generated Spring Boot projects target Spring Boot 4.2, Kotlin 2.4 and a JDK 25 t
 ### String enums tolerate unknown values by default
 
 `supportGarbage` now defaults to `true` for every string enum. Regenerated enums gain a `garbage` case, and decoding an undeclared value no longer fails in the Swift, Kotlin Multiplatform, Android and TypeScript clients or the Vapor and Spring Boot servers. Exhaustive `switch`/`when` statements over these enums must handle the new case. An enum that already declares a case named `garbage` or a raw value `__garbage__` now fails validation; pass `supportGarbage: false` to keep the previous strict behavior. See [Unknown enum values and fields](#unknown-enum-values-and-fields).
+
+`ApiTypeSchema.dynamicObject(...)` now defaults `supportGarbage` to `true` as well. Regenerated dynamic objects gain a `garbage` variant, so exhaustive `switch`/`when` statements over them must handle it, and a dynamic object that declares a `garbage` variant or a `__garbage__` raw value now fails validation. Pass `supportGarbage: false` to keep the previous strict behavior.
 
 URL properties now follow the same requiredness rules as other property helpers. `ApiModelProperty.url("website")` is required; use `.optional` or `required: false` to retain the earlier optional behavior. `.mandatory` always makes the property required, including URLs. This can change generated model initializers and decoding behavior, so declare nullable fields explicitly.
 

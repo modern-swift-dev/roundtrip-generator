@@ -373,6 +373,7 @@ import Testing
                     objectType: payload.asRef,
                 )
             ],
+            supportGarbage: false,
             extraProperties: [
                 .string("internal", propertyName: "internalValue").unpublished
             ],
@@ -430,6 +431,7 @@ import Testing
                     objectType: payload.asRef,
                 )
             ],
+            supportGarbage: false,
             extraProperties: [
                 .string("trace_id", propertyName: "traceId", required: false)
             ],

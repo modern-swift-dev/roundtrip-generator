@@ -118,7 +118,9 @@ struct ApiTypeSchemaValidator {
 
                 if supportGarbage,
                    objectTypeNames.contains("garbage") || objectTypeRawNames.contains("__garbage__") {
-                    throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has object type duplication")
+                    throw ApiValidationError.failed(
+                        "Dynamic Object Type named \(typeName) declares the reserved garbage variant or __garbage__ value; pass supportGarbage: false to declare it",
+                    )
                 }
 
                 let customTypes = objectTypes.map(\.objectType).filter(Self.declaresSwiftType)

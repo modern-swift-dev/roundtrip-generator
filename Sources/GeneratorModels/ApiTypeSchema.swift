@@ -252,13 +252,17 @@ public indirect enum ApiTypeSchema: Sendable {
 
     /// A data-type that is dynamic based on a property, like `content_type`, and its underlying
     /// data is `extras`.
+    ///
+    /// When `supportGarbage` is `true` (the default), decoding a discriminator value no variant declares
+    /// yields an extra `garbage` variant (wire value `__garbage__`) instead of failing, so adding a variant
+    /// never breaks an older client. Pass `false` to make unknown variants a decoding error.
     case dynamicObject(
         typeName: String,
         objectTypePropertyName: String = "content_type",
         objectDataPropertyName: String = "extras",
         alternateObjectDataPropertyName: String = "extra",
         objectTypes: [(objectTypeName: String, objectTypeRawName: String, objectType: ApiTypeSchema)],
-        supportGarbage: Bool = false,
+        supportGarbage: Bool = true,
         imports: [ApiImport] = [],
         uuid: UUID = .init(),
         extraProperties: [ApiModelProperty] = [],

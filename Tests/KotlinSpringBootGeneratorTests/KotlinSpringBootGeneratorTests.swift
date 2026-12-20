@@ -1809,6 +1809,7 @@ import Testing
                     objectType: payload.asRef,
                 )
             ],
+            supportGarbage: false,
         )
         let package = ApiPackage(
             name: "Test",
@@ -1891,6 +1892,7 @@ import Testing
                     objectType: payload.asRef,
                 )
             ],
+            supportGarbage: false,
             extraProperties: [
                 .string("trace_id", propertyName: "traceId", required: false),
                 .string("internal", propertyName: "internalValue").unpublished

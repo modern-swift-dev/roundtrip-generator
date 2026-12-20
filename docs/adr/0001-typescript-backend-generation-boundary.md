@@ -22,7 +22,7 @@ The first delivery provides the generator and validation against representative 
 
 ## Exception: unknown enum values
 
-[Issue #29](https://github.com/modern-swift-dev/roundtrip-generator/issues/29) makes every string enum tolerate unknown values by default (`supportGarbage: true`) in every target. The Express backend is the exception. It keeps rejecting an undeclared enum value with 400, on input and output, whatever the enum's `supportGarbage` setting. A server that accepted unknown values would pass a value no handler was written for into application code, and the Express backend's inputs are validated at the HTTP boundary so that application code never sees one. The Vapor and Spring Boot servers follow issue #29 instead, and their services receive the `garbage` case.
+[Issue #29](https://github.com/modern-swift-dev/roundtrip-generator/issues/29) makes every string enum tolerate unknown values by default (`supportGarbage: true`) in every target. The Express backend is the exception. It keeps rejecting an undeclared enum value with 400, on input and output, whatever the enum's `supportGarbage` setting. A server that accepted unknown values would pass a value no handler was written for into application code, and the Express backend's inputs are validated at the HTTP boundary so that application code never sees one. The Vapor and Spring Boot servers follow issue #29 instead, and their services receive the `garbage` case. The same holds for dynamic objects, which also tolerate unknown variants by default: the Express backend rejects a discriminator value no variant declares.
 
 The implementation specification is tracked in [issue #2](https://github.com/modern-swift-dev/roundtrip-generator/issues/2).
 

@@ -552,7 +552,6 @@ extension ApiTypeSchema.predefined {
             (objectTypeName: "Email", objectTypeRawName: "email", objectType: .predefined.emailNotification.asRef),
             (objectTypeName: "Push", objectTypeRawName: "push", objectType: .predefined.pushNotification.asRef)
         ],
-        supportGarbage: true,
         extraProperties: [
             .ref("visibility", of: .predefined.sampleVisibility),
             .date("sent_at").optional
