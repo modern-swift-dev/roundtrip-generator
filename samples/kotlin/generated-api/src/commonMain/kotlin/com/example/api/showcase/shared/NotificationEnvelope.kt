@@ -16,6 +16,7 @@ import kotlinx.serialization.json.JsonClassDiscriminator
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -32,6 +33,7 @@ import kotlin.time.Instant
 sealed class NotificationEnvelope : Identifiable<String> {
     @SerialName("email")
     @Serializable
+    @JsonIgnoreUnknownKeys
     data class Email(
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val visibility: SampleVisibility = SampleVisibility.Public,
@@ -43,6 +45,7 @@ sealed class NotificationEnvelope : Identifiable<String> {
 
     @SerialName("push")
     @Serializable
+    @JsonIgnoreUnknownKeys
     data class Push(
         @EncodeDefault(EncodeDefault.Mode.ALWAYS)
         val visibility: SampleVisibility = SampleVisibility.Public,

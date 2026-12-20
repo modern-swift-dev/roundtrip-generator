@@ -6,11 +6,13 @@ import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable
+@JsonIgnoreUnknownKeys
 data class PatchedUser(
     @SerialName("first_name")
     @EncodeDefault(EncodeDefault.Mode.NEVER)

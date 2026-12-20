@@ -5,10 +5,12 @@ import com.example.api.Identifiable
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
 @Serializable
+@JsonIgnoreUnknownKeys
 data class IdentifiedTask(
     override val id: String,
     val title: String,

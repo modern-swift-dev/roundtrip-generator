@@ -34,11 +34,12 @@ struct KotlinModelEmitter {
                 return KotlinDataClass(
                     name: typeName.kotlinTypeName,
                     properties: modelProperties,
-                    annotations: (usesPatchableValue ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable"],
+                    // The app owns the Json the client decodes with, so the model itself tolerates fields a newer server adds.
+                    annotations: (usesPatchableValue ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable", "@JsonIgnoreUnknownKeys"],
                     interfaces: interfaces,
                     nestedDeclarations: nestedDeclarations + Self.patchableDeclarations(properties: fields),
                     isDataClass: isValueType,
-                    additionalImports: Set(["kotlinx.serialization.Serializable"])
+                    additionalImports: Set(["kotlinx.serialization.Serializable", "kotlinx.serialization.json.JsonIgnoreUnknownKeys"])
                         .union(usesPatchableValue ? ["kotlinx.serialization.ExperimentalSerializationApi"] : []),
                 )
                 .toString()
@@ -217,7 +218,8 @@ struct KotlinModelEmitter {
                         properties: params,
                         annotations: [
                             "@SerialName(\(objectType.objectTypeRawName.kotlinStringLiteral))",
-                            "@Serializable"
+                            "@Serializable",
+                            "@JsonIgnoreUnknownKeys"
                         ],
                         interfaces: ["\(typeName.kotlinTypeName)()"],
                         includeGeneratedComment: false,
@@ -501,7 +503,7 @@ struct KotlinModelEmitter {
                     .reduce(Set<String>()) { $0.union($1) }
                 return propertyImports
                     .union(nestedImports)
-                    .union(["kotlinx.serialization.Serializable"])
+                    .union(["kotlinx.serialization.Serializable", "kotlinx.serialization.json.JsonIgnoreUnknownKeys"])
                     .union(usesPatchableValue ? ["kotlinx.serialization.ExperimentalSerializationApi"] : [])
 
             case let .stringEnum(_, _, _, _, supportGarbage):
@@ -565,7 +567,8 @@ struct KotlinModelEmitter {
                         "kotlinx.serialization.ExperimentalSerializationApi",
                         "kotlinx.serialization.SerialName",
                         "kotlinx.serialization.Serializable",
-                        "kotlinx.serialization.json.JsonClassDiscriminator"
+                        "kotlinx.serialization.json.JsonClassDiscriminator",
+                        "kotlinx.serialization.json.JsonIgnoreUnknownKeys"
                     ])
                     .union(usesCustomSerializer ? ["kotlinx.serialization.json.JsonElement"] : [])
                     .union(serializerImports)

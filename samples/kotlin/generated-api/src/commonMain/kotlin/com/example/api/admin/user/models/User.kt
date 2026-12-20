@@ -3,10 +3,12 @@ package com.example.api.admin.user.models
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
 @Serializable
+@JsonIgnoreUnknownKeys
 data class User(
     @SerialName("first_name")
     val firstName: String,

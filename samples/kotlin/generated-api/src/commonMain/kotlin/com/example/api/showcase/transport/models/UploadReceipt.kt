@@ -5,9 +5,11 @@ import com.example.api.Identifiable
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 
 // Generated code. Modify at your own risk.
 @Serializable
+@JsonIgnoreUnknownKeys
 data class UploadReceipt(
     @SerialName("upload_id")
     val uploadId: String,

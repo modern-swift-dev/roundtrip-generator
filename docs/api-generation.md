@@ -165,7 +165,7 @@ ApiModelProperty.stringEnum("state", values: ["queued", "stored"], supportGarbag
 
 The `garbage` case is reserved: an enum that tolerates unknown values cannot declare a case named `garbage` or a raw value `__garbage__`. The case exists for decoding; do not send it.
 
-Unknown object fields are ignored by generated Swift `Codable` models, the Android runtime's `JsonBodyCodec`, the TypeScript client's decoders, and the Spring Boot server's JSON configuration. The Kotlin Multiplatform client decodes with the application's `BodyCodec`: configure its `Json` with `ignoreUnknownKeys = true`.
+Unknown object fields are ignored by generated Swift `Codable` models, the Android runtime's `JsonBodyCodec`, the TypeScript client's decoders, and the Spring Boot server's JSON configuration. Kotlin Multiplatform models carry `@JsonIgnoreUnknownKeys`, so they ignore unknown fields whatever `Json` the application's `BodyCodec` decodes with. The annotation needs kotlinx.serialization 1.8 or later; versions before 1.13 may report it as experimental (1.11 does) with a compiler warning.
 
 `ApiParameter` describes path, query, header, and cookie parameters. Parameters can be optional or immutable, can use custom property names, and can hold defaults depending on the data type.
 

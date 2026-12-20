@@ -6,10 +6,12 @@ import com.example.api.NamedObject
 import com.example.api.tenant.shared.TenantStatus
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
 @Serializable
+@JsonIgnoreUnknownKeys
 data class IdentifiedProject(
     override val id: String,
     val name: String,

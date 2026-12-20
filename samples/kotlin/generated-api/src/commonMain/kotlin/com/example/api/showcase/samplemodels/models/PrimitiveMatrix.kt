@@ -11,10 +11,12 @@ import kotlinx.datetime.LocalTime
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
 @Serializable
+@JsonIgnoreUnknownKeys
 data class PrimitiveMatrix(
     val uuid: String,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)

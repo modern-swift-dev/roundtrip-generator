@@ -8,9 +8,6 @@ import kotlin.test.assertEquals
 
 // A newer server may send enum values and object fields this client does not know yet.
 class ModelDecodingTest {
-    // The configuration the integration guide recommends for the client's BodyCodec.
-    private val json = Json { ignoreUnknownKeys = true }
-
     @Test
     fun unknownEnumValueDecodesToGarbage() {
         assertEquals(TenantStatus.Garbage, Json.decodeFromString(TenantStatus.serializer(), "\"archived\""))
@@ -18,9 +15,9 @@ class ModelDecodingTest {
     }
 
     @Test
-    fun objectWithUnknownFieldAndUnknownEnumValueDecodes() {
+    fun objectWithUnknownFieldAndUnknownEnumValueDecodesWithAStrictJson() {
         val project =
-            json.decodeFromString(
+            Json.decodeFromString(
                 Project.serializer(),
                 """{"name":"Plant 1","status":"archived","owners":[],"labels":{},"archived_by":"someone"}""",
             )

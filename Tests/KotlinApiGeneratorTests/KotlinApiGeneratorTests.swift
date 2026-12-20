@@ -219,6 +219,32 @@ import Testing
         #expect(output.contains("@SerialName(\"extras\")"))
     }
 
+    @Test func `object models ignore unknown fields whatever Json the app decodes with`() throws {
+        let flags = ApiTypeSchema.object(typeName: "Flags", properties: [.bool("enabled")])
+        let files = try KotlinApiPackageGenerator(
+            package: testPackage(response: flags.asRef, references: [flags]),
+        ).generatedFiles()
+        let model = try #require(files.first { $0.relativePath.hasSuffix("/Flags.kt") })
+
+        #expect(model.contents.contains("import kotlinx.serialization.json.JsonIgnoreUnknownKeys"))
+        #expect(model.contents.contains("@Serializable\n@JsonIgnoreUnknownKeys\ndata class Flags("))
+    }
+
+    @Test func `dynamic object variants ignore unknown fields whatever Json the app decodes with`() throws {
+        let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("value")])
+        let dynamic = ApiTypeSchema.dynamicObject(
+            typeName: "EventEnvelope",
+            objectTypes: [(objectTypeName: "Message", objectTypeRawName: "message", objectType: payload.asRef)],
+        )
+        let files = try KotlinApiPackageGenerator(
+            package: testPackage(response: dynamic.asRef, references: [dynamic, payload]),
+        ).generatedFiles()
+        let envelope = try #require(files.first { $0.relativePath.hasSuffix("/EventEnvelope.kt") })
+
+        #expect(envelope.contents.contains("import kotlinx.serialization.json.JsonIgnoreUnknownKeys"))
+        #expect(envelope.contents.contains("@Serializable\n    @JsonIgnoreUnknownKeys\n    data class Message("))
+    }
+
     @Test func `required boolean defaults remain present on the wire`() throws {
         let flags = ApiTypeSchema.object(typeName: "Flags", properties: [
             .bool("enabled", initialValue: true),
