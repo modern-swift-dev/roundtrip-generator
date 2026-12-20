@@ -1148,6 +1148,10 @@ Operations are unversioned unless marked with `versioned(_:)`, so existing contr
 
 Kotlin Multiplatform and Android client generators now remove stale generated files only inside their base package, so clients of several majors can share a source root. Generated files left in another package after changing `basePackage` must be deleted by hand.
 
+### Spring Boot projects import the BOM with Gradle platforms
+
+Generated Spring Boot projects target Spring Boot 4.2, Kotlin 2.5 and a JDK 25 toolchain, and import the Spring Boot BOM with `implementation(platform(SpringBootPlugin.BOM_COORDINATES))` instead of the `io.spring.dependency-management` plugin. `KotlinSpringBootGradleOptions` no longer takes `dependencyManagementVersion`; remove that argument. Regenerate standalone projects to pick up the new `build.gradle.kts` and version catalog, and build with JDK 25.
+
 ### String enums tolerate unknown values by default
 
 `supportGarbage` now defaults to `true` for every string enum. Regenerated enums gain a `garbage` case, and decoding an undeclared value no longer fails in the Swift, Kotlin Multiplatform, Android and TypeScript clients or the Vapor and Spring Boot servers. Exhaustive `switch`/`when` statements over these enums must handle the new case. An enum that already declares a case named `garbage` or a raw value `__garbage__` now fails validation; pass `supportGarbage: false` to keep the previous strict behavior. See [Unknown enum values and fields](#unknown-enum-values-and-fields).
