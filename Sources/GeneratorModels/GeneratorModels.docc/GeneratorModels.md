@@ -56,6 +56,24 @@ An operation can respond with an event stream of server-sent events. Pass `event
 
 Generators validate event streams with `validateEventStreams()` and report broken rules as ``ApiEventStreamError``.
 
+An operation can upgrade to a WebSocket message channel, where the client and the server both send channel messages until either side closes the connection. Declare one with ``ApiOperation/webSocket(name:path:security:parameters:extraImports:clientMessages:serverMessages:)``, which builds a `GET` handshake without a request body, accepting only `101`. Each ``ApiChannelMessage`` has a wire name, sent in the `type` field of its JSON text frame, an optional mapped name for generated code and an optional data schema. Path, query and header parameters are allowed; the TypeScript client carries headers as `Sec-WebSocket-Protocol` entries because browsers cannot set headers on a WebSocket. Cookie parameters and the idempotency key are not allowed.
+
+```swift
+.webSocket(
+    name: "chat",
+    path: .relative("/rooms/{room_id}/chat"),
+    parameters: [.path("room_id", .string(), propertyName: "roomId")],
+) {
+    ApiChannelMessage("say", draft.asRef)
+    ApiChannelMessage("typing")
+} serverMessages: {
+    ApiChannelMessage("message", chatMessage.asRef)
+    ApiChannelMessage("member_typing", member.asRef, propertyName: "memberTyping")
+}
+```
+
+Generators validate message channels with `validateMessageChannels()` and report broken rules as ``ApiMessageChannelError``. A generator that cannot generate message channels yet fails with ``ApiMessageChannelError/unsupported(operationName:target:)`` and writes nothing.
+
 ## Topics
 
 ### Collection Builders
@@ -80,6 +98,9 @@ Generators validate event streams with `validateEventStreams()` and report broke
 - ``ApiResponseBody``
 - ``ApiEventStream``
 - ``ApiStreamEvent``
+- ``ApiMessageChannel``
+- ``ApiChannelMessage``
+- ``ApiChannelDirection``
 
 ### Data Types
 
@@ -99,3 +120,6 @@ Generators validate event streams with `validateEventStreams()` and report broke
 - ``ApiValidationError``
 - ``ApiEventStreamError``
 - ``ApiEventStreamViolation``
+- ``ApiMessageChannelError``
+- ``ApiMessageChannelViolation``
+- ``ApiGenerationTarget``

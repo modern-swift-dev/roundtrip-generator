@@ -23,6 +23,8 @@ public struct TypeScriptApiPackageGenerator {
     public func generatedFiles() throws -> [TypeScriptGeneratedTextFile] {
         try package.requireResolvedMajors()
         try package.validateEventStreams()
+        try package.validateMessageChannels()
+        try package.rejectMessageChannels(target: .typeScriptClient)
         let rootDataTypes = rootDataTypes()
         let dataTypes = allGeneratedDataTypes(from: rootDataTypes)
         try validate(dataTypes: dataTypes, rootDataTypes: rootDataTypes)

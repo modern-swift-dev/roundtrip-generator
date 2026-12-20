@@ -14,6 +14,7 @@ public struct ApiPackageGenerator {
         try package.requireResolvedMajors()
         return try ApiTypeNameResolver.shared.withExclusiveAccess {
             try ApiPackageValidator(package: package).validate()
+            try package.rejectMessageChannels(target: .swiftClient)
             let directory = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }

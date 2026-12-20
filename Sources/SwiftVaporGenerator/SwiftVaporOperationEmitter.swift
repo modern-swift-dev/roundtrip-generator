@@ -507,6 +507,8 @@ struct SwiftVaporOperationEmitter {
                 "try GeneratedResponseEncoder.binary(serviceResponse, contentType: \(mimeType.swiftVaporStringLiteral), validStatusCodes: \(statusCodes))"
             case .eventStream:
                 "try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: \(statusCodes))"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 
@@ -524,6 +526,8 @@ struct SwiftVaporOperationEmitter {
                 "GeneratedResponse<\(type.map { registry.swiftType(for: $0) } ?? "Void")>"
             case let .eventStream(stream):
                 "GeneratedResponse<AsyncThrowingStream<\(stream.resumable ? "StreamMessage<\(eventTypeName(operation))>" : eventTypeName(operation)), any Error>>"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 

@@ -1,4 +1,5 @@
 import Foundation
+import GeneratorModels
 import KotlinAndroidApiGenerator
 import KotlinApiGenerator
 import KotlinSpringBootGenerator
@@ -27,7 +28,9 @@ func main() {
             print("Success!")
             return
         }
-        try ApiPackageGenerator(package: .globalV2).write()
+        // Every target skips the WebSocket showcase until it supports it; validate it here meanwhile.
+        try ApiPackage.global.validateMessageChannels()
+        try ApiPackageGenerator(package: .globalV2.withoutMessageChannels).write()
         try ApiPackageGenerator(package: .catalogV1).write()
         try KotlinApiPackageGenerator(package: .globalKotlin).write()
         try KotlinApiPackageGenerator(

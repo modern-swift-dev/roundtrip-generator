@@ -438,6 +438,8 @@ struct TypeScriptBackendOperationEmitter {
                 dataType.map { models.typeDeclaration(for: $0) } ?? "void"
             case let .eventStream(stream):
                 stream.resumable ? "AsyncIterable<StreamMessage<\(boundEventTypeName)>>" : "AsyncIterable<\(boundEventTypeName)>"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 
@@ -571,6 +573,8 @@ struct TypeScriptBackendOperationEmitter {
                     ? "(message: StreamMessage<\(boundEventTypeName)>) => \(streamMessageEncoderName)(message, \(eventBinderName))"
                     : "(event: \(boundEventTypeName)) => \(eventEncoderName)(\(eventBinderName)(event))"
                 return "await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, \(encoder));"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 
@@ -870,6 +874,8 @@ struct TypeScriptBackendRoutesEmitter {
                 case .none: "undefined"
                 case .eventStream:
                     preconditionFailure("Model validation allows an event stream only as an operation's main response")
+                case .messageChannel:
+                    preconditionFailure("Model validation allows a message channel only as an operation's main response")
             }
         }.uniqued()
         let publicErrorBodyType = publicErrorBodies.isEmpty ? "never" : publicErrorBodies.joined(separator: " | ")

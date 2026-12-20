@@ -169,6 +169,8 @@ public struct KotlinApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
+        try package.validateMessageChannels()
+        try package.rejectMessageChannels(target: .kotlinMultiplatformClient)
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinGeneratorError.invalidBasePackage(options.basePackage)
         }

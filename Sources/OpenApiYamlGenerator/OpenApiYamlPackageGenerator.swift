@@ -32,6 +32,8 @@ public struct OpenApiYamlPackageGenerator {
     private func render() throws -> String {
         try package.requireResolvedMajors()
         try package.validateEventStreams()
+        try package.validateMessageChannels()
+        try package.rejectMessageChannels(target: .openApi)
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)
@@ -334,6 +336,8 @@ public struct OpenApiYamlPackageGenerator {
                         }
                     }
                 }
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
             case let .json(dataType):
                 guard let dataType else {
                     return

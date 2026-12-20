@@ -604,6 +604,8 @@ struct KotlinSpringBootOperationEmitter {
                 "GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = \(validStatusCodes))"
             case let .eventStream(stream):
                 "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, validStatusCodes = \(validStatusCodes))"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 
@@ -623,6 +625,8 @@ struct KotlinSpringBootOperationEmitter {
                 stream.resumable
                     ? "GeneratedResponse<Flow<StreamMessage<\(eventTypeName(operation))>>>"
                     : "GeneratedResponse<Flow<\(eventTypeName(operation))>>"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 
@@ -636,6 +640,8 @@ struct KotlinSpringBootOperationEmitter {
                 "ResponseEntity<\(type.map { $0.kotlinSpringBootTypeName(options: options).declaration } ?? "Unit")>"
             case .eventStream:
                 "ResponseEntity<SseEmitter>"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 
@@ -667,6 +673,8 @@ struct KotlinSpringBootOperationEmitter {
                 mediaTypeConstant(mimeType)
             case .eventStream:
                 "MediaType.TEXT_EVENT_STREAM_VALUE"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 

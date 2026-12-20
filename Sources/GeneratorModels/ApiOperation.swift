@@ -269,7 +269,8 @@ public extension ApiOperation {
                     .none
                 }
             case .binary,
-                 .eventStream:
+                 .eventStream,
+                 .messageChannel:
                 response
         }
 
@@ -913,6 +914,72 @@ public extension ApiOperation {
             response: .eventStream(events),
             acceptableStatuses: acceptableStatuses,
             publicErrors: publicErrors,
+            extraImports: extraImports,
+        )
+    }
+}
+
+public extension ApiOperation {
+    /// Create an operation that upgrades to a WebSocket message channel
+    ///
+    /// The operation is a `GET` handshake without a request body, accepting only `101 Switching Protocols`.
+    ///
+    /// - parameter name: The name of the operation. Ex: `chat`
+    /// - parameter path: The request path of the operation. Ex: `.relative("/rooms/{roomId}/chat")`
+    /// - parameter security: The security level of the operation. Defaults to `secured`
+    /// - parameter parameters: The list of `path` or `query` parameters for the operation
+    /// - parameter clientMessages: The messages the client may send. Ex: `[ApiChannelMessage("say", draft.asRef)]`
+    /// - parameter serverMessages: The messages the server may send. Ex: `[ApiChannelMessage("message", chatMessage.asRef)]`
+    /// - parameter extraImports: Imports added to the generated operation file.
+    static func webSocket(
+        name: String,
+        path: ApiOperationPath,
+        security: ApiAuthorizationHeaderPolicy = .secured,
+        parameters: [ApiParameter] = [],
+        clientMessages: [ApiChannelMessage],
+        serverMessages: [ApiChannelMessage],
+        extraImports: [ApiImport] = [],
+    ) -> ApiOperation {
+        .init(
+            name: name.capitalCased,
+            method: .get,
+            path: path,
+            security: security,
+            parameters: parameters,
+            request: .none,
+            response: .messageChannel(ApiMessageChannel(clientMessages: clientMessages, serverMessages: serverMessages)),
+            acceptableStatuses: [101],
+            extraImports: extraImports,
+        )
+    }
+
+    /// Create an operation that upgrades to a WebSocket message channel, using typed collections of messages
+    ///
+    /// The operation is a `GET` handshake without a request body, accepting only `101 Switching Protocols`.
+    ///
+    /// - parameter name: The name of the operation. Ex: `chat`
+    /// - parameter path: The request path of the operation. Ex: `.relative("/rooms/{roomId}/chat")`
+    /// - parameter security: The security level of the operation. Defaults to `secured`
+    /// - parameter parameters: The list of `path` or `query` parameters for the operation
+    /// - parameter extraImports: Imports added to the generated operation file.
+    /// - parameter clientMessages: The messages the client may send.
+    /// - parameter serverMessages: The messages the server may send.
+    static func webSocket(
+        name: String,
+        path: ApiOperationPath,
+        security: ApiAuthorizationHeaderPolicy = .secured,
+        parameters: [ApiParameter] = [],
+        extraImports: [ApiImport] = [],
+        @ApiCollectionBuilder<ApiChannelMessage> clientMessages: () -> [ApiChannelMessage],
+        @ApiCollectionBuilder<ApiChannelMessage> serverMessages: () -> [ApiChannelMessage],
+    ) -> ApiOperation {
+        webSocket(
+            name: name,
+            path: path,
+            security: security,
+            parameters: parameters,
+            clientMessages: clientMessages(),
+            serverMessages: serverMessages(),
             extraImports: extraImports,
         )
     }

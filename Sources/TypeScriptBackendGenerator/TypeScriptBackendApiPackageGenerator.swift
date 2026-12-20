@@ -48,6 +48,8 @@ public struct TypeScriptBackendApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
+        try package.validateMessageChannels()
+        try package.rejectMessageChannels(target: .expressBackend)
         guard options.layout == .existingProject || options.packageName.isValidBackendPackageName else {
             throw TypeScriptBackendGeneratorError.invalidPackageName(options.packageName)
         }
@@ -88,7 +90,8 @@ public struct TypeScriptBackendApiPackageGenerator {
                         break
                     case .none,
                          .binary,
-                         .eventStream:
+                         .eventStream,
+                         .messageChannel:
                         break
                 }
             }

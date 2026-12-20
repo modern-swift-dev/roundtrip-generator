@@ -433,6 +433,8 @@ struct TypeScriptApiServiceEmitter {
                     ? "(serverSentEvent) => decodeStreamMessage(serverSentEvent, \(emitter.eventDecoderName))"
                     : emitter.eventDecoderName
                 return "this.client.executeEventStream(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 
@@ -481,6 +483,8 @@ struct TypeScriptApiServiceEmitter {
             case let .eventStream(stream):
                 let eventTypeName = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options).eventTypeName
                 return stream.resumable ? "AsyncIterable<StreamMessage<\(eventTypeName)>>" : "AsyncIterable<\(eventTypeName)>"
+            case .messageChannel:
+                preconditionFailure("Message channels are rejected before generation")
         }
     }
 

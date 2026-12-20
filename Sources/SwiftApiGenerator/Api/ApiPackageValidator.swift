@@ -10,6 +10,7 @@ public struct ApiPackageValidator {
 
     public func validate() throws {
         try package.validateEventStreams()
+        try package.validateMessageChannels()
         // Validate Data-Type Unicity
         try validatePackageLevel()
         try validateGeneratedModuleNames()

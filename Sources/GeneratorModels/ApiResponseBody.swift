@@ -20,6 +20,11 @@ public enum ApiResponseBody: Sendable {
     /// - parameter stream: The declared stream events.
     case eventStream(ApiEventStream)
 
+    /// `messageChannel`, meaning that the operation upgrades to a WebSocket that carries channel messages both ways.
+    ///
+    /// - parameter channel: The declared client and server messages.
+    case messageChannel(ApiMessageChannel)
+
     /// Declares an event-stream response from a list of events.
     public static func eventStream(resumable: Bool = false, events: [ApiStreamEvent]) -> ApiResponseBody {
         .eventStream(ApiEventStream(resumable: resumable, events: events))
@@ -42,6 +47,15 @@ public enum ApiResponseBody: Sendable {
         }
     }
 
+    /// The declared message channel, or `nil` when the operation does not upgrade to a WebSocket.
+    public var messageChannel: ApiMessageChannel? {
+        if case let .messageChannel(channel) = self {
+            channel
+        } else {
+            nil
+        }
+    }
+
     public var dataType: ApiTypeSchema? {
         switch self {
             case let .json(type):
@@ -51,13 +65,15 @@ public enum ApiResponseBody: Sendable {
         }
     }
 
-    /// Every schema the response carries: the JSON body, or the data of each stream event.
+    /// Every schema the response carries: the JSON body, the data of each stream event, or the data of each channel message.
     public var dataTypes: [ApiTypeSchema] {
         switch self {
             case let .json(type):
                 [type].compactMap(\.self)
             case let .eventStream(stream):
                 stream.events.compactMap(\.dataType)
+            case let .messageChannel(channel):
+                channel.dataTypes
             case .none,
                  .binary:
                 []

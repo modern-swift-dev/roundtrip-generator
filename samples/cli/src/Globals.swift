@@ -64,22 +64,22 @@ extension ApiPackage {
     /// The Spring Boot and Vapor servers are generated from ``global`` and serve every major.
     static let globalV2 = global.major(.v2)
 
-    static let globalKotlin = globalV2.output(
+    static let globalKotlin = globalV2.withoutMessageChannels.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("kotlin"),
     )
 
-    static let globalAndroid = globalV2.output(
+    static let globalAndroid = globalV2.withoutMessageChannels.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("android"),
     )
 
-    static let globalSpring = global.output(
+    static let globalSpring = global.withoutMessageChannels.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("spring"),
     )
 
-    static let globalTypeScript = globalV2.output(
+    static let globalTypeScript = globalV2.withoutMessageChannels.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("typescript"),
     )
@@ -191,12 +191,12 @@ extension ApiPackage {
         )
     }()
 
-    static let globalOpenApiV1 = global.major(.v1).output(
+    static let globalOpenApiV1 = global.withoutMessageChannels.major(.v1).output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi/v1"),
     )
 
-    static let globalOpenApiV2 = globalV2.output(
+    static let globalOpenApiV2 = globalV2.withoutMessageChannels.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi/v2"),
     )
@@ -207,14 +207,37 @@ extension ApiPackage {
         return ApiPackage(
             name: global.name,
             targetDirUrl: codeDir,
-            modules: global.modules.map(\.linuxPortableVaporSample),
-            referencedModules: global.referencedModules.map(\.linuxPortableVaporSample),
+            modules: global.withoutMessageChannels.modules.map(\.linuxPortableVaporSample),
+            referencedModules: global.withoutMessageChannels.referencedModules.map(\.linuxPortableVaporSample),
             references: global.references.map(\.linuxPortableVaporSample),
             commonReferences: global.commonReferences.map(\.linuxPortableVaporSample),
             imports: [],
             generateApiModules: global.generateApiModules,
         )
     }()
+}
+
+extension ApiPackage {
+    /// Drops services with message-channel operations, for generation targets that cannot generate them yet.
+    var withoutMessageChannels: ApiPackage {
+        func supported(_ module: ApiModule) -> ApiModule {
+            ApiModule(
+                name: module.name,
+                definitions: module.definitions.filter { !$0.operations.contains { $0.response.messageChannel != nil } },
+                references: module.references,
+            )
+        }
+        return ApiPackage(
+            name: name,
+            targetDirUrl: targetDirUrl,
+            modules: modules.map(supported),
+            referencedModules: referencedModules.map(supported),
+            references: references,
+            commonReferences: commonReferences,
+            imports: imports,
+            generateApiModules: generateApiModules,
+        )
+    }
 }
 
 extension ApiPackage {
@@ -292,7 +315,8 @@ extension ApiModule {
         definitions: [
             .sampleModels,
             .transport,
-            .eventStreams
+            .eventStreams,
+            .webSockets
         ],
         references: [
             .predefined.sampleVisibility,
@@ -432,6 +456,40 @@ extension ApiService {
             .predefined.reportRow,
             .predefined.reportSummary,
             .predefined.reportFailure
+        ],
+    )
+}
+
+extension ApiService {
+    static let webSockets = ApiService(
+        name: "WebSockets",
+        operations: [
+            .webSocket(
+                name: "chat",
+                path: .relative("/showcase/rooms/{room_id}/chat"),
+                security: .secured,
+                parameters: [
+                    .path("room_id", .string(), propertyName: "roomId"),
+                    .query("nickname", .string()).optional,
+                    .header("X-Client-Version", .string(), propertyName: "clientVersion").optional
+                ],
+            ) {
+                ApiChannelMessage("say", .predefined.chatDraft.asRef)
+                ApiChannelMessage("typing")
+            } serverMessages: {
+                ApiChannelMessage("accepted", .predefined.chatReceipt.asRef)
+                ApiChannelMessage("rejected", .predefined.chatRejection.asRef)
+                ApiChannelMessage("message", .predefined.chatMessage.asRef)
+                ApiChannelMessage("member_typing", .predefined.chatMember.asRef, propertyName: "memberTyping")
+                ApiChannelMessage("room_closing", propertyName: "roomClosing")
+            }
+        ],
+        references: [
+            .predefined.chatDraft,
+            .predefined.chatReceipt,
+            .predefined.chatRejection,
+            .predefined.chatMessage,
+            .predefined.chatMember
         ],
     )
 }
@@ -602,6 +660,33 @@ extension ApiTypeSchema.predefined {
     static let reportFailure: ApiTypeSchema = .object(typeName: "ReportFailure", properties: [
         .string("code"),
         .string("message")
+    ])
+
+    /// A chat line the client asks to post. The server answers with `accepted` or `rejected` carrying the same request ID.
+    static let chatDraft: ApiTypeSchema = .object(typeName: "ChatDraft", properties: [
+        .string("request_id", propertyName: "requestId"),
+        .string("text")
+    ])
+
+    static let chatReceipt: ApiTypeSchema = .object(typeName: "ChatReceipt", properties: [
+        .string("request_id", propertyName: "requestId"),
+        .string("message_id", propertyName: "messageId")
+    ])
+
+    static let chatRejection: ApiTypeSchema = .object(typeName: "ChatRejection", properties: [
+        .string("request_id", propertyName: "requestId"),
+        .string("reason")
+    ])
+
+    static let chatMessage: ApiTypeSchema = .object(typeName: "ChatMessage", properties: [
+        .string("message_id", propertyName: "messageId"),
+        .string("author"),
+        .string("text"),
+        .date("sent_at", propertyName: "sentAt")
+    ])
+
+    static let chatMember: ApiTypeSchema = .object(typeName: "ChatMember", properties: [
+        .string("nickname")
     ])
 
     static let tenantStatus: ApiTypeSchema = .stringEnum(typeName: "TenantStatus", values: [
@@ -888,6 +973,12 @@ private extension ApiRequestBody {
     }
 }
 
+private extension ApiChannelMessage {
+    var linuxPortableVaporSample: ApiChannelMessage {
+        ApiChannelMessage(rawName, dataType?.linuxPortableVaporSample, propertyName: propertyName)
+    }
+}
+
 private extension ApiResponseBody {
     var linuxPortableVaporSample: ApiResponseBody {
         switch self {
@@ -900,6 +991,11 @@ private extension ApiResponseBody {
                 .eventStream(resumable: stream.resumable, events: stream.events.map { event in
                     ApiStreamEvent(event.rawName, event.dataType?.linuxPortableVaporSample, propertyName: event.propertyName)
                 })
+            case let .messageChannel(channel):
+                .messageChannel(ApiMessageChannel(
+                    clientMessages: channel.clientMessages.map(\.linuxPortableVaporSample),
+                    serverMessages: channel.serverMessages.map(\.linuxPortableVaporSample),
+                ))
         }
     }
 }

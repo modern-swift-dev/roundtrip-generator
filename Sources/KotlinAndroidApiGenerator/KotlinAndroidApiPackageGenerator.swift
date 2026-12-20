@@ -163,6 +163,8 @@ public struct KotlinAndroidApiPackageGenerator {
 
     private func validate() throws {
         try package.validateEventStreams()
+        try package.validateMessageChannels()
+        try package.rejectMessageChannels(target: .androidClient)
         guard options.basePackage.isValidKotlinAndroidPackage else {
             throw KotlinAndroidGeneratorError.invalidBasePackage(options.basePackage)
         }
