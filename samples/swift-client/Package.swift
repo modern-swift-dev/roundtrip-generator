@@ -13,7 +13,9 @@ let package = Package(
         .visionOS(.v2)
     ],
     products: [
-        .library(name: "Api", targets: ["Api"])
+        .library(name: "Api", targets: ["Api"]),
+        // The catalog's v1 client, carried next to the v2 client until the server stops serving v1.
+        .library(name: "ApiV1", targets: ["ApiV1"])
     ],
     dependencies: [
         .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.2.0")
@@ -26,6 +28,14 @@ let package = Package(
                 .product(name: "RoundTripREST", package: "roundtrip-swift")
             ],
             path: "src",
+        ),
+        .target(
+            name: "ApiV1",
+            dependencies: [
+                .product(name: "RoundTrip", package: "roundtrip-swift"),
+                .product(name: "RoundTripREST", package: "roundtrip-swift")
+            ],
+            path: "src-v1",
         )
     ],
     swiftLanguageModes: [.v6],

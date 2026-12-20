@@ -1,0 +1,37 @@
+// Generated code. Do not edit.
+package com.example.apiv1
+
+import com.example.apiv1.catalog.products.CatalogProductsApi
+import com.example.apiv1.catalog.products.CatalogProductsApiService
+import com.example.apiv1.meta.info.MetaInfoApi
+import com.example.apiv1.meta.info.MetaInfoApiService
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+
+data class MetaApiModule(
+    val infoApi: MetaInfoApi,
+) {
+    constructor(client: RestClient) : this(
+        infoApi = MetaInfoApiService(client = client),
+    )
+}
+
+data class CatalogApiModule(
+    val productsApi: CatalogProductsApi,
+) {
+    constructor(client: RestClient) : this(
+        productsApi = CatalogProductsApiService(client = client),
+    )
+}
+
+data class ApiModules(
+    val metaModule: MetaApiModule,
+    val catalogModule: CatalogApiModule,
+    val errors: SharedFlow<ApiError> = MutableSharedFlow(),
+) {
+    constructor(client: RestClient) : this(
+        metaModule = MetaApiModule(client = client),
+        catalogModule = CatalogApiModule(client = client),
+        errors = client.errors,
+    )
+}

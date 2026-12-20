@@ -7,7 +7,9 @@ import com.example.api.ApiOperationResult
 import com.example.api.ApiProgress
 import com.example.api.ApiResponse
 import com.example.api.ApiUploadSource
+import com.example.api.CatalogApiModule
 import com.example.api.LocationApiModule
+import com.example.api.MetaApiModule
 import com.example.api.MultipartBody
 import com.example.api.PagedResults
 import com.example.api.ShowcaseApiModule
@@ -16,7 +18,9 @@ import com.example.api.TenantApiModule
 import com.example.api.admin.group.AdminGroupApi
 import com.example.api.admin.role.AdminRoleApi
 import com.example.api.admin.user.AdminUserApi
+import com.example.api.catalog.products.CatalogProductsApi
 import com.example.api.location.structure.LocationStructureApi
+import com.example.api.meta.info.MetaInfoApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.transport.ShowcaseTransportApi
@@ -750,6 +754,64 @@ class ShowcaseEventStreamsApiMock : ShowcaseEventStreamsApi {
     }
 }
 
+class MetaInfoApiMock : MetaInfoApi {
+    val getCalls = mutableListOf<com.example.api.meta.info.GetOperation.Request>()
+
+    var getHandler: suspend (com.example.api.meta.info.GetOperation.Request) -> ApiOperationResult<com.example.api.meta.shared.ApiMeta> = {
+        error("No mock handler for `get`")
+    }
+
+    override suspend fun `get`(
+
+    ): ApiOperationResult<com.example.api.meta.shared.ApiMeta> {
+            val request = com.example.api.meta.info.GetOperation.Request()
+        getCalls += request
+        return getHandler(request)
+    }
+
+    fun resetMock() {
+        getCalls.clear()
+        getHandler = { error("No mock handler for `get`") }
+    }
+}
+
+class CatalogProductsApiMock : CatalogProductsApi {
+    val listCategoriesCalls = mutableListOf<com.example.api.catalog.products.ListCategoriesOperation.Request>()
+
+    var listCategoriesHandler: suspend (com.example.api.catalog.products.ListCategoriesOperation.Request) -> ApiOperationResult<List<com.example.api.catalog.shared.ProductCategory>> = {
+        error("No mock handler for listCategories")
+    }
+
+    override suspend fun listCategories(
+
+    ): ApiOperationResult<List<com.example.api.catalog.shared.ProductCategory>> {
+            val request = com.example.api.catalog.products.ListCategoriesOperation.Request()
+        listCategoriesCalls += request
+        return listCategoriesHandler(request)
+    }
+
+    val getCalls = mutableListOf<com.example.api.catalog.products.GetOperation.Request>()
+
+    var getHandler: suspend (com.example.api.catalog.products.GetOperation.Request) -> ApiOperationResult<com.example.api.catalog.products.models.Product> = {
+        error("No mock handler for `get`")
+    }
+
+    override suspend fun `get`(
+        productId: String,
+    ): ApiOperationResult<com.example.api.catalog.products.models.Product> {
+            val request = com.example.api.catalog.products.GetOperation.Request(productId = productId)
+        getCalls += request
+        return getHandler(request)
+    }
+
+    fun resetMock() {
+        listCategoriesCalls.clear()
+        listCategoriesHandler = { error("No mock handler for listCategories") }
+        getCalls.clear()
+        getHandler = { error("No mock handler for `get`") }
+    }
+}
+
 class TenantProjectApiMock : TenantProjectApi {
     val createCalls = mutableListOf<com.example.api.tenant.project.CreateOperation.Request>()
 
@@ -995,11 +1057,15 @@ class ApiModulesMocks {
     lateinit var showcaseSampleModelsApi: ShowcaseSampleModelsApiMock
     lateinit var showcaseTransportApi: ShowcaseTransportApiMock
     lateinit var showcaseEventStreamsApi: ShowcaseEventStreamsApiMock
+    lateinit var metaInfoApi: MetaInfoApiMock
+    lateinit var catalogProductsApi: CatalogProductsApiMock
     lateinit var tenantProjectApi: TenantProjectApiMock
     lateinit var tenantProjectTaskApi: TenantProjectTaskApiMock
     lateinit var adminModule: AdminApiModule
     lateinit var locationModule: LocationApiModule
     lateinit var showcaseModule: ShowcaseApiModule
+    lateinit var metaModule: MetaApiModule
+    lateinit var catalogModule: CatalogApiModule
     lateinit var tenantModule: TenantApiModule
     lateinit var apiModules: ApiModules
 
@@ -1011,13 +1077,17 @@ class ApiModulesMocks {
         showcaseSampleModelsApi = ShowcaseSampleModelsApiMock()
         showcaseTransportApi = ShowcaseTransportApiMock()
         showcaseEventStreamsApi = ShowcaseEventStreamsApiMock()
+        metaInfoApi = MetaInfoApiMock()
+        catalogProductsApi = CatalogProductsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
         adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
         showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi)
+        metaModule = MetaApiModule(infoApi = metaInfoApi)
+        catalogModule = CatalogApiModule(productsApi = catalogProductsApi)
         tenantModule = TenantApiModule(projectApi = tenantProjectApi, projectTaskApi = tenantProjectTaskApi)
-        apiModules = ApiModules(adminModule = adminModule, locationModule = locationModule, showcaseModule = showcaseModule, tenantModule = tenantModule)
+        apiModules = ApiModules(adminModule = adminModule, locationModule = locationModule, showcaseModule = showcaseModule, metaModule = metaModule, catalogModule = catalogModule, tenantModule = tenantModule)
     }
 
     fun tearDown() {
@@ -1028,6 +1098,8 @@ class ApiModulesMocks {
         showcaseSampleModelsApi.resetMock()
         showcaseTransportApi.resetMock()
         showcaseEventStreamsApi.resetMock()
+        metaInfoApi.resetMock()
+        catalogProductsApi.resetMock()
         tenantProjectApi.resetMock()
         tenantProjectTaskApi.resetMock()
     }

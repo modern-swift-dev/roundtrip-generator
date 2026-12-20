@@ -26,8 +26,9 @@ public struct SwiftVaporApiPackageGenerator {
     public let package: ApiPackage
     public let options: SwiftVaporGeneratorOptions
 
+    /// Serves every API major side by side, each under its own path prefix; see ``ApiPackage/allMajors(pathPrefix:)``.
     public init(package: ApiPackage, options: SwiftVaporGeneratorOptions = .init()) {
-        self.package = package
+        self.package = package.allMajors()
         self.options = options
     }
 

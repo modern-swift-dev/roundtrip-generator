@@ -131,7 +131,7 @@ struct KotlinAndroidProjectTests {
         let outside = root.appendingPathComponent("Outside.kt")
         let original = "// Generated code. Do not edit.\nclass Outside\n"
         try original.write(to: outside, atomically: true, encoding: .utf8)
-        let stale = output.appendingPathComponent("generated-api/src/main/kotlin/Stale.kt")
+        let stale = output.appendingPathComponent("generated-api/src/main/kotlin/com/example/api/Stale.kt")
         try FileManager.default.createSymbolicLink(at: stale, withDestinationURL: outside)
         #expect(throws: KotlinAndroidGeneratedTextFileError.self) {
             try generator.write()

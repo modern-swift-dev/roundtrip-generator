@@ -4,29 +4,37 @@ public extension ApiPackage {
     /// Removes backend-only operations and models reachable exclusively from them.
     /// Independently declared models and dependencies shared with client operations remain.
     var clientAudiencePackage: ApiPackage {
+        removingOperations { $0.audience == .backendOnly }
+    }
+}
+
+extension ApiPackage {
+    /// Removes the matching operations and models reachable exclusively from them.
+    /// Independently declared models and dependencies shared with kept operations remain.
+    func removingOperations(where isRemoved: (ApiOperation) -> Bool) -> ApiPackage {
         let allModules = modules + referencedModules
         let operations = allModules.flatMap(\.definitions).flatMap(\.operations)
-        guard operations.contains(where: { $0.audience == .backendOnly }) else {
+        guard operations.contains(where: isRemoved) else {
             return self
         }
         let declarations = references + commonReferences + allModules.flatMap { module in
             module.references + module.definitions.flatMap(\.referencedTypes)
         }
         let catalog = Dictionary(declarations.compactMap { type in type.uuid.map { ($0, type) } }, uniquingKeysWith: { first, _ in first })
-        let backendDefinitions = allModules.flatMap(\.definitions).filter { !$0.operations.isEmpty && $0.operations.allSatisfy { $0.audience == .backendOnly } }
-        let backendTypes = audienceTypeIDs(operations.filter { $0.audience == .backendOnly }.flatMap(\.audienceDataTypes) + backendDefinitions.flatMap(\.referencedTypes), catalog: catalog)
-        let standalone = declarations.filter { type in type.uuid.map { !backendTypes.contains($0) } ?? true }
-        let clientTypes = audienceTypeIDs(operations.filter { $0.audience == .all }.flatMap(\.audienceDataTypes) + standalone, catalog: catalog)
-        let excluded = backendTypes.subtracting(clientTypes)
+        let removedDefinitions = allModules.flatMap(\.definitions).filter { !$0.operations.isEmpty && $0.operations.allSatisfy(isRemoved) }
+        let removedTypes = audienceTypeIDs(operations.filter(isRemoved).flatMap(\.audienceDataTypes) + removedDefinitions.flatMap(\.referencedTypes), catalog: catalog)
+        let standalone = declarations.filter { type in type.uuid.map { !removedTypes.contains($0) } ?? true }
+        let keptTypes = audienceTypeIDs(operations.filter { !isRemoved($0) }.flatMap(\.audienceDataTypes) + standalone, catalog: catalog)
+        let excluded = removedTypes.subtracting(keptTypes)
         func keep(_ type: ApiTypeSchema) -> Bool {
             type.uuid.map { !excluded.contains($0) } ?? true
         }
         func project(_ module: ApiModule) -> ApiModule? {
             let definitions = module.definitions.compactMap { definition -> ApiService? in
-                if !definition.operations.isEmpty && definition.operations.allSatisfy({ $0.audience == .backendOnly }) {
+                if !definition.operations.isEmpty && definition.operations.allSatisfy(isRemoved) {
                     return nil
                 }
-                let visible = definition.operations.filter { $0.audience == .all }
+                let visible = definition.operations.filter { !isRemoved($0) }
                 let types = definition.referencedTypes.filter(keep)
                 guard !visible.isEmpty || !types.isEmpty else {
                     return nil
@@ -34,7 +42,7 @@ public extension ApiPackage {
                 return ApiService(name: definition.name, operations: visible, references: types)
             }
             var existingIDs = Set((references + commonReferences + module.references + definitions.flatMap(\.referencedTypes)).compactMap(\.uuid))
-            let promoted = module.definitions.filter { !$0.operations.isEmpty && $0.operations.allSatisfy { $0.audience == .backendOnly } }
+            let promoted = module.definitions.filter { !$0.operations.isEmpty && $0.operations.allSatisfy(isRemoved) }
                 .flatMap(\.referencedTypes).filter { type in
                     guard keep(type) else {
                         return false

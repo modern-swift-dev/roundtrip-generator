@@ -418,6 +418,53 @@ try OpenApiYamlPackageGenerator(
 
 The sample executable in `samples/cli` uses this pattern for Swift, Kotlin Multiplatform, Android, Spring Boot, TypeScript, OpenAPI, and Vapor output.
 
+## API Majors
+
+A breaking change starts the next API major, served under its own path prefix such as `/api/v2` while the previous major keeps being served under `/api/v1`. Declare the majors an operation belongs to with `versioned(_:)`. An operation without majors is unversioned: every major serves it at its declared path, for example a `GET /api/meta` endpoint reporting which majors the server supports.
+
+```swift
+let catalog = ApiModule(name: "Catalog", definitions: [
+    ApiService(name: "Products", operations: [
+        // Unchanged between majors: one declaration, one set of types.
+        .get(name: "listCategories", path: .relative("/categories"), response: .array(category.asRef))
+            .versioned(.v1, .v2),
+        // Changed incompatibly in v2: one operation per major, each with its own types.
+        .get(name: "get", path: .relative("/products/{product_id}"), parameters: [productId], response: productV1.asRef)
+            .versioned(.v1),
+        .get(name: "get", path: .relative("/products/{product_id}"), parameters: [productId], response: productV2.asRef)
+            .versioned(.v2)
+    ], references: [productV1, productV2])
+], references: [category])
+```
+
+Diverging types may share a name, such as `Product` above, because each major's code keeps them apart. Use `ApiMajorVersion(3)` past the predefined `.v1`, `.v2` and `.v3`.
+
+Resolve the majors before generating code:
+
+- `package.major(.v1)` returns the contract of one major: its operations move under `/api/v1`, unversioned operations keep their path, and operations and types only other majors use are removed. Generate each client and each OpenAPI description from it. Client and OpenAPI generators refuse a contract whose majors are not resolved.
+- `package.allMajors()` returns one contract serving every major: each major's operations move into a copy of their module named after the major (`V1Catalog`, `V2Catalog`). A type several majors use moves to the package references so its generated name, such as `ProductCategory`, outlives any major. The Spring Boot, Vapor and Express generators apply it themselves, so one server serves every major from the unresolved contract.
+
+Both take a `pathPrefix`, `/api` by default, placed before the major segment. Absolute and runtime paths are not prefixed.
+
+An app carries one client per major the server still serves. Generate each into its own place so both can be used side by side:
+
+```swift
+for (major, swiftDirectory, kotlinPackage) in [(ApiMajorVersion.v1, "generated/swift-v1", "com.example.api.v1"), (.v2, "generated/swift-v2", "com.example.api.v2")] {
+    let contract = basePackage.major(major)
+    try ApiPackageGenerator(package: contract.output(to: root.appendingPathComponent(swiftDirectory))).write()
+    try KotlinApiPackageGenerator(
+        package: contract.output(to: root.appendingPathComponent("app/shared")),
+        options: .existingProject(basePackage: kotlinPackage)
+    ).write()
+}
+```
+
+- Swift: one target per major, imported side by side and qualified by module (`ApiV1.CatalogProductsApi`, `Api.CatalogProductsApi`).
+- Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package.
+- TypeScript: one source directory or package per major.
+
+Swift clients of every major share one RoundTrip `RestClient`. Kotlin and TypeScript clients each carry their own generated runtime, so each major takes its own runtime client instance. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side in the Swift, Kotlin Multiplatform and TypeScript samples.
+
 ## Standalone and Existing Projects
 
 Kotlin Multiplatform, Android, Spring Boot, TypeScript, and Vapor options expose named factories. `.standaloneProject(...)` retains the existing default scaffolding. `.existingProject(...)` emits generated sources and runtime support while the host owns project configuration:
@@ -1079,19 +1126,27 @@ Run included sample generator:
 
 This builds `samples/cli`, runs it, and writes generated source files under:
 
-- `samples/swift-client/src/generated`: Swift client.
-- `samples/swift-client-tests`: hand-written HTTP tests of the Swift client sample's event streams (not generated).
-- `samples/kotlin`: Kotlin Multiplatform client project.
+- `samples/swift-client/src/generated`: Swift client, generated from the v2 contract.
+- `samples/swift-client/src-v1/generated`: the catalog's v1 Swift client, used next to the v2 client.
+- `samples/swift-client-tests`: hand-written HTTP tests of the Swift client sample (not generated).
+- `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests.
 - `samples/spring`: Kotlin Spring Boot server project.
 - `samples/typescript`: TypeScript client package.
-- `samples/openapi`: OpenAPI YAML and generated HTML docs.
+- `samples/typescript-v1`: the catalog's v1 TypeScript client package, used next to the v2 client.
+- `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP tests of the Vapor sample's event streams (not generated).
 
-The sample includes conventional REST resources plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
+The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### API majors
+
+Operations are unversioned unless marked with `versioned(_:)`, so existing contracts generate the same code. Code that constructs a replacement `ApiOperation` must pass `majors: operation.majors` explicitly; built-in operation-copy helpers preserve it. Generate clients and OpenAPI from `package.major(_:)` once any operation is versioned. See [API Majors](#api-majors).
+
+Kotlin Multiplatform and Android client generators now remove stale generated files only inside their base package, so clients of several majors can share a source root. Generated files left in another package after changing `basePackage` must be deleted by hand.
 
 ### String enums tolerate unknown values by default
 

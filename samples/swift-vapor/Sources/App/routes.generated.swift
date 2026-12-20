@@ -9,8 +9,11 @@ public struct GeneratedApiServices: Sendable {
     public let showcaseSampleModelsService: any ShowcaseSampleModelsService
     public let showcaseTransportService: any ShowcaseTransportService
     public let showcaseEventStreamsService: any ShowcaseEventStreamsService
+    public let metaInfoService: any MetaInfoService
     public let tenantProjectService: any TenantProjectService
     public let tenantProjectTaskService: any TenantProjectTaskService
+    public let v1CatalogProductsService: any V1CatalogProductsService
+    public let v2CatalogProductsService: any V2CatalogProductsService
     public init(
         adminUserService: any AdminUserService,
         adminRoleService: any AdminRoleService,
@@ -19,8 +22,11 @@ public struct GeneratedApiServices: Sendable {
         showcaseSampleModelsService: any ShowcaseSampleModelsService,
         showcaseTransportService: any ShowcaseTransportService,
         showcaseEventStreamsService: any ShowcaseEventStreamsService,
+        metaInfoService: any MetaInfoService,
         tenantProjectService: any TenantProjectService,
-        tenantProjectTaskService: any TenantProjectTaskService
+        tenantProjectTaskService: any TenantProjectTaskService,
+        v1CatalogProductsService: any V1CatalogProductsService,
+        v2CatalogProductsService: any V2CatalogProductsService
     ) {
         self.adminUserService = adminUserService
         self.adminRoleService = adminRoleService
@@ -29,8 +35,11 @@ public struct GeneratedApiServices: Sendable {
         self.showcaseSampleModelsService = showcaseSampleModelsService
         self.showcaseTransportService = showcaseTransportService
         self.showcaseEventStreamsService = showcaseEventStreamsService
+        self.metaInfoService = metaInfoService
         self.tenantProjectService = tenantProjectService
         self.tenantProjectTaskService = tenantProjectTaskService
+        self.v1CatalogProductsService = v1CatalogProductsService
+        self.v2CatalogProductsService = v2CatalogProductsService
     }
 
     public static var notImplemented: GeneratedApiServices {
@@ -42,8 +51,11 @@ public struct GeneratedApiServices: Sendable {
             showcaseSampleModelsService: NotImplementedShowcaseSampleModelsService(),
             showcaseTransportService: NotImplementedShowcaseTransportService(),
             showcaseEventStreamsService: NotImplementedShowcaseEventStreamsService(),
+            metaInfoService: NotImplementedMetaInfoService(),
             tenantProjectService: NotImplementedTenantProjectService(),
-            tenantProjectTaskService: NotImplementedTenantProjectTaskService()
+            tenantProjectTaskService: NotImplementedTenantProjectTaskService(),
+            v1CatalogProductsService: NotImplementedV1CatalogProductsService(),
+            v2CatalogProductsService: NotImplementedV2CatalogProductsService()
         )
     }
 }
@@ -89,12 +101,24 @@ public func routes(
         service: services.showcaseEventStreamsService,
         security: security
     ).register(routes: routes)
+    try MetaInfoController(
+        service: services.metaInfoService,
+        security: security
+    ).register(routes: routes)
     try TenantProjectController(
         service: services.tenantProjectService,
         security: security
     ).register(routes: routes)
     try TenantProjectTaskController(
         service: services.tenantProjectTaskService,
+        security: security
+    ).register(routes: routes)
+    try V1CatalogProductsController(
+        service: services.v1CatalogProductsService,
+        security: security
+    ).register(routes: routes)
+    try V2CatalogProductsController(
+        service: services.v2CatalogProductsService,
         security: security
     ).register(routes: routes)
 }

@@ -8,7 +8,9 @@ swift build --package-path "$script_dir/cli" -c release
 cd "$script_dir"
 "$script_dir/cli/.build/release/cli"
 
-# compile generated TypeScript sample
+# compile generated TypeScript samples: the v2 client and the catalog's v1 client used side by side
+npm install --prefix "$script_dir/typescript-v1" --ignore-scripts --package-lock=false
+npm run --prefix "$script_dir/typescript-v1" build
 npm install --prefix "$script_dir/typescript" --ignore-scripts --package-lock=false
 npm run --prefix "$script_dir/typescript" build
 node --test "$script_dir/typescript/tests/runtime.test.mjs"
@@ -32,6 +34,8 @@ generated_checksum_after=$(shasum "$script_dir/typescript-backend/src/generated/
 npm run --prefix "$script_dir/typescript-backend" build
 node "$script_dir/typescript-backend/test.mjs"
 
-# validate OpenAPI YAML and build browsable documentation
-redocly lint --extends minimal "$script_dir/openapi/openapi.yaml"
-redocly build-docs "$script_dir/openapi/openapi.yaml" --output "$script_dir/openapi/index.html"
+# validate each major's OpenAPI YAML and build browsable documentation
+for major in v1 v2; do
+    redocly lint --extends minimal "$script_dir/openapi/$major/openapi.yaml"
+    redocly build-docs "$script_dir/openapi/$major/openapi.yaml" --output "$script_dir/openapi/$major/index.html"
+done

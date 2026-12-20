@@ -1018,6 +1018,90 @@ export function checkReportFailure(value: unknown, path: string): void {
     });
 }
 
+export interface ApiMeta {
+    majors: number[];
+}
+
+export function decodeApiMeta(value: unknown): ApiMeta {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        majors: ((object["majors"] ?? []) as unknown[]).map((item) => Number(item)),
+    };
+}
+
+export function encodeApiMeta(value: ApiMeta): unknown {
+    const output: Record<string, unknown> = {};
+    output["majors"] = value.majors.map((item) => runtime.encodeJsonValue(item));
+    return output;
+}
+
+export interface ProductCategory {
+    id: string;
+    name: string;
+}
+
+export function decodeProductCategory(value: unknown): ProductCategory {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        id: String(object["id"]),
+        name: String(object["name"]),
+    };
+}
+
+export function encodeProductCategory(value: ProductCategory): unknown {
+    const output: Record<string, unknown> = {};
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["name"] = runtime.encodeJsonValue(value.name);
+    return output;
+}
+
+export interface Product {
+    id: string;
+    title: string;
+    price: Money;
+}
+
+export function decodeProduct(value: unknown): Product {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        id: String(object["id"]),
+        title: String(object["title"]),
+        price: decodeMoney(object["price"]),
+    };
+}
+
+export function encodeProduct(value: Product): unknown {
+    const output: Record<string, unknown> = {};
+    output["id"] = runtime.encodeJsonValue(value.id);
+    output["title"] = runtime.encodeJsonValue(value.title);
+    output["price"] = encodeMoney(value.price);
+    return output;
+}
+
+export interface Money {
+    amount: string;
+    currency: string;
+}
+
+export function decodeMoney(value: unknown): Money {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        amount: String(object["amount"]),
+        currency: String(object["currency"]),
+    };
+}
+
+export function encodeMoney(value: Money): unknown {
+    const output: Record<string, unknown> = {};
+    output["amount"] = runtime.encodeJsonValue(value.amount);
+    output["currency"] = runtime.encodeJsonValue(value.currency);
+    return output;
+}
+
 export type TenantStatus = "trial" | "active" | "suspended" | "__garbage__";
 
 export function decodeTenantStatus(value: unknown): TenantStatus {

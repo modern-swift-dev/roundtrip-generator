@@ -38,6 +38,11 @@ public struct ApiOperation: Sendable {
     /// Controls whether client targets expose this operation.
     public private(set) var audience: ApiOperationAudience
 
+    /// The API majors serving this operation. Empty when the operation is unversioned.
+    ///
+    /// > Resolve majors with ``ApiPackage/major(_:pathPrefix:)`` or ``ApiPackage/allMajors(pathPrefix:)`` before generating code.
+    public let majors: Set<ApiMajorVersion>
+
     /// The name of the operation
     ///
     /// > This is used to derive the name of the method in Swift
@@ -118,8 +123,10 @@ public struct ApiOperation: Sendable {
         publicErrors: [ApiPublicError] = [],
         extraImports: [ApiImport],
         audience: ApiOperationAudience = .all,
+        majors: Set<ApiMajorVersion> = [],
     ) {
         self.audience = audience
+        self.majors = majors
         self.name = name
         self.method = method
         self.path = path
@@ -173,6 +180,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -215,6 +223,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -256,6 +265,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -283,6 +293,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -308,6 +319,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports + extras,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -331,6 +343,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -354,6 +367,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -377,6 +391,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -400,6 +415,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -423,6 +439,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 
@@ -446,6 +463,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 }

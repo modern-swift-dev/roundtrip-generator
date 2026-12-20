@@ -26,8 +26,10 @@ func main() {
             print("Success!")
             return
         }
-        try ApiPackageGenerator(package: .global).write()
+        try ApiPackageGenerator(package: .globalV2).write()
+        try ApiPackageGenerator(package: .catalogV1).write()
         try KotlinApiPackageGenerator(package: .globalKotlin).write()
+        try KotlinApiPackageGenerator(package: .catalogV1Kotlin, options: .existingProject(basePackage: "com.example.apiv1")).write()
         try KotlinAndroidApiPackageGenerator(
             package: .globalAndroid,
             options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),
@@ -37,11 +39,16 @@ func main() {
             package: .globalTypeScript,
             options: TypeScriptGeneratorOptions(flavor: .tanStackQuery),
         ).write()
+        try TypeScriptApiPackageGenerator(
+            package: .catalogV1TypeScript,
+            options: .standaloneProject(packageName: "generated-api-v1"),
+        ).write()
         try TypeScriptBackendApiPackageGenerator(
             package: .globalBackend,
             options: .standaloneProject(packageName: "backend-example"),
         ).write()
-        try OpenApiYamlPackageGenerator(package: .globalOpenApi).write()
+        try OpenApiYamlPackageGenerator(package: .globalOpenApiV1).write()
+        try OpenApiYamlPackageGenerator(package: .globalOpenApiV2).write()
         try SwiftVaporApiPackageGenerator(
             package: .globalVapor,
             options: SwiftVaporGeneratorOptions(),

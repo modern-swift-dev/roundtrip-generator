@@ -450,3 +450,65 @@ test("optional idempotency key is omitted when not given", async () => {
     });
     assert.deepEqual(receivedKeys, [null]);
 });
+
+const { ApiClient: ApiClientV1 } = await import("../../typescript-v1/dist/generated/runtime.js");
+const { CatalogProductsApiService: CatalogProductsApiServiceV1 } = await import("../../typescript-v1/dist/generated/operations.js");
+const { CatalogProductsApiService, MetaInfoApiService } = await import("../dist/generated/operations.js");
+
+/** Runs `run` against a server serving the catalog's `servedMajors` and the unversioned meta endpoint. */
+async function withCatalogServer(servedMajors, run) {
+    const routes = {
+        "/api/meta": { majors: servedMajors },
+        ...(servedMajors.includes(1) && {
+            "/api/v1/products/p1": { id: "p1", name: "Lamp", price_cents: 1999 },
+            "/api/v1/categories": [{ id: "c1", name: "Lighting" }],
+        }),
+        ...(servedMajors.includes(2) && {
+            "/api/v2/products/p1": { id: "p1", title: "Lamp", price: { amount: "19.99", currency: "CAD" } },
+            "/api/v2/categories": [{ id: "c1", name: "Lighting" }],
+        }),
+    };
+    const server = http.createServer((request, response) => {
+        const body = routes[request.url];
+        response.writeHead(body ? 200 : 404, { "Content-Type": "application/json" });
+        response.end(JSON.stringify(body ?? {}));
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const baseUrl = `http://127.0.0.1:${server.address().port}`;
+    try {
+        return await run({ v1: new ApiClientV1({ baseUrl }), v2: new ApiClient({ baseUrl }) });
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+}
+
+test("v1 and v2 clients read their own product shape side by side", async () => {
+    await withCatalogServer([1, 2], async ({ v1, v2 }) => {
+        const productV1 = (await new CatalogProductsApiServiceV1(v1).get_({ productId: "p1" })).value;
+        const productV2 = (await new CatalogProductsApiService(v2).get_({ productId: "p1" })).value;
+
+        assert.deepEqual(productV1, { id: "p1", name: "Lamp", priceCents: 1999 });
+        assert.deepEqual(productV2, { id: "p1", title: "Lamp", price: { amount: "19.99", currency: "CAD" } });
+    });
+});
+
+test("an operation shared by both majors is served under each", async () => {
+    await withCatalogServer([1, 2], async ({ v1, v2 }) => {
+        assert.deepEqual((await new CatalogProductsApiServiceV1(v1).listCategories({})).value, [{ id: "c1", name: "Lighting" }]);
+        assert.deepEqual((await new CatalogProductsApiService(v2).listCategories({})).value, [{ id: "c1", name: "Lighting" }]);
+    });
+});
+
+test("the app picks the newest major the server reports", async () => {
+    async function productName({ v1, v2 }) {
+        const meta = (await new MetaInfoApiService(v2).get_({})).value;
+        if (meta.majors.includes(2)) {
+            return `${(await new CatalogProductsApiService(v2).get_({ productId: "p1" })).value.title} (v2)`;
+        }
+        return `${(await new CatalogProductsApiServiceV1(v1).get_({ productId: "p1" })).value.name} (v1)`;
+    }
+
+    assert.equal(await withCatalogServer([1], productName), "Lamp (v1)");
+    assert.equal(await withCatalogServer([1, 2], productName), "Lamp (v2)");
+});

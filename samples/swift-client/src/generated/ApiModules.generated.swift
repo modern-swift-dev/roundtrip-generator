@@ -19,6 +19,10 @@ public struct ApiModules: @unchecked Sendable {
     public let locationModule: LocationApiModule
     /// ShowcaseApiModule
     public let showcaseModule: ShowcaseApiModule
+    /// MetaApiModule
+    public let metaModule: MetaApiModule
+    /// CatalogApiModule
+    public let catalogModule: CatalogApiModule
     /// TenantApiModule
     public let tenantModule: TenantApiModule
     /// initializer
@@ -38,6 +42,8 @@ public struct ApiModules: @unchecked Sendable {
         adminModule = AdminApiModule(client: restClient)
         locationModule = LocationApiModule(client: restClient)
         showcaseModule = ShowcaseApiModule(client: restClient)
+        metaModule = MetaApiModule(client: restClient)
+        catalogModule = CatalogApiModule(client: restClient)
         tenantModule = TenantApiModule(client: restClient)
     }
 
@@ -50,6 +56,8 @@ public struct ApiModules: @unchecked Sendable {
         adminModule: AdminApiModule,
         locationModule: LocationApiModule,
         showcaseModule: ShowcaseApiModule,
+        metaModule: MetaApiModule,
+        catalogModule: CatalogApiModule,
         tenantModule: TenantApiModule
     ) {
         restClient = RestClient(
@@ -62,6 +70,8 @@ public struct ApiModules: @unchecked Sendable {
         self.adminModule = adminModule
         self.locationModule = locationModule
         self.showcaseModule = showcaseModule
+        self.metaModule = metaModule
+        self.catalogModule = catalogModule
         self.tenantModule = tenantModule
     }
 }

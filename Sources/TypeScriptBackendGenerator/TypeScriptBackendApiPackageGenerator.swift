@@ -5,8 +5,9 @@ public struct TypeScriptBackendApiPackageGenerator {
     public let package: ApiPackage
     public let options: TypeScriptBackendGeneratorOptions
 
+    /// Serves every API major side by side, each under its own path prefix; see ``ApiPackage/allMajors(pathPrefix:)``.
     public init(package: ApiPackage, options: TypeScriptBackendGeneratorOptions = .init()) {
-        self.package = package
+        self.package = package.allMajors()
         self.options = options
     }
 

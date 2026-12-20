@@ -24,4 +24,23 @@ struct KotlinOutputCleanupTests {
         }
         #expect(!FileManager.default.fileExists(atPath: stale.path))
     }
+
+    @Test func `clients of two majors in one source root keep each other's files`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let operation = ApiOperation.get(name: "list", path: .relative("/items"), security: .unsecured).versioned(.v1, .v2)
+        let package = ApiPackage(name: "Example", targetDirUrl: root, modules: [
+            ApiModule(name: "Catalog", definitions: [ApiService(name: "Items", operations: [operation])])
+        ])
+        let v2 = KotlinApiPackageGenerator(package: package.major(.v2), options: .existingProject(basePackage: "com.example.api"))
+        let v1 = KotlinApiPackageGenerator(package: package.major(.v1), options: .existingProject(basePackage: "com.example.apiv1"))
+
+        try v2.write()
+        try v1.write()
+        try v2.write()
+
+        for file in try v1.generatedFiles() + v2.generatedFiles() {
+            #expect(FileManager.default.fileExists(atPath: root.appendingPathComponent(file.relativePath).path))
+        }
+    }
 }

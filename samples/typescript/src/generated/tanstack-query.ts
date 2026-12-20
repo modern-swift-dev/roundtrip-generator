@@ -23,6 +23,9 @@ import type {
     AdminUserListRequest,
     AdminUserPatchRequest,
     AdminUserUpdateRequest,
+    CatalogProductsApi,
+    CatalogProductsGetRequest,
+    CatalogProductsListCategoriesRequest,
     LocationStructureApi,
     LocationStructureCreateRequest,
     LocationStructureDeleteRequest,
@@ -30,6 +33,8 @@ import type {
     LocationStructureListRequest,
     LocationStructurePatchRequest,
     LocationStructureUpdateRequest,
+    MetaInfoApi,
+    MetaInfoGetRequest,
     ShowcaseSampleModelsApi,
     ShowcaseSampleModelsCreateNotificationRequest,
     ShowcaseSampleModelsFollowRuntimeUrlRequest,
@@ -308,6 +313,39 @@ export function showcaseTransportDeleteWithBodyMutationOptions(api: ShowcaseTran
     return mutationOptions({
         mutationKey: ["ShowcaseTransportApi", "deleteWithBody"] as const,
         mutationFn: (request: ShowcaseTransportDeleteWithBodyRequest) => api.deleteWithBody(request)
+    });
+}
+
+export function metaInfoGetKey(request: MetaInfoGetRequest) {
+    return ["MetaInfoApi", "get_", request] as const;
+}
+
+export function metaInfoGetQueryOptions(api: MetaInfoApi, request: MetaInfoGetRequest) {
+    return queryOptions({
+        queryKey: metaInfoGetKey(request),
+        queryFn: () => api.get_(request)
+    });
+}
+
+export function catalogProductsListCategoriesKey(request: CatalogProductsListCategoriesRequest) {
+    return ["CatalogProductsApi", "listCategories", request] as const;
+}
+
+export function catalogProductsListCategoriesQueryOptions(api: CatalogProductsApi, request: CatalogProductsListCategoriesRequest) {
+    return queryOptions({
+        queryKey: catalogProductsListCategoriesKey(request),
+        queryFn: () => api.listCategories(request)
+    });
+}
+
+export function catalogProductsGetKey(request: CatalogProductsGetRequest) {
+    return ["CatalogProductsApi", "get_", request] as const;
+}
+
+export function catalogProductsGetQueryOptions(api: CatalogProductsApi, request: CatalogProductsGetRequest) {
+    return queryOptions({
+        queryKey: catalogProductsGetKey(request),
+        queryFn: () => api.get_(request)
     });
 }
 

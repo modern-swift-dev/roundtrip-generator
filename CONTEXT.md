@@ -48,6 +48,10 @@ _Avoid_: Message, chunk
 An application-owned function that receives typed, validated endpoint input and returns an output value. Generated routes own input parsing and output validation and serialization. An endpoint handler is portable between the Express and Bun backend targets.
 _Avoid_: Express controller
 
+**API major**:
+A major version of the API, served under its own path prefix such as `/api/v2`. A breaking change starts the next major while the previous major keeps being served next to it, and apps carry a client per major still served. An operation without majors is unversioned and served by every major.
+_Avoid_: API version (ambiguous with release versions), revision
+
 **Idempotency key**:
 A client-chosen value in an operation's `Idempotency-Key` request header. The server keeps the first response for each key, per user, and answers a repeat of the key with that stored response. The client generates one key per user intent and reuses it on every retry.
 _Avoid_: Request ID, deduplication token

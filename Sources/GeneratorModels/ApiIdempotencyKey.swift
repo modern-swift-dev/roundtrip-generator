@@ -54,6 +54,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            majors: majors,
         )
     }
 }

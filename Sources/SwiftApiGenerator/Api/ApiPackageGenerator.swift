@@ -11,7 +11,8 @@ public struct ApiPackageGenerator {
 
     /// Render sources without creating or changing the destination directory.
     public func generatedFiles() throws -> [SwiftGeneratedTextFile] {
-        try ApiTypeNameResolver.shared.withExclusiveAccess {
+        try package.requireResolvedMajors()
+        return try ApiTypeNameResolver.shared.withExclusiveAccess {
             try ApiPackageValidator(package: package).validate()
             let directory = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

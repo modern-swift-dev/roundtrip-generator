@@ -1,0 +1,598 @@
+// Generated code. Do not edit.
+
+export type ApiRequestPath =
+    | { kind: "relative"; path: string }
+    | { kind: "absolute"; url: string }
+    | { kind: "runtime"; requestUrl: string | URL };
+
+export type ApiFileContent = Blob | File | { blob: Blob; fileName?: string; contentType?: string };
+export type MultipartPart = string | Blob | File | ArrayBuffer | ApiFileContent;
+export type MultipartBody = Record<string, MultipartPart>;
+
+export interface ApiRequest {
+    method: string;
+    path: ApiRequestPath;
+    queryParameters?: Record<string, string>;
+    headers?: Record<string, string>;
+    body?: unknown;
+    contentType?: string | null;
+    accept?: string;
+}
+
+export interface ApiResponse {
+    statusCode: number;
+    headers: Record<string, string[]>;
+    body: ArrayBuffer | null;
+    mimeType: string | null;
+}
+
+export interface ApiOperationResult<T> {
+    value: T;
+    response: ApiResponse;
+}
+
+export interface PagedResults<T> {
+    results: T[];
+    next?: string | null;
+    count?: number | null;
+}
+
+export interface LocalizedData<T> {
+    values: Record<string, T>;
+}
+
+export interface DateInterval {
+    start: string;
+    end: string;
+}
+
+/** One dispatched server-sent event: its `event:` name, joined `data:` lines and last event ID. */
+export interface ServerSentEvent {
+    event: string;
+    data: string;
+    id: string | null;
+}
+
+/** An event of a resumable stream with the last event ID received so far, to pass back as `lastEventId`. */
+export interface StreamMessage<Event> {
+    event: Event;
+    id: string | null;
+}
+
+/** Decodes a declared event, or returns `undefined` to skip an undeclared one. */
+export type ServerSentEventDecoder<T> = (serverSentEvent: ServerSentEvent) => T | undefined;
+
+export type PatchableValue<T> =
+    | { state: "unmodified" }
+    | { state: "modified"; value: T | null };
+
+export type ApiKeyProvider = () => string | null | undefined | Promise<string | null | undefined>;
+export type DefaultHeaderProvider = () => Record<string, string> | Promise<Record<string, string>>;
+export type JsonEncoder<T> = (value: T) => unknown;
+export type JsonDecoder<T> = (value: unknown) => T;
+
+export interface ApiClientOptions {
+    baseUrl?: string | URL;
+    apiKey?: string | ApiKeyProvider | null;
+    defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+}
+
+export class ApiError extends Error {
+    constructor(message: string, readonly response?: ApiResponse) {
+        super(message);
+        this.name = "ApiError";
+    }
+
+    static invalidUrl(): ApiError {
+        return new ApiError("Invalid URL");
+    }
+
+    static missingApiKey(): ApiError {
+        return new ApiError("Missing API key");
+    }
+
+    static invalidStatus(response: ApiResponse): ApiError {
+        return new ApiError(`Invalid HTTP status: ${response.statusCode}`, response);
+    }
+
+    static streamingUnavailable(): ApiError {
+        return new ApiError("Event streams require fetch response streaming");
+    }
+}
+
+export class ApiClient {
+    private readonly baseUrl?: string | URL;
+    private readonly apiKeyValue?: string | ApiKeyProvider | null;
+    private readonly defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+
+    constructor(options: ApiClientOptions = {}) {
+        this.baseUrl = options.baseUrl;
+        this.apiKeyValue = options.apiKey;
+        this.defaultHeaders = options.defaultHeaders;
+    }
+
+    async apiKey(): Promise<string | null> {
+        if (typeof this.apiKeyValue === "function") {
+            return (await this.apiKeyValue()) ?? null;
+        }
+        return this.apiKeyValue ?? null;
+    }
+
+    async requireApiKey(): Promise<string> {
+        const value = await this.apiKey();
+        if (!value || value.length === 0) {
+            throw ApiError.missingApiKey();
+        }
+        return value;
+    }
+
+    async execute(request: ApiRequest, validStatusCodes: number[]): Promise<ApiResponse>;
+    async execute<T>(
+        request: ApiRequest,
+        validStatusCodes: number[],
+        decoder: JsonDecoder<T>
+    ): Promise<ApiOperationResult<T>>;
+    async execute<T>(
+        request: ApiRequest,
+        validStatusCodes: number[],
+        decoder?: JsonDecoder<T>
+    ): Promise<ApiResponse | ApiOperationResult<T>> {
+        const response = await this.perform(request);
+        if (!validStatusCodes.includes(response.statusCode)) {
+            throw ApiError.invalidStatus(response);
+        }
+        if (!decoder) {
+            return response;
+        }
+        const value = decoder(await responseJson(response));
+        return { value, response };
+    }
+
+    async executeBinary(request: ApiRequest, validStatusCodes: number[]): Promise<ApiOperationResult<ArrayBuffer>> {
+        const response = await this.perform(request);
+        if (!validStatusCodes.includes(response.statusCode)) {
+            throw ApiError.invalidStatus(response);
+        }
+        return { value: response.body ?? new ArrayBuffer(0), response };
+    }
+
+    /**
+     * Opens a server-sent event stream and resolves once success headers arrive.
+     *
+     * Requires `fetch` response streaming (a readable `Response.body`), which some runtimes,
+     * such as React Native, lack. Aborting `signal` or leaving iteration early closes the connection.
+     * Undeclared events are skipped, `retry:` is ignored, and the client never reconnects on its own.
+     */
+    async executeEventStream<T>(
+        request: ApiRequest,
+        validStatusCodes: number[],
+        decoder: ServerSentEventDecoder<T>,
+        signal?: AbortSignal
+    ): Promise<AsyncIterable<T>> {
+        const fetched = await this.fetch(request, signal);
+        if (!validStatusCodes.includes(fetched.status)) {
+            throw ApiError.invalidStatus(await apiResponse(fetched));
+        }
+        if (!fetched.body) {
+            throw ApiError.streamingUnavailable();
+        }
+        return decodeServerSentEvents(fetched.body, decoder);
+    }
+
+    private async perform(request: ApiRequest): Promise<ApiResponse> {
+        return apiResponse(await this.fetch(request));
+    }
+
+    private async fetch(request: ApiRequest, signal?: AbortSignal): Promise<Response> {
+        const url = buildUrl(request.path, this.baseUrl, request.queryParameters ?? {});
+        const headers: Record<string, string> = {
+            ...(await resolveHeaders(this.defaultHeaders)),
+            ...(request.headers ?? {})
+        };
+        if (request.accept && !hasHeader(headers, "accept")) {
+            headers.Accept = request.accept;
+        }
+
+        let body: BodyInit | undefined;
+        if (request.body !== undefined && request.body !== null) {
+            if (request.contentType?.toLowerCase().includes("application/json")) {
+                body = JSON.stringify(encodeJsonValue(request.body));
+            } else if (request.body instanceof FormData) {
+                body = request.body;
+            } else if (isMultipartBody(request.body)) {
+                body = multipartFormData(request.body);
+            } else if (request.body instanceof Blob || request.body instanceof ArrayBuffer) {
+                body = request.body;
+            } else {
+                body = JSON.stringify(encodeJsonValue(request.body));
+            }
+            if (request.contentType && !(body instanceof FormData) && !hasHeader(headers, "content-type")) {
+                headers["Content-Type"] = request.contentType;
+            }
+        }
+
+        return fetch(url, { method: request.method, headers, body, signal });
+    }
+}
+
+async function apiResponse(fetched: Response): Promise<ApiResponse> {
+    const responseHeaders: Record<string, string[]> = {};
+    fetched.headers.forEach((value, key) => {
+        responseHeaders[key] = responseHeaders[key] ? [...responseHeaders[key], value] : [value];
+    });
+    return {
+        statusCode: fetched.status,
+        headers: responseHeaders,
+        body: await fetched.arrayBuffer(),
+        mimeType: fetched.headers.get("content-type")
+    };
+}
+
+export function decodeStreamMessage<Event>(
+    serverSentEvent: ServerSentEvent,
+    decoder: ServerSentEventDecoder<Event>
+): StreamMessage<Event> | undefined {
+    const event = decoder(serverSentEvent);
+    return event === undefined ? undefined : { event, id: serverSentEvent.id };
+}
+
+async function* decodeServerSentEvents<T>(
+    body: ReadableStream<Uint8Array>,
+    decoder: ServerSentEventDecoder<T>
+): AsyncGenerator<T, void, undefined> {
+    const reader = body.getReader();
+    const parser = new ServerSentEventParser();
+    try {
+        for (;;) {
+            const { done, value } = await reader.read();
+            for (const serverSentEvent of parser.push(done ? undefined : value)) {
+                const event = decoder(serverSentEvent);
+                if (event !== undefined) {
+                    yield event;
+                }
+            }
+            if (done) {
+                return;
+            }
+        }
+    } finally {
+        // Closes the connection when iteration stops early or decoding fails.
+        await reader.cancel().catch(() => undefined);
+    }
+}
+
+/** Parses an `text/event-stream` body per the WHATWG HTML event stream interpretation rules. */
+class ServerSentEventParser {
+    private readonly textDecoder = new TextDecoder();
+    private buffer = "";
+    private data = "";
+    private eventType = "";
+    private lastEventId: string | null = null;
+    private skipLineFeed = false;
+
+    /** Parses the next chunk, or the end of the stream when `chunk` is `undefined`. */
+    push(chunk: Uint8Array | undefined): ServerSentEvent[] {
+        let text = chunk ? this.textDecoder.decode(chunk, { stream: true }) : this.textDecoder.decode();
+        if (text !== "" && this.skipLineFeed) {
+            // The LF of a CRLF whose CR ended the previous chunk, which already ended that line.
+            this.skipLineFeed = false;
+            text = text.replace(/^\n/, "");
+        }
+        this.buffer += text;
+        const serverSentEvents: ServerSentEvent[] = [];
+        const lineBreak = /\r\n|\r|\n/g;
+        let start = 0;
+        let match: RegExpExecArray | null;
+        while ((match = lineBreak.exec(this.buffer)) !== null) {
+            const serverSentEvent = this.line(this.buffer.slice(start, match.index));
+            if (serverSentEvent) {
+                serverSentEvents.push(serverSentEvent);
+            }
+            start = lineBreak.lastIndex;
+        }
+        if (this.buffer.endsWith("\r")) {
+            // The CR is a complete line ending; a LF starting the next chunk would be the rest of its CRLF.
+            this.skipLineFeed = true;
+        }
+        // An incomplete event at the end of the stream is discarded.
+        this.buffer = chunk ? this.buffer.slice(start) : "";
+        return serverSentEvents;
+    }
+
+    private line(line: string): ServerSentEvent | undefined {
+        if (line === "") {
+            return this.dispatch();
+        }
+        if (line.startsWith(":")) {
+            return undefined;
+        }
+        const colon = line.indexOf(":");
+        const field = colon === -1 ? line : line.slice(0, colon);
+        let value = colon === -1 ? "" : line.slice(colon + 1);
+        if (value.startsWith(" ")) {
+            value = value.slice(1);
+        }
+        switch (field) {
+            case "event":
+                this.eventType = value;
+                break;
+            case "data":
+                this.data += `${value}\n`;
+                break;
+            case "id":
+                if (!value.includes("\0")) {
+                    this.lastEventId = value;
+                }
+                break;
+            default:
+                // `retry:` and unknown fields are ignored.
+                break;
+        }
+        return undefined;
+    }
+
+    private dispatch(): ServerSentEvent | undefined {
+        const data = this.data;
+        const eventType = this.eventType;
+        this.data = "";
+        this.eventType = "";
+        if (data === "") {
+            return undefined;
+        }
+        return { event: eventType || "message", data: data.slice(0, -1), id: this.lastEventId || null };
+    }
+}
+
+export function appendQueryParameter(values: Record<string, string>, key: string, value: unknown): void {
+    if (value === null || value === undefined) {
+        return;
+    }
+    if (Array.isArray(value)) {
+        if (value.length > 0) {
+            values[key] = value.map(encodeFormValue).join(",");
+        }
+        return;
+    }
+    values[key] = encodeFormValue(value);
+}
+
+export function encodeFormValue(value: unknown): string {
+    if (value instanceof Date) {
+        return value.toISOString();
+    }
+    if (value instanceof URL) {
+        return value.toString();
+    }
+    return String(value);
+}
+
+export function makeCookieHeader(values: Record<string, string>): string | undefined {
+    const cookies = Object.entries(values).map(([key, value]) => {
+        return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
+    });
+    return cookies.length > 0 ? cookies.join("; ") : undefined;
+}
+
+export function encodeJsonValue(value: unknown): unknown {
+    if (value instanceof Date) {
+        return value.toISOString();
+    }
+    if (value instanceof URL) {
+        return value.toString();
+    }
+    if (value instanceof ArrayBuffer) {
+        return arrayBufferToBase64(value);
+    }
+    if (Array.isArray(value)) {
+        return value.map(encodeJsonValue);
+    }
+    if (value && typeof value === "object") {
+        const output: Record<string, unknown> = {};
+        Object.entries(value).forEach(([key, item]) => {
+            if (item !== undefined) {
+                output[key] = encodeJsonValue(item);
+            }
+        });
+        return output;
+    }
+    return value;
+}
+
+export function decodeDate(value: unknown): Date {
+    return value instanceof Date ? value : new Date(String(value));
+}
+
+export function decodeUrl(value: unknown): URL {
+    return value instanceof URL ? value : new URL(String(value));
+}
+
+export function decodeArrayBuffer(value: unknown): ArrayBuffer {
+    if (value instanceof ArrayBuffer) {
+        return value;
+    }
+    return base64ToArrayBuffer(String(value));
+}
+
+export function decodePagedResults<T>(value: unknown, decoder: JsonDecoder<T>): PagedResults<T> {
+    const object = value as { results?: unknown[]; next?: string | null; count?: number | null };
+    return {
+        results: (object.results ?? []).map(decoder),
+        next: object.next ?? null,
+        count: object.count ?? null
+    };
+}
+
+/**
+ * Checks that parsed JSON has the JSON kinds a schema requires, throwing a `TypeError` naming `path` if not.
+ * Unknown object properties are allowed, so servers can add fields without breaking clients.
+ */
+export type JsonCheck = (value: unknown, path: string) => void;
+
+/** Parses an event's JSON data and checks it, so a payload that does not match its schema ends the stream. */
+export function parseEventData(serverSentEvent: ServerSentEvent, check: JsonCheck): unknown {
+    const value: unknown = JSON.parse(serverSentEvent.data);
+    check(value, serverSentEvent.event);
+    return value;
+}
+
+function jsonCheckError(path: string, expected: string, value: unknown): TypeError {
+    return new TypeError(value === undefined ? `${path} is missing` : `${path} must be ${expected}`);
+}
+
+export function checkJsonString(value: unknown, path: string): void {
+    if (typeof value !== "string") {
+        throw jsonCheckError(path, "a string", value);
+    }
+}
+
+export function checkJsonNumber(value: unknown, path: string): void {
+    if (typeof value !== "number") {
+        throw jsonCheckError(path, "a number", value);
+    }
+}
+
+export function checkJsonBoolean(value: unknown, path: string): void {
+    if (typeof value !== "boolean") {
+        throw jsonCheckError(path, "a boolean", value);
+    }
+}
+
+/** Accepts any value, for types whose JSON shape the client does not know, such as mapped types. */
+export function checkJsonAny(): void {}
+
+/** Accepts an absent value, but not `null`. */
+export function checkJsonOptional(check: JsonCheck): JsonCheck {
+    return (value, path) => {
+        if (value !== undefined) {
+            check(value, path);
+        }
+    };
+}
+
+/** Accepts an absent or `null` value. */
+export function checkJsonNullable(check: JsonCheck): JsonCheck {
+    return (value, path) => {
+        if (value !== undefined && value !== null) {
+            check(value, path);
+        }
+    };
+}
+
+export function checkJsonArray(item: JsonCheck): JsonCheck {
+    return (value, path) => {
+        if (!Array.isArray(value)) {
+            throw jsonCheckError(path, "an array", value);
+        }
+        value.forEach((element, index) => item(element, `${path}[${index}]`));
+    };
+}
+
+export function checkJsonMap(item: JsonCheck): JsonCheck {
+    return (value, path) => {
+        Object.entries(checkJsonObject(value, path, {})).forEach(([key, element]) => item(element, `${path}.${key}`));
+    };
+}
+
+/** Checks an object's own properties by wire name and returns the object. */
+export function checkJsonObject(value: unknown, path: string, properties: Record<string, JsonCheck>): Record<string, unknown> {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) {
+        throw jsonCheckError(path, "an object", value);
+    }
+    const object = value as Record<string, unknown>;
+    Object.entries(properties).forEach(([key, check]) => {
+        check(Object.prototype.hasOwnProperty.call(object, key) ? object[key] : undefined, `${path}.${key}`);
+    });
+    return object;
+}
+
+export function checkJsonPagedResults(item: JsonCheck): JsonCheck {
+    return (value, path) => {
+        checkJsonObject(value, path, {
+            results: checkJsonArray(item),
+            next: checkJsonNullable(checkJsonString),
+            count: checkJsonNullable(checkJsonNumber)
+        });
+    };
+}
+
+export async function responseJson(response: ApiResponse): Promise<unknown> {
+    if (!response.body || response.body.byteLength === 0) {
+        return null;
+    }
+    return JSON.parse(new TextDecoder().decode(response.body));
+}
+
+function buildUrl(path: ApiRequestPath, baseUrl: string | URL | undefined, query: Record<string, string>): string {
+    let url: URL;
+    switch (path.kind) {
+        case "relative":
+            if (!baseUrl) {
+                throw ApiError.invalidUrl();
+            }
+            url = new URL(path.path, baseUrl);
+            break;
+        case "absolute":
+            url = new URL(path.url);
+            break;
+        case "runtime":
+            url = new URL(path.requestUrl);
+            break;
+    }
+    Object.entries(query).forEach(([key, value]) => url.searchParams.set(key, value));
+    return url.toString();
+}
+
+async function resolveHeaders(provider: Record<string, string> | DefaultHeaderProvider | undefined): Promise<Record<string, string>> {
+    if (!provider) {
+        return {};
+    }
+    return typeof provider === "function" ? await provider() : provider;
+}
+
+function hasHeader(headers: Record<string, string>, name: string): boolean {
+    const lower = name.toLowerCase();
+    return Object.keys(headers).some((key) => key.toLowerCase() === lower);
+}
+
+function isMultipartBody(value: unknown): value is MultipartBody {
+    return !!value && typeof value === "object" && !(value instanceof Blob) && !(value instanceof ArrayBuffer);
+}
+
+function multipartFormData(body: MultipartBody): FormData {
+    const formData = new FormData();
+    Object.entries(body).forEach(([name, part]) => {
+        if (part instanceof File) {
+            formData.append(name, part, part.name);
+        } else if (part instanceof Blob) {
+            formData.append(name, part);
+        } else if (part instanceof ArrayBuffer) {
+            formData.append(name, new Blob([part]));
+        } else if (typeof part === "object" && part !== null && "blob" in part) {
+            const value = part as { blob: Blob; fileName?: string };
+            formData.append(name, value.blob, value.fileName);
+        } else {
+            formData.append(name, String(part));
+        }
+    });
+    return formData;
+}
+
+export function arrayBufferToBase64(buffer: ArrayBuffer): string {
+    const bytes = new Uint8Array(buffer);
+    const chunks: string[] = [];
+    // Keep arguments bounded and align chunks to complete base64 triplets.
+    const chunkSize = 24_576;
+    for (let offset = 0; offset < bytes.length; offset += chunkSize) {
+        chunks.push(btoa(String.fromCharCode(...bytes.subarray(offset, offset + chunkSize))));
+    }
+    return chunks.join("");
+}
+
+export function base64ToArrayBuffer(value: string): ArrayBuffer {
+    const binary = atob(value);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+        bytes[index] = binary.charCodeAt(index);
+    }
+    return bytes.buffer;
+}

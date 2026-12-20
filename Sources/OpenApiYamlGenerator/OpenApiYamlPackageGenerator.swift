@@ -30,6 +30,7 @@ public struct OpenApiYamlPackageGenerator {
     }
 
     private func render() throws -> String {
+        try package.requireResolvedMajors()
         try package.validateEventStreams()
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()

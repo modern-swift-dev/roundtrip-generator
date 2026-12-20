@@ -27,6 +27,10 @@ extension ApiPackage {
 
                 ApiModule.showcase,
 
+                ApiModule.meta,
+
+                ApiModule.catalog,
+
                 ApiRestResourceGroup(
                     name: "Tenant",
                     references: [
@@ -56,12 +60,16 @@ extension ApiPackage {
         )
     }()
 
-    static let globalKotlin = global.output(
+    /// What the sample clients are generated from: the v2 major and the unversioned operations.
+    /// The Spring Boot and Vapor servers are generated from ``global`` and serve every major.
+    static let globalV2 = global.major(.v2)
+
+    static let globalKotlin = globalV2.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("kotlin"),
     )
 
-    static let globalAndroid = global.output(
+    static let globalAndroid = globalV2.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("android"),
     )
@@ -71,7 +79,7 @@ extension ApiPackage {
             .appendingPathComponent("spring"),
     )
 
-    static let globalTypeScript = global.output(
+    static let globalTypeScript = globalV2.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("typescript"),
     )
@@ -182,9 +190,14 @@ extension ApiPackage {
         )
     }()
 
-    static let globalOpenApi = global.output(
+    static let globalOpenApiV1 = global.major(.v1).output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appendingPathComponent("openapi"),
+            .appendingPathComponent("openapi/v1"),
+    )
+
+    static let globalOpenApiV2 = globalV2.output(
+        to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("openapi/v2"),
     )
 
     static let globalVapor: ApiPackage = {
@@ -203,7 +216,71 @@ extension ApiPackage {
     }()
 }
 
+extension ApiPackage {
+    /// The catalog's v1 contract, carried by the clients next to v2 until the server stops serving v1.
+    ///
+    /// The sample keeps its v1 clients to the versioned catalog and the unversioned meta endpoint to stay small;
+    /// an app generates its whole contract once per major.
+    static let catalogV1 = ApiPackage(
+        name: "CatalogV1",
+        targetDirUrl: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("swift-client/src-v1/generated"),
+        modules: [.meta, .catalog],
+    )
+    .major(.v1)
+
+    static let catalogV1Kotlin = catalogV1.output(
+        to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("kotlin/generated-api"),
+    )
+
+    static let catalogV1TypeScript = catalogV1.output(
+        to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("typescript-v1"),
+    )
+}
+
 extension ApiModule {
+    /// Unversioned: clients of every major ask it which majors the server serves.
+    static let meta = ApiModule(name: "Meta", definitions: [
+        ApiService(name: "Info", operations: [
+            .get(name: "get", path: .relative("/api/meta"), security: .unsecured, response: .predefined.apiMeta.asRef)
+        ])
+    ], references: [.predefined.apiMeta])
+
+    /// Versioned: v2 changed a product's shape incompatibly while v1 keeps being served.
+    static let catalog = ApiModule(name: "Catalog", definitions: [
+        ApiService(name: "Products", operations: [
+            .get(
+                name: "listCategories",
+                path: .relative("/categories"),
+                security: .unsecured,
+                response: .array(.predefined.productCategory.asRef),
+            )
+            .versioned(.v1, .v2),
+            .get(
+                name: "get",
+                path: .relative("/products/{product_id}"),
+                security: .unsecured,
+                parameters: [.path("product_id", .string(), propertyName: "productId")],
+                response: .predefined.productV1.asRef,
+            )
+            .versioned(.v1),
+            .get(
+                name: "get",
+                path: .relative("/products/{product_id}"),
+                security: .unsecured,
+                parameters: [.path("product_id", .string(), propertyName: "productId")],
+                response: .predefined.productV2.asRef,
+            )
+            .versioned(.v2)
+        ], references: [
+            .predefined.productV1,
+            .predefined.productV2,
+            .predefined.money
+        ])
+    ], references: [.predefined.productCategory])
+
     static let showcase = ApiModule(
         name: "Showcase",
         definitions: [
@@ -527,6 +604,34 @@ extension ApiTypeSchema.predefined {
         (name: "Active", rawName: "active"),
         (name: "Suspended", rawName: "suspended")
     ])
+
+    static let apiMeta: ApiTypeSchema = .object(typeName: "ApiMeta", properties: [
+        .arrayOfInt("majors")
+    ])
+
+    static let productCategory: ApiTypeSchema = .object(typeName: "ProductCategory", properties: [
+        .string("id"),
+        .string("name")
+    ])
+
+    /// A v1 product: a name and a price in cents.
+    static let productV1: ApiTypeSchema = .object(typeName: "Product", properties: [
+        .string("id"),
+        .string("name"),
+        .int("price_cents", propertyName: "priceCents")
+    ])
+
+    /// A v2 product: the name became a title and the price carries its currency.
+    static let productV2: ApiTypeSchema = .object(typeName: "Product", properties: [
+        .string("id"),
+        .string("title"),
+        .ref("price", of: .predefined.money)
+    ])
+
+    static let money: ApiTypeSchema = .object(typeName: "Money", properties: [
+        .string("amount"),
+        .string("currency")
+    ])
 }
 
 extension ApiRestResource {
@@ -759,6 +864,7 @@ private extension ApiOperation {
             response: response.linuxPortableVaporSample,
             acceptableStatuses: acceptableStatuses,
             extraImports: extraImports.linuxPortableVaporSampleImports,
+            majors: majors,
         )
     }
 }

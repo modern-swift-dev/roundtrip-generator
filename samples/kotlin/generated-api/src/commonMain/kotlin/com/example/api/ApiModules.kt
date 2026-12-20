@@ -7,8 +7,12 @@ import com.example.api.admin.role.AdminRoleApi
 import com.example.api.admin.role.AdminRoleApiService
 import com.example.api.admin.user.AdminUserApi
 import com.example.api.admin.user.AdminUserApiService
+import com.example.api.catalog.products.CatalogProductsApi
+import com.example.api.catalog.products.CatalogProductsApiService
 import com.example.api.location.structure.LocationStructureApi
 import com.example.api.location.structure.LocationStructureApiService
+import com.example.api.meta.info.MetaInfoApi
+import com.example.api.meta.info.MetaInfoApiService
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
@@ -54,6 +58,22 @@ data class ShowcaseApiModule(
     )
 }
 
+data class MetaApiModule(
+    val infoApi: MetaInfoApi,
+) {
+    constructor(client: RestClient) : this(
+        infoApi = MetaInfoApiService(client = client),
+    )
+}
+
+data class CatalogApiModule(
+    val productsApi: CatalogProductsApi,
+) {
+    constructor(client: RestClient) : this(
+        productsApi = CatalogProductsApiService(client = client),
+    )
+}
+
 data class TenantApiModule(
     val projectApi: TenantProjectApi,
     val projectTaskApi: TenantProjectTaskApi,
@@ -68,6 +88,8 @@ data class ApiModules(
     val adminModule: AdminApiModule,
     val locationModule: LocationApiModule,
     val showcaseModule: ShowcaseApiModule,
+    val metaModule: MetaApiModule,
+    val catalogModule: CatalogApiModule,
     val tenantModule: TenantApiModule,
     val errors: SharedFlow<ApiError> = MutableSharedFlow(),
 ) {
@@ -75,6 +97,8 @@ data class ApiModules(
         adminModule = AdminApiModule(client = client),
         locationModule = LocationApiModule(client = client),
         showcaseModule = ShowcaseApiModule(client = client),
+        metaModule = MetaApiModule(client = client),
+        catalogModule = CatalogApiModule(client = client),
         tenantModule = TenantApiModule(client = client),
         errors = client.errors,
     )

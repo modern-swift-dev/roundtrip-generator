@@ -37,8 +37,9 @@ public struct KotlinSpringBootApiPackageGenerator {
     private var declaredTypePackagesByName: [String: String] = [:]
     private var knownSpringBootDataTypesByName: [String: ApiTypeSchema] = [:]
 
+    /// Serves every API major side by side, each under its own path prefix; see ``ApiPackage/allMajors(pathPrefix:)``.
     public init(package: ApiPackage, options: KotlinSpringBootGeneratorOptions = .init()) {
-        self.package = package
+        self.package = package.allMajors()
         self.options = options
         declaredTypePackagesByID = makeDeclaredTypePackagesByID()
         declaredTypePackagesByName = makeDeclaredTypePackagesByName()

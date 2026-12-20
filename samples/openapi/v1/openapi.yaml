@@ -4,6 +4,60 @@ info:
   title: "Global"
   version: "1.0.0"
 paths:
+  "/api/meta":
+    get:
+      operationId: "MetaInfoGet"
+      summary: "Get"
+      tags:
+        - "Meta.Info"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiMeta"
+  "/api/v1/categories":
+    get:
+      operationId: "CatalogProductsListCategories"
+      summary: "ListCategories"
+      tags:
+        - "Catalog.Products"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ProductCategory"
+  "/api/v1/products/{product_id}":
+    get:
+      operationId: "CatalogProductsGet"
+      summary: "Get"
+      tags:
+        - "Catalog.Products"
+      security:
+        - {}
+      parameters:
+        -
+          name: "product_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
   "/group":
     post:
       operationId: "AdminGroupCreate"
@@ -2181,6 +2235,40 @@ components:
       required:
         - "code"
         - "message"
+    ApiMeta:
+      type: "object"
+      properties:
+        majors:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+      required:
+        - "majors"
+    ProductCategory:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+        name:
+          type: "string"
+      required:
+        - "id"
+        - "name"
+    Product:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+        name:
+          type: "string"
+        price_cents:
+          type: "integer"
+          format: "int64"
+      required:
+        - "id"
+        - "name"
+        - "price_cents"
     TenantStatus:
       type: "string"
       enum:

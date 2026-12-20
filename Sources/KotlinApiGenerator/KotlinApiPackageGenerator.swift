@@ -58,6 +58,7 @@ public struct KotlinApiPackageGenerator {
     }
 
     public func generatedFiles() throws -> [KotlinGeneratedTextFile] {
+        try package.requireResolvedMajors()
         try validate()
         let sourceBasePath = sourcePath(packageName: options.basePackage)
         var files = options.layout == .standaloneProject ? gradleFiles() : []
@@ -941,7 +942,8 @@ public struct KotlinApiPackageGenerator {
     }
 
     private func removeStaleManagedKotlinSources(keeping generatedRelativePaths: Set<String>) throws {
-        let sourceRootURL = url(forRelativePath: sourceRoot, in: package.targetDirUrl)
+        // Only this client's base package: another client, such as one per API major, may share the source root.
+        let sourceRootURL = url(forRelativePath: sourcePath(packageName: options.basePackage), in: package.targetDirUrl)
         guard let enumerator = FileManager.default.enumerator(
             at: sourceRootURL,
             includingPropertiesForKeys: [.isRegularFileKey],

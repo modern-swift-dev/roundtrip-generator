@@ -188,6 +188,18 @@ export interface ShowcaseEventStreamsGenerateReportRequest {
     body: Models.ReportRequest;
 }
 
+export interface MetaInfoGetRequest {
+
+}
+
+export interface CatalogProductsListCategoriesRequest {
+
+}
+
+export interface CatalogProductsGetRequest {
+    productId: string;
+}
+
 export interface TenantProjectCreateRequest {
     tenantId: string;
     body: Models.Project;
@@ -924,6 +936,59 @@ export function buildShowcaseEventStreamsGenerateReportRequest(request: Showcase
     };
 }
 
+export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/api/meta" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildCatalogProductsListCategoriesRequest(request: CatalogProductsListCategoriesRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/api/v2/categories" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildCatalogProductsGetRequest(request: CatalogProductsGetRequest): ApiRequest {
+    let requestPath = "/api/v2/products/{product_id}";
+    requestPath = requestPath.replace(
+        "{product_id}",
+        encodeURIComponent(encodeFormValue(request.productId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
 export function buildTenantProjectCreateRequest(request: TenantProjectCreateRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/project" };
     const queryParameters: Record<string, string> = {};
@@ -1471,6 +1536,38 @@ export class ShowcaseEventStreamsApiService implements ShowcaseEventStreamsApi {
     }
 }
 
+export interface MetaInfoApi {
+    get_(request: MetaInfoGetRequest): Promise<ApiOperationResult<Models.ApiMeta>>;
+}
+
+export class MetaInfoApiService implements MetaInfoApi {
+    constructor(private readonly client: ApiClient) {}
+
+    async get_(request: MetaInfoGetRequest): Promise<ApiOperationResult<Models.ApiMeta>> {
+
+        return this.client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta);
+    }
+}
+
+export interface CatalogProductsApi {
+    listCategories(request: CatalogProductsListCategoriesRequest): Promise<ApiOperationResult<Models.ProductCategory[]>>;
+    get_(request: CatalogProductsGetRequest): Promise<ApiOperationResult<Models.Product>>;
+}
+
+export class CatalogProductsApiService implements CatalogProductsApi {
+    constructor(private readonly client: ApiClient) {}
+
+    async listCategories(request: CatalogProductsListCategoriesRequest): Promise<ApiOperationResult<Models.ProductCategory[]>> {
+
+        return this.client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory));
+    }
+
+    async get_(request: CatalogProductsGetRequest): Promise<ApiOperationResult<Models.Product>> {
+
+        return this.client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct);
+    }
+}
+
 export interface TenantProjectApi {
     create(request: TenantProjectCreateRequest): Promise<ApiOperationResult<Models.IdProject>>;
     update(request: TenantProjectUpdateRequest): Promise<ApiOperationResult<Models.IdProject>>;
@@ -1583,6 +1680,22 @@ export class ShowcaseApiModule {
     }
 }
 
+export class MetaApiModule {
+    infoApi: MetaInfoApi;
+
+    constructor(client: ApiClient) {
+        this.infoApi = new MetaInfoApiService(client);
+    }
+}
+
+export class CatalogApiModule {
+    productsApi: CatalogProductsApi;
+
+    constructor(client: ApiClient) {
+        this.productsApi = new CatalogProductsApiService(client);
+    }
+}
+
 export class TenantApiModule {
     projectApi: TenantProjectApi;
     projectTaskApi: TenantProjectTaskApi;
@@ -1597,12 +1710,16 @@ export class ApiModules {
     adminModule: AdminApiModule;
     locationModule: LocationApiModule;
     showcaseModule: ShowcaseApiModule;
+    metaModule: MetaApiModule;
+    catalogModule: CatalogApiModule;
     tenantModule: TenantApiModule;
 
     constructor(client: ApiClient) {
         this.adminModule = new AdminApiModule(client);
         this.locationModule = new LocationApiModule(client);
         this.showcaseModule = new ShowcaseApiModule(client);
+        this.metaModule = new MetaApiModule(client);
+        this.catalogModule = new CatalogApiModule(client);
         this.tenantModule = new TenantApiModule(client);
     }
 }
