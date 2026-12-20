@@ -13,6 +13,7 @@ public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
     case runtimeOutsideBasePackage(runtimePackage: String)
     case invalidAppleFramework(KotlinAppleFrameworkOptions)
+    case invalidObjCNamePrefix(String)
 
     public var errorDescription: String? {
         switch self {
@@ -22,6 +23,8 @@ public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
                 "The runtime is generated into the base package; pass generateRuntime: false to use the runtime in \(runtimePackage)"
             case let .invalidModuleName(value):
                 "Invalid Gradle module name: \(value)"
+            case let .invalidObjCNamePrefix(prefix):
+                "Invalid Swift name prefix \(prefix): it must be a Swift identifier"
             case let .invalidAppleFramework(framework):
                 "Invalid iOS framework \(framework.baseName): its base name must be a Swift identifier, and it needs at least one target"
             case let .invalidPackage(reason):
@@ -71,7 +74,7 @@ public struct KotlinApiPackageGenerator {
         var generatedModelIDs: Set<UUID> = []
         let excludedNestedTypeIDs = topLevelModelTypeIDs
 
-        func appendModelFile(sourceBasePath: String, packageName: String, dataType: ApiTypeSchema) {
+        func appendModelFile(sourceBasePath: String, packageName: String, dataType: ApiTypeSchema, objCNameScope: String) {
             if let uuid = dataType.declaredKotlinTypeID,
                generatedModelIDs.contains(uuid) {
                 return
@@ -81,6 +84,7 @@ public struct KotlinApiPackageGenerator {
                 packageName: packageName,
                 dataType: dataType,
                 excludedNestedTypeIDs: excludedNestedTypeIDs,
+                objCName: KotlinObjCName(options: options, scope: objCNameScope),
             ) else {
                 return
             }
@@ -97,7 +101,7 @@ public struct KotlinApiPackageGenerator {
         let aggregateModules = package.referencedModules + package.modules
         let modulesWithDefinitions = aggregateModules.filter { !$0.definitions.isEmpty }
         if package.generateApiModules, !modulesWithDefinitions.isEmpty {
-            let aggregate = KotlinApiAggregateServiceEmitter(modules: modulesWithDefinitions)
+            let aggregate = KotlinApiAggregateServiceEmitter(modules: modulesWithDefinitions, objCName: KotlinObjCName(options: options))
             files.append(sourceFile(
                 sourceBasePath: sourceBasePath,
                 name: "ApiModules.kt",
@@ -114,21 +118,27 @@ public struct KotlinApiPackageGenerator {
         }
 
         for dataType in package.references {
-            appendModelFile(sourceBasePath: sourceBasePath, packageName: options.basePackage, dataType: dataType)
+            appendModelFile(sourceBasePath: sourceBasePath, packageName: options.basePackage, dataType: dataType, objCNameScope: "")
         }
 
         for module in package.modules {
             let modulePackage = packageName(module: module)
             for dataType in module.references {
-                appendModelFile(sourceBasePath: sourcePath(packageName: "\(modulePackage).shared"), packageName: "\(modulePackage).shared", dataType: dataType)
+                appendModelFile(
+                    sourceBasePath: sourcePath(packageName: "\(modulePackage).shared"),
+                    packageName: "\(modulePackage).shared",
+                    dataType: dataType,
+                    objCNameScope: module.kotlinObjCNameScope,
+                )
             }
 
             for definition in module.definitions {
                 let definitionPackage = packageName(module: module, definition: definition)
                 let definitionPath = sourcePath(packageName: definitionPackage)
                 let modelPackage = "\(definitionPackage).models"
+                let objCNameScope = definition.kotlinObjCNameScope(moduleName: module.name)
                 for dataType in definition.referencedTypes + definition.operationDeclaredTypes {
-                    appendModelFile(sourceBasePath: sourcePath(packageName: modelPackage), packageName: modelPackage, dataType: dataType)
+                    appendModelFile(sourceBasePath: sourcePath(packageName: modelPackage), packageName: modelPackage, dataType: dataType, objCNameScope: objCNameScope)
                 }
 
                 let service = KotlinApiServiceEmitter(definition: definition, moduleName: module.name, options: options)
@@ -143,7 +153,11 @@ public struct KotlinApiPackageGenerator {
                     files.append(sourceFile(
                         sourceBasePath: definitionPath,
                         name: "\(operation.kotlinOperationTypeName).kt",
-                        node: emitter.kotlinCode(packageName: definitionPackage, imports: operationImports(operation, currentPackage: definitionPackage)),
+                        node: emitter.kotlinCode(
+                            packageName: definitionPackage,
+                            imports: operationImports(operation, currentPackage: definitionPackage),
+                            objCName: KotlinObjCName(options: options, scope: objCNameScope),
+                        ),
                     ))
                 }
             }
@@ -166,6 +180,9 @@ public struct KotlinApiPackageGenerator {
         }
         guard options.layout == .existingProject || options.gradle.moduleName.isValidGradleModuleName else {
             throw KotlinGeneratorError.invalidModuleName(options.gradle.moduleName)
+        }
+        if let prefix = options.objCNamePrefix, !prefix.isValidSwiftModuleName {
+            throw KotlinGeneratorError.invalidObjCNamePrefix(prefix)
         }
         if let framework = options.gradle.appleFramework,
            framework.targets.isEmpty || !framework.baseName.isValidSwiftModuleName {
@@ -939,6 +956,7 @@ public struct KotlinApiPackageGenerator {
         packageName: String,
         dataType: ApiTypeSchema,
         excludedNestedTypeIDs: Set<UUID>,
+        objCName: KotlinObjCName,
     ) -> KotlinGeneratedTextFile? {
         guard let typeName = dataType.typeName,
               options.mapping(for: typeName) == nil else {
@@ -948,6 +966,7 @@ public struct KotlinApiPackageGenerator {
             dataType: dataType,
             options: options,
             excludedNestedTypeIDs: excludedNestedTypeIDs,
+            objCName: objCName,
         )
         guard let declaration = emitter.declaration else {
             return nil
@@ -964,6 +983,7 @@ public struct KotlinApiPackageGenerator {
             packageName: packageName,
             imports: Array(imports),
             body: declaration,
+            objCName: objCName,
         )
         return KotlinGeneratedTextFile(relativePath: "\(sourceBasePath)/\(typeName.kotlinTypeName).kt", contents: contents)
     }

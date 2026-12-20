@@ -458,7 +458,7 @@ let shared = root.appendingPathComponent("app/shared")
 try KotlinApiPackageGenerator(package: v2.output(to: shared), options: .existingProject(basePackage: "com.example.api")).write()
 try KotlinApiPackageGenerator(
     package: v1.output(to: shared),
-    options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")
+    options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api", objCNamePrefix: "V1")
 ).write()
 
 let web = root.appendingPathComponent("web")
@@ -470,7 +470,7 @@ try TypeScriptApiPackageGenerator(
 ```
 
 - Swift: one target per major, imported side by side and qualified by module (`ApiV1.CatalogProductsApi`, `Api.CatalogProductsApi`). Every major uses the RoundTrip library's runtime.
-- Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package. `runtimePackage` points a client at another client's runtime, so it generates none and its services take the same `RestClient`.
+- Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package. `runtimePackage` points a client at another client's runtime, so it generates none and its services take the same `RestClient`. A Kotlin Multiplatform client's `objCNamePrefix`, such as `V1`, prefixes the Swift names of its types (`V1CatalogProductsProduct`), so both majors can be exported in one iOS framework; see [Swift names](#swift-names).
 - TypeScript: one source directory per major, which may sit inside another client's, such as `src/api/v1` inside `src/api`: each generator writes its files directly into its source directory and only removes stale generated files there, never in subdirectories. `runtimeModule`, relative to the source directory, points a client at another client's `runtime.js`, so its services take the same `ApiClient`. A v1 client inside a standalone package's source directory is compiled with it.
 
 With a shared runtime, one client instance serves every major: the Swift `RestClient`, the Android `RestClient`, the Kotlin Multiplatform `KtorRestClient`, and the TypeScript `ApiClient`. Kotlin clients decode with the serializer that each operation passes in its `ApiResponseType`, so majors whose types share names, such as `Product`, still decode their own shape. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side, on one runtime, in the Swift, Kotlin Multiplatform, Android and TypeScript samples.
@@ -609,6 +609,20 @@ The generated project builds for Android only unless `KotlinGradleOptions(appleF
 `KtorRestClient` and `apiKoinModule` decode response bodies with `JsonBodyCodec` unless given another `BodyCodec`. It decodes JSON with the serializer in the operation's `ApiResponseType` and a `Json { ignoreUnknownKeys = true }`; pass `JsonBodyCodec(json = …)` to decode with another `Json`.
 
 The standalone project also configures Android host tests (`withHostTest {}`) with kotlin-test, kotlinx-coroutines-test and a Ktor CIO server, so handwritten tests in `generated-api/src/androidHostTest/kotlin` can exercise the client over real HTTP. Generation never overwrites those files because they have no managed header.
+
+### Swift names
+
+Kotlin/Native exports each class under its simple name and appends underscores to later classes of the same name, in declaration order, so adding an operation could rename existing types in Swift. Generated declarations set their own Swift and Objective-C name with `@ObjCName`, prefixed by the module and service they are generated in:
+
+| Kotlin declaration | Swift name |
+| --- | --- |
+| `com.example.api.catalog.products.GetOperation` | `CatalogProductsGetOperation` |
+| `com.example.api.catalog.products.models.Product` | `CatalogProductsProduct` |
+| `com.example.api.catalog.shared.ProductCategory` (a module's shared model) | `CatalogProductCategory` |
+| `com.example.api.AuditStamp` (a package-level model) | `AuditStamp` |
+| `CatalogProductsApi`, `CatalogProductsApiService`, `CatalogApiModule`, `ApiModules` | unchanged |
+
+Nested types follow the type they are nested in, such as `CatalogProductsGetOperation.Request`. `KotlinGeneratorOptions(objCNamePrefix:)` prefixes every one of these names, including the unchanged ones, for a client generated next to another, such as an older API major's. Runtime types and the file classes of top-level functions, such as `ApiKoinModuleKt`, keep their Kotlin names, so only one client in a framework should generate a runtime and a Koin module. Files that set a Swift name opt in to `ExperimentalObjCName` themselves.
 
 ### Event streams
 
@@ -1166,6 +1180,10 @@ The TypeScript client generator now removes stale generated files only directly 
 ### Kotlin Multiplatform response serializers
 
 The Kotlin Multiplatform runtime's `ApiResponseType` gains a `serializer: KSerializer<T>` parameter, which generated services pass, and `KtorRestClient` and `apiKoinModule` default `bodyCodec` to the generated `JsonBodyCodec`. A `BodyCodec` that maps `typeName` to a serializer keeps working but can use `responseType.serializer` instead. Code that constructs an `ApiResponseType` itself, such as a test double, must pass the serializer.
+
+### Kotlin Multiplatform Swift names
+
+Generated Kotlin Multiplatform operations and models now set their Swift name with `@ObjCName`, prefixed by their module and service, so an iOS app sees `CatalogProductsGetOperation` and `CatalogProductsProduct` instead of `GetOperation_____` and `Product`. Rename these types in Swift code. API, service and module types keep their names. See [Swift names](#swift-names).
 
 ### Spring Boot projects import the BOM with Gradle platforms
 

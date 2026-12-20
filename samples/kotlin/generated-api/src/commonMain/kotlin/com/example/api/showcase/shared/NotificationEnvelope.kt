@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.showcase.shared
 
 import com.example.api.Identifiable
@@ -24,9 +26,12 @@ import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
+@ObjCName("ShowcaseNotificationEnvelope")
 @OptIn(ExperimentalSerializationApi::class)
 @Serializable(with = NotificationEnvelope.Serializer::class)
 @JsonClassDiscriminator("channel")

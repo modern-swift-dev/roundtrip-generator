@@ -1,11 +1,16 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.showcase.transport
 
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.toApiFormValue
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("ShowcaseTransportUploadBinaryOperation")
 object UploadBinaryOperation {
     data class Request(
         val contentMd5: String? = null,

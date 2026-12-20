@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.showcase.samplemodels
 
 import com.example.api.ApiRequest
@@ -10,7 +12,10 @@ import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
 import io.ktor.util.reflect.typeInfo
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("ShowcaseSampleModelsCreateNotificationOperation")
 object CreateNotificationOperation {
     data class Request(
         val idempotencyKey: String? = null,

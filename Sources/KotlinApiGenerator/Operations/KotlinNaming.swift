@@ -9,6 +9,11 @@ extension ApiModule {
     var kotlinModulePropertyName: String {
         "\(name)Module".kotlinPropertyName
     }
+
+    /// Prefixes the Swift names of the module's shared models.
+    var kotlinObjCNameScope: String {
+        name.capitalCased.kotlinTypeName
+    }
 }
 
 extension ApiService {
@@ -22,6 +27,11 @@ extension ApiService {
 
     var kotlinApiPropertyName: String {
         "\(name)Api".kotlinPropertyName
+    }
+
+    /// Prefixes the Swift names of the service's operations and models, as it prefixes the API type names.
+    func kotlinObjCNameScope(moduleName: String) -> String {
+        "\(moduleName.capitalCased)\(name.capitalCased)".kotlinTypeName
     }
 }
 

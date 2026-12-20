@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.admin.role
 
 import com.example.api.ApiRequest
@@ -7,7 +9,10 @@ import com.example.api.ApiRequestPath
 import com.example.api.admin.role.models.Role
 import com.example.api.toApiPathSegment
 import io.ktor.util.reflect.typeInfo
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("AdminRoleUpdateOperation")
 object UpdateOperation {
     data class Request(
         val roleId: Long,

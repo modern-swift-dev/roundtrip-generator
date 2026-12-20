@@ -33,7 +33,10 @@ func main() {
             package: .globalKotlin,
             options: KotlinGeneratorOptions(gradle: KotlinGradleOptions(appleFramework: KotlinAppleFrameworkOptions(baseName: "Api"))),
         ).write()
-        try KotlinApiPackageGenerator(package: .catalogV1Kotlin, options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")).write()
+        try KotlinApiPackageGenerator(
+            package: .catalogV1Kotlin,
+            options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api", objCNamePrefix: "V1"),
+        ).write()
         try KotlinAndroidApiPackageGenerator(
             package: .globalAndroid,
             options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),

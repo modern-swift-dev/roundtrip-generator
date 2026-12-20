@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.showcase.samplemodels.models
 
 import com.example.api.Identifiable
@@ -9,8 +11,11 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
 // Generated code. Modify at your own risk.
+@ObjCName("ShowcaseSampleModelsSampleScore")
 @Serializable(with = SampleScore.Serializer::class)
 enum class SampleScore(
     val rawValue: Int,

@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.tenant.project
 
 import com.example.api.ApiRequest
@@ -9,7 +11,10 @@ import com.example.api.tenant.project.models.Project
 import com.example.api.tenant.shared.TenantStatus
 import com.example.api.toApiFormValue
 import io.ktor.util.reflect.typeInfo
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("TenantProjectCreateOperation")
 object CreateOperation {
     data class Request(
         val tenantId: String,

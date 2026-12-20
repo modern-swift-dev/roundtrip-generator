@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.admin.user
 
 import com.example.api.ApiRequest
@@ -6,7 +8,10 @@ import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.admin.user.models.User
 import io.ktor.util.reflect.typeInfo
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("AdminUserCreateOperation")
 object CreateOperation {
     data class Request(
         val body: User,

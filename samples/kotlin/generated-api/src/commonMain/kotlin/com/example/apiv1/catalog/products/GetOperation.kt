@@ -1,11 +1,16 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.apiv1.catalog.products
 
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.toApiPathSegment
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("V1CatalogProductsGetOperation")
 object GetOperation {
     data class Request(
         val productId: String,

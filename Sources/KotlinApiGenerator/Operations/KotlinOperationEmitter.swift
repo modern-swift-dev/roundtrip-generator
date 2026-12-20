@@ -11,17 +11,21 @@ struct KotlinOperationEmitter {
         self.options = options
     }
 
-    func kotlinCode(packageName: String? = nil, imports: [String] = []) -> any Node {
+    func kotlinCode(packageName: String? = nil, imports: [String] = [], objCName: KotlinObjCName? = nil) -> any Node {
         let fileImports = Array(Set(imports).union(operation.kotlinOperationImports(options: options)))
         return KotlinFileEmitter.renderNode(
             packageName: packageName,
             imports: fileImports,
-            body: operationDeclaration(),
+            body: operationDeclaration(objCName: objCName),
+            objCName: objCName,
         )
     }
 
-    func operationDeclaration() -> any Node {
+    func operationDeclaration(objCName: KotlinObjCName? = nil) -> any Node {
         Block {
+            if let annotation = objCName?.annotation(for: operation.kotlinOperationTypeName) {
+                annotation
+            }
             "object \(operation.kotlinOperationTypeName) {"
             Indentation {
                 requestDeclaration()
@@ -612,16 +616,23 @@ struct KotlinApiServiceEmitter {
             packageName: packageName,
             imports: imports,
             body: serviceDeclaration(),
+            objCName: KotlinObjCName(options: options),
         )
     }
 
     func serviceDeclaration() -> any Node {
+        let objCName = KotlinObjCName(options: options)
+        let apiTypeName = definition.kotlinApiTypeName(moduleName: moduleName)
+        let serviceTypeName = definition.kotlinApiServiceTypeName(moduleName: moduleName)
         let pagedResultsOperations = definition.operations.filter {
             KotlinOperationEmitter(operation: $0, options: options).hasPagedResultsResponse
         }
         let nextPageRequest = pagedResultsOperations.isEmpty ? "" : nextPageRequestDeclaration()
         return Block {
-            "interface \(definition.kotlinApiTypeName(moduleName: moduleName)) {"
+            if let annotation = objCName.annotation(for: apiTypeName) {
+                annotation
+            }
+            "interface \(apiTypeName) {"
             Indentation {
                 (
                     definition.operations.map {
@@ -640,11 +651,14 @@ struct KotlinApiServiceEmitter {
             if !nextPageRequest.isEmpty {
                 NewLine()
             }
-            "class \(definition.kotlinApiServiceTypeName(moduleName: moduleName))("
+            if let annotation = objCName.annotation(for: serviceTypeName) {
+                annotation
+            }
+            "class \(serviceTypeName)("
             Indentation {
                 "private val client: RestClient,"
             }
-            ") : \(definition.kotlinApiTypeName(moduleName: moduleName)) {"
+            ") : \(apiTypeName) {"
             Indentation {
                 (
                     definition.operations.map {
@@ -690,12 +704,14 @@ struct KotlinApiServiceEmitter {
 
 struct KotlinApiAggregateServiceEmitter {
     let modules: [ApiModule]
+    let objCName: KotlinObjCName
 
     func kotlinCode(packageName: String? = nil, imports: [String] = []) -> any Node {
         KotlinFileEmitter.renderNode(
             packageName: packageName,
             imports: imports,
             body: aggregateDeclaration(),
+            objCName: objCName,
         )
     }
 
@@ -712,6 +728,9 @@ struct KotlinApiAggregateServiceEmitter {
         return Block {
             moduleDeclarations.map { $0.toString() }.joined(separator: "\n\n")
             NewLine()
+            if let annotation = objCName.annotation(for: "ApiModules") {
+                annotation
+            }
             "data class ApiModules("
             Indentation {
                 apiModulesConstructor
@@ -744,6 +763,9 @@ struct KotlinApiAggregateServiceEmitter {
             .joined(separator: "\n")
 
         return Block {
+            if let annotation = objCName.annotation(for: module.kotlinApiModuleTypeName) {
+                annotation
+            }
             "data class \(module.kotlinApiModuleTypeName)("
             Indentation {
                 properties
@@ -762,13 +784,20 @@ struct KotlinApiAggregateServiceEmitter {
 }
 
 enum KotlinFileEmitter {
-    static func render(packageName: String?, imports: [String], body: any Node) -> String {
-        renderNode(packageName: packageName, imports: imports, body: body).toString()
+    static func render(packageName: String?, imports: [String], body: any Node, objCName: KotlinObjCName? = nil) -> String {
+        renderNode(packageName: packageName, imports: imports, body: body, objCName: objCName).toString()
     }
 
-    static func renderNode(packageName: String?, imports: [String], body: any Node) -> any Node {
+    /// Pass the `objCName` the body's declarations are annotated with, so the file opts in to `@ObjCName` and imports it.
+    static func renderNode(packageName: String?, imports: [String], body: any Node, objCName: KotlinObjCName? = nil) -> any Node {
+        let usesObjCName = objCName.map { !$0.prefix.isEmpty } ?? false
+        let imports = usesObjCName ? imports + KotlinObjCName.imports : imports
         var nodes: [any Node] = []
         nodes.append(KotlinGeneratedTextFile.managedHeader)
+        if usesObjCName {
+            nodes.append(KotlinObjCName.fileAnnotation)
+            nodes.append(NewLine())
+        }
         if let packageName {
             nodes.append("package \(packageName)")
             nodes.append(NewLine())

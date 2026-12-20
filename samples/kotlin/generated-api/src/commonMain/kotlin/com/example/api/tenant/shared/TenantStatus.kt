@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.tenant.shared
 
 import com.example.api.Identifiable
@@ -10,8 +12,11 @@ import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
 // Generated code. Modify at your own risk.
+@ObjCName("TenantTenantStatus")
 @Serializable(with = TenantStatus.Serializer::class)
 enum class TenantStatus(
     val rawValue: String,

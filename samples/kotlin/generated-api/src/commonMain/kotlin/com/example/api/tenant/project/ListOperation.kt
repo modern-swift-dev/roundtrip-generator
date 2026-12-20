@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.tenant.project
 
 import com.example.api.ApiRequest
@@ -6,7 +8,10 @@ import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.tenant.shared.TenantStatus
 import com.example.api.toApiFormValue
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("TenantProjectListOperation")
 object ListOperation {
     data class Request(
         val tenantId: String,

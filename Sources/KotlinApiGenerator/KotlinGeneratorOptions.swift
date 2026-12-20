@@ -9,6 +9,9 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     /// The package of the runtime the generated code uses: `basePackage` unless another client's runtime is shared.
     public let runtimePackage: String
     public let generateKoinModule: Bool
+    /// Prefixes the Swift and Objective-C name of every declaration, such as `V1` for the client of an older API major
+    /// generated next to the newest one; `nil` keeps the names unprefixed.
+    public let objCNamePrefix: String?
 
     public static func standaloneProject(basePackage: String = "com.example.api", gradle: KotlinGradleOptions = .init()) -> Self {
         Self(basePackage: basePackage, gradle: gradle)
@@ -18,13 +21,19 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     ///
     /// Pass `runtimePackage` to use the runtime of another client generated into the same module, such as the client
     /// of another API major: this client then generates no runtime of its own.
-    public static func existingProject(basePackage: String = "com.example.api", generateKoinModule: Bool = false, runtimePackage: String? = nil) -> Self {
+    public static func existingProject(
+        basePackage: String = "com.example.api",
+        generateKoinModule: Bool = false,
+        runtimePackage: String? = nil,
+        objCNamePrefix: String? = nil,
+    ) -> Self {
         Self(
             basePackage: basePackage,
             generateRuntime: runtimePackage == nil,
             runtimePackage: runtimePackage,
             generateKoinModule: generateKoinModule,
             layout: .existingProject,
+            objCNamePrefix: objCNamePrefix,
         )
     }
 
@@ -36,6 +45,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
         runtimePackage: String? = nil,
         generateKoinModule: Bool = true,
         layout: KotlinProjectLayout = .standaloneProject,
+        objCNamePrefix: String? = nil,
     ) {
         self.layout = layout
         self.basePackage = basePackage
@@ -44,6 +54,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
         self.generateRuntime = generateRuntime
         self.runtimePackage = runtimePackage ?? basePackage
         self.generateKoinModule = generateKoinModule
+        self.objCNamePrefix = objCNamePrefix
     }
 
     /// Adds a mapping while preserving existing mappings, replacing any mapping for the same API type.
@@ -56,6 +67,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
             runtimePackage: runtimePackage,
             generateKoinModule: generateKoinModule,
             layout: layout,
+            objCNamePrefix: objCNamePrefix,
         )
     }
 

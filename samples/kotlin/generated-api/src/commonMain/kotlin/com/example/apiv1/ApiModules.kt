@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.apiv1
 
 import com.example.api.ApiError
@@ -9,7 +11,10 @@ import com.example.apiv1.meta.info.MetaInfoApi
 import com.example.apiv1.meta.info.MetaInfoApiService
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("V1MetaApiModule")
 data class MetaApiModule(
     val infoApi: MetaInfoApi,
 ) {
@@ -18,6 +23,7 @@ data class MetaApiModule(
     )
 }
 
+@ObjCName("V1CatalogApiModule")
 data class CatalogApiModule(
     val productsApi: CatalogProductsApi,
 ) {
@@ -26,6 +32,7 @@ data class CatalogApiModule(
     )
 }
 
+@ObjCName("V1ApiModules")
 data class ApiModules(
     val metaModule: MetaApiModule,
     val catalogModule: CatalogApiModule,

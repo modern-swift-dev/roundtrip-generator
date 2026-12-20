@@ -6,11 +6,24 @@ struct KotlinModelEmitter {
     let dataType: ApiTypeSchema
     let options: KotlinGeneratorOptions
     let excludedNestedTypeIDs: Set<UUID>
+    /// Names a top-level model in Swift; nested models take their name from the model they are nested in.
+    let objCName: KotlinObjCName?
 
-    init(dataType: ApiTypeSchema, options: KotlinGeneratorOptions = .init(), excludedNestedTypeIDs: Set<UUID> = []) {
+    init(
+        dataType: ApiTypeSchema,
+        options: KotlinGeneratorOptions = .init(),
+        excludedNestedTypeIDs: Set<UUID> = [],
+        objCName: KotlinObjCName? = nil,
+    ) {
         self.dataType = dataType
         self.options = options
         self.excludedNestedTypeIDs = excludedNestedTypeIDs
+        self.objCName = objCName
+    }
+
+    /// The `@ObjCName` annotation of a top-level model of this type name, if it needs one.
+    private func objCNameAnnotations(typeName: String) -> [String] {
+        objCName?.annotation(for: typeName.kotlinTypeName).map { [$0] } ?? []
     }
 
     var declaration: String? {
@@ -35,7 +48,9 @@ struct KotlinModelEmitter {
                     name: typeName.kotlinTypeName,
                     properties: modelProperties,
                     // The app owns the Json the client decodes with, so the model itself tolerates fields a newer server adds.
-                    annotations: (usesPatchableValue ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable", "@JsonIgnoreUnknownKeys"],
+                    annotations: objCNameAnnotations(typeName: typeName)
+                        + (usesPatchableValue ? ["@OptIn(ExperimentalSerializationApi::class)"] : [])
+                        + ["@Serializable", "@JsonIgnoreUnknownKeys"],
                     interfaces: interfaces,
                     nestedDeclarations: nestedDeclarations + Self.patchableDeclarations(properties: fields),
                     isDataClass: isValueType,
@@ -63,9 +78,11 @@ struct KotlinModelEmitter {
                     )
                 }
 
-                let annotations = supportGarbage
-                    ? ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"]
-                    : ["@Serializable"]
+                let annotations = objCNameAnnotations(typeName: typeName) + (
+                    supportGarbage
+                        ? ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"]
+                        : ["@Serializable"]
+                )
                 var functions = [
                     """
                     override val id: String
@@ -143,7 +160,7 @@ struct KotlinModelEmitter {
                     cases: cases,
                     rawValuePropertyName: "rawValue",
                     rawValueType: KotlinTypeName("Int"),
-                    annotations: ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"],
+                    annotations: objCNameAnnotations(typeName: typeName) + ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"],
                     interfaces: ["Identifiable<Int>"],
                     functions: [
                         """
@@ -373,6 +390,7 @@ struct KotlinModelEmitter {
                     : ""
                 return Block {
                     "// Generated code. Modify at your own risk."
+                    NodeList(objCNameAnnotations(typeName: typeName).map { $0 as any Node })
                     "@OptIn(ExperimentalSerializationApi::class)"
                     NodeList(annotations.map { $0 as any Node })
                     "@JsonClassDiscriminator(\(objectTypePropertyName.kotlinStringLiteral))"

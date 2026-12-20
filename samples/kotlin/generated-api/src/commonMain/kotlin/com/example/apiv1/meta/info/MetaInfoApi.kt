@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.apiv1.meta.info
 
 import com.example.api.ApiOperationResult
@@ -8,13 +10,17 @@ import com.example.api.RestClient
 import com.example.apiv1.meta.shared.ApiMeta
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.serialization.serializer
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("V1MetaInfoApi")
 interface MetaInfoApi {
     @NativeCoroutines
     suspend fun `get`(request: GetOperation.Request): ApiOperationResult<ApiMeta>
 }
 
 
+@ObjCName("V1MetaInfoApiService")
 class MetaInfoApiService(
     private val client: RestClient,
 ) : MetaInfoApi {

@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.showcase.samplemodels
 
 import com.example.api.ApiRequest
@@ -9,7 +11,10 @@ import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
 import com.example.api.toApiPathSegment
 import com.example.api.toCookieHeader
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("ShowcaseSampleModelsGetMatrixOperation")
 object GetMatrixOperation {
     data class Request(
         val matrixId: String,

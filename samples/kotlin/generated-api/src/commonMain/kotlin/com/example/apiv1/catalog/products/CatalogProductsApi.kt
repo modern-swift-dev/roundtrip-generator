@@ -1,4 +1,6 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.apiv1.catalog.products
 
 import com.example.api.ApiOperationResult
@@ -9,7 +11,10 @@ import com.example.apiv1.catalog.products.models.Product
 import com.example.apiv1.catalog.shared.ProductCategory
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.serialization.serializer
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("V1CatalogProductsApi")
 interface CatalogProductsApi {
     @NativeCoroutines
     suspend fun listCategories(request: ListCategoriesOperation.Request): ApiOperationResult<List<ProductCategory>>
@@ -19,6 +24,7 @@ interface CatalogProductsApi {
 }
 
 
+@ObjCName("V1CatalogProductsApiService")
 class CatalogProductsApiService(
     private val client: RestClient,
 ) : CatalogProductsApi {

@@ -1,10 +1,15 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.catalog.products
 
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
+@ObjCName("CatalogProductsListCategoriesOperation")
 object ListCategoriesOperation {
     class Request : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =

@@ -1,10 +1,15 @@
 // Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
 package com.example.api.showcase.eventstreams.models
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
 
 // Generated code. Modify at your own risk.
+@ObjCName("ShowcaseEventStreamsReportProgress")
 @Serializable
 @JsonIgnoreUnknownKeys
 data class ReportProgress(
