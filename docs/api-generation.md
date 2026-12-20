@@ -920,7 +920,7 @@ A resumable operation (`.eventStream(resumable: true)`) receives the `Last-Event
 
 ## TypeScript Client Integration
 
-Use `TypeScriptApiPackageGenerator` for a generated TypeScript package.
+Use `TypeScriptApiPackageGenerator` for a generated TypeScript package. Generated clients target TypeScript 7: the standalone package builds with `typescript` `^7.1.2`, and an existing project should compile the generated sources with TypeScript 7.
 
 ```swift
 import TypeScriptApiGenerator
