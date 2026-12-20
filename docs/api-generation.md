@@ -624,6 +624,8 @@ Kotlin/Native exports each class under its simple name and appends underscores t
 
 Nested types follow the type they are nested in, such as `CatalogProductsGetOperation.Request`. `KotlinGeneratorOptions(objCNamePrefix:)` prefixes every one of these names, including the unchanged ones, for a client generated next to another, such as an older API major's. Runtime types and the file classes of top-level functions, such as `ApiKoinModuleKt`, keep their Kotlin names, so only one client in a framework should generate a runtime and a Koin module. Files that set a Swift name opt in to `ExperimentalObjCName` themselves.
 
+Service methods and the `errors` flows of `RestClient` and `ApiModules` carry `@NativeCoroutines`, so Swift calls them through KMP-NativeCoroutines. The runtime's other suspend functions and event decoders are called by the generated services rather than by Swift, and carry `@NativeCoroutinesIgnore`, so they keep Kotlin/Native's own export and the iOS build reports no KMP-NativeCoroutines warnings. Swift cannot implement Kotlin suspend functions, so an iOS app supplies providers such as `ApiKeyProvider` from Kotlin code in its shared module.
+
 ### Event streams
 
 An event-stream operation nests a sealed `Event` interface in its operation object (`GenerateReportOperation.Event`), with one data class (`val data: T`) per event that carries data and one data object per data-less event, each named after the event's mapped name. Generation fails when an event class would be named `Event` or like a type its event data refers to, because the nested class would shadow that type. Its service method is a non-suspending function that returns a cold `Flow`:

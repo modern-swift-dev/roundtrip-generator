@@ -6,6 +6,8 @@ struct KotlinRuntimeEmitter {
         KotlinFileEmitter.renderNode(
             packageName: packageName,
             imports: [
+                "com.rickclephas.kmp.nativecoroutines.NativeCoroutines",
+                "com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore",
                 "io.ktor.client.HttpClient",
                 "io.ktor.client.network.sockets.SocketTimeoutException",
                 "io.ktor.client.plugins.HttpTimeoutConfig",
@@ -327,6 +329,7 @@ struct KotlinRuntimeEmitter {
 
         /** Decodes a stream event's JSON data with the client's [BodyCodec]. */
         interface ServerSentEventDataDecoder {
+            @NativeCoroutinesIgnore
             suspend fun <T> decode(
                 data: String,
                 responseType: ApiResponseType<T>,
@@ -440,18 +443,22 @@ struct KotlinRuntimeEmitter {
         }
 
         fun interface ApiKeyProvider {
+            @NativeCoroutinesIgnore
             suspend fun apiKey(): String?
         }
 
         fun interface BaseUrlProvider {
+            @NativeCoroutinesIgnore
             suspend fun baseUrl(): String
         }
 
         fun interface DefaultHttpHeaderProvider {
+            @NativeCoroutinesIgnore
             suspend fun headers(): Map<String, String>
         }
 
         interface BodyCodec {
+            @NativeCoroutinesIgnore
             suspend fun <T> decode(
                 response: ApiResponse,
                 responseType: ApiResponseType<T>,
@@ -547,23 +554,29 @@ struct KotlinRuntimeEmitter {
         }
 
         interface RestClient {
+            @NativeCoroutines
             val errors: SharedFlow<ApiError>
 
+            @NativeCoroutinesIgnore
             suspend fun apiKey(): String?
 
+            @NativeCoroutinesIgnore
             suspend fun requireApiKey(): String
 
+            @NativeCoroutinesIgnore
             suspend fun execute(
                 request: ApiRequestConvertible,
                 validStatusCodes: Set<Int>,
             ): ApiResponse
 
+            @NativeCoroutinesIgnore
             suspend fun <T> execute(
                 request: ApiRequestConvertible,
                 responseType: ApiResponseType<T>,
                 validStatusCodes: Set<Int>,
             ): ApiOperationResult<T>
 
+            @NativeCoroutinesIgnore
             suspend fun <T> upload(
                 request: ApiRequestConvertible,
                 progress: ApiProgress?,
@@ -571,12 +584,14 @@ struct KotlinRuntimeEmitter {
                 validStatusCodes: Set<Int>,
             ): ApiOperationResult<T>
 
+            @NativeCoroutinesIgnore
             suspend fun upload(
                 request: ApiRequestConvertible,
                 progress: ApiProgress?,
                 validStatusCodes: Set<Int>,
             ): ApiResponse
 
+            @NativeCoroutinesIgnore
             suspend fun <T> postMultipart(
                 request: ApiRequestConvertible,
                 progress: ApiProgress?,
@@ -584,6 +599,7 @@ struct KotlinRuntimeEmitter {
                 validStatusCodes: Set<Int>,
             ): ApiOperationResult<T>
 
+            @NativeCoroutinesIgnore
             suspend fun postMultipart(
                 request: ApiRequestConvertible,
                 progress: ApiProgress?,
@@ -596,6 +612,7 @@ struct KotlinRuntimeEmitter {
              *
              * The default fails on collect, so clients written before event streams keep compiling.
              */
+            @NativeCoroutinesIgnore
             fun <E : Any> eventStream(
                 request: ApiRequestConvertible,
                 validStatusCodes: Set<Int>,

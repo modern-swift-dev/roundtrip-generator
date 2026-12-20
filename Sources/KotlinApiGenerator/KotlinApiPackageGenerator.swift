@@ -1043,6 +1043,7 @@ public struct KotlinApiPackageGenerator {
             }
         })
         imports.formUnion(runtimeImports(["ApiError", "RestClient"], currentPackage: options.basePackage))
+        imports.insert("com.rickclephas.kmp.nativecoroutines.NativeCoroutines")
         imports.insert("kotlinx.coroutines.flow.MutableSharedFlow")
         imports.insert("kotlinx.coroutines.flow.SharedFlow")
         return Array(imports)
@@ -1128,6 +1129,7 @@ public struct KotlinApiPackageGenerator {
         }
         if let stream = operation.response.eventStream {
             imports.formUnion(runtimeImports(["ServerSentEvent", "ServerSentEventDataDecoder"], currentPackage: currentPackage))
+            imports.insert("com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore")
             if stream.events.contains(where: { $0.dataType != nil }) {
                 imports.formUnion(runtimeImports(["ApiResponseType"], currentPackage: currentPackage))
             }

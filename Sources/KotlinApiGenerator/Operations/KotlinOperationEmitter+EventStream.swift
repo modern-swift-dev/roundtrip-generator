@@ -42,6 +42,7 @@ extension KotlinOperationEmitter {
             return "\(eventName) -> Event.\(event.kotlinTypeName)(decoder.decode(event.data, \(responseType)))"
         }
         return Block {
+            "@NativeCoroutinesIgnore"
             "suspend fun decodeEvent("
             Indentation {
                 "event: ServerSentEvent,"

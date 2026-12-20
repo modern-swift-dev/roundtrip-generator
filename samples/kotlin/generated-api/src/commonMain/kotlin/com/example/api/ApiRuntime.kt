@@ -1,6 +1,8 @@
 // Generated code. Do not edit.
 package com.example.api
 
+import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore
 import io.ktor.client.HttpClient
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpTimeoutConfig
@@ -316,6 +318,7 @@ data class ServerSentEvent(
 
 /** Decodes a stream event's JSON data with the client's [BodyCodec]. */
 interface ServerSentEventDataDecoder {
+    @NativeCoroutinesIgnore
     suspend fun <T> decode(
         data: String,
         responseType: ApiResponseType<T>,
@@ -429,18 +432,22 @@ object ByteArrayBase64Serializer : KSerializer<ByteArray> {
 }
 
 fun interface ApiKeyProvider {
+    @NativeCoroutinesIgnore
     suspend fun apiKey(): String?
 }
 
 fun interface BaseUrlProvider {
+    @NativeCoroutinesIgnore
     suspend fun baseUrl(): String
 }
 
 fun interface DefaultHttpHeaderProvider {
+    @NativeCoroutinesIgnore
     suspend fun headers(): Map<String, String>
 }
 
 interface BodyCodec {
+    @NativeCoroutinesIgnore
     suspend fun <T> decode(
         response: ApiResponse,
         responseType: ApiResponseType<T>,
@@ -536,23 +543,29 @@ data class MultipartBody(
 }
 
 interface RestClient {
+    @NativeCoroutines
     val errors: SharedFlow<ApiError>
 
+    @NativeCoroutinesIgnore
     suspend fun apiKey(): String?
 
+    @NativeCoroutinesIgnore
     suspend fun requireApiKey(): String
 
+    @NativeCoroutinesIgnore
     suspend fun execute(
         request: ApiRequestConvertible,
         validStatusCodes: Set<Int>,
     ): ApiResponse
 
+    @NativeCoroutinesIgnore
     suspend fun <T> execute(
         request: ApiRequestConvertible,
         responseType: ApiResponseType<T>,
         validStatusCodes: Set<Int>,
     ): ApiOperationResult<T>
 
+    @NativeCoroutinesIgnore
     suspend fun <T> upload(
         request: ApiRequestConvertible,
         progress: ApiProgress?,
@@ -560,12 +573,14 @@ interface RestClient {
         validStatusCodes: Set<Int>,
     ): ApiOperationResult<T>
 
+    @NativeCoroutinesIgnore
     suspend fun upload(
         request: ApiRequestConvertible,
         progress: ApiProgress?,
         validStatusCodes: Set<Int>,
     ): ApiResponse
 
+    @NativeCoroutinesIgnore
     suspend fun <T> postMultipart(
         request: ApiRequestConvertible,
         progress: ApiProgress?,
@@ -573,6 +588,7 @@ interface RestClient {
         validStatusCodes: Set<Int>,
     ): ApiOperationResult<T>
 
+    @NativeCoroutinesIgnore
     suspend fun postMultipart(
         request: ApiRequestConvertible,
         progress: ApiProgress?,
@@ -585,6 +601,7 @@ interface RestClient {
      *
      * The default fails on collect, so clients written before event streams keep compiling.
      */
+    @NativeCoroutinesIgnore
     fun <E : Any> eventStream(
         request: ApiRequestConvertible,
         validStatusCodes: Set<Int>,

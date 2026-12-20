@@ -9,6 +9,7 @@ import com.example.apiv1.catalog.products.CatalogProductsApi
 import com.example.apiv1.catalog.products.CatalogProductsApiService
 import com.example.apiv1.meta.info.MetaInfoApi
 import com.example.apiv1.meta.info.MetaInfoApiService
+import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlin.experimental.ExperimentalObjCName
@@ -36,6 +37,7 @@ data class CatalogApiModule(
 data class ApiModules(
     val metaModule: MetaApiModule,
     val catalogModule: CatalogApiModule,
+    @NativeCoroutines
     val errors: SharedFlow<ApiError> = MutableSharedFlow(),
 ) {
     constructor(client: RestClient) : this(

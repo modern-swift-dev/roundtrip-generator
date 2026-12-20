@@ -14,6 +14,7 @@ import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
+import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore
 import kotlinx.serialization.serializer
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
@@ -59,6 +60,7 @@ object WatchNotificationsOperation {
         data object Heartbeat : Event
     }
 
+    @NativeCoroutinesIgnore
     suspend fun decodeEvent(
         event: ServerSentEvent,
         decoder: ServerSentEventDataDecoder,

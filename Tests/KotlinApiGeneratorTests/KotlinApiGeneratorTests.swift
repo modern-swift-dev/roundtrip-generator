@@ -199,6 +199,7 @@ import Testing
         #expect(output.contains("""
         data class ApiModules(
             val adminModule: AdminApiModule,
+            @NativeCoroutines
             val errors: SharedFlow<ApiError> = MutableSharedFlow(),
         ) {
             constructor(client: RestClient) : this(

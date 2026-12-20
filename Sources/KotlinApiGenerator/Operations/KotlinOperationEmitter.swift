@@ -734,6 +734,7 @@ struct KotlinApiAggregateServiceEmitter {
             "data class ApiModules("
             Indentation {
                 apiModulesConstructor
+                "@NativeCoroutines"
                 "val errors: SharedFlow<ApiError> = MutableSharedFlow(),"
             }
             ") {"

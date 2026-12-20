@@ -15,6 +15,7 @@ import com.example.api.showcase.eventstreams.models.ReportRequest
 import com.example.api.showcase.eventstreams.models.ReportRow
 import com.example.api.showcase.eventstreams.models.ReportSummary
 import com.example.api.toApiFormValue
+import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore
 import io.ktor.util.reflect.typeInfo
 import kotlinx.serialization.serializer
 import kotlin.experimental.ExperimentalObjCName
@@ -67,6 +68,7 @@ object GenerateReportOperation {
         ) : Event
     }
 
+    @NativeCoroutinesIgnore
     suspend fun decodeEvent(
         event: ServerSentEvent,
         decoder: ServerSentEventDataDecoder,

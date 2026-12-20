@@ -23,6 +23,7 @@ import com.example.api.tenant.project.TenantProjectApi
 import com.example.api.tenant.project.TenantProjectApiService
 import com.example.api.tenant.projecttask.TenantProjectTaskApi
 import com.example.api.tenant.projecttask.TenantProjectTaskApiService
+import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
@@ -91,6 +92,7 @@ data class ApiModules(
     val metaModule: MetaApiModule,
     val catalogModule: CatalogApiModule,
     val tenantModule: TenantApiModule,
+    @NativeCoroutines
     val errors: SharedFlow<ApiError> = MutableSharedFlow(),
 ) {
     constructor(client: RestClient) : this(
