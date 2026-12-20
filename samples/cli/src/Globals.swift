@@ -191,12 +191,12 @@ extension ApiPackage {
         )
     }()
 
-    static let globalOpenApiV1 = global.withoutMessageChannels.major(.v1).output(
+    static let globalOpenApiV1 = global.major(.v1).output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi/v1"),
     )
 
-    static let globalOpenApiV2 = globalV2.withoutMessageChannels.output(
+    static let globalOpenApiV2 = globalV2.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi/v2"),
     )

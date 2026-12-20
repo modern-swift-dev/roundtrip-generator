@@ -1044,6 +1044,49 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NotificationEnvelope"
+  "/showcase/rooms/{room_id}/chat":
+    get:
+      operationId: "ShowcaseWebSocketsChat"
+      summary: "Chat"
+      tags:
+        - "Showcase.WebSockets"
+      x-websocket:
+        clientMessages:
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatClientMessage"
+        serverMessages:
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerMessage"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "room_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "nickname"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "X-Client-Version"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      responses:
+        "101":
+          description: "Switching Protocols"
   "/showcase/uploads":
     delete:
       operationId: "ShowcaseTransportDeleteWithBody"
@@ -2241,6 +2284,60 @@ components:
       required:
         - "code"
         - "message"
+    ChatDraft:
+      type: "object"
+      properties:
+        request_id:
+          type: "string"
+        text:
+          type: "string"
+      required:
+        - "request_id"
+        - "text"
+    ChatReceipt:
+      type: "object"
+      properties:
+        request_id:
+          type: "string"
+        message_id:
+          type: "string"
+      required:
+        - "request_id"
+        - "message_id"
+    ChatRejection:
+      type: "object"
+      properties:
+        request_id:
+          type: "string"
+        reason:
+          type: "string"
+      required:
+        - "request_id"
+        - "reason"
+    ChatMessage:
+      type: "object"
+      properties:
+        message_id:
+          type: "string"
+        author:
+          type: "string"
+        text:
+          type: "string"
+        sent_at:
+          type: "string"
+          format: "date-time"
+      required:
+        - "message_id"
+        - "author"
+        - "text"
+        - "sent_at"
+    ChatMember:
+      type: "object"
+      properties:
+        nickname:
+          type: "string"
+      required:
+        - "nickname"
     ApiMeta:
       type: "object"
       properties:
@@ -2485,6 +2582,108 @@ components:
           format: "date-time"
       required:
         - "completed_at"
+    ShowcaseWebSocketsChatClientMessage:
+      oneOf:
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatClientSayMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatClientTypingMessage"
+      discriminator:
+        propertyName: "type"
+        mapping:
+          say: "#/components/schemas/ShowcaseWebSocketsChatClientSayMessage"
+          typing: "#/components/schemas/ShowcaseWebSocketsChatClientTypingMessage"
+    ShowcaseWebSocketsChatClientSayMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "say"
+        data:
+          $ref: "#/components/schemas/ChatDraft"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatClientTypingMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "typing"
+      required:
+        - "type"
+    ShowcaseWebSocketsChatServerMessage:
+      oneOf:
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerAcceptedMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerRejectedMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerMessageMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerMemberTypingMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerRoomClosingMessage"
+      discriminator:
+        propertyName: "type"
+        mapping:
+          accepted: "#/components/schemas/ShowcaseWebSocketsChatServerAcceptedMessage"
+          rejected: "#/components/schemas/ShowcaseWebSocketsChatServerRejectedMessage"
+          message: "#/components/schemas/ShowcaseWebSocketsChatServerMessageMessage"
+          member_typing: "#/components/schemas/ShowcaseWebSocketsChatServerMemberTypingMessage"
+          room_closing: "#/components/schemas/ShowcaseWebSocketsChatServerRoomClosingMessage"
+    ShowcaseWebSocketsChatServerAcceptedMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "accepted"
+        data:
+          $ref: "#/components/schemas/ChatReceipt"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerRejectedMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "rejected"
+        data:
+          $ref: "#/components/schemas/ChatRejection"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerMessageMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "message"
+        data:
+          $ref: "#/components/schemas/ChatMessage"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerMemberTypingMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "member_typing"
+        data:
+          $ref: "#/components/schemas/ChatMember"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerRoomClosingMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "room_closing"
+      required:
+        - "type"
   securitySchemes:
     apiKey:
       type: "apiKey"

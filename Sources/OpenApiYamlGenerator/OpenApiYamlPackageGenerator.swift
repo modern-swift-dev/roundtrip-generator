@@ -33,7 +33,6 @@ public struct OpenApiYamlPackageGenerator {
         try package.requireResolvedMajors()
         try package.validateEventStreams()
         try package.validateMessageChannels()
-        try package.rejectMessageChannels(target: .openApi)
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)
@@ -54,7 +53,8 @@ public struct OpenApiYamlPackageGenerator {
             renderPaths(&yaml, context: context)
         }
         yaml.map("components") {
-            if !context.schemas.isEmpty {
+            let channels = messageChannelOperations()
+            if !context.schemas.isEmpty || !channels.isEmpty {
                 yaml.map("schemas") {
                     for name in context.schemaOrder {
                         guard let dataType = context.schemas[name] else {
@@ -63,6 +63,9 @@ public struct OpenApiYamlPackageGenerator {
                         yaml.map(OpenApiYamlWriter.quotedKey(name)) {
                             renderSchema(dataType, &yaml, context: &context)
                         }
+                    }
+                    for channel in channels {
+                        renderMessageChannelSchemas(channel, &yaml, context: &context)
                     }
                 }
             }
@@ -75,6 +78,59 @@ public struct OpenApiYamlPackageGenerator {
             }
         }
         return yaml.output
+    }
+
+    private func messageChannelOperations() -> [OpenApiYamlOperation] {
+        let grouped = groupedOperations()
+        return grouped.keys.sorted()
+            .flatMap { grouped[$0] ?? [] }
+            .filter { $0.operation.response.messageChannel != nil }
+    }
+
+    /// Emits one `oneOf` per direction, discriminated on `type`, followed by one envelope per message.
+    private func renderMessageChannelSchemas(_ item: OpenApiYamlOperation, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
+        guard let channel = item.operation.response.messageChannel else {
+            return
+        }
+        for (direction, messages) in [(ApiChannelDirection.client, channel.clientMessages), (.server, channel.serverMessages)] {
+            let envelopes = messages.map { message in
+                (message, context.channelMessageSchemaName(operationId: item.operationId, direction: direction, message: message))
+            }
+            yaml.map(OpenApiYamlWriter.quotedKey(context.channelSchemaName(operationId: item.operationId, direction: direction))) {
+                yaml.list("oneOf") {
+                    for (_, envelope) in envelopes {
+                        yaml.mapItem {
+                            yaml.scalar("$ref", "#/components/schemas/\(envelope)")
+                        }
+                    }
+                }
+                yaml.map("discriminator") {
+                    yaml.scalar("propertyName", "type")
+                    yaml.map("mapping") {
+                        for (message, envelope) in envelopes {
+                            yaml.scalar(OpenApiYamlWriter.quotedKey(message.rawName), "#/components/schemas/\(envelope)")
+                        }
+                    }
+                }
+            }
+            for (message, envelope) in envelopes {
+                yaml.map(OpenApiYamlWriter.quotedKey(envelope)) {
+                    yaml.scalar("type", "object")
+                    yaml.map("properties") {
+                        yaml.map("type") {
+                            yaml.scalar("type", "string")
+                            yaml.scalar("const", message.rawName)
+                        }
+                        if let dataType = message.dataType {
+                            yaml.map("data") {
+                                renderSchema(dataType, &yaml, context: &context)
+                            }
+                        }
+                    }
+                    yaml.list("required", scalars: message.dataType == nil ? ["type"] : ["type", "data"])
+                }
+            }
+        }
     }
 
     private func validateUniqueMethodAndPath() throws {
@@ -111,6 +167,16 @@ public struct OpenApiYamlPackageGenerator {
         yaml.list("tags", scalars: [tag])
         if operation.path.isRuntime {
             yaml.scalar("x-runtime-url", true)
+        }
+        if operation.response.messageChannel != nil {
+            yaml.map("x-websocket") {
+                yaml.map("clientMessages") {
+                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: operationId, direction: .client))")
+                }
+                yaml.map("serverMessages") {
+                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: operationId, direction: .server))")
+                }
+            }
         }
         switch operation.security {
             case .secured:
@@ -337,7 +403,8 @@ public struct OpenApiYamlPackageGenerator {
                     }
                 }
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                // A `101 Switching Protocols` response carries no content; the channel is documented as `x-websocket`.
+                return
             case let .json(dataType):
                 guard let dataType else {
                     return
@@ -886,6 +953,16 @@ private struct OpenApiYamlRenderContext {
         return schemaName(for: "\(typeName)\(suffix)")
     }
 
+    /// The `oneOf` component that lists every message of one direction of a message channel.
+    func channelSchemaName(operationId: String, direction: ApiChannelDirection) -> String {
+        schemaName(for: "\(operationId)\(direction.schemaInfix)Message")
+    }
+
+    /// The envelope component of one channel message: its wire name is the `type` constant.
+    func channelMessageSchemaName(operationId: String, direction: ApiChannelDirection, message: ApiChannelMessage) -> String {
+        schemaName(for: "\(operationId)\(direction.schemaInfix)\(message.rawName.capitalCased)Message")
+    }
+
     private mutating func register(_ dataType: ApiTypeSchema, name: String) {
         if schemas[name] == nil {
             schemaOrder.append(name)
@@ -1120,6 +1197,18 @@ private extension ApiTypeSchema {
             return nil
         }
         return types.first
+    }
+}
+
+private extension ApiChannelDirection {
+    /// The direction's word in component schema names.
+    var schemaInfix: String {
+        switch self {
+            case .client:
+                "Client"
+            case .server:
+                "Server"
+        }
     }
 }
 
