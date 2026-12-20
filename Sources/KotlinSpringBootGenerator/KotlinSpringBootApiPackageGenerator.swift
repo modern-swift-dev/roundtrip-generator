@@ -807,9 +807,10 @@ public struct KotlinSpringBootApiPackageGenerator {
                 relativePath: "build.gradle.kts",
                 contents: managed(
                     """
+                    import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
                     plugins {
                         alias(libs.plugins.spring.boot)
-                        alias(libs.plugins.spring.dependency.management)
                         alias(libs.plugins.kotlin.jvm)
                         alias(libs.plugins.kotlin.plugin.spring)
                         alias(libs.plugins.kotlin.plugin.serialization)
@@ -828,6 +829,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                     }
 
                     dependencies {
+                        implementation(platform(SpringBootPlugin.BOM_COORDINATES))
                         implementation(libs.spring.boot.starter.web)
                         implementation(libs.kotlin.reflect)
                         implementation(libs.kotlinx.datetime)
@@ -864,7 +866,6 @@ public struct KotlinSpringBootApiPackageGenerator {
                     [versions]
                     springBoot = "\(gradle.springBootVersion)"
                     kotlin = "\(gradle.kotlinVersion)"
-                    springDependencyManagement = "\(gradle.dependencyManagementVersion)"
                     kotlinxSerialization = "\(gradle.kotlinxSerializationVersion)"
                     kotlinxDateTime = "\(gradle.kotlinxDateTimeVersion)"
                     ktlintGradle = "\(gradle.ktlintGradlePluginVersion)"
@@ -872,14 +873,13 @@ public struct KotlinSpringBootApiPackageGenerator {
                     [libraries]
                     spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
                     spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
-                    kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect" }
+                    kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
                     kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDateTime" }
                     kotlinx-coroutines-reactor = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-reactor" }
                     kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
 
                     [plugins]
                     spring-boot = { id = "org.springframework.boot", version.ref = "springBoot" }
-                    spring-dependency-management = { id = "io.spring.dependency-management", version.ref = "springDependencyManagement" }
                     kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
                     kotlin-plugin-spring = { id = "org.jetbrains.kotlin.plugin.spring", version.ref = "kotlin" }
                     kotlin-plugin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

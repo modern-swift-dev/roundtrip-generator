@@ -60,8 +60,8 @@ sealed class NotificationEnvelope : Identifiable<String> {
         get() =
             when (this) {
                 is Garbage -> "__garbage__"
-                is Email -> "email_" + payload.id.toString()
-                is Push -> "push_" + payload.id.toString()
+                is Email -> "email_" + payload.id
+                is Push -> "push_" + payload.id
             }
 
     object Serializer : KSerializer<NotificationEnvelope> {

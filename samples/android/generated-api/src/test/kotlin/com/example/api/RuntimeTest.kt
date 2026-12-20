@@ -186,13 +186,13 @@ class RuntimeTest {
                 unauthenticated.requireApiKey()
                 fail("Expected credentials error")
             } catch (_: ApiError.ApiKeyRequired) {
-                Unit
+                // Expected.
             }
             try {
                 unauthenticated.execute(request(), setOf(200))
                 fail("Expected URL error")
             } catch (_: ApiError.InvalidUrl) {
-                Unit
+                // Expected.
             }
         }
 }

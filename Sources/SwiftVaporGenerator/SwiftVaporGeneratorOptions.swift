@@ -26,7 +26,7 @@ public struct SwiftVaporGeneratorOptions: Sendable, Equatable {
         appName: String = "GeneratedApi",
         moduleName: String = "App",
         swiftToolsVersion: String = "6.0",
-        vaporVersion: String = "4.121.4",
+        vaporVersion: String = "4.122.4",
         additionalPackageDependencies: [String] = [],
         additionalTargetDependencies: [String] = [],
         overwritePolicy: SwiftVaporGeneratedFileOverwritePolicy = .replaceManagedFiles,

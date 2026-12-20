@@ -138,11 +138,11 @@ public struct TypeScriptApiPackageGenerator {
         }
         let devDependencies = switch options.flavor {
             case .plain:
-                #"    "typescript": "^5.9.0""#
+                #"    "typescript": "^7.1.2""#
             case .tanStackQuery:
                 """
-                    "@tanstack/react-query": "^5.0.0",
-                    "typescript": "^5.9.0"
+                    "@tanstack/react-query": "^5.108.9",
+                    "typescript": "^7.1.2"
                 """
         }
         return """

@@ -1,15 +1,15 @@
 # Generated code. Do not edit.
 [versions]
-kotlin = "2.4.0"
-androidGradlePlugin = "9.2.1"
+kotlin = "2.5.0"
+androidGradlePlugin = "9.5.3"
 retrofit = "3.0.0"
-okhttp = "4.12.0"
+okhttp = "5.5.1"
 koin = "4.2.2"
-kotlinxSerialization = "1.11.0"
-kotlinxDateTime = "0.8.0"
+kotlinxSerialization = "1.13.0"
+kotlinxDateTime = "0.9.0"
 kotlinxCoroutines = "1.11.0"
-ktlintGradle = "14.2.0"
-robolectric = "4.16.1"
+ktlintGradle = "15.0.1"
+robolectric = "4.18.1"
 junit = "4.13.2"
 desugarJdkLibs = "2.1.5"
 

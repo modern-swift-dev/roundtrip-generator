@@ -35,7 +35,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
-import org.springframework.http.converter.HttpMessageConverter
+import org.springframework.http.converter.HttpMessageConverters
 import org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter
 import org.springframework.stereotype.Component
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
@@ -55,8 +55,10 @@ object GeneratedJson {
 
 @Configuration
 class GeneratedSerializationConfiguration : WebMvcConfigurer {
-    override fun extendMessageConverters(converters: MutableList<HttpMessageConverter<*>>) {
-        converters.add(0, KotlinSerializationJsonHttpMessageConverter(GeneratedJson.instance))
+    override fun configureMessageConverters(builder: HttpMessageConverters.ServerBuilder) {
+        builder.configureMessageConvertersList { converters ->
+            converters.add(0, KotlinSerializationJsonHttpMessageConverter(GeneratedJson.instance))
+        }
     }
 }
 

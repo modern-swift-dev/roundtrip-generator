@@ -9,9 +9,9 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../swift-vapor"),
-        .package(url: "https://github.com/vapor/vapor.git", from: "4.121.4"),
-        .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.33.1"),
-        .package(url: "https://github.com/apple/swift-nio.git", from: "2.97.1")
+        .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4"),
+        .package(url: "https://github.com/swift-server/async-http-client.git", from: "1.37.1"),
+        .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.1")
     ],
     targets: [
         .testTarget(

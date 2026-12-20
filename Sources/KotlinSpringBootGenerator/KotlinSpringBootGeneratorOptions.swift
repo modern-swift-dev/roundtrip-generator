@@ -83,7 +83,6 @@ public struct KotlinSpringBootGradleOptions: Sendable, Equatable {
     public let version: String
     public let springBootVersion: String
     public let kotlinVersion: String
-    public let dependencyManagementVersion: String
     public let kotlinxSerializationVersion: String
     public let kotlinxDateTimeVersion: String
     public let ktlintGradlePluginVersion: String
@@ -96,13 +95,12 @@ public struct KotlinSpringBootGradleOptions: Sendable, Equatable {
         group: String = "com.example",
         version: String = "1.0.0",
         springBootVersion: String = "4.2.1",
-        kotlinVersion: String = "2.4.0",
-        dependencyManagementVersion: String = "1.1.7",
-        kotlinxSerializationVersion: String = "1.11.0",
-        kotlinxDateTimeVersion: String = "0.8.0",
-        ktlintGradlePluginVersion: String = "14.2.0",
-        ktlintVersion: String = "1.7.1",
-        jvmToolchain: Int = 21,
+        kotlinVersion: String = "2.5.0",
+        kotlinxSerializationVersion: String = "1.13.0",
+        kotlinxDateTimeVersion: String = "0.9.0",
+        ktlintGradlePluginVersion: String = "15.0.1",
+        ktlintVersion: String = "1.8.0",
+        jvmToolchain: Int = 25,
         ktlintCodeStyle: KotlinSpringBootKtlintCodeStyle = .ktlintOfficial,
     ) {
         self.projectName = projectName
@@ -110,7 +108,6 @@ public struct KotlinSpringBootGradleOptions: Sendable, Equatable {
         self.version = version
         self.springBootVersion = springBootVersion
         self.kotlinVersion = kotlinVersion
-        self.dependencyManagementVersion = dependencyManagementVersion
         self.kotlinxSerializationVersion = kotlinxSerializationVersion
         self.kotlinxDateTimeVersion = kotlinxDateTimeVersion
         self.ktlintGradlePluginVersion = ktlintGradlePluginVersion

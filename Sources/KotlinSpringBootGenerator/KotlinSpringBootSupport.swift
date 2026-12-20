@@ -894,7 +894,7 @@ struct KotlinSpringBootModelEmitter {
             contentsOf: objectTypes.map { objectType in
                 let caseName = objectType.objectTypeName.kotlinSpringBootTypeName
                 let payloadID = Self.dynamicObjectPayloadIDExpression(objectType.objectType)
-                return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinSpringBootStringLiteral) + \(payloadID).toString()"
+                return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinSpringBootStringLiteral) + \(payloadID)"
             },
         )
         return Block {

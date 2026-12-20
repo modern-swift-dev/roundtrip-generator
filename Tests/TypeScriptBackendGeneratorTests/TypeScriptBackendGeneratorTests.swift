@@ -44,9 +44,9 @@ struct TypeScriptBackendGeneratorTests {
         #expect(models.contains("displayName"))
 
         let packageJSON = try #require(files.first { $0.relativePath == "package.json" }?.contents)
-        #expect(packageJSON.contains(#""express": "^5.2.1""#))
-        #expect(packageJSON.contains(#""zod": "^4.4.3""#))
-        #expect(packageJSON.contains(#""typescript": "^6.0.0""#))
+        #expect(packageJSON.contains(#""express": "^5.3.0""#))
+        #expect(packageJSON.contains(#""zod": "^4.6.7""#))
+        #expect(packageJSON.contains(#""typescript": "^7.1.2""#))
         let app = try #require(files.first { $0.relativePath == "src/app.ts" }?.contents)
         #expect(app.contains("export function createApp"))
         let routesWithOptions = try #require(files.first { $0.relativePath == "src/generated/routes.ts" }?.contents)
@@ -475,7 +475,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("express.raw"))
         #expect(routes.contains("parseJsonBody"))
         #expect(routes.contains("stringifyJsonResponse"))
-        #expect(packageJSON.contains(#""lossless-json": "^4.3.0""#))
+        #expect(packageJSON.contains(#""lossless-json": "^4.3.4""#))
     }
 
     @Test func generatedBackendValidatesRootNumericBodies() throws {

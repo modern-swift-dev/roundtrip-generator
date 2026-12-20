@@ -409,7 +409,7 @@ struct KotlinModelEmitter {
             contentsOf: objectTypes.map { objectType in
                 let caseName = objectType.objectTypeName.kotlinTypeName
                 let payloadID = Self.dynamicObjectPayloadIDExpression(objectType.objectType)
-                return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinStringLiteral) + \(payloadID).toString()"
+                return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinStringLiteral) + \(payloadID)"
             },
         )
         return Block {

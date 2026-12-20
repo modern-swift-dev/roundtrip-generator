@@ -10,7 +10,7 @@ import Testing
         #expect(options.appName == "GeneratedApi")
         #expect(options.moduleName == "App")
         #expect(options.swiftToolsVersion == "6.0")
-        #expect(options.vaporVersion == "4.121.4")
+        #expect(options.vaporVersion == "4.122.4")
         #expect(options.additionalPackageDependencies.isEmpty)
         #expect(options.additionalTargetDependencies.isEmpty)
         #expect(options.generatePackage)
@@ -35,7 +35,7 @@ import Testing
         #expect(paths.contains("Sources/App/Generated/Requests/AdminUsersCreateOperationRequest.generated.swift"))
         #expect(paths.contains("Sources/App/Generated/Models/AdminUsersUser.generated.swift"))
 
-        #expect(output.contains(".package(url: \"https://github.com/vapor/vapor.git\", from: \"4.121.4\")"))
+        #expect(output.contains(".package(url: \"https://github.com/vapor/vapor.git\", from: \"4.122.4\")"))
         #expect(output.contains("FROM swift:6.0 AS build"))
         #expect(output.contains("RUN swift build -c release"))
         #expect(output.contains("COPY --from=build /build/.build/release/Run ./Run"))

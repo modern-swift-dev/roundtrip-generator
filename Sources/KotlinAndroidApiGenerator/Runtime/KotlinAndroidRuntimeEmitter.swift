@@ -773,7 +773,7 @@ struct KotlinAndroidRuntimeEmitter {
                 }
 
             private fun openEventStream(response: okhttp3.Response, validStatusCodes: Set<Int>): ServerSentEventParser {
-                val body = response.body ?: throw IOException("Event stream response has no body")
+                val body = response.body
                 if (response.code !in validStatusCodes) {
                     val failure = ApiResponse(
                         statusCode = response.code,
@@ -989,7 +989,13 @@ struct KotlinAndroidRuntimeEmitter {
                     closed = true
                     streams.toList().also { streams.clear() }
                 }
-                active.forEach { runCatching { it.close() } }
+                for (stream in active) {
+                    try {
+                        stream.close()
+                    } catch (_: Throwable) {
+                        // Closing is best effort: the stream is being abandoned.
+                    }
+                }
             }
         }
 

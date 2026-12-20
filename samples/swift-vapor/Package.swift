@@ -12,7 +12,7 @@ let package = Package(
         .executable(name: "Run", targets: ["Run"])
     ],
     dependencies: [
-        .package(url: "https://github.com/vapor/vapor.git", from: "4.121.4")
+        .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4")
     ],
     targets: [
         .target(

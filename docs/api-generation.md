@@ -558,7 +558,7 @@ try KotlinAndroidApiPackageGenerator(
 ).write()
 ```
 
-The generated module uses `src/main/kotlin`, an Internet-permission manifest, AGP 9.2.1 built-in Kotlin, compile SDK 36, and minimum SDK 23. Its version catalog pins Retrofit 3.0.0 and OkHttp 4.12.0; `KotlinAndroidGradleOptions` exposes dependency versions. Kotlin and the serialization compiler plugin share one version. Java 17 bytecode, a Java 21 toolchain, and core library desugaring support the minimum Android version. The project includes ktlint configuration and a Maven `release` publication. ktlint checks handwritten tests and build scripts; generated main sources are excluded, with their deterministic formatting covered by generator tests.
+The generated module uses `src/main/kotlin`, an Internet-permission manifest, AGP 9.5.3 built-in Kotlin, compile SDK 37, and minimum SDK 23. Its version catalog pins Retrofit 3.0.0 and OkHttp 5.5.1; `KotlinAndroidGradleOptions` exposes dependency versions. Kotlin and the serialization compiler plugin share one version. Java 17 bytecode, a Java 21 toolchain, and core library desugaring support the minimum Android version. The project includes ktlint configuration and a Maven `release` publication. ktlint checks handwritten tests and build scripts; generated main sources are excluded, with their deterministic formatting covered by generator tests.
 
 Create a client with an app-owned `OkHttpClient` and suspend configuration providers:
 
@@ -589,18 +589,18 @@ val upload = ApiUploadSource.ContentUri(uri, context.contentResolver)
 
 The runtime streams file and content-URI uploads, opens and closes each input stream, and supports unknown content lengths. The app supplies the `ContentResolver`, obtains and retains any required URI permission, and owns the `OkHttpClient` lifecycle. Upload operations expose an optional progress callback. Multipart parts support the same upload sources.
 
-Generate and build the checked-in Android sample using the repository's Gradle 9.5.1 wrapper and an installed Android SDK:
+Generate and build the checked-in Android sample using the repository's Gradle 9.9.4 wrapper and an installed Android SDK:
 
 ```sh
 (cd samples && swift run --package-path cli cli --android-only)
 ./samples/kotlin/gradlew -p samples/android build
 ```
 
-For a separate generated project, use Gradle 9.5.1 or provision its wrapper. Publish the release artifact to Maven or include the generated module in your Android build. Managed-file protection and `KotlinAndroidGradleOptions(overwritePolicy: .neverOverwriteExisting)` follow the existing Kotlin generator's conventions.
+For a separate generated project, use Gradle 9.9.4 or provision its wrapper. Publish the release artifact to Maven or include the generated module in your Android build. Managed-file protection and `KotlinAndroidGradleOptions(overwritePolicy: .neverOverwriteExisting)` follow the existing Kotlin generator's conventions.
 
 ## TypeScript Backend Integration
 
-Use `TypeScriptBackendApiPackageGenerator` for an Express 5, Zod 4, Node 24, and TypeScript 6 backend package. Generated routes support secured, optional-authentication, and unsecured relative operations. They parse and validate wire input, convert it to a mapped DTO for an application-owned handler, validate and serialize the handler result, and strip undeclared fields at both boundaries.
+Use `TypeScriptBackendApiPackageGenerator` for an Express 5, Zod 4, Node 26, and TypeScript 7 backend package. Generated routes support secured, optional-authentication, and unsecured relative operations. They parse and validate wire input, convert it to a mapped DTO for an application-owned handler, validate and serialize the handler result, and strip undeclared fields at both boundaries.
 
 ```swift
 import TypeScriptBackendGenerator
@@ -704,7 +704,7 @@ npm run --prefix samples/typescript-backend build
 node samples/typescript-backend/test.mjs
 ```
 
-The generated-package HTTP tests are opt-in because they install the reference Express/Zod dependency environment. The focused command runs strict TypeScript 6 compilation and every generated-package HTTP fixture, including the numeric/root-body matrix and all parameter locations and types.
+The generated-package HTTP tests are opt-in because they install the reference Express/Zod dependency environment. The focused command runs strict TypeScript 7 compilation and every generated-package HTTP fixture, including the numeric/root-body matrix and all parameter locations and types.
 
 The repository's executable backend sample is generated with:
 
@@ -962,6 +962,8 @@ try KotlinSpringBootApiPackageGenerator(
 ```
 
 Generated output includes Gradle files, controllers, request DTOs, model DTOs, service interfaces, runtime support, and optionally the application entry point.
+
+The generated project targets Spring Boot 4.2.1, Kotlin 2.5.0, and a JDK 25 toolchain. It imports the Spring Boot BOM with Gradle's native `platform(...)` support rather than the `io.spring.dependency-management` plugin, so the BOM does not change the Kotlin compiler version that ktlint runs on.
 
 For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOptions.existingProject(basePackage: "com.example.api")`:
 

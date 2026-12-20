@@ -47,7 +47,7 @@ struct KotlinSpringBootRuntimeEmitter {
                     "org.springframework.http.HttpStatusCode",
                     "org.springframework.http.MediaType",
                     "org.springframework.http.ResponseEntity",
-                    "org.springframework.http.converter.HttpMessageConverter",
+                    "org.springframework.http.converter.HttpMessageConverters",
                     "org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter",
                     "org.springframework.stereotype.Component",
                     "org.springframework.web.servlet.config.annotation.WebMvcConfigurer"
@@ -62,8 +62,10 @@ struct KotlinSpringBootRuntimeEmitter {
 
                 @Configuration
                 class GeneratedSerializationConfiguration : WebMvcConfigurer {
-                    override fun extendMessageConverters(converters: MutableList<HttpMessageConverter<*>>) {
-                        converters.add(0, KotlinSerializationJsonHttpMessageConverter(GeneratedJson.instance))
+                    override fun configureMessageConverters(builder: HttpMessageConverters.ServerBuilder) {
+                        builder.configureMessageConvertersList { converters ->
+                            converters.add(0, KotlinSerializationJsonHttpMessageConverter(GeneratedJson.instance))
+                        }
                     }
                 }
 

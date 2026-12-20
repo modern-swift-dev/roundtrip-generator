@@ -11,7 +11,7 @@ version = "1.0.0"
 
 android {
     namespace = "com.example.api"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         minSdk = 23
@@ -57,7 +57,7 @@ dependencies {
 }
 
 ktlint {
-    version.set("1.7.1")
+    version.set("1.8.0")
     filter {
         exclude { it.file.invariantSeparatorsPath.contains("/src/main/") }
     }

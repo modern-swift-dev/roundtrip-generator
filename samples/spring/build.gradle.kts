@@ -1,7 +1,8 @@
 // Generated code. Do not edit.
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
 plugins {
     alias(libs.plugins.spring.boot)
-    alias(libs.plugins.spring.dependency.management)
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.plugin.spring)
     alias(libs.plugins.kotlin.plugin.serialization)
@@ -12,7 +13,7 @@ group = "com.example"
 version = "1.0.0"
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 
     compilerOptions {
         optIn.add("kotlin.time.ExperimentalTime")
@@ -20,6 +21,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(platform(SpringBootPlugin.BOM_COORDINATES))
     implementation(libs.spring.boot.starter.web)
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlinx.datetime)
@@ -33,7 +35,7 @@ tasks.withType<Test> {
 }
 
 ktlint {
-    version.set("1.7.1")
+    version.set("1.8.0")
     filter {
         exclude("src/**")
     }

@@ -13,7 +13,7 @@ version = "1.0.0"
 kotlin {
     android {
         namespace = "com.example.api"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 23
         withHostTest {}
     }
@@ -54,7 +54,7 @@ tasks.withType<Test>().configureEach {
 }
 
 ktlint {
-    version.set("1.7.1")
+    version.set("1.8.0")
     filter {
         exclude("src/**")
     }

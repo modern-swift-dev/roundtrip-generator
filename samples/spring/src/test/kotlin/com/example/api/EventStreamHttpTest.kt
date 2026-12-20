@@ -31,6 +31,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.web.server.ResponseStatusException
 import java.io.IOException
@@ -131,7 +132,7 @@ class EventStreamHttpTest {
             val progress = ShowcaseEventStreamsGenerateReportEvent.Progress(ReportProgress(50.0))
             return when (request.body.query) {
                 "teapot" -> {
-                    GeneratedResponse(flowOf(progress), status = HttpStatus.I_AM_A_TEAPOT)
+                    GeneratedResponse(flowOf(progress), status = HttpStatusCode.valueOf(418))
                 }
 
                 "typed" -> {
