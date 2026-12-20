@@ -120,8 +120,9 @@ public indirect enum ApiTypeSchema: Sendable {
     ///   - values: An array of 2-value tuple for the enum values.
     ///   - initialValue: In the context of a `ApiModelProperty`, the initial value of the enum field is set. Must match a `name` in the array of values
     ///   - supportGarbage: When `true` (the default), decoding a value the enum does not declare yields an extra
-    ///     `garbage` case (wire value `__garbage__`) instead of failing, so adding a value never breaks an older
-    ///     client or server. Pass `false` to make unknown values a decoding error.
+    ///     `garbage` case (wire value `__garbage__`) instead of failing, so adding a value does not break an older
+    ///     Swift, Kotlin or TypeScript client, or a Vapor or Spring Boot server. The Express backend still rejects
+    ///     unknown values. Pass `false` to make unknown values a decoding error.
     ///
     /// Example:
     ///

@@ -444,7 +444,7 @@ Resolve the majors before generating code:
 - `package.major(.v1)` returns the contract of one major: its operations move under `/api/v1`, unversioned operations keep their path, and operations and types only other majors use are removed. Generate each client and each OpenAPI description from it. Client and OpenAPI generators refuse a contract whose majors are not resolved.
 - `package.allMajors()` returns one contract serving every major: each major's operations move into a copy of their module named after the major (`V1Catalog`, `V2Catalog`). A type several majors use moves to the package references so its generated name, such as `ProductCategory`, outlives any major. The Spring Boot, Vapor and Express generators apply it themselves, so one server serves every major from the unresolved contract.
 
-Both take a `pathPrefix`, `/api` by default, placed before the major segment. Absolute and runtime paths are not prefixed.
+Both take a `pathPrefix`, `/api` by default, placed before the major segment. Absolute and runtime paths are not prefixed. Server generators resolve with the default prefix; to serve another one, pass `package.allMajors(pathPrefix:)` to the server generator, which leaves an already-resolved contract unchanged.
 
 An app carries one client per major the server still serves. Generate each into its own place so both can be used side by side:
 
