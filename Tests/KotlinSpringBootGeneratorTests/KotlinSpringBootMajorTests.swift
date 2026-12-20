@@ -5,9 +5,29 @@ import Testing
 
 struct KotlinSpringBootMajorTests {
     @Test func `one application serves every major under its own path prefix`() throws {
+        let files = try KotlinSpringBootApiPackageGenerator(package: package).generatedFiles()
+        func file(endingWith suffix: String) throws -> String {
+            try #require(files.first { $0.relativePath.hasSuffix(suffix) }?.contents)
+        }
+
+        #expect(try file(endingWith: "/MetaInfoController.kt").contains(#""/api/meta""#))
+        #expect(try file(endingWith: "/v1catalog/items/V1CatalogItemsController.kt").contains(#""/api/v1/items/{id}""#))
+        #expect(try file(endingWith: "/v2catalog/items/V2CatalogItemsController.kt").contains(#""/api/v2/items/{id}""#))
+        #expect(try file(endingWith: "/v1catalog/items/models/Item.kt").contains("val name: String"))
+        #expect(try file(endingWith: "/v2catalog/items/models/Item.kt").contains("val title: String"))
+    }
+
+    @Test func `a server takes another path prefix from a contract resolved beforehand`() throws {
+        let files = try KotlinSpringBootApiPackageGenerator(package: package.allMajors(pathPrefix: "/shop")).generatedFiles()
+        let controller = try #require(files.first { $0.relativePath.hasSuffix("/V2CatalogItemsController.kt") }?.contents)
+
+        #expect(controller.contains(#""/shop/v2/items/{id}""#))
+    }
+
+    private var package: ApiPackage {
         let item = ApiTypeSchema.object(typeName: "Item", properties: [.string("name")])
         let itemV2 = ApiTypeSchema.object(typeName: "Item", properties: [.string("title")])
-        let package = ApiPackage(
+        return ApiPackage(
             name: "Shop",
             targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
             modules: [
@@ -22,16 +42,5 @@ struct KotlinSpringBootMajorTests {
                 ])
             ],
         )
-
-        let files = try KotlinSpringBootApiPackageGenerator(package: package).generatedFiles()
-        func file(endingWith suffix: String) throws -> String {
-            try #require(files.first { $0.relativePath.hasSuffix(suffix) }?.contents)
-        }
-
-        #expect(try file(endingWith: "/MetaInfoController.kt").contains(#""/api/meta""#))
-        #expect(try file(endingWith: "/v1catalog/items/V1CatalogItemsController.kt").contains(#""/api/v1/items/{id}""#))
-        #expect(try file(endingWith: "/v2catalog/items/V2CatalogItemsController.kt").contains(#""/api/v2/items/{id}""#))
-        #expect(try file(endingWith: "/v1catalog/items/models/Item.kt").contains("val name: String"))
-        #expect(try file(endingWith: "/v2catalog/items/models/Item.kt").contains("val title: String"))
     }
 }
