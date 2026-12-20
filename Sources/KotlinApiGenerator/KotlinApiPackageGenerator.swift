@@ -1034,6 +1034,8 @@ public struct KotlinApiPackageGenerator {
         if !definition.operations.isEmpty {
             imports.insert("com.rickclephas.kmp.nativecoroutines.NativeCoroutines")
         }
+        let decodedResponseTypes = definition.operations.filter { $0.response.eventStream == nil }.compactMap(\.response.dataType)
+        imports.formUnion(responseSerializerImports(decodedResponseTypes, currentPackage: currentPackage))
         for operation in definition.operations {
             if let responseType = operation.response.dataType {
                 imports.formUnion(responseType.kotlinTypeImports(options: options))
@@ -1090,6 +1092,7 @@ public struct KotlinApiPackageGenerator {
             if stream.events.contains(where: { $0.dataType != nil }) {
                 imports.formUnion(runtimeImports(["ApiResponseType"], currentPackage: currentPackage))
             }
+            imports.formUnion(responseSerializerImports(stream.events.compactMap(\.dataType), currentPackage: currentPackage))
             for eventType in stream.events.compactMap(\.dataType) {
                 imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
             }
@@ -1105,6 +1108,18 @@ public struct KotlinApiPackageGenerator {
             default:
                 false
         }
+    }
+
+    /// Imports the serializers that `KotlinOperationEmitter.responseTypeExpression` passes for these types.
+    private func responseSerializerImports(_ dataTypes: [ApiTypeSchema], currentPackage: String) -> Set<String> {
+        var imports: Set<String> = []
+        if dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
+            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
+        }
+        if dataTypes.contains(where: { !$0.usesDirectKotlinByteArraySerializer }) {
+            imports.insert("kotlinx.serialization.serializer")
+        }
+        return imports
     }
 
     private func runtimeImports(_ names: [String], currentPackage: String) -> Set<String> {

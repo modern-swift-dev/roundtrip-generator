@@ -13,6 +13,7 @@ import com.example.api.RestClient
 import com.example.api.admin.group.models.IdGroup
 import com.example.api.admin.group.models.IdentifiedGroup
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface AdminGroupApi {
     @NativeCoroutines
@@ -56,7 +57,7 @@ class AdminGroupApiService(
     override suspend fun create(request: CreateOperation.Request): ApiOperationResult<IdGroup> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json"),
+            responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -64,7 +65,7 @@ class AdminGroupApiService(
     override suspend fun update(request: UpdateOperation.Request): ApiOperationResult<IdGroup> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json"),
+            responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -72,7 +73,7 @@ class AdminGroupApiService(
     override suspend fun patch(request: PatchOperation.Request): ApiOperationResult<IdGroup> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json"),
+            responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -87,7 +88,7 @@ class AdminGroupApiService(
     override suspend fun list(request: ListOperation.Request): ApiOperationResult<PagedResults<IdentifiedGroup>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<PagedResults<IdentifiedGroup>>(typeName = "PagedResults<IdentifiedGroup>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedGroup>>(typeName = "PagedResults<IdentifiedGroup>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -95,7 +96,7 @@ class AdminGroupApiService(
     override suspend fun `get`(request: GetOperation.Request): ApiOperationResult<IdentifiedGroup> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdentifiedGroup>(typeName = "IdentifiedGroup", mimeType = "application/json"),
+            responseType = ApiResponseType<IdentifiedGroup>(typeName = "IdentifiedGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -107,7 +108,7 @@ class AdminGroupApiService(
                 requestUrl = next,
                 headers = request.toApiRequest().headers,
             ),
-            responseType = ApiResponseType<PagedResults<IdentifiedGroup>>(typeName = "PagedResults<IdentifiedGroup>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedGroup>>(typeName = "PagedResults<IdentifiedGroup>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

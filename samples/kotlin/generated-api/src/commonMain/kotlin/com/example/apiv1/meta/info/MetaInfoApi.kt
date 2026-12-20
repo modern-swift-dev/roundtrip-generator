@@ -7,6 +7,7 @@ import com.example.api.ApiResponseType
 import com.example.api.RestClient
 import com.example.apiv1.meta.shared.ApiMeta
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface MetaInfoApi {
     @NativeCoroutines
@@ -20,7 +21,7 @@ class MetaInfoApiService(
     override suspend fun `get`(request: GetOperation.Request): ApiOperationResult<ApiMeta> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<ApiMeta>(typeName = "ApiMeta", mimeType = "application/json"),
+            responseType = ApiResponseType<ApiMeta>(typeName = "ApiMeta", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

@@ -14,6 +14,7 @@ import com.example.api.RestClient
 import com.example.api.tenant.projecttask.models.IdTask
 import com.example.api.tenant.projecttask.models.IdentifiedTask
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface TenantProjectTaskApi {
     @NativeCoroutines
@@ -54,7 +55,7 @@ class TenantProjectTaskApiService(
     override suspend fun create(request: CreateOperation.Request): ApiOperationResult<IdTask> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdTask>(typeName = "IdTask", mimeType = "application/json"),
+            responseType = ApiResponseType<IdTask>(typeName = "IdTask", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -62,7 +63,7 @@ class TenantProjectTaskApiService(
     override suspend fun patch(request: PatchOperation.Request): ApiOperationResult<IdTask> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdTask>(typeName = "IdTask", mimeType = "application/json"),
+            responseType = ApiResponseType<IdTask>(typeName = "IdTask", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -70,7 +71,7 @@ class TenantProjectTaskApiService(
     override suspend fun list(request: ListOperation.Request): ApiOperationResult<PagedResults<IdentifiedTask>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<PagedResults<IdentifiedTask>>(typeName = "PagedResults<IdentifiedTask>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedTask>>(typeName = "PagedResults<IdentifiedTask>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -78,7 +79,7 @@ class TenantProjectTaskApiService(
     override suspend fun `get`(request: GetOperation.Request): ApiOperationResult<IdentifiedTask> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdentifiedTask>(typeName = "IdentifiedTask", mimeType = "application/json"),
+            responseType = ApiResponseType<IdentifiedTask>(typeName = "IdentifiedTask", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -87,7 +88,7 @@ class TenantProjectTaskApiService(
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
         return client.execute(
             request = adaptedRequest,
-            responseType = ApiResponseType<IdObject>(typeName = "IdObject", mimeType = "application/json"),
+            responseType = ApiResponseType<IdObject>(typeName = "IdObject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -99,7 +100,7 @@ class TenantProjectTaskApiService(
                 requestUrl = next,
                 headers = request.toApiRequest().headers,
             ),
-            responseType = ApiResponseType<PagedResults<IdentifiedTask>>(typeName = "PagedResults<IdentifiedTask>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedTask>>(typeName = "PagedResults<IdentifiedTask>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

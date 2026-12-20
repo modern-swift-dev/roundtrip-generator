@@ -14,6 +14,7 @@ import com.example.api.StructureType
 import com.example.api.location.structure.models.IdStructure
 import com.example.api.location.structure.models.IdentifiedStructure
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface LocationStructureApi {
     @NativeCoroutines
@@ -57,7 +58,7 @@ class LocationStructureApiService(
     override suspend fun create(request: CreateOperation.Request): ApiOperationResult<IdStructure> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json"),
+            responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -65,7 +66,7 @@ class LocationStructureApiService(
     override suspend fun update(request: UpdateOperation.Request): ApiOperationResult<IdStructure> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json"),
+            responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -73,7 +74,7 @@ class LocationStructureApiService(
     override suspend fun patch(request: PatchOperation.Request): ApiOperationResult<IdStructure> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json"),
+            responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -88,7 +89,7 @@ class LocationStructureApiService(
     override suspend fun list(request: ListOperation.Request): ApiOperationResult<PagedResults<IdentifiedStructure>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<PagedResults<IdentifiedStructure>>(typeName = "PagedResults<IdentifiedStructure>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedStructure>>(typeName = "PagedResults<IdentifiedStructure>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -96,7 +97,7 @@ class LocationStructureApiService(
     override suspend fun `get`(request: GetOperation.Request): ApiOperationResult<IdentifiedStructure> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdentifiedStructure>(typeName = "IdentifiedStructure", mimeType = "application/json"),
+            responseType = ApiResponseType<IdentifiedStructure>(typeName = "IdentifiedStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -108,7 +109,7 @@ class LocationStructureApiService(
                 requestUrl = next,
                 headers = request.toApiRequest().headers,
             ),
-            responseType = ApiResponseType<PagedResults<IdentifiedStructure>>(typeName = "PagedResults<IdentifiedStructure>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedStructure>>(typeName = "PagedResults<IdentifiedStructure>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

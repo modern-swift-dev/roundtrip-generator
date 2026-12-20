@@ -12,6 +12,7 @@ import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
+import kotlinx.serialization.serializer
 
 object WatchNotificationsOperation {
     data class Request(
@@ -58,7 +59,7 @@ object WatchNotificationsOperation {
         decoder: ServerSentEventDataDecoder,
     ): Event? =
         when (event.event) {
-            "notification" -> Event.Notification(decoder.decode(event.data, ApiResponseType<NotificationEnvelope>(typeName = "NotificationEnvelope", mimeType = "application/json")))
+            "notification" -> Event.Notification(decoder.decode(event.data, ApiResponseType<NotificationEnvelope>(typeName = "NotificationEnvelope", mimeType = "application/json", serializer = serializer())))
             "heartbeat" -> Event.Heartbeat
             else -> null
         }

@@ -18,8 +18,6 @@ import io.ktor.server.response.respondText
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.KSerializer
-import kotlinx.serialization.json.Json
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -69,7 +67,6 @@ class IdempotencyKeyTest {
                         httpClient = httpClient,
                         baseUrlProvider = { "http://127.0.0.1:$port" },
                         apiKeyProvider = { "Bearer test" },
-                        bodyCodec = JsonBodyCodec,
                     )
                 block(client, receivedKeys)
             } finally {
@@ -77,23 +74,6 @@ class IdempotencyKeyTest {
                 server.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 1_000)
             }
         }
-
-    private object JsonBodyCodec : BodyCodec {
-        private val serializers: Map<String, KSerializer<*>> =
-            mapOf(
-                "IdObject" to IdObject.serializer(),
-                "NotificationEnvelope" to NotificationEnvelope.serializer(),
-            )
-
-        @Suppress("UNCHECKED_CAST")
-        override suspend fun <T> decode(
-            response: ApiResponse,
-            responseType: ApiResponseType<T>,
-        ): T {
-            val serializer = serializers.getValue(responseType.typeName) as KSerializer<T>
-            return Json.decodeFromString(serializer, response.body?.decodeToString().orEmpty())
-        }
-    }
 
     private companion object {
         const val EMAIL_NOTIFICATION =

@@ -174,7 +174,7 @@ import Testing
             httpClient: HttpClient,
             baseUrlProvider: BaseUrlProvider,
             apiKeyProvider: ApiKeyProvider,
-            bodyCodec: BodyCodec,
+            bodyCodec: BodyCodec = JsonBodyCodec(),
             defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             eventStreamIdleTimeout: Duration = 60.seconds,
         ): Module =
@@ -1372,7 +1372,19 @@ import Testing
 
         #expect(service.contents.contains("import kotlin.time.Instant"))
         #expect(service.contents.contains("ApiOperationResult<Instant>"))
-        #expect(service.contents.contains("ApiResponseType<Instant>(typeName = \"Instant\", mimeType = \"application/json\")"))
+        #expect(service.contents.contains("import kotlinx.serialization.serializer"))
+        #expect(service.contents.contains("ApiResponseType<Instant>(typeName = \"Instant\", mimeType = \"application/json\", serializer = serializer())"))
+    }
+
+    @Test func `byte array json responses decode base64 strings`() throws {
+        let files = try KotlinApiPackageGenerator(package: testPackage(response: .binary)).generatedFiles()
+        let service = try #require(files.first {
+            $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/admin/users/AdminUsersApi.kt"
+        })
+
+        #expect(service.contents.contains("ApiResponseType<ByteArray>(typeName = \"ByteArray\", mimeType = \"application/json\", serializer = ByteArrayBase64Serializer)"))
+        #expect(service.contents.contains("import com.example.api.ByteArrayBase64Serializer"))
+        #expect(!service.contents.contains("import kotlinx.serialization.serializer"))
     }
 
     @Test func `paged results get next page uses next url headers security and statuses`() throws {
@@ -1409,7 +1421,7 @@ import Testing
         #expect(service.contents.contains("val next = currentPage.next ?: throw ApiError.InvalidUrl"))
         #expect(service.contents.contains("val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())"))
         #expect(service.contents.contains("headers = adaptedRequest.toApiRequest().headers"))
-        #expect(service.contents.contains("responseType = ApiResponseType<PagedResults<String>>(typeName = \"PagedResults<String>\", mimeType = \"application/json\")"))
+        #expect(service.contents.contains("responseType = ApiResponseType<PagedResults<String>>(typeName = \"PagedResults<String>\", mimeType = \"application/json\", serializer = serializer())"))
         #expect(service.contents.contains("validStatusCodes = setOf(200, 206)"))
         #expect(!service.contents.contains("validStatusCodes = setOf(100"))
     }
@@ -1739,11 +1751,29 @@ import Testing
             private val httpClient: HttpClient,
             private val baseUrlProvider: BaseUrlProvider,
             private val apiKeyProvider: ApiKeyProvider,
-            private val bodyCodec: BodyCodec,
+            private val bodyCodec: BodyCodec = JsonBodyCodec(),
             private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
             private val eventStreamIdleTimeout: Duration = 60.seconds,
         ) : RestClient {
+        """))
+        #expect(runtime.contains("""
+        data class ApiResponseType<T>(
+            val typeName: String,
+            val mimeType: String,
+            val serializer: KSerializer<T>,
+        )
+        """))
+        #expect(runtime.contains("""
+        /** Decodes JSON bodies with the serializer of the operation's response type. */
+        class JsonBodyCodec(
+            private val json: Json = Json { ignoreUnknownKeys = true },
+        ) : BodyCodec {
+            override suspend fun <T> decode(
+                response: ApiResponse,
+                responseType: ApiResponseType<T>,
+            ): T = json.decodeFromString(responseType.serializer, response.body?.decodeToString().orEmpty())
+        }
         """))
         #expect(runtime.contains("val errors: SharedFlow<ApiError>"))
         #expect(runtime.contains("override val errors: SharedFlow<ApiError> = errorFlow"))

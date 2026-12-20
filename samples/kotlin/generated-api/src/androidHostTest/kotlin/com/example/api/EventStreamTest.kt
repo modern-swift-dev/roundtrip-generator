@@ -41,9 +41,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerializationException
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -394,7 +392,6 @@ class EventStreamTest {
                         httpClient = httpClient,
                         baseUrlProvider = { "http://127.0.0.1" },
                         apiKeyProvider = { null },
-                        bodyCodec = JsonBodyCodec,
                         eventStreamIdleTimeout = Duration.ZERO,
                     )
                 }
@@ -419,7 +416,6 @@ class EventStreamTest {
                     httpClient = httpClient,
                     baseUrlProvider = { "http://127.0.0.1:$port" },
                     apiKeyProvider = { apiKey },
-                    bodyCodec = JsonBodyCodec,
                     eventStreamIdleTimeout = eventStreamIdleTimeout,
                 )
             withTimeout(20.seconds) { block(ShowcaseEventStreamsApiService(client), client) }
@@ -484,28 +480,6 @@ class EventStreamTest {
             progress: ApiProgress?,
             validStatusCodes: Set<Int>,
         ): ApiResponse = TODO()
-    }
-
-    private object JsonBodyCodec : BodyCodec {
-        private val json = Json
-
-        private val serializers: Map<String, KSerializer<*>> =
-            mapOf(
-                "NotificationEnvelope" to NotificationEnvelope.serializer(),
-                "ReportProgress" to ReportProgress.serializer(),
-                "ReportRow" to ReportRow.serializer(),
-                "ReportSummary" to ReportSummary.serializer(),
-                "ReportFailure" to ReportFailure.serializer(),
-            )
-
-        @Suppress("UNCHECKED_CAST")
-        override suspend fun <T> decode(
-            response: ApiResponse,
-            responseType: ApiResponseType<T>,
-        ): T {
-            val serializer = serializers.getValue(responseType.typeName) as KSerializer<T>
-            return json.decodeFromString(serializer, response.body?.decodeToString().orEmpty())
-        }
     }
 
     private companion object {

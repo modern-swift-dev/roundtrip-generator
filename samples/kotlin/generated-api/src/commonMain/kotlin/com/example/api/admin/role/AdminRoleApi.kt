@@ -13,6 +13,7 @@ import com.example.api.RestClient
 import com.example.api.admin.role.models.IdRole
 import com.example.api.admin.role.models.IdentifiedRole
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface AdminRoleApi {
     @NativeCoroutines
@@ -56,7 +57,7 @@ class AdminRoleApiService(
     override suspend fun create(request: CreateOperation.Request): ApiOperationResult<IdRole> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json"),
+            responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -64,7 +65,7 @@ class AdminRoleApiService(
     override suspend fun update(request: UpdateOperation.Request): ApiOperationResult<IdRole> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json"),
+            responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -72,7 +73,7 @@ class AdminRoleApiService(
     override suspend fun patch(request: PatchOperation.Request): ApiOperationResult<IdRole> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json"),
+            responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -87,7 +88,7 @@ class AdminRoleApiService(
     override suspend fun list(request: ListOperation.Request): ApiOperationResult<PagedResults<IdentifiedRole>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<PagedResults<IdentifiedRole>>(typeName = "PagedResults<IdentifiedRole>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedRole>>(typeName = "PagedResults<IdentifiedRole>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -95,7 +96,7 @@ class AdminRoleApiService(
     override suspend fun `get`(request: GetOperation.Request): ApiOperationResult<IdentifiedRole> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdentifiedRole>(typeName = "IdentifiedRole", mimeType = "application/json"),
+            responseType = ApiResponseType<IdentifiedRole>(typeName = "IdentifiedRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -107,7 +108,7 @@ class AdminRoleApiService(
                 requestUrl = next,
                 headers = request.toApiRequest().headers,
             ),
-            responseType = ApiResponseType<PagedResults<IdentifiedRole>>(typeName = "PagedResults<IdentifiedRole>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedRole>>(typeName = "PagedResults<IdentifiedRole>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

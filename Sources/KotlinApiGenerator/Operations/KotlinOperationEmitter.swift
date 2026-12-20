@@ -89,10 +89,7 @@ struct KotlinOperationEmitter {
             callArguments.append("progress = progress")
         }
         if let responseType = operation.response.dataType {
-            let typeDeclaration = responseType.kotlinTypeDeclaration(options: options)
-            callArguments.append(
-                "responseType = ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \(operation.response.mimeType.kotlinStringLiteral))",
-            )
+            callArguments.append("responseType = \(responseTypeExpression(responseType, mimeType: operation.response.mimeType))")
         }
         callArguments.append("validStatusCodes = setOf(\(validStatusCodes.map(String.init).joined(separator: ", ")))")
 
@@ -135,6 +132,14 @@ struct KotlinOperationEmitter {
         return operation.clientAcceptableStatuses.filter { !$0.isHttpBodylessStatus }
     }
 
+    /// The `ApiResponseType` that decodes a JSON body of `dataType`. A bare `ByteArray` is a base64 string in
+    /// JSON, which the serializer kotlinx.serialization derives for `ByteArray` does not read.
+    func responseTypeExpression(_ dataType: ApiTypeSchema, mimeType: String) -> String {
+        let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
+        let serializer = dataType.usesDirectKotlinByteArraySerializer ? "ByteArrayBase64Serializer" : "serializer()"
+        return "ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \(mimeType.kotlinStringLiteral), serializer = \(serializer))"
+    }
+
     var hasPagedResultsResponse: Bool {
         guard case let .genericReference(typeName, _) = operation.response.dataType else {
             return false
@@ -143,10 +148,8 @@ struct KotlinOperationEmitter {
     }
 
     func nextPageMethodImplementation() -> any Node {
-        let responseType = operation.response.dataType.map { dataType in
-            let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
-            return "ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \(operation.response.mimeType.kotlinStringLiteral))"
-        } ?? "ApiResponseType<Unit>(typeName = \"Unit\", mimeType = \(operation.response.mimeType.kotlinStringLiteral))"
+        let responseType = operation.response.dataType.map { responseTypeExpression($0, mimeType: operation.response.mimeType) }
+            ?? "ApiResponseType<Unit>(typeName = \"Unit\", mimeType = \(operation.response.mimeType.kotlinStringLiteral), serializer = serializer())"
         let requestArgument = operation.security == .unsecured ? "request" : "adaptedRequest"
 
         return Block {

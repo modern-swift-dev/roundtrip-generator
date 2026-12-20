@@ -8,6 +8,7 @@ import com.example.api.ApiResponseType
 import com.example.api.RestClient
 import com.example.api.showcase.transport.models.UploadReceipt
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface ShowcaseTransportApi {
     @NativeCoroutines
@@ -41,7 +42,7 @@ class ShowcaseTransportApiService(
         return client.postMultipart(
             request = adaptedRequest,
             progress = progress,
-            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json"),
+            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -54,7 +55,7 @@ class ShowcaseTransportApiService(
         return client.upload(
             request = adaptedRequest,
             progress = progress,
-            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json"),
+            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -71,7 +72,7 @@ class ShowcaseTransportApiService(
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
         return client.execute(
             request = adaptedRequest,
-            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json"),
+            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 202),
         )
     }

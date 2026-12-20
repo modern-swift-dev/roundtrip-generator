@@ -14,6 +14,7 @@ import com.example.api.showcase.eventstreams.models.ReportRow
 import com.example.api.showcase.eventstreams.models.ReportSummary
 import com.example.api.toApiFormValue
 import io.ktor.util.reflect.typeInfo
+import kotlinx.serialization.serializer
 
 object GenerateReportOperation {
     data class Request(
@@ -66,10 +67,10 @@ object GenerateReportOperation {
         decoder: ServerSentEventDataDecoder,
     ): Event? =
         when (event.event) {
-            "progress" -> Event.Progress(decoder.decode(event.data, ApiResponseType<ReportProgress>(typeName = "ReportProgress", mimeType = "application/json")))
-            "row_ready" -> Event.RowReady(decoder.decode(event.data, ApiResponseType<ReportRow>(typeName = "ReportRow", mimeType = "application/json")))
-            "completed" -> Event.Completed(decoder.decode(event.data, ApiResponseType<ReportSummary>(typeName = "ReportSummary", mimeType = "application/json")))
-            "failed" -> Event.Failed(decoder.decode(event.data, ApiResponseType<ReportFailure>(typeName = "ReportFailure", mimeType = "application/json")))
+            "progress" -> Event.Progress(decoder.decode(event.data, ApiResponseType<ReportProgress>(typeName = "ReportProgress", mimeType = "application/json", serializer = serializer())))
+            "row_ready" -> Event.RowReady(decoder.decode(event.data, ApiResponseType<ReportRow>(typeName = "ReportRow", mimeType = "application/json", serializer = serializer())))
+            "completed" -> Event.Completed(decoder.decode(event.data, ApiResponseType<ReportSummary>(typeName = "ReportSummary", mimeType = "application/json", serializer = serializer())))
+            "failed" -> Event.Failed(decoder.decode(event.data, ApiResponseType<ReportFailure>(typeName = "ReportFailure", mimeType = "application/json", serializer = serializer())))
             else -> null
         }
 }

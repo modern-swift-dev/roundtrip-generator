@@ -167,7 +167,7 @@ The `garbage` case is reserved: an enum that tolerates unknown values cannot dec
 
 Dynamic objects tolerate unknown variants the same way, also by default: a discriminator value no variant declares decodes to an extra `garbage` variant that keeps the raw payload, in every target that tolerates unknown enum values. OpenAPI marks them with `x-supports-unknown-values: true`, and the Express backend rejects them. Pass `supportGarbage: false` to `ApiTypeSchema.dynamicObject(...)` to make an unknown variant a decoding error; a dynamic object that tolerates unknown variants cannot declare a variant named `garbage` or a raw value `__garbage__`.
 
-Unknown object fields are ignored by generated Swift `Codable` models, the Android runtime's `JsonBodyCodec`, the TypeScript client's decoders, and the Spring Boot server's JSON configuration. Kotlin Multiplatform models carry `@JsonIgnoreUnknownKeys`, so they ignore unknown fields whatever `Json` the application's `BodyCodec` decodes with. The annotation needs kotlinx.serialization 1.8 or later; versions before 1.13 may report it as experimental (1.11 does) with a compiler warning.
+Unknown object fields are ignored by generated Swift `Codable` models, the Android and Kotlin Multiplatform runtimes' `JsonBodyCodec`, the TypeScript client's decoders, and the Spring Boot server's JSON configuration. Kotlin Multiplatform models carry `@JsonIgnoreUnknownKeys`, so they ignore unknown fields whatever `Json` the application's `BodyCodec` decodes with. The annotation needs kotlinx.serialization 1.8 or later; versions before 1.13 may report it as experimental (1.11 does) with a compiler warning.
 
 `ApiParameter` describes path, query, header, and cookie parameters. Parameters can be optional or immutable, can use custom property names, and can hold defaults depending on the data type.
 
@@ -473,7 +473,7 @@ try TypeScriptApiPackageGenerator(
 - Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package. `runtimePackage` points a client at another client's runtime, so it generates none and its services take the same `RestClient`.
 - TypeScript: one source directory per major, which may sit inside another client's, such as `src/api/v1` inside `src/api`: each generator writes its files directly into its source directory and only removes stale generated files there, never in subdirectories. `runtimeModule`, relative to the source directory, points a client at another client's `runtime.js`, so its services take the same `ApiClient`. A v1 client inside a standalone package's source directory is compiled with it.
 
-With a shared runtime, one client instance serves every major: the Swift `RestClient`, the Android `RestClient`, and the TypeScript `ApiClient`. A Kotlin Multiplatform `KtorRestClient` decodes with its `BodyCodec`, which looks types up by name; majors whose types share names, such as `Product`, take one `KtorRestClient` each, with its own codec. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side, on one runtime, in the Swift, Kotlin Multiplatform, Android and TypeScript samples.
+With a shared runtime, one client instance serves every major: the Swift `RestClient`, the Android `RestClient`, the Kotlin Multiplatform `KtorRestClient`, and the TypeScript `ApiClient`. Kotlin clients decode with the serializer that each operation passes in its `ApiResponseType`, so majors whose types share names, such as `Product`, still decode their own shape. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side, on one runtime, in the Swift, Kotlin Multiplatform, Android and TypeScript samples.
 
 ## Standalone and Existing Projects
 
@@ -604,6 +604,8 @@ Integration choices:
 
 Use `KotlinGradleOptions(overwritePolicy: .neverOverwriteExisting)` if you want generation to fail instead of replacing existing files.
 
+`KtorRestClient` and `apiKoinModule` decode response bodies with `JsonBodyCodec` unless given another `BodyCodec`. It decodes JSON with the serializer in the operation's `ApiResponseType` and a `Json { ignoreUnknownKeys = true }`; pass `JsonBodyCodec(json = …)` to decode with another `Json`.
+
 The standalone project also configures Android host tests (`withHostTest {}`) with kotlin-test, kotlinx-coroutines-test and a Ktor CIO server, so handwritten tests in `generated-api/src/androidHostTest/kotlin` can exercise the client over real HTTP. Generation never overwrites those files because they have no managed header.
 
 ### Event streams
@@ -617,7 +619,7 @@ fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<Strea
 
 - The request starts when the flow is collected, including API key resolution, and cancelling the collector closes the connection.
 - A status outside the acceptable statuses throws `ApiError.UnexpectedStatusCode` from `collect` and is also published on `errors`, like other operations.
-- Event data is decoded with the client's `BodyCodec`, using the event's type name. A declared event that fails to decode ends the flow with the codec's exception; an undeclared event name is skipped.
+- Event data is decoded with the client's `BodyCodec`, using the event's `ApiResponseType`. A declared event that fails to decode ends the flow with the codec's exception; an undeclared event name is skipped.
 - A transport failure after the first event ends the flow with the engine's exception.
 - Resumable operations add `lastEventId: String? = null` to the request, sent as `Last-Event-ID`, and emit `StreamMessage(event, id)`, where `id` is the last event ID the server sent, carried forward. The client never reconnects on its own and ignores `retry:`.
 - A stream whose response headers or next bytes do not arrive within `eventStreamIdleTimeout` (a `kotlin.time.Duration`, 60 seconds by default) ends the flow with Ktor's `SocketTimeoutException`. Keep-alive comments count as bytes, so a server that sends them more often than the timeout keeps the stream open. Set it with the `eventStreamIdleTimeout` parameter of `KtorRestClient` or `apiKoinModule`; it must be at least one millisecond, and `Duration.INFINITE` disables it. A timer covers the wait for the response headers, and the read loop enforces the timeout with `withTimeoutOrNull` around each read, because engine socket timeouts are not supported by every engine and OkHttp's default 10 second read timeout would close a stream between keep-alive comments; stream requests therefore disable Ktor's request and socket timeouts and need no `HttpTimeout` plugin.
@@ -1158,6 +1160,10 @@ Operations are unversioned unless marked with `versioned(_:)`, so existing contr
 Kotlin Multiplatform and Android client generators now remove stale generated files only inside their base package, so clients of several majors can share a source root. Generated files left in another package after changing `basePackage` must be deleted by hand.
 
 The TypeScript client generator now removes stale generated files only directly in its source directory, not in its subdirectories, so another client can be generated inside it. Generated files left in a subdirectory by an older layout must be deleted by hand.
+
+### Kotlin Multiplatform response serializers
+
+The Kotlin Multiplatform runtime's `ApiResponseType` gains a `serializer: KSerializer<T>` parameter, which generated services pass, and `KtorRestClient` and `apiKoinModule` default `bodyCodec` to the generated `JsonBodyCodec`. A `BodyCodec` that maps `typeName` to a serializer keeps working but can use `responseType.serializer` instead. Code that constructs an `ApiResponseType` itself, such as a test double, must pass the serializer.
 
 ### Spring Boot projects import the BOM with Gradle platforms
 

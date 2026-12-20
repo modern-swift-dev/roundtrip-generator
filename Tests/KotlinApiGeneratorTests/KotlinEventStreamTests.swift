@@ -87,13 +87,14 @@ struct KotlinEventStreamTests {
         #expect(service.contains("import kotlinx.coroutines.flow.Flow"))
         #expect(service.contains("import kotlinx.coroutines.flow.map"))
         #expect(operation.contains(#"accept = "text/event-stream","#))
+        #expect(operation.contains("import kotlinx.serialization.serializer"))
         #expect(operation.contains("""
             suspend fun decodeEvent(
                 event: ServerSentEvent,
                 decoder: ServerSentEventDataDecoder,
             ): Event? =
                 when (event.event) {
-                    "posted" -> Event.Posted(decoder.decode(event.data, ApiResponseType<Notice>(typeName = "Notice", mimeType = "application/json")))
+                    "posted" -> Event.Posted(decoder.decode(event.data, ApiResponseType<Notice>(typeName = "Notice", mimeType = "application/json", serializer = serializer())))
                     "heartbeat" -> Event.Heartbeat
                     else -> null
                 }

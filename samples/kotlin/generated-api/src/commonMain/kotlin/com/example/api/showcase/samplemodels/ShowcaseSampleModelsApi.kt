@@ -20,6 +20,7 @@ import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface ShowcaseSampleModelsApi {
     @NativeCoroutines
@@ -59,7 +60,7 @@ class ShowcaseSampleModelsApiService(
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
         return client.execute(
             request = adaptedRequest,
-            responseType = ApiResponseType<PrimitiveMatrix>(typeName = "PrimitiveMatrix", mimeType = "application/json"),
+            responseType = ApiResponseType<PrimitiveMatrix>(typeName = "PrimitiveMatrix", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -70,7 +71,7 @@ class ShowcaseSampleModelsApiService(
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
         return client.execute(
             request = adaptedRequest,
-            responseType = ApiResponseType<NotificationEnvelope>(typeName = "NotificationEnvelope", mimeType = "application/json"),
+            responseType = ApiResponseType<NotificationEnvelope>(typeName = "NotificationEnvelope", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201, 202),
         )
     }
@@ -81,7 +82,7 @@ class ShowcaseSampleModelsApiService(
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
         return client.execute(
             request = adaptedRequest,
-            responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -94,7 +95,7 @@ class ShowcaseSampleModelsApiService(
                 requestUrl = next,
                 headers = adaptedRequest.toApiRequest().headers,
             ),
-            responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

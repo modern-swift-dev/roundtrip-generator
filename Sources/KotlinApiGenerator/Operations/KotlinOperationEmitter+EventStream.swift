@@ -38,8 +38,7 @@ extension KotlinOperationEmitter {
             guard let dataType = event.dataType else {
                 return "\(eventName) -> Event.\(event.kotlinTypeName)"
             }
-            let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
-            let responseType = "ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \("application/json".kotlinStringLiteral))"
+            let responseType = responseTypeExpression(dataType, mimeType: "application/json")
             return "\(eventName) -> Event.\(event.kotlinTypeName)(decoder.decode(event.data, \(responseType)))"
         }
         return Block {

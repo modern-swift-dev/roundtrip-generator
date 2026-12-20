@@ -11,6 +11,7 @@ import com.example.api.tenant.project.models.IdProject
 import com.example.api.tenant.project.models.IdentifiedProject
 import com.example.api.tenant.shared.TenantStatus
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface TenantProjectApi {
     @NativeCoroutines
@@ -39,7 +40,7 @@ class TenantProjectApiService(
     override suspend fun create(request: CreateOperation.Request): ApiOperationResult<IdProject> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdProject>(typeName = "IdProject", mimeType = "application/json"),
+            responseType = ApiResponseType<IdProject>(typeName = "IdProject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -47,7 +48,7 @@ class TenantProjectApiService(
     override suspend fun update(request: UpdateOperation.Request): ApiOperationResult<IdProject> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdProject>(typeName = "IdProject", mimeType = "application/json"),
+            responseType = ApiResponseType<IdProject>(typeName = "IdProject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -62,7 +63,7 @@ class TenantProjectApiService(
     override suspend fun list(request: ListOperation.Request): ApiOperationResult<List<IdentifiedProject>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<List<IdentifiedProject>>(typeName = "List<IdentifiedProject>", mimeType = "application/json"),
+            responseType = ApiResponseType<List<IdentifiedProject>>(typeName = "List<IdentifiedProject>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -70,7 +71,7 @@ class TenantProjectApiService(
     override suspend fun `get`(request: GetOperation.Request): ApiOperationResult<IdentifiedProject> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdentifiedProject>(typeName = "IdentifiedProject", mimeType = "application/json"),
+            responseType = ApiResponseType<IdentifiedProject>(typeName = "IdentifiedProject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -79,7 +80,7 @@ class TenantProjectApiService(
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
         return client.execute(
             request = adaptedRequest,
-            responseType = ApiResponseType<IdObject>(typeName = "IdObject", mimeType = "application/json"),
+            responseType = ApiResponseType<IdObject>(typeName = "IdObject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 202),
         )
     }

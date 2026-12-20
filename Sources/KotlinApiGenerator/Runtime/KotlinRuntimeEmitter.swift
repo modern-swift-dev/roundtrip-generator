@@ -309,6 +309,7 @@ struct KotlinRuntimeEmitter {
         data class ApiResponseType<T>(
             val typeName: String,
             val mimeType: String,
+            val serializer: KSerializer<T>,
         )
 
         /** An event of a resumable event stream with the last event ID the server sent with or before it. */
@@ -457,6 +458,16 @@ struct KotlinRuntimeEmitter {
             ): T
         }
 
+        /** Decodes JSON bodies with the serializer of the operation's response type. */
+        class JsonBodyCodec(
+            private val json: Json = Json { ignoreUnknownKeys = true },
+        ) : BodyCodec {
+            override suspend fun <T> decode(
+                response: ApiResponse,
+                responseType: ApiResponseType<T>,
+            ): T = json.decodeFromString(responseType.serializer, response.body?.decodeToString().orEmpty())
+        }
+
         sealed class ApiError(message: String) : Exception(message) {
             data object ApiKeyRequired : ApiError("API key is required")
             data object InvalidUrl : ApiError("Invalid URL")
@@ -597,7 +608,7 @@ struct KotlinRuntimeEmitter {
             private val httpClient: HttpClient,
             private val baseUrlProvider: BaseUrlProvider,
             private val apiKeyProvider: ApiKeyProvider,
-            private val bodyCodec: BodyCodec,
+            private val bodyCodec: BodyCodec = JsonBodyCodec(),
             private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
             private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
             private val eventStreamIdleTimeout: Duration = 60.seconds,

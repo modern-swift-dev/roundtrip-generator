@@ -13,6 +13,7 @@ import com.example.api.RestClient
 import com.example.api.admin.user.models.IdUser
 import com.example.api.admin.user.models.IdentifiedUser
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
+import kotlinx.serialization.serializer
 
 interface AdminUserApi {
     @NativeCoroutines
@@ -56,7 +57,7 @@ class AdminUserApiService(
     override suspend fun create(request: CreateOperation.Request): ApiOperationResult<IdUser> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json"),
+            responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
         )
     }
@@ -64,7 +65,7 @@ class AdminUserApiService(
     override suspend fun update(request: UpdateOperation.Request): ApiOperationResult<IdUser> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json"),
+            responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -72,7 +73,7 @@ class AdminUserApiService(
     override suspend fun patch(request: PatchOperation.Request): ApiOperationResult<IdUser> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json"),
+            responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -87,7 +88,7 @@ class AdminUserApiService(
     override suspend fun list(request: ListOperation.Request): ApiOperationResult<PagedResults<IdentifiedUser>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<PagedResults<IdentifiedUser>>(typeName = "PagedResults<IdentifiedUser>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedUser>>(typeName = "PagedResults<IdentifiedUser>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -95,7 +96,7 @@ class AdminUserApiService(
     override suspend fun `get`(request: GetOperation.Request): ApiOperationResult<IdentifiedUser> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<IdentifiedUser>(typeName = "IdentifiedUser", mimeType = "application/json"),
+            responseType = ApiResponseType<IdentifiedUser>(typeName = "IdentifiedUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
@@ -107,7 +108,7 @@ class AdminUserApiService(
                 requestUrl = next,
                 headers = request.toApiRequest().headers,
             ),
-            responseType = ApiResponseType<PagedResults<IdentifiedUser>>(typeName = "PagedResults<IdentifiedUser>", mimeType = "application/json"),
+            responseType = ApiResponseType<PagedResults<IdentifiedUser>>(typeName = "PagedResults<IdentifiedUser>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

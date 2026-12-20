@@ -69,7 +69,7 @@ struct KotlinKoinEmitter {
                 httpClient: HttpClient,
                 baseUrlProvider: BaseUrlProvider,
                 apiKeyProvider: ApiKeyProvider,
-                bodyCodec: BodyCodec,
+                bodyCodec: BodyCodec = JsonBodyCodec(),
                 defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
                 eventStreamIdleTimeout: Duration = 60.seconds,
             ): Module =
