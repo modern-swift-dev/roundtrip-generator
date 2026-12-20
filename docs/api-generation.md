@@ -1142,6 +1142,27 @@ Resumable operations return `Flow<StreamMessage<Event>>`, so the service sets ea
 - Open streams end when the application stops, so graceful shutdown does not wait for them.
 - Generation rejects an event whose class name would shadow its event interface or a type its data refers to, such as `reportProgress` carrying `ReportProgress`, because the event could not be constructed with its data.
 
+### Spring Boot message channels
+
+Each message-channel operation generates two `@Serializable` sealed interfaces named after the operation with `ClientMessage` and `ServerMessage` suffixes, in the shape of stream events: data classes with a `data` property, data objects for data-less messages, and `@SerialName` set to the wire name. The service receives the request and the incoming client messages, and returns a `Flow` of server messages:
+
+```kotlin
+override suspend fun chat(
+    request: ShowcaseWebSocketsChatRequest,
+    incoming: Flow<ShowcaseWebSocketsChatClientMessage>,
+): Flow<ShowcaseWebSocketsChatServerMessage> =
+    incoming.map { ShowcaseWebSocketsChatServerMessage.MemberTyping(ChatMember(request.nickname ?: "anonymous")) }
+```
+
+The generated controller registers each channel with spring-websocket, staying on Spring MVC without STOMP or WebFlux, and a package with channels adds `spring-boot-starter-websocket` to its Gradle build. Projects generated with `existingProject` add that dependency themselves.
+
+- A `HandshakeInterceptor` runs security, parameter parsing and the service function before the upgrade, so their errors keep their usual HTTP responses. Consume `incoming` inside the returned `Flow`, never before returning: the upgrade happens only once the function returns.
+- Header parameters and `Authorization` fall back to the `roundtrip.header.<name>.<value>` subprotocol entries that browsers send, and a header the request really carries wins. The server selects the `roundtrip` subprotocol when offered. Channels accept handshakes from any origin, because credentials travel in headers rather than cookies.
+- The `Flow` completing closes the channel with `1000`, and an exception, or a server message that fails to encode, closes it with `1011`. A client close or disconnect completes `incoming` and cancels the collection of the `Flow`. Open channels close with `1001` when the application stops.
+- Received messages of undeclared types are skipped. A binary message closes with `1003`, and a malformed message or undecodable data closes with `1007`.
+- A received message is limited to `generated.message-channels.max-message-size` (default `1MB`, any Spring `DataSize`), measured in UTF-8 bytes, and closes with `1009` beyond. Up to `generated.message-channels.incoming-buffer-size` received messages (default `64`) wait for the service to consume them, and a full buffer closes with `1008`.
+- The server pings every `generated.message-channels.ping-interval` (default `15s`) and closes with `1001` a connection that has not answered the previous ping.
+
 ## OpenAPI Documentation Integration
 
 Use `OpenApiYamlPackageGenerator` for contract documentation and external tooling.

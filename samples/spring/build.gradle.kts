@@ -23,6 +23,7 @@ kotlin {
 dependencies {
     implementation(platform(SpringBootPlugin.BOM_COORDINATES))
     implementation(libs.spring.boot.starter.web)
+    implementation(libs.spring.boot.starter.websocket)
     implementation(libs.kotlin.reflect)
     implementation(libs.kotlinx.datetime)
     implementation(libs.kotlinx.coroutines.reactor)

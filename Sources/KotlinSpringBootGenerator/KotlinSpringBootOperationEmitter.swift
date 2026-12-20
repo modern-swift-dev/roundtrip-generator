@@ -44,6 +44,24 @@ struct KotlinSpringBootOperationEmitter {
         }
     }
 
+    func messageFiles() -> [KotlinSpringBootGeneratedTextFile] {
+        routableOperations.flatMap { operation -> [KotlinSpringBootGeneratedTextFile] in
+            guard let channel = operation.response.messageChannel else {
+                return []
+            }
+            return [
+                KotlinSpringBootGeneratedTextFile(
+                    relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(clientMessageTypeName(operation)).kt",
+                    contents: clientMessageFileContents(operation, messages: channel.clientMessages),
+                ),
+                KotlinSpringBootGeneratedTextFile(
+                    relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(serverMessageTypeName(operation)).kt",
+                    contents: serverMessageFileContents(operation, messages: channel.serverMessages),
+                )
+            ]
+        }
+    }
+
     func serviceFile() -> KotlinSpringBootGeneratedTextFile {
         KotlinSpringBootGeneratedTextFile(
             relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(serviceName).kt",
@@ -145,22 +163,139 @@ struct KotlinSpringBootOperationEmitter {
         )
     }
 
+    private func clientMessageTypeName(_ operation: ApiOperation) -> String {
+        operation.kotlinSpringBootClientMessageTypeName(moduleName: module.name, definitionName: definition.name)
+    }
+
+    private func serverMessageTypeName(_ operation: ApiOperation) -> String {
+        operation.kotlinSpringBootServerMessageTypeName(moduleName: module.name, definitionName: definition.name)
+    }
+
+    /// The nested message classes of a client or server message interface, in the shape of stream events.
+    private func messageClasses(_ messages: [ApiChannelMessage], typeName: String) -> String {
+        messages.map { message in
+            let header = """
+                @Serializable
+                @SerialName(\(message.rawName.kotlinSpringBootStringLiteral))
+            """
+            guard let dataType = message.dataType else {
+                return "\(header)\n    data object \(message.kotlinSpringBootTypeName) : \(typeName)"
+            }
+            let serializerAnnotation = dataType.usesDirectKotlinSpringBootByteArraySerializer
+                ? "\n        @Serializable(with = ByteArrayBase64Serializer::class)"
+                : ""
+            return """
+            \(header)
+                data class \(message.kotlinSpringBootTypeName)(\(serializerAnnotation)
+                    val data: \(dataType.kotlinSpringBootTypeName(options: options).declaration),
+                ) : \(typeName)
+            """
+        }
+        .joined(separator: "\n\n")
+    }
+
+    private func messageSerializer(_ dataType: ApiTypeSchema) -> String {
+        dataType.usesDirectKotlinSpringBootByteArraySerializer
+            ? "ByteArrayBase64Serializer"
+            : "serializer<\(dataType.kotlinSpringBootTypeName(options: options).declaration)>()"
+    }
+
+    private func messageImports(_ messages: [ApiChannelMessage], runtimeTypes: [String]) -> [String] {
+        var imports: Set = [
+            "kotlinx.serialization.SerialName",
+            "kotlinx.serialization.Serializable",
+            "kotlinx.serialization.json.Json"
+        ]
+        imports.formUnion(runtimeImports(runtimeTypes))
+        for dataType in messages.compactMap(\.dataType) {
+            imports.formUnion(importsProvider(dataType, packageName))
+            imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
+            if dataType.usesDirectKotlinSpringBootByteArraySerializer {
+                imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"]))
+            } else {
+                imports.insert("kotlinx.serialization.serializer")
+            }
+        }
+        return Array(imports)
+    }
+
+    private func clientMessageFileContents(_ operation: ApiOperation, messages: [ApiChannelMessage]) -> String {
+        let typeName = clientMessageTypeName(operation)
+        let decodedMessages = messages.map { message in
+            let name = message.rawName.kotlinSpringBootStringLiteral
+            guard let dataType = message.dataType else {
+                return "\(name) -> \(message.kotlinSpringBootTypeName)"
+            }
+            return "\(name) -> \(message.kotlinSpringBootTypeName)(json.decodeFromJsonElement(\(messageSerializer(dataType)), message.requireData()))"
+        }
+        .joined(separator: "\n                ")
+        let body = """
+        @Serializable
+        sealed interface \(typeName) {
+        \(messageClasses(messages, typeName: typeName))
+
+            companion object : GeneratedClientMessageDecoder<\(typeName)> {
+                override fun fromWireMessage(
+                    message: GeneratedWireMessage,
+                    json: Json,
+                ): \(typeName)? =
+                    when (message.type) {
+                        \(decodedMessages)
+                        else -> null
+                    }
+            }
+        }
+        """
+        return KotlinSpringBootFileEmitter.render(
+            packageName: packageName,
+            imports: messageImports(messages, runtimeTypes: ["GeneratedClientMessageDecoder", "GeneratedWireMessage"]),
+            body: body,
+        )
+    }
+
+    private func serverMessageFileContents(_ operation: ApiOperation, messages: [ApiChannelMessage]) -> String {
+        let typeName = serverMessageTypeName(operation)
+        let wireMessages = messages.map { message in
+            let name = message.rawName.kotlinSpringBootStringLiteral
+            guard let dataType = message.dataType else {
+                return "is \(message.kotlinSpringBootTypeName) -> GeneratedWireMessage(\(name))"
+            }
+            return "is \(message.kotlinSpringBootTypeName) -> GeneratedWireMessage(\(name), json.encodeToJsonElement(\(messageSerializer(dataType)), data))"
+        }
+        .joined(separator: "\n            ")
+        let body = """
+        @Serializable
+        sealed interface \(typeName) : GeneratedServerMessage {
+        \(messageClasses(messages, typeName: typeName))
+
+            override fun toWireMessage(json: Json): GeneratedWireMessage =
+                when (this) {
+                    \(wireMessages)
+                }
+        }
+        """
+        return KotlinSpringBootFileEmitter.render(
+            packageName: packageName,
+            imports: messageImports(messages, runtimeTypes: ["GeneratedServerMessage", "GeneratedWireMessage"]),
+            body: body,
+        )
+    }
+
     private func serviceFileContents() -> String {
         let methods = routableOperations.map { operation in
-            let requestName = operation.kotlinSpringBootRequestTypeName(
-                moduleName: module.name, definitionName: definition.name,
-            )
-            return
-                "    suspend fun \(operation.kotlinSpringBootMethodName)(request: \(requestName)): \(responseType(operation))"
+            "    suspend fun \(operation.kotlinSpringBootMethodName)\(serviceMethodSignature(operation))"
         }
         .joined(separator: "\n\n")
 
         let notImplementedMethods = routableOperations.map { operation in
-            let requestName = operation.kotlinSpringBootRequestTypeName(
-                moduleName: module.name, definitionName: definition.name,
-            )
+            let signature = serviceMethodSignature(operation)
+            guard operation.response.messageChannel == nil else {
+                return """
+                    override suspend fun \(operation.kotlinSpringBootMethodName)\(signature) = throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+                """
+            }
             return """
-                override suspend fun \(operation.kotlinSpringBootMethodName)(request: \(requestName)): \(responseType(operation)) =
+                override suspend fun \(operation.kotlinSpringBootMethodName)\(signature) =
                     throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
             """
         }
@@ -183,10 +318,26 @@ struct KotlinSpringBootOperationEmitter {
         )
     }
 
+    private func serviceMethodSignature(_ operation: ApiOperation) -> String {
+        let requestName = operation.kotlinSpringBootRequestTypeName(
+            moduleName: module.name, definitionName: definition.name,
+        )
+        guard operation.response.messageChannel != nil else {
+            return "(request: \(requestName)): \(responseType(operation))"
+        }
+        return """
+        (
+                request: \(requestName),
+                incoming: Flow<\(clientMessageTypeName(operation))>,
+            ): Flow<\(serverMessageTypeName(operation))>
+        """
+    }
+
     private func controllerFileContents() -> String {
         let imports = controllerImports()
         let skippedRoutes = definition.operations.compactMap(skippedRouteComment).joined(separator: "\n")
         let declarations = [
+            messageChannelRegistrationDeclaration(),
             parseBadRequestHelperDeclaration(),
             routableOperations.map(routeMethodDeclaration).joined(separator: "\n\n"),
             skippedRoutes
@@ -194,12 +345,14 @@ struct KotlinSpringBootOperationEmitter {
         .filter { !$0.isEmpty }
         .joined(separator: "\n\n")
         let eventStreamsDependency = hasEventStreams ? "\n    private val eventStreams: GeneratedEventStreamEncoder," : ""
+        let messageChannelsDependency = hasMessageChannels ? "\n    private val messageChannels: GeneratedMessageChannels," : ""
+        let supertype = hasMessageChannels ? " : WebSocketConfigurer" : ""
         let body = """
         @RestController
         class \(controllerName)(
             private val service: \(serviceName),
-            private val security: GeneratedSecurityMiddleware,\(eventStreamsDependency)
-        ) {
+            private val security: GeneratedSecurityMiddleware,\(eventStreamsDependency)\(messageChannelsDependency)
+        )\(supertype) {
         \(declarations)
         }
         """
@@ -208,9 +361,159 @@ struct KotlinSpringBootOperationEmitter {
         )
     }
 
+    private func messageChannelRegistrationDeclaration() -> String {
+        let registrations = routableOperations.compactMap { operation -> String? in
+            guard operation.response.messageChannel != nil, let path = routePath(operation.path) else {
+                return nil
+            }
+            return "        messageChannels.register(registry, \(path.kotlinSpringBootStringLiteral), \(clientMessageTypeName(operation)), ::\(operation.kotlinSpringBootMethodName))"
+        }
+        guard !registrations.isEmpty else {
+            return ""
+        }
+        return """
+            override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
+        \(registrations.joined(separator: "\n"))
+            }
+        """
+    }
+
+    /// The handshake of a message channel runs before the upgrade, from the runtime's `HandshakeInterceptor`, so
+    /// security, parameter parsing and the service call keep the HTTP error responses of ordinary routes.
+    private func messageChannelHandshakeDeclaration(_ operation: ApiOperation) -> String {
+        Block {
+            "    private suspend fun \(operation.kotlinSpringBootMethodName)("
+            "        servletRequest: GeneratedHandshakeRequest,"
+            "        incoming: Flow<\(clientMessageTypeName(operation))>,"
+            "    ): Flow<\(serverMessageTypeName(operation))> {"
+            securityLine(operation)
+            handshakeServiceRequestDeclaration(operation)
+            "        return service.\(operation.kotlinSpringBootMethodName)(serviceRequest, incoming)"
+            "    }"
+        }
+        .toString()
+    }
+
+    private func handshakeServiceRequestDeclaration(_ operation: ApiOperation) -> String {
+        let requestName = operation.kotlinSpringBootRequestTypeName(
+            moduleName: module.name, definitionName: definition.name,
+        )
+        let arguments = operation.expandedParameters.map { parameter in
+            let value = handshakeParameterExpression(parameter)
+            let name = parameter.propertyName.kotlinSpringBootPropertyName
+            guard value.contains("\n") else {
+                return "\(name) = \(value),"
+            }
+            return "\(name) =\n\(value.prepad(1)),"
+        }
+        guard !arguments.isEmpty else {
+            return "        val serviceRequest = \(requestName)()"
+        }
+        return Block {
+            "        val serviceRequest ="
+            "            \(requestName)("
+            NodeList(arguments.map { $0.prepad(4) as any Node })
+            "            )"
+        }
+        .toString()
+    }
+
+    /// Reads a parameter from the handshake request like Spring MVC binds it: missing required parameters and values
+    /// that do not parse answer `400 Bad Request`.
+    private func handshakeParameterExpression(_ parameter: ApiParameter) -> String {
+        let name = parameter.rawName.kotlinSpringBootStringLiteral
+        let isArray = parameter.dataType.kotlinSpringBootTypeName(options: options).declaration.hasPrefix("List<")
+        let conversion = handshakeParameterConversion(parameter.dataType)
+        let parse: (String) -> String = { value in
+            conversion.map { "GeneratedHandshakeRequest.parse(\(name)) { \($0.replacingOccurrences(of: "$0", with: value)) }" } ?? value
+        }
+        if parameter.location == .path {
+            return parse("servletRequest.pathVariable(\(name))")
+        }
+        let raw = switch (parameter.location, isArray) {
+            case (.header, false):
+                "servletRequest.getHeader(\(name))"
+            case (.header, true):
+                "servletRequest.headerValues(\(name))"
+            case (_, false):
+                "servletRequest.getParameter(\(name))"
+            case (_, true):
+                "servletRequest.parameterValues(\(name))"
+        }
+        let value = conversion == nil ? raw : "\(raw)?.let { \(parse("it")) }"
+        if let defaultValue = parameterDefaultValue(parameter) {
+            return "\(value) ?: \(defaultValue)"
+        }
+        guard parameter.isRequired else {
+            return value
+        }
+        return """
+        GeneratedHandshakeRequest.required(
+            \(name),
+            \(value),
+        )
+        """
+    }
+
+    /// Converts a raw parameter value, `$0`, to the parameter's Kotlin type; nil for strings, which need no conversion.
+    private func handshakeParameterConversion(_ dataType: ApiParameter.DataType) -> String? {
+        let element: String? = switch dataType {
+            case .string,
+                 .stringArray:
+                nil
+            case .bool,
+                 .boolArray:
+                "$0.toBooleanStrict()"
+            case .int,
+                 .int32,
+                 .intArray,
+                 .int32Array:
+                "$0.toInt()"
+            case .int16,
+                 .int16Array:
+                "$0.toShort()"
+            case .int64,
+                 .int64Array:
+                "$0.toLong()"
+            case .uint,
+                 .uint32,
+                 .uintArray,
+                 .uint32Array:
+                "$0.toUInt()"
+            case .uint16,
+                 .uint16Array:
+                "$0.toUShort()"
+            case .uint64,
+                 .uint64Array:
+                "$0.toULong()"
+            case let .stringEnumValue(type, _),
+                 let .stringEnumArray(type, _):
+                "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue($0)"
+            case let .intEnumValue(type, _),
+                 let .intEnumArray(type, _):
+                "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue($0.toInt())"
+            case .dateTime:
+                "Instant.parse($0)"
+            case .date:
+                "LocalDate.parse($0)"
+            case .time:
+                "LocalTime.parse($0)"
+        }
+        guard let element else {
+            return nil
+        }
+        guard dataType.kotlinSpringBootTypeName(options: options).declaration.hasPrefix("List<") else {
+            return element
+        }
+        return "$0.map { \(element.replacingOccurrences(of: "$0", with: "it")) }"
+    }
+
     private func routeMethodDeclaration(_ operation: ApiOperation) -> String {
         guard let path = routePath(operation.path) else {
             return skippedRouteComment(operation) ?? ""
+        }
+        if operation.response.messageChannel != nil {
+            return messageChannelHandshakeDeclaration(operation)
         }
 
         let annotation = routeAnnotation(operation: operation, path: path)
@@ -570,7 +873,7 @@ struct KotlinSpringBootOperationEmitter {
 
     private var needsParseBadRequestHelper: Bool {
         routableOperations.contains { operation in
-            operation.expandedParameters.contains { parameter in
+            operation.response.messageChannel == nil && operation.expandedParameters.contains { parameter in
                 parameter.dataType.needsSpringBootParseBadRequestHelper
             }
         }
@@ -605,7 +908,7 @@ struct KotlinSpringBootOperationEmitter {
             case let .eventStream(stream):
                 "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, validStatusCodes = \(validStatusCodes))"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                preconditionFailure("Message channels are served by a WebSocket handler, not a controller route")
         }
     }
 
@@ -626,7 +929,7 @@ struct KotlinSpringBootOperationEmitter {
                     ? "GeneratedResponse<Flow<StreamMessage<\(eventTypeName(operation))>>>"
                     : "GeneratedResponse<Flow<\(eventTypeName(operation))>>"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                preconditionFailure("Message channels are served by a WebSocket handler, not a controller route")
         }
     }
 
@@ -641,7 +944,7 @@ struct KotlinSpringBootOperationEmitter {
             case .eventStream:
                 "ResponseEntity<SseEmitter>"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                preconditionFailure("Message channels are served by a WebSocket handler, not a controller route")
         }
     }
 
@@ -674,7 +977,7 @@ struct KotlinSpringBootOperationEmitter {
             case .eventStream:
                 "MediaType.TEXT_EVENT_STREAM_VALUE"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                preconditionFailure("Message channels are served by a WebSocket handler, not a controller route")
         }
     }
 
@@ -744,6 +1047,9 @@ struct KotlinSpringBootOperationEmitter {
             imports.formUnion(
                 operation.response.dataType?.kotlinSpringBootTypeName(options: options).imports ?? [],
             )
+            if operation.response.messageChannel != nil {
+                imports.insert("kotlinx.coroutines.flow.Flow")
+            }
             if let stream = operation.response.eventStream {
                 imports.insert("kotlinx.coroutines.flow.Flow")
                 if stream.resumable {
@@ -756,6 +1062,10 @@ struct KotlinSpringBootOperationEmitter {
 
     private var hasEventStreams: Bool {
         routableOperations.contains { $0.response.eventStream != nil }
+    }
+
+    private var hasMessageChannels: Bool {
+        routableOperations.contains { $0.response.messageChannel != nil }
     }
 
     private func controllerImports() -> [String] {
@@ -790,6 +1100,14 @@ struct KotlinSpringBootOperationEmitter {
         if hasEventStreams {
             imports.formUnion(runtimeImports(["GeneratedEventStreamEncoder"]))
             imports.insert("org.springframework.web.servlet.mvc.method.annotation.SseEmitter")
+        }
+        if hasMessageChannels {
+            imports.formUnion(runtimeImports(["GeneratedHandshakeRequest", "GeneratedMessageChannels"]))
+            imports.formUnion([
+                "kotlinx.coroutines.flow.Flow",
+                "org.springframework.web.socket.config.annotation.WebSocketConfigurer",
+                "org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry"
+            ])
         }
         if routableOperations.contains(where: \.request.isSpringBootMultipart) {
             imports.formUnion(runtimeImports(["GeneratedMultipartPart"]))

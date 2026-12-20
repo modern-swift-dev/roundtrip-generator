@@ -74,7 +74,7 @@ extension ApiPackage {
             .appendingPathComponent("android"),
     )
 
-    static let globalSpring = global.withoutMessageChannels.output(
+    static let globalSpring = global.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("spring"),
     )

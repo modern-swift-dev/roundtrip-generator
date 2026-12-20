@@ -1451,6 +1451,23 @@ extension ApiOperation {
         "\(moduleName.capitalCased)\(definitionName.capitalCased)\(name.capitalCased)Event"
             .kotlinSpringBootTypeName
     }
+
+    func kotlinSpringBootClientMessageTypeName(moduleName: String, definitionName: String) -> String {
+        "\(moduleName.capitalCased)\(definitionName.capitalCased)\(name.capitalCased)ClientMessage"
+            .kotlinSpringBootTypeName
+    }
+
+    func kotlinSpringBootServerMessageTypeName(moduleName: String, definitionName: String) -> String {
+        "\(moduleName.capitalCased)\(definitionName.capitalCased)\(name.capitalCased)ServerMessage"
+            .kotlinSpringBootTypeName
+    }
+}
+
+extension ApiChannelMessage {
+    /// The name of the message's class, nested in the operation's client or server message interface.
+    var kotlinSpringBootTypeName: String {
+        propertyName.kotlinSpringBootTypeName
+    }
 }
 
 extension ApiStreamEvent {

@@ -89,6 +89,9 @@ public struct KotlinSpringBootApiPackageGenerator {
         }
         if options.generateRuntime {
             files.append(KotlinSpringBootRuntimeEmitter().file(packageName: options.basePackage))
+            if hasMessageChannels {
+                files.append(KotlinSpringBootMessageChannelRuntimeEmitter().file(packageName: options.basePackage))
+            }
         }
 
         for dataType in package.references {
@@ -132,6 +135,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                 )
                 files.append(contentsOf: emitter.requestFiles())
                 files.append(contentsOf: emitter.eventFiles())
+                files.append(contentsOf: emitter.messageFiles())
                 files.append(emitter.serviceFile())
                 files.append(emitter.controllerFile())
             }
@@ -144,7 +148,6 @@ public struct KotlinSpringBootApiPackageGenerator {
     private func validate() throws {
         try package.validateEventStreams()
         try package.validateMessageChannels()
-        try package.rejectMessageChannels(target: .springBoot)
         guard options.basePackage.isValidKotlinSpringBootPackage else {
             throw KotlinSpringBootGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -161,6 +164,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                 for operation in definition.springBootRoutableOperations {
                     try validate(operation: operation)
                     try validateEventNames(operation, moduleName: module.name, definitionName: definition.name)
+                    try validateMessageNames(operation, moduleName: module.name, definitionName: definition.name)
                 }
             }
         }
@@ -647,6 +651,35 @@ public struct KotlinSpringBootApiPackageGenerator {
         }
     }
 
+    /// Message classes are nested in the operation's client or server message interface, so a class named after that
+    /// interface, after a type the message file refers to, or after a generated type it uses would shadow that type.
+    private func validateMessageNames(_ operation: ApiOperation, moduleName: String, definitionName: String) throws {
+        guard let channel = operation.response.messageChannel else {
+            return
+        }
+        let generatedNames: Set = [
+            operation.kotlinSpringBootClientMessageTypeName(moduleName: moduleName, definitionName: definitionName),
+            operation.kotlinSpringBootServerMessageTypeName(moduleName: moduleName, definitionName: definitionName),
+            "GeneratedClientMessageDecoder", "GeneratedServerMessage", "GeneratedWireMessage", "Json", "SerialName",
+            "Serializable", "Companion"
+        ]
+        var collisions: Set<String> = []
+        for messages in [channel.clientMessages, channel.serverMessages] {
+            let dataTypeNames = messages.compactMap(\.dataType).flatMap { dataType in
+                dataType.kotlinSpringBootTypeName(options: options).declaration
+                    .split { !($0.isLetter || $0.isNumber || $0 == "_") }
+                    .map(String.init)
+            }
+            collisions.formUnion(Set(messages.map(\.kotlinSpringBootTypeName)).intersection(generatedNames.union(dataTypeNames)))
+        }
+        guard collisions.isEmpty else {
+            throw invalidOperation(
+                operation,
+                "has message names that shadow generated or referenced types: \(collisions.sorted())",
+            )
+        }
+    }
+
     private func validateMultipartParts(_ operation: ApiOperation) throws {
         guard case let .multiPart(parts) = operation.request else {
             return
@@ -781,8 +814,20 @@ public struct KotlinSpringBootApiPackageGenerator {
         .invalidOperation(operationName: operation.name, reason: reason)
     }
 
+    private var hasMessageChannels: Bool {
+        package.modules.contains { module in
+            module.definitions.contains { definition in
+                definition.springBootRoutableOperations.contains { $0.response.messageChannel != nil }
+            }
+        }
+    }
+
     private func gradleFiles() -> [KotlinSpringBootGeneratedTextFile] {
         let gradle = options.gradle
+        let webSocketDependency = hasMessageChannels ? "\n    implementation(libs.spring.boot.starter.websocket)" : ""
+        let webSocketLibrary = hasMessageChannels
+            ? "\nspring-boot-starter-websocket = { module = \"org.springframework.boot:spring-boot-starter-websocket\" }"
+            : ""
         return [
             KotlinSpringBootGeneratedTextFile(
                 relativePath: "settings.gradle.kts",
@@ -833,7 +878,7 @@ public struct KotlinSpringBootApiPackageGenerator {
 
                     dependencies {
                         implementation(platform(SpringBootPlugin.BOM_COORDINATES))
-                        implementation(libs.spring.boot.starter.web)
+                        implementation(libs.spring.boot.starter.web)\(webSocketDependency)
                         implementation(libs.kotlin.reflect)
                         implementation(libs.kotlinx.datetime)
                         implementation(libs.kotlinx.coroutines.reactor)
@@ -874,7 +919,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                     ktlintGradle = "\(gradle.ktlintGradlePluginVersion)"
 
                     [libraries]
-                    spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }
+                    spring-boot-starter-web = { module = "org.springframework.boot:spring-boot-starter-web" }\(webSocketLibrary)
                     spring-boot-starter-test = { module = "org.springframework.boot:spring-boot-starter-test" }
                     kotlin-reflect = { module = "org.jetbrains.kotlin:kotlin-reflect", version.ref = "kotlin" }
                     kotlinx-datetime = { module = "org.jetbrains.kotlinx:kotlinx-datetime", version.ref = "kotlinxDateTime" }
