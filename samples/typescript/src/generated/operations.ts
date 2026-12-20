@@ -219,6 +219,7 @@ export interface TenantProjectArchiveRequest {
     tenantId: string;
     projectId: string;
     cascade?: boolean | null;
+    idempotencyKey: string;
     apiKey?: string | null;
 }
 
@@ -1042,6 +1043,7 @@ export function buildTenantProjectArchiveRequest(request: TenantProjectArchiveRe
     }
     const headers: Record<string, string> = {};
     appendQueryParameter(headers, "X-Tenant-Id", request.tenantId);
+    appendQueryParameter(headers, "Idempotency-Key", request.idempotencyKey);
     appendQueryParameter(headers, "Authorization", (request.apiKey ?? undefined));
     const body = undefined;
     return {

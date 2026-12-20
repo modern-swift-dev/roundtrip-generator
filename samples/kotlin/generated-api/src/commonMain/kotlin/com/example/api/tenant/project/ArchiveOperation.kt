@@ -12,6 +12,7 @@ object ArchiveOperation {
         val tenantId: String,
         val projectId: String,
         val cascade: Boolean? = false,
+        val idempotencyKey: String,
         val apiKey: String? = null,
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
@@ -42,6 +43,7 @@ object ArchiveOperation {
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
             values["X-Tenant-Id"] = tenantId.toApiFormValue()
+            values["Idempotency-Key"] = idempotencyKey.toApiFormValue()
             apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }

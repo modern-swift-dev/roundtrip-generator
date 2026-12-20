@@ -838,9 +838,10 @@ class TenantProjectApiMock : TenantProjectApi {
         tenantId: String,
         projectId: String,
         cascade: Boolean?,
+        idempotencyKey: String,
         apiKey: String?,
     ): ApiOperationResult<com.example.api.IdObject> {
-            val request = com.example.api.tenant.project.ArchiveOperation.Request(tenantId = tenantId, projectId = projectId, cascade = cascade, apiKey = apiKey)
+            val request = com.example.api.tenant.project.ArchiveOperation.Request(tenantId = tenantId, projectId = projectId, cascade = cascade, idempotencyKey = idempotencyKey, apiKey = apiKey)
         archiveCalls += request
         return archiveHandler(request)
     }

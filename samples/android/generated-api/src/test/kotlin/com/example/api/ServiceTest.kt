@@ -5,8 +5,11 @@ import com.example.api.admin.user.AdminUserApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
+import com.example.api.showcase.shared.EmailNotification
+import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.showcase.transport.ShowcaseTransportApiService
+import com.example.api.tenant.project.TenantProjectApiService
 import com.example.api.testing.AdminUserApiMock
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
@@ -69,6 +72,34 @@ class ServiceTest {
             assertEquals("explicit", request.getHeader("X-Trace-Id"))
             assertEquals("Bearer explicit", request.getHeader("Authorization"))
             assertEquals("sample_session=session", request.getHeader("Cookie"))
+        }
+
+    @Test fun idempotencyKeyIsSentAndARetrySendsTheSameKey() =
+        runBlocking {
+            repeat(2) { server.enqueue(MockResponse().setResponseCode(200).setBody("""{"id":1}""")) }
+            val service = TenantProjectApiService(client())
+
+            repeat(2) { service.archive(tenantId = "t1", projectId = "p1", idempotencyKey = "intent-1") }
+
+            assertEquals("intent-1", server.takeRequest().getHeader("Idempotency-Key"))
+            assertEquals("intent-1", server.takeRequest().getHeader("Idempotency-Key"))
+        }
+
+    @Test fun optionalIdempotencyKeyIsOmittedWhenNotGiven() =
+        runBlocking {
+            val envelope = NotificationEnvelope.Email(payload = EmailNotification("e1", "Hi", "Body", emptyList()))
+            server.enqueue(
+                MockResponse()
+                    .setResponseCode(
+                        200,
+                    ).setBody(
+                        """{"channel":"email","payload":{"id":"e1","subject":"Hi","body":"Body","recipients":[]}}""",
+                    ),
+            )
+
+            ShowcaseSampleModelsApiService(client()).createNotification(body = envelope)
+
+            assertNull(server.takeRequest().getHeader("Idempotency-Key"))
         }
 
     @Test fun paginationFollowsNextUrlAndRetainsCredentialsAndMetadata() =

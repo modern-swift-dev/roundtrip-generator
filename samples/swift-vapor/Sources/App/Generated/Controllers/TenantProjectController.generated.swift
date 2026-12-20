@@ -85,11 +85,13 @@ public struct TenantProjectController: Sendable {
         let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
         let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
         let cascade = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "cascade"], name: "cascade", as: Bool.self)) ?? false
+        let idempotencyKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Idempotency-Key"), name: "Idempotency-Key")
         let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
         let serviceRequest = TenantProjectArchiveOperationRequest(
             tenantId: tenantId,
             projectId: projectId,
             cascade: cascade,
+            idempotencyKey: idempotencyKey,
             apiKey: apiKey
         )
         let serviceResponse = try await service.archive(serviceRequest)

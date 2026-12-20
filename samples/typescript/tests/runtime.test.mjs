@@ -408,3 +408,45 @@ test("objects with unknown fields and unknown enum values decode", () => {
     assert.equal(project.status, "__garbage__");
     assert.equal("archived_by" in project, false);
 });
+
+const { TenantProjectApiService, ShowcaseSampleModelsApiService } = await import("../dist/generated/operations.js");
+
+async function withRecordingServer(responseBody, run) {
+    const receivedKeys = [];
+    const server = http.createServer((request, response) => {
+        receivedKeys.push(request.headers["idempotency-key"] ?? null);
+        request.resume();
+        request.on("end", () => {
+            response.writeHead(200, { "Content-Type": "application/json" });
+            response.end(responseBody);
+        });
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const client = new ApiClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, apiKey: "secret-key" });
+    try {
+        await run(client);
+        return receivedKeys;
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+}
+
+test("idempotency key is sent and a retry sends the same key", async () => {
+    const receivedKeys = await withRecordingServer('{"id":1}', async (client) => {
+        const api = new TenantProjectApiService(client);
+        const request = { tenantId: "t1", projectId: "p1", idempotencyKey: "intent-1" };
+        await api.archive(request);
+        await api.archive(request);
+    });
+    assert.deepEqual(receivedKeys, ["intent-1", "intent-1"]);
+});
+
+test("optional idempotency key is omitted when not given", async () => {
+    const envelope = '{"channel":"email","payload":{"id":"e1","subject":"Hi","body":"Body","recipients":[]}}';
+    const receivedKeys = await withRecordingServer(envelope, async (client) => {
+        const body = { objectType: "email", payload: { id: "e1", subject: "Hi", body: "Body", recipients: [] }, visibility: "public" };
+        await new ShowcaseSampleModelsApiService(client).createNotification({ body });
+    });
+    assert.deepEqual(receivedKeys, [null]);
+});

@@ -47,3 +47,7 @@ _Avoid_: Message, chunk
 **Endpoint handler**:
 An application-owned function that receives typed, validated endpoint input and returns an output value. Generated routes own input parsing and output validation and serialization. An endpoint handler is portable between the Express and Bun backend targets.
 _Avoid_: Express controller
+
+**Idempotency key**:
+A client-chosen value in an operation's `Idempotency-Key` request header. The server keeps the first response for each key, per user, and answers a repeat of the key with that stored response. The client generates one key per user intent and reuses it on every retry.
+_Avoid_: Request ID, deduplication token

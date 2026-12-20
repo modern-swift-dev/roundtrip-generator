@@ -130,6 +130,7 @@ class TenantProjectController(
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
         @RequestParam("cascade", required = false) cascade: Boolean = false,
+        @RequestHeader("Idempotency-Key") idempotencyKey: String,
         @RequestHeader("Authorization") apiKey: String,
     ): ResponseEntity<IdObject> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Tenant.Project.Archive")
@@ -139,6 +140,7 @@ class TenantProjectController(
                 tenantId = tenantId,
                 projectId = projectId,
                 cascade = cascade,
+                idempotencyKey = idempotencyKey,
                 apiKey = apiKey,
             )
         val serviceResponse = service.archive(serviceRequest)

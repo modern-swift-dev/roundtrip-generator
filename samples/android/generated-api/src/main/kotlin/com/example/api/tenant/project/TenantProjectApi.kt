@@ -51,6 +51,7 @@ interface TenantProjectApi {
         tenantId: String,
         projectId: String,
         cascade: Boolean? = false,
+        idempotencyKey: String,
         apiKey: String? = null,
     ): ApiOperationResult<IdObject>
 }
@@ -124,9 +125,10 @@ class TenantProjectApiService(
         tenantId: String,
         projectId: String,
         cascade: Boolean?,
+        idempotencyKey: String,
         apiKey: String?,
     ): ApiOperationResult<IdObject> {
-        val request = ArchiveOperation.Request(tenantId = tenantId, projectId = projectId, cascade = cascade, apiKey = apiKey)
+        val request = ArchiveOperation.Request(tenantId = tenantId, projectId = projectId, cascade = cascade, idempotencyKey = idempotencyKey, apiKey = apiKey)
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
         return client.execute(
             request = adaptedRequest,

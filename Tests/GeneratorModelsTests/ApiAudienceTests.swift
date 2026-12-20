@@ -10,7 +10,8 @@ struct ApiAudienceTests {
             operation.renaming(to: "other"), operation.withExtraImports([]),
             operation.withSuccessResponse(status: 200, response: .none), operation.withRepeatedMultipartParts([]),
             operation.withOptionalMultipartParts([]), operation.withTextMultipartParts([]),
-            operation.withMaxMultipartParts([:]), operation.withClientOnlyAcceptableStatuses([201])
+            operation.withMaxMultipartParts([:]), operation.withClientOnlyAcceptableStatuses([201]),
+            operation.idempotent()
         ]
         #expect(copies.allSatisfy { $0.audience == .backendOnly })
         #expect(ApiOperation.get(name: "public", path: .relative("/public"), security: .unsecured).audience == .all)

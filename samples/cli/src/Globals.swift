@@ -244,13 +244,11 @@ extension ApiService {
                 name: "createNotification",
                 path: .relative("/showcase/notifications"),
                 security: .secured,
-                parameters: [
-                    .header("Idempotency-Key", .string(), propertyName: "idempotencyKey").optional
-                ],
                 request: .predefined.notificationEnvelope.asRef,
                 response: .predefined.notificationEnvelope.asRef,
                 acceptableStatuses: [200, 201, 202],
-            ),
+            )
+            .idempotent(.optional),
             .get(
                 name: "followRuntimeUrl",
                 path: .runtime,
@@ -686,6 +684,7 @@ extension ApiRestResource {
                 response: .predefined.idObject.asRef,
                 acceptableStatuses: [200, 202],
             )
+            .idempotent()
         ],
     )
 

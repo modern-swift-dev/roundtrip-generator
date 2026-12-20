@@ -293,6 +293,24 @@ Useful path forms:
 
 Use `extraImports` on an operation when only that generated operation needs an import.
 
+### Idempotency keys
+
+Mark creates and once-only actions with `.idempotent()` so each request carries an `Idempotency-Key` header. The server keeps each key with its first response and answers a repeat with that stored response. A client generates the key once per user intent and sends the same key on every retry, including retries replayed from an offline queue.
+
+```swift
+let archive = ApiOperation.post(name: "archive", path: .relative("/projects/{project_id}/archive"), request: nil)
+    .idempotent()          // the key is required
+
+let notify = ApiOperation.post(name: "notify", path: .relative("/notifications"), request: message.asRef)
+    .idempotent(.optional) // the key may be omitted
+```
+
+The key is the `ApiParameter.predefined.idempotencyKey` header parameter, a string exposed as `idempotencyKey`. Marking an operation again replaces its key.
+
+- Swift, Kotlin Multiplatform, Android and TypeScript clients take `idempotencyKey` as a request parameter: non-optional when required, optional when not. The client sends exactly the key it is given, so a retry that passes the same key sends the same header.
+- Spring Boot passes the key to the service as `idempotencyKey` on the generated request type. A request without a required key is answered 400 before the service is called. Storing keys and replaying responses is the service's job.
+- OpenAPI documents the header on the operation.
+
 ## REST Resource Shorthand
 
 `ApiRestResource` and `ApiRestResourceGroup` generate conventional create, update, patch, delete, get, and list operations from one resource declaration.

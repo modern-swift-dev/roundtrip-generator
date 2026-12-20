@@ -23,6 +23,15 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "IdempotencyKeyClientTests",
+            dependencies: [
+                .product(name: "Api", package: "swift-client"),
+                .product(name: "RoundTrip", package: "roundtrip-swift"),
+                .product(name: "RoundTripREST", package: "roundtrip-swift"),
+                .product(name: "Vapor", package: "vapor")
+            ]
+        ),
+        .testTarget(
             name: "ModelDecodingTests",
             dependencies: [
                 .product(name: "Api", package: "swift-client")

@@ -10,6 +10,7 @@ public extension TenantProjectApi {
             public let tenantId: String
             public var projectId: String
             public var cascade: Bool?
+            public var idempotencyKey: String
             public var apiKey: String
             public var requestPath: String {
                 let pathSegmentAllowedCharacters = CharacterSet.urlPathAllowed.subtracting(CharacterSet(charactersIn: "/:"))
@@ -25,8 +26,10 @@ public extension TenantProjectApi {
                 var values: [String: String] = [:]
                 let __api0TenantIdValue = self.tenantId
                 values["X-Tenant-Id"] = __api0TenantIdValue
-                let __api1ApiKeyValue = self.apiKey
-                values["Authorization"] = __api1ApiKeyValue
+                let __api1IdempotencyKeyValue = self.idempotencyKey
+                values["Idempotency-Key"] = __api1IdempotencyKeyValue
+                let __api2ApiKeyValue = self.apiKey
+                values["Authorization"] = __api2ApiKeyValue
 
                 return values
             }
@@ -39,10 +42,11 @@ public extension TenantProjectApi {
                 return values
             }
 
-            public init(tenantId: String, projectId: String, cascade: Bool? = false, apiKey: String = "") {
+            public init(tenantId: String, projectId: String, cascade: Bool? = false, idempotencyKey: String, apiKey: String = "") {
                 self.tenantId = tenantId
                 self.projectId = projectId
                 self.cascade = cascade
+                self.idempotencyKey = idempotencyKey
                 self.apiKey = apiKey
             }
 
