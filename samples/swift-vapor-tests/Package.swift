@@ -15,6 +15,15 @@ let package = Package(
     ],
     targets: [
         .testTarget(
+            name: "TenantProjectHTTPTests",
+            dependencies: [
+                .product(name: "App", package: "swift-vapor"),
+                .product(name: "Vapor", package: "vapor"),
+                .product(name: "AsyncHTTPClient", package: "async-http-client"),
+                .product(name: "NIOCore", package: "swift-nio")
+            ]
+        ),
+        .testTarget(
             name: "ShowcaseEventStreamTests",
             dependencies: [
                 .product(name: "App", package: "swift-vapor"),

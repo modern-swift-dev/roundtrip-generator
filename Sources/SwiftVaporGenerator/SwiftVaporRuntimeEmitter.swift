@@ -674,8 +674,8 @@ struct SwiftVaporRuntimeEmitter {
                 )
                 try FunctionDeclSyntax(
                     """
-                    public static func requiredStringRawEnum<T: RawRepresentable>(_ value: String?, name: String, as _: T.Type) throws -> T where T.RawValue == String {
-                        guard let value, let parsed = T(rawValue: value) else {
+                    public static func requiredStringRawEnum<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> T where T.RawValue == String {
+                        guard let value, let parsed = stringRawEnum(value, as: type) else {
                             throw Abort(.badRequest, reason: "Missing or invalid enum parameter: \\(name)")
                         }
                         return parsed
@@ -696,11 +696,19 @@ struct SwiftVaporRuntimeEmitter {
                     """
                     public static func requiredStringRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T] where T.RawValue == String {
                         try requiredStringArray(value, name: name).map { raw in
-                            guard let parsed = T(rawValue: raw) else {
+                            guard let parsed = stringRawEnum(raw, as: type) else {
                                 throw Abort(.badRequest, reason: "Invalid enum parameter: \\(name)")
                             }
                             return parsed
                         }
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// A value the enum does not declare falls back to its `__garbage__` case when it has one.
+                    private static func stringRawEnum<T: RawRepresentable>(_ raw: String, as _: T.Type) -> T? where T.RawValue == String {
+                        T(rawValue: raw) ?? T(rawValue: "__garbage__")
                     }
                     """,
                 )
