@@ -556,3 +556,182 @@ export function decodeSampleVisibility(value: unknown): SampleVisibility {
 export function encodeSampleVisibility(value: SampleVisibility): unknown {
     return SampleVisibilityWireSchema().parse(value);
 }
+
+export interface ChatDraft {
+    requestId: string;
+    text: string;
+}
+
+export const ChatDraftWireSchema = lazySchema(() => z.object({
+    "request_id": z.string(),
+    "text": z.string(),
+}));
+
+export function decodeChatDraft(value: unknown): ChatDraft {
+    return decodeValidatedChatDraft(ChatDraftWireSchema().parse(value));
+}
+
+/** Decodes a value that `ChatDraftWireSchema` has already parsed. */
+export function decodeValidatedChatDraft(value: unknown): ChatDraft {
+    const object = value as Record<string, unknown>;
+    return {
+        requestId: object["request_id"] as string,
+        text: object["text"] as string,
+    };
+}
+
+export function encodeChatDraft(value: ChatDraft): unknown {
+    return ChatDraftWireSchema().parse(encodeUnvalidatedChatDraft(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ChatDraftWireSchema`. */
+export function encodeUnvalidatedChatDraft(value: ChatDraft): Record<string, unknown> {
+    return {
+        "request_id": value.requestId,
+        "text": value.text,
+    };
+}
+
+export interface ChatReceipt {
+    requestId: string;
+    messageId: string;
+}
+
+export const ChatReceiptWireSchema = lazySchema(() => z.object({
+    "request_id": z.string(),
+    "message_id": z.string(),
+}));
+
+export function decodeChatReceipt(value: unknown): ChatReceipt {
+    return decodeValidatedChatReceipt(ChatReceiptWireSchema().parse(value));
+}
+
+/** Decodes a value that `ChatReceiptWireSchema` has already parsed. */
+export function decodeValidatedChatReceipt(value: unknown): ChatReceipt {
+    const object = value as Record<string, unknown>;
+    return {
+        requestId: object["request_id"] as string,
+        messageId: object["message_id"] as string,
+    };
+}
+
+export function encodeChatReceipt(value: ChatReceipt): unknown {
+    return ChatReceiptWireSchema().parse(encodeUnvalidatedChatReceipt(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ChatReceiptWireSchema`. */
+export function encodeUnvalidatedChatReceipt(value: ChatReceipt): Record<string, unknown> {
+    return {
+        "request_id": value.requestId,
+        "message_id": value.messageId,
+    };
+}
+
+export interface ChatRejection {
+    requestId: string;
+    reason: string;
+}
+
+export const ChatRejectionWireSchema = lazySchema(() => z.object({
+    "request_id": z.string(),
+    "reason": z.string(),
+}));
+
+export function decodeChatRejection(value: unknown): ChatRejection {
+    return decodeValidatedChatRejection(ChatRejectionWireSchema().parse(value));
+}
+
+/** Decodes a value that `ChatRejectionWireSchema` has already parsed. */
+export function decodeValidatedChatRejection(value: unknown): ChatRejection {
+    const object = value as Record<string, unknown>;
+    return {
+        requestId: object["request_id"] as string,
+        reason: object["reason"] as string,
+    };
+}
+
+export function encodeChatRejection(value: ChatRejection): unknown {
+    return ChatRejectionWireSchema().parse(encodeUnvalidatedChatRejection(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ChatRejectionWireSchema`. */
+export function encodeUnvalidatedChatRejection(value: ChatRejection): Record<string, unknown> {
+    return {
+        "request_id": value.requestId,
+        "reason": value.reason,
+    };
+}
+
+export interface ChatMessage {
+    messageId: string;
+    author: string;
+    text: string;
+    sentAt: Date;
+}
+
+export const ChatMessageWireSchema = lazySchema(() => z.object({
+    "message_id": z.string(),
+    "author": z.string(),
+    "text": z.string(),
+    "sent_at": z.string().refine((value) => isValidISODate(value)),
+}));
+
+export function decodeChatMessage(value: unknown): ChatMessage {
+    return decodeValidatedChatMessage(ChatMessageWireSchema().parse(value));
+}
+
+/** Decodes a value that `ChatMessageWireSchema` has already parsed. */
+export function decodeValidatedChatMessage(value: unknown): ChatMessage {
+    const object = value as Record<string, unknown>;
+    return {
+        messageId: object["message_id"] as string,
+        author: object["author"] as string,
+        text: object["text"] as string,
+        sentAt: new Date(object["sent_at"] as string),
+    };
+}
+
+export function encodeChatMessage(value: ChatMessage): unknown {
+    return ChatMessageWireSchema().parse(encodeUnvalidatedChatMessage(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ChatMessageWireSchema`. */
+export function encodeUnvalidatedChatMessage(value: ChatMessage): Record<string, unknown> {
+    return {
+        "message_id": value.messageId,
+        "author": value.author,
+        "text": value.text,
+        "sent_at": serializeDate(value.sentAt),
+    };
+}
+
+export interface ChatMember {
+    nickname: string;
+}
+
+export const ChatMemberWireSchema = lazySchema(() => z.object({
+    "nickname": z.string(),
+}));
+
+export function decodeChatMember(value: unknown): ChatMember {
+    return decodeValidatedChatMember(ChatMemberWireSchema().parse(value));
+}
+
+/** Decodes a value that `ChatMemberWireSchema` has already parsed. */
+export function decodeValidatedChatMember(value: unknown): ChatMember {
+    const object = value as Record<string, unknown>;
+    return {
+        nickname: object["nickname"] as string,
+    };
+}
+
+export function encodeChatMember(value: ChatMember): unknown {
+    return ChatMemberWireSchema().parse(encodeUnvalidatedChatMember(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ChatMemberWireSchema`. */
+export function encodeUnvalidatedChatMember(value: ChatMember): Record<string, unknown> {
+    return {
+        "nickname": value.nickname,
+    };
+}

@@ -14,15 +14,23 @@ import {
     validateGeneratedResponseStatus,
     createGeneratedEventStreamAbortController,
     sendGeneratedEventStream,
-    generatedEventStreamKeepAliveInterval
+    generatedEventStreamKeepAliveInterval,
+    createGeneratedMessageChannelServer,
+    serveGeneratedMessageChannel,
+    takeGeneratedUpgrade
 } from "./runtime.js";
-import { GeneratedValidationError, type GeneratedResponse, type GeneratedEventFrame, type StreamMessage } from "./runtime.js";
+import { GeneratedValidationError, type GeneratedResponse, type GeneratedEventFrame, type StreamMessage, type GeneratedChannelMessageEnvelope, type GeneratedMessageChannelOptions } from "./runtime.js";
 import {
+    ChatMemberWireSchema,
+    ChatMessageWireSchema,
+    ChatReceiptWireSchema,
+    ChatRejectionWireSchema,
     NotificationEnvelopeWireSchema,
     ReportFailureWireSchema,
     ReportProgressWireSchema,
     ReportRowWireSchema,
     ReportSummaryWireSchema,
+    decodeChatDraft,
     decodeLedgerBatch,
     decodeProfilePatch,
     decodeReportRequest,
@@ -31,10 +39,19 @@ import {
     encodePhotoReceipt,
     encodeProfile,
     encodeProfilePatch,
+    encodeUnvalidatedChatMember,
+    encodeUnvalidatedChatMessage,
+    encodeUnvalidatedChatReceipt,
+    encodeUnvalidatedChatRejection,
     encodeUnvalidatedReportFailure,
     encodeUnvalidatedReportProgress,
     encodeUnvalidatedReportRow,
     encodeUnvalidatedReportSummary,
+    type ChatDraft,
+    type ChatMember,
+    type ChatMessage,
+    type ChatReceipt,
+    type ChatRejection,
     type LedgerBatch,
     type NotificationEnvelope,
     type PhotoReceipt,
@@ -54,7 +71,8 @@ export type GeneratedOperationId =
     | "Future.Profiles.ProcessLedger"
     | "Future.Profiles.RawReceipts"
     | "Showcase.EventStreams.WatchNotifications"
-    | "Showcase.EventStreams.GenerateReport";
+    | "Showcase.EventStreams.GenerateReport"
+    | "Showcase.WebSockets.Chat";
 
 export type GeneratedSchemaBinding<Output = unknown, Input = unknown> = z.ZodType<Output, Input>;
 
@@ -71,6 +89,12 @@ export interface GeneratedEventStreamBinding<EventData = Record<string, unknown>
     events?: { readonly [Type in keyof EventData]?: GeneratedSchemaBinding<EventData[Type]> };
 }
 
+/** Bindings of a message-channel operation: an input schema. Channel messages have no bindings. */
+export interface GeneratedMessageChannelBinding {
+    input?: GeneratedSchemaBinding;
+    /** Message channels have no output. */
+    output?: never;
+}
 export type GeneratedMaybePromise<Value> = Value | Promise<Value>;
 
 export interface GeneratedRequestPolicy<Context = unknown> {
@@ -139,6 +163,8 @@ export interface GeneratedRouteOptions<Integration extends GeneratedRequestInteg
     multipart?: Multipart;
     /** Milliseconds between `: keep-alive` comments on event streams. Defaults to 15 000. */
     eventStreamKeepAliveIntervalMs?: number;
+    /** Limits and keep-alive of message channels. */
+    messageChannels?: GeneratedMessageChannelOptions;
 }
 
 const generatedRequestContexts = new WeakMap<Request, unknown>();
@@ -170,6 +196,7 @@ export interface GeneratedSchemaBindings {
     futureProfilesRawReceipts?: GeneratedOperationBinding<unknown, unknown, unknown>;
     showcaseEventStreamsWatchNotifications?: GeneratedEventStreamBinding<{ notification: NotificationEnvelope }>;
     showcaseEventStreamsGenerateReport?: GeneratedEventStreamBinding<{ progress: ReportProgress; rowReady: ReportRow; completed: ReportSummary; failed: ReportFailure }>;
+    showcaseWebSocketsChat?: GeneratedMessageChannelBinding;
 }
 
 export type GeneratedHandlerInput<Binding, Default> = Binding extends { input?: infer Schema }
@@ -323,6 +350,74 @@ function encodeEvent_showcaseEventStreamsGenerateReport(event: ShowcaseEventStre
     }
 }
 export type ShowcaseEventStreamsGenerateReportHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseEventStreamsGenerateReport"], ShowcaseEventStreamsGenerateReportInput>, context: GeneratedHandlerContext<Integration, "secured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<ShowcaseEventStreamsGenerateReportEvent<Bindings["showcaseEventStreamsGenerateReport"]>>>;
+export interface ShowcaseWebSocketsChatInput {
+    roomId: string;
+    nickname?: string;
+    clientVersion?: string;
+    apiKey: string;
+}
+export type ShowcaseWebSocketsChatClientMessage =
+    | { type: "say"; data: ChatDraft }
+    | { type: "typing" };
+
+export type ShowcaseWebSocketsChatServerMessage =
+    | { type: "accepted"; data: ChatReceipt }
+    | { type: "rejected"; data: ChatRejection }
+    | { type: "message"; data: ChatMessage }
+    | { type: "memberTyping"; data: ChatMember }
+    | { type: "roomClosing" };
+
+/** Decodes a client message by its wire name. Returns `undefined` for an undeclared type and throws on undecodable data. */
+export function decodeShowcaseWebSocketsChatClientMessage(message: GeneratedChannelMessageEnvelope): ShowcaseWebSocketsChatClientMessage | undefined {
+    switch (message.type) {
+        case "say":
+            return { type: "say", data: decodeChatDraft(message.data) };
+        case "typing":
+            return { type: "typing" };
+        default:
+            return undefined;
+    }
+}
+
+export const ShowcaseWebSocketsChatServerMessageWireSchema = lazySchema(() => z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("accepted"),
+        data: ChatReceiptWireSchema(),
+    }),
+    z.object({
+        type: z.literal("rejected"),
+        data: ChatRejectionWireSchema(),
+    }),
+    z.object({
+        type: z.literal("message"),
+        data: ChatMessageWireSchema(),
+    }),
+    z.object({
+        type: z.literal("member_typing"),
+        data: ChatMemberWireSchema(),
+    }),
+    z.object({
+        type: z.literal("room_closing"),
+    })
+]));
+
+export function encodeShowcaseWebSocketsChatServerMessage(value: ShowcaseWebSocketsChatServerMessage): z.output<ReturnType<typeof ShowcaseWebSocketsChatServerMessageWireSchema>> {
+    switch (value.type) {
+        case "accepted":
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "accepted", data: encodeUnvalidatedChatReceipt(value.data) });
+        case "rejected":
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "rejected", data: encodeUnvalidatedChatRejection(value.data) });
+        case "message":
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "message", data: encodeUnvalidatedChatMessage(value.data) });
+        case "memberTyping":
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "member_typing", data: encodeUnvalidatedChatMember(value.data) });
+        case "roomClosing":
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "room_closing" });
+        default:
+            throw new Error("Undeclared server message type");
+    }
+}
+export type ShowcaseWebSocketsChatHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>, context: GeneratedHandlerContext<Integration, "secured">, incoming: AsyncIterable<ShowcaseWebSocketsChatClientMessage>, signal: AbortSignal) => GeneratedMaybePromise<AsyncIterable<ShowcaseWebSocketsChatServerMessage>>;
 
 export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
     futureProfilesGetProfile?: FutureProfilesGetProfileHandler<Bindings, Integration>;
@@ -332,10 +427,12 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     futureProfilesRawReceipts?: FutureProfilesRawReceiptsHandler<Bindings, Integration>;
     showcaseEventStreamsWatchNotifications?: ShowcaseEventStreamsWatchNotificationsHandler<Bindings, Integration>;
     showcaseEventStreamsGenerateReport?: ShowcaseEventStreamsGenerateReportHandler<Bindings, Integration>;
+    showcaseWebSocketsChat?: ShowcaseWebSocketsChatHandler<Bindings, Integration>;
 }
 
 export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
     const eventStreamKeepAliveIntervalMs = generatedEventStreamKeepAliveInterval(options?.eventStreamKeepAliveIntervalMs);
+    const messageChannels = createGeneratedMessageChannelServer(options?.messageChannels);
     const handler_futureProfilesGetProfile = handlers.futureProfilesGetProfile;
     if (handler_futureProfilesGetProfile) {
 
@@ -1039,6 +1136,96 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Showcase.EventStreams.GenerateReport", "output", failure));
+                        }
+                    });
+    }
+    const handler_showcaseWebSocketsChat = handlers.showcaseWebSocketsChat;
+    if (handler_showcaseWebSocketsChat) {
+                    if (bindings?.showcaseWebSocketsChat?.output) { throw new Error("Message channel operation showcaseWebSocketsChat does not support an output schema binding"); }
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+
+                    const sendPublicError_showcaseWebSocketsChat = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/showcase/rooms/:room_id/chat", ...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseWebSocketsChat ?? []), generatedRequestContextMiddleware(options?.integration?.secured), async (request: Request, response: Response, next: NextFunction) => {
+                            const upgrade = takeGeneratedUpgrade(request);
+                            if (!upgrade) {
+                                response.status(426).set("Upgrade", "websocket").end();
+                                return;
+                            }
+                            let decodedInput: ShowcaseWebSocketsChatInput;
+                            try {
+                                        const raw_roomId = readRequestParameter(request, "path", "room_id");
+                                    const parsed_roomId = parseParameterString(raw_roomId, "room_id", true);
+                                    const raw_nickname = readRequestParameter(request, "query", "nickname");
+                                    const parsed_nickname = parseParameterString(raw_nickname, "nickname", false);
+                                    const raw_clientVersion = readRequestParameter(request, "header", "X-Client-Version");
+                                    const parsed_clientVersion = parseParameterString(raw_clientVersion, "X-Client-Version", false);
+                                    const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+
+                                    decodedInput = {
+                                        roomId: parsed_roomId,
+                                        nickname: parsed_nickname,
+                                        clientVersion: parsed_clientVersion,
+                                        apiKey: parsed_apiKey,
+                                    } as ShowcaseWebSocketsChatInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.WebSockets.Chat", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>;
+                            try {
+                                input = (bindings?.showcaseWebSocketsChat?.input ? bindings.showcaseWebSocketsChat.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.WebSockets.Chat", "input", error) : error);
+                                return;
+                            }
+
+                            try {
+                                await serveGeneratedMessageChannel(
+                                    messageChannels,
+                                    upgrade,
+                                    "Showcase.WebSockets.Chat",
+                                    (incoming: AsyncIterable<ShowcaseWebSocketsChatClientMessage>, signal: AbortSignal) => handler_showcaseWebSocketsChat(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request), incoming, signal),
+                                    decodeShowcaseWebSocketsChatClientMessage,
+                                    (message: ShowcaseWebSocketsChatServerMessage) => stringifyJsonResponse(encodeShowcaseWebSocketsChatServerMessage(message))
+                                );
+                            } catch (error) {
+                                next(error);
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = {
+                                kind: "generated-response" as const,
+                                status: mapped.status,
+                                headers: { ...mapped.headers },
+                                value: false ? undefined : mapped.value,
+                            };
+                            if (!sendPublicError_showcaseWebSocketsChat(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.WebSockets.Chat", "output", failure));
                         }
                     });
     }

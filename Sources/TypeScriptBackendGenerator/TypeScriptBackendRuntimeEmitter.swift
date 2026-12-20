@@ -1,10 +1,13 @@
 struct TypeScriptBackendRuntimeEmitter {
+    /// Whether the package declares message channels, whose runtime needs the `ws` package.
+    let includesMessageChannels: Bool
+
     func source() -> String {
         """
         // Generated code. Do not edit.
 
         import { once } from "node:events";
-        import type { ServerResponse } from "node:http";
+        \(includesMessageChannels ? messageChannelImports : "import type { ServerResponse } from \"node:http\";")
         import { parse, parseNumberAndBigInt, stringify } from "lossless-json";
 
         export class GeneratedValidationError extends Error {
@@ -527,7 +530,7 @@ struct TypeScriptBackendRuntimeEmitter {
                 throw new Error(`Invalid time parameter: ${name}`);
             }
             return text;
-        }
+        }\(includesMessageChannels ? "\n\n" + messageChannelRuntime : "")
         """
     }
 }

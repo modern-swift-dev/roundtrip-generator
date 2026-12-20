@@ -37,7 +37,7 @@ public struct TypeScriptBackendApiPackageGenerator {
             ]
         }
         files += [
-            .init(relativePath: "\(sourceRoot)/runtime.ts", contents: TypeScriptBackendRuntimeEmitter().source()),
+            .init(relativePath: "\(sourceRoot)/runtime.ts", contents: TypeScriptBackendRuntimeEmitter(includesMessageChannels: hasMessageChannels).source()),
             .init(relativePath: "\(sourceRoot)/models.ts", contents: models.source()),
             .init(relativePath: "\(sourceRoot)/routes.ts", contents: TypeScriptBackendRoutesEmitter(package: package, models: models).source()),
             .init(relativePath: "\(sourceRoot)/index.ts", contents: generatedIndex())
@@ -49,7 +49,6 @@ public struct TypeScriptBackendApiPackageGenerator {
     private func validate() throws {
         try package.validateEventStreams()
         try package.validateMessageChannels()
-        try package.rejectMessageChannels(target: .expressBackend)
         guard options.layout == .existingProject || options.packageName.isValidBackendPackageName else {
             throw TypeScriptBackendGeneratorError.invalidPackageName(options.packageName)
         }
@@ -58,6 +57,12 @@ public struct TypeScriptBackendApiPackageGenerator {
         }
         for operation in allOperations() {
             try validate(operation: operation)
+            // Schema bindings apply to an operation's input and output, not to channel messages.
+            if operation.response.messageChannel?.dataTypes.contains(where: \.containsBackendCustomizableType) == true {
+                throw TypeScriptBackendGeneratorError.invalidPackage(
+                    reason: "operation \(operation.name) has a channel message whose data needs a schema binding, which message channels do not support",
+                )
+            }
             switch operation.request {
                 case .json:
                     break
@@ -335,8 +340,14 @@ public struct TypeScriptBackendApiPackageGenerator {
         }
     }
 
+    private var hasMessageChannels: Bool {
+        allOperations().contains { $0.response.messageChannel != nil }
+    }
+
     private func packageJSON() -> String {
-        """
+        let webSocketDependency = hasMessageChannels ? ",\n    \"ws\": \"^8.23.0\"" : ""
+        let webSocketTypes = hasMessageChannels ? "\n    \"@types/ws\": \"^8.18.1\"," : ""
+        return """
         {
           "x-generated": "Generated code. Do not edit.",
           "name": \(options.packageName.backendStringLiteral),
@@ -350,11 +361,11 @@ public struct TypeScriptBackendApiPackageGenerator {
           "dependencies": {
             "express": "^5.3.0",
             "lossless-json": "^4.3.4",
-            "zod": "^4.6.7"
+            "zod": "^4.6.7"\(webSocketDependency)
           },
           "devDependencies": {
             "@types/express": "^5.0.6",
-            "@types/node": "^26.6.12",
+            "@types/node": "^26.6.12",\(webSocketTypes)
             "typescript": "^7.1.2"
           }
         }

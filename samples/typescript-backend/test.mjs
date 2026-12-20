@@ -1,10 +1,15 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createApp, notificationStreamProbe, patchHandlerCalls } from "./dist/server.js";
+import express from "express";
+import WebSocketClient from "ws";
+import { attachGeneratedWebSockets, registerGeneratedRoutes } from "./dist/index.js";
+import { chatProbe, createApp, integration, notificationStreamProbe, patchHandlerCalls } from "./dist/server.js";
 
-const server = createApp(20).listen(0);
+const app = createApp(20, { pingIntervalMs: 30, maxMessageBytes: 1024 });
+const server = app.listen(0);
 await new Promise((resolve) => server.once("listening", resolve));
+attachGeneratedWebSockets(server, app);
 
 /** Reads a whole response with node:http, which reports whether the server ended it or aborted the connection. */
 function rawGet(url, headers = {}) {
@@ -24,6 +29,49 @@ async function waitFor(condition) {
         await sleep(10);
     }
     assert.ok(condition());
+}
+
+/** A `roundtrip.header.<name>.<value>` subprotocol entry, which carries a header the way browsers must. */
+function headerProtocol(name, value) {
+    return `roundtrip.header.${Buffer.from(name).toString("base64url")}.${Buffer.from(value).toString("base64url")}`;
+}
+
+/**
+ * Opens a channel with the `ws` client, which can send real headers, binary frames and skip pongs.
+ * Rejects with the status and body of a refused handshake.
+ */
+function connect(url, { protocols = [], headers = {}, autoPong = true } = {}) {
+    return new Promise((resolve, reject) => {
+        const socket = new WebSocketClient(url, protocols, { headers, autoPong });
+        const received = [];
+        let pings = 0;
+        socket.on("ping", () => { pings += 1; });
+        socket.on("message", (data) => received.push(data.toString()));
+        const closed = new Promise((resolveClose) => socket.once("close", (code, reason) => resolveClose({ code, reason: reason.toString() })));
+        socket.once("open", () => resolve({ socket, received, closed, pings: () => pings }));
+        socket.once("unexpected-response", (_request, response) => {
+            let body = "";
+            response.setEncoding("utf8");
+            response.on("data", (chunk) => { body += chunk; });
+            response.on("end", () => reject({ status: response.statusCode, body }));
+        });
+        socket.once("error", reject);
+    });
+}
+
+/** Sends a raw upgrade request and reads whatever the server writes until it closes the socket. */
+function rawUpgrade(port, path) {
+    return new Promise((resolve, reject) => {
+        const request = http.get({ port, path, headers: { Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13", "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==" } });
+        request.on("response", (response) => {
+            let body = "";
+            response.setEncoding("utf8");
+            response.on("data", (chunk) => { body += chunk; });
+            response.on("end", () => response.socket.once("close", () => resolve({ status: response.statusCode, body })));
+        });
+        request.on("upgrade", () => reject(new Error("Unexpected upgrade")));
+        request.on("error", reject);
+    });
 }
 
 try {
@@ -237,6 +285,153 @@ try {
         "",
         ""
     ].join("\n"));
+
+    // Message channels. A browser carries every header, Authorization included, in subprotocol entries after `roundtrip`.
+    const chatUrl = `ws://127.0.0.1:${address.port}/showcase/rooms/lobby/chat`;
+    const browserProtocols = ["roundtrip", headerProtocol("Authorization", "Bearer future-user"), headerProtocol("X-Client-Version", "2.1.0")];
+    const browser = new WebSocket(`${chatUrl}?nickname=ada`, browserProtocols);
+    const browserMessages = [];
+    browser.addEventListener("message", (event) => browserMessages.push(JSON.parse(event.data)));
+    const browserClosed = new Promise((resolve) => browser.addEventListener("close", (event) => resolve({ code: event.code, reason: event.reason })));
+    await new Promise((resolve, reject) => {
+        browser.addEventListener("open", resolve, { once: true });
+        browser.addEventListener("error", reject, { once: true });
+    });
+    assert.equal(browser.protocol, "roundtrip");
+    assert.equal(chatProbe.clientVersion, "2.1.0");
+    assert.equal(chatProbe.order, "auth,context,handler");
+
+    browser.send(JSON.stringify({ type: "say", data: { request_id: "r1", text: "hello" } }));
+    await waitFor(() => browserMessages.length === 2);
+    assert.deepEqual(browserMessages[0], { type: "accepted", data: { request_id: "r1", message_id: "message-1" } });
+    assert.equal(browserMessages[1].type, "message");
+    assert.deepEqual({ ...browserMessages[1].data, sent_at: undefined }, { message_id: "message-1", author: "ada", text: "hello", sent_at: undefined });
+    assert.ok(!Number.isNaN(Date.parse(browserMessages[1].data.sent_at)));
+
+    // An undeclared type is skipped; a data-less message carries no `data`.
+    browser.send(JSON.stringify({ type: "wave", data: 1 }));
+    browser.send(JSON.stringify({ type: "typing" }));
+    browser.send(JSON.stringify({ type: "say", data: { request_id: "r2", text: "  " } }));
+    await waitFor(() => browserMessages.length === 4);
+    assert.deepEqual(browserMessages[2], { type: "member_typing", data: { nickname: "ada" } });
+    assert.deepEqual(browserMessages[3], { type: "rejected", data: { request_id: "r2", reason: "Message text is blank" } });
+
+    browser.send(JSON.stringify({ type: "say", data: { request_id: "r3", text: "/close" } }));
+    assert.deepEqual(await browserClosed, { code: 1000, reason: "" });
+    assert.deepEqual(browserMessages[4], { type: "room_closing" });
+    await waitFor(() => chatProbe.finished);
+
+    // A header the request really carries wins over a subprotocol entry; a native client may offer no subprotocol.
+    const overridden = await connect(chatUrl, {
+        protocols: ["roundtrip", headerProtocol("Authorization", "Bearer intruder"), headerProtocol("X-Client-Version", "entry")],
+        headers: { Authorization: "Bearer future-user", "X-Client-Version": "header" }
+    });
+    assert.equal(overridden.socket.protocol, "roundtrip");
+    assert.equal(chatProbe.clientVersion, "header");
+    overridden.socket.close(1000);
+    await overridden.closed;
+    const native = await connect(chatUrl, { headers: { Authorization: "Bearer future-user" } });
+    assert.equal(native.socket.protocol, "");
+    assert.equal(chatProbe.clientVersion, undefined);
+    native.socket.send(JSON.stringify({ type: "typing" }));
+    await waitFor(() => native.received.length === 1);
+    assert.equal(native.received[0], '{"type":"member_typing","data":{"nickname":"anonymous"}}');
+    // The server pings every 30 ms in this test; the client answers.
+    await waitFor(() => native.pings() >= 2);
+    native.socket.close(1000);
+    assert.equal((await native.closed).code, 1000);
+    await waitFor(() => chatProbe.cancelled && chatProbe.finished);
+
+    // Before the upgrade, a channel route answers like any other route.
+    await assert.rejects(connect(chatUrl, { protocols: ["roundtrip"] }), { status: 401, body: '{"code":"AUTH_REQUIRED"}' });
+    await assert.rejects(connect(chatUrl, { protocols: ["roundtrip", headerProtocol("Authorization", "Bearer intruder")] }), { status: 401 });
+    const unknownUpgrade = await rawUpgrade(address.port, "/showcase/rooms/lobby/unknown");
+    assert.equal(unknownUpgrade.status, 404);
+    const notUpgraded = await fetch(`${base}/showcase/rooms/lobby/chat`, { headers: authorization });
+    assert.equal(notUpgraded.status, 426);
+    assert.equal(notUpgraded.headers.get("upgrade"), "websocket");
+
+    // Invalid frames close the channel and cancel the handler's sequence.
+    const authorized = { protocols: ["roundtrip", headerProtocol("Authorization", "Bearer future-user")] };
+    for (const [frame, code] of [
+        [Buffer.from("{}"), 1003],
+        ["not json", 1007],
+        ["[1]", 1007],
+        ['{"data":{}}', 1007],
+        ['{"type":"say","data":{"request_id":"r1","text":1}}', 1007],
+        ['{"type":"say"}', 1007],
+        [JSON.stringify({ type: "say", data: { request_id: "r1", text: "x".repeat(1024) } }), 1009]
+    ]) {
+        const channel = await connect(chatUrl, authorized);
+        channel.socket.send(frame, { binary: Buffer.isBuffer(frame) });
+        assert.equal((await channel.closed).code, code, String(frame));
+        await waitFor(() => chatProbe.cancelled && chatProbe.finished);
+    }
+
+    // A client that disconnects or stops answering pings ends the channel.
+    const dropped = await connect(chatUrl, authorized);
+    dropped.socket.terminate();
+    await waitFor(() => chatProbe.cancelled && chatProbe.finished);
+    const silent = await connect(chatUrl, { ...authorized, autoPong: false });
+    assert.equal((await silent.closed).code, 1006);
+    await waitFor(() => chatProbe.cancelled && chatProbe.finished);
+
+    // Limits, handler failures and invalid server messages, with handlers of the test's own.
+    const probe = { finalized: false };
+    const custom = express();
+    registerGeneratedRoutes(custom, {
+        showcaseWebSocketsChat: async (input, _context, incoming, signal) => {
+            switch (input.roomId) {
+                case "forbidden":
+                    throw new Error("Forbidden room");
+                case "not-iterable":
+                    return { not: "iterable" };
+                case "idle":
+                    return (async function* () {
+                        await new Promise((resolve) => signal.addEventListener("abort", resolve, { once: true }));
+                    })();
+                default:
+                    return (async function* () {
+                        try {
+                            for await (const message of incoming) {
+                                if (input.roomId === "throws") throw new Error("boom");
+                                yield message.type === "typing" ? { type: "memberTyping", data: { nickname: 7 } } : message;
+                            }
+                        } finally {
+                            probe.finalized = true;
+                        }
+                    })();
+            }
+        }
+    }, undefined, { integration, messageChannels: { bufferSize: 2 } });
+    custom.use((error, _request, response, _next) => {
+        response.status(error.message === "Forbidden room" ? 403 : 500).json({ code: error.name });
+    });
+    const customServer = custom.listen(0);
+    await new Promise((resolve) => customServer.once("listening", resolve));
+    attachGeneratedWebSockets(customServer, custom);
+    try {
+        const customUrl = (room) => `ws://127.0.0.1:${customServer.address().port}/showcase/rooms/${room}/chat`;
+        await assert.rejects(connect(customUrl("forbidden"), authorized), { status: 403, body: '{"code":"Error"}' });
+        await assert.rejects(connect(customUrl("not-iterable"), authorized), { status: 500, body: '{"code":"GeneratedValidationError"}' });
+
+        const idle = await connect(customUrl("idle"), authorized);
+        for (let index = 0; index < 3; index += 1) {
+            idle.socket.send('{"type":"typing"}');
+        }
+        assert.deepEqual(await idle.closed, { code: 1008, reason: "Too many buffered messages" });
+
+        for (const [room, code] of [["invalid-output", 1011], ["throws", 1011]]) {
+            probe.finalized = false;
+            const channel = await connect(customUrl(room), authorized);
+            channel.socket.send('{"type":"typing"}');
+            assert.equal((await channel.closed).code, code, room);
+            await waitFor(() => probe.finalized);
+        }
+    } finally {
+        customServer.closeAllConnections();
+        await new Promise((resolve, reject) => customServer.close((error) => error ? reject(error) : resolve()));
+    }
 } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

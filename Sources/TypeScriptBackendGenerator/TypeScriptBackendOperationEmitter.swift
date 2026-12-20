@@ -36,6 +36,9 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     func handlerDeclaration() -> String {
+        if messageChannel != nil {
+            return messageChannelHandlerDeclaration()
+        }
         let requestType = handlerRequestType()
         let responseType = handlerResponseType()
         let inputDeclaration = parameterInputDeclaration()
@@ -178,6 +181,9 @@ struct TypeScriptBackendOperationEmitter {
 
     /// The type of this operation's entry in `GeneratedSchemaBindings`.
     func schemaBindingType() -> String {
+        if messageChannel != nil {
+            return "GeneratedMessageChannelBinding"
+        }
         if let eventStream {
             let data = eventStream.events.compactMap { event in
                 event.dataType.map { "\(event.propertyName.backendPropertyName): \(models.typeDeclaration(for: $0))" }
@@ -246,6 +252,9 @@ struct TypeScriptBackendOperationEmitter {
                 lines.append("if (!bindings?.\(handlerName)?.events?.[\(type.backendStringLiteral)]) { throw new Error(\"Missing schema binding for \(handlerName) event \(type)\"); }")
             }
         }
+        if messageChannel != nil {
+            lines.append("if (bindings?.\(handlerName)?.output) { throw new Error(\"Message channel operation \(handlerName) does not support an output schema binding\"); }")
+        }
         return lines.joined(separator: "\n")
     }
 
@@ -268,6 +277,9 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     private func routeSource(handlerVariable: String) -> String {
+        if messageChannel != nil {
+            return messageChannelRouteSource(handlerVariable: handlerVariable)
+        }
         let path = relativePath()
         let method = operation.method.rawValue
         let status = operation.acceptableStatuses.first ?? 200
@@ -284,21 +296,7 @@ struct TypeScriptBackendOperationEmitter {
         return """
             app.\(method)(\(path.backendStringLiteral)\(routeMiddleware), async (request: Request, response: Response, next: NextFunction) => {
             \(applicationRequestPreparation().prepad(4))
-                let decodedInput: \(handlerRequestType());
-                try {
-            \(requestDecodeLines().prepad(4))
-                } catch (error) {
-                    next(new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "input", error));
-                    return;
-                }
-
-                let input: GeneratedHandlerInput<Bindings["\(handlerName)"], \(handlerRequestType())>;
-                try {
-                    input = (bindings?.\(handlerName)?.input ? bindings.\(handlerName).input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["\(handlerName)"], \(handlerRequestType())>;
-                } catch (error) {
-                    next(error instanceof z.ZodError ? new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "input", error) : error);
-                    return;
-                }
+        \(inputDecodingSource())
 
             \(eventStreamCancellationSource().prepad(4))
                 try {
@@ -314,6 +312,28 @@ struct TypeScriptBackendOperationEmitter {
                     next(error);
                 }
             }, \(errorMiddlewareSource()));
+        """
+    }
+
+    /// Decodes the request into the handler's `input`, or passes an input validation error to `next`.
+    /// Its lines are indented for the body of a route handler.
+    private func inputDecodingSource() -> String {
+        """
+                let decodedInput: \(handlerRequestType());
+                try {
+            \(requestDecodeLines().prepad(4))
+                } catch (error) {
+                    next(new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "input", error));
+                    return;
+                }
+
+                let input: GeneratedHandlerInput<Bindings["\(handlerName)"], \(handlerRequestType())>;
+                try {
+                    input = (bindings?.\(handlerName)?.input ? bindings.\(handlerName).input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["\(handlerName)"], \(handlerRequestType())>;
+                } catch (error) {
+                    next(error instanceof z.ZodError ? new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "input", error) : error);
+                    return;
+                }
         """
     }
 
@@ -439,7 +459,7 @@ struct TypeScriptBackendOperationEmitter {
             case let .eventStream(stream):
                 stream.resumable ? "AsyncIterable<StreamMessage<\(boundEventTypeName)>>" : "AsyncIterable<\(boundEventTypeName)>"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                "AsyncIterable<\(serverMessageTypeName)>"
         }
     }
 
@@ -574,7 +594,7 @@ struct TypeScriptBackendOperationEmitter {
                     : "(event: \(boundEventTypeName)) => \(eventEncoderName)(\(eventBinderName)(event))"
                 return "await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, \(encoder));"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                preconditionFailure("Message channel routes complete an upgrade instead of writing a response")
         }
     }
 
@@ -836,6 +856,135 @@ struct TypeScriptBackendOperationEmitter {
     }
 }
 
+extension TypeScriptBackendOperationEmitter {
+    var messageChannel: ApiMessageChannel? {
+        operation.response.messageChannel
+    }
+
+    var clientMessageTypeName: String {
+        "\(operationTypeName)ClientMessage"
+    }
+
+    var serverMessageTypeName: String {
+        "\(operationTypeName)ServerMessage"
+    }
+
+    /// The handler receives the incoming client messages and a signal, and returns the server messages; returning upgrades the connection.
+    private func messageChannelHandlerDeclaration() -> String {
+        """
+        \(parameterInputDeclaration())
+        \(messageChannelDeclarations())
+        export type \(operationTypeName)Handler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings[\"\(handlerName)\"], \(handlerRequestType())>, context: GeneratedHandlerContext<Integration, "\(requestPolicy.rawValue)">, incoming: AsyncIterable<\(clientMessageTypeName)>, signal: AbortSignal) => GeneratedMaybePromise<\(handlerResponseType(for: operation.response))>;
+        """
+    }
+
+    /// The client and server message unions, the client message decoder and the server message codec.
+    private func messageChannelDeclarations() -> String {
+        guard let messageChannel else {
+            return ""
+        }
+        func union(_ messages: [ApiChannelMessage]) -> String {
+            messages.map { message in
+                let type = message.propertyName.backendPropertyName.backendStringLiteral
+                return if let dataType = message.dataType {
+                    "    | { type: \(type); data: \(models.typeDeclaration(for: dataType)) }"
+                } else {
+                    "    | { type: \(type) }"
+                }
+            }
+            .joined(separator: "\n")
+        }
+        let decoderCases = messageChannel.clientMessages.map { message in
+            let type = message.propertyName.backendPropertyName.backendStringLiteral
+            let data = message.dataType.map {
+                ", data: \(models.decodeExpression(for: $0, value: "message.data", schemas: schemas))"
+            } ?? ""
+            return """
+            case \(message.rawName.backendStringLiteral):
+                return { type: \(type)\(data) };
+            """
+        }
+        let wireSchemaName = "\(serverMessageTypeName)WireSchema"
+        let schemaMembers = messageChannel.serverMessages.map { message in
+            let fields = ["type: z.literal(\(message.rawName.backendStringLiteral)),"]
+                + (message.dataType.map { ["data: \(models.schemaExpression(for: $0)),"] } ?? [])
+            return "z.object({\n\(fields.joined(separator: "\n").prepad())\n})"
+        }
+        let encoderCases = messageChannel.serverMessages.map { message in
+            let data = message.dataType.map {
+                ", data: \(models.encodeExpression(for: $0, value: "value.data", validation: .enclosingSchema, schemas: schemas))"
+            } ?? ""
+            return """
+            case \(message.propertyName.backendPropertyName.backendStringLiteral):
+                return \(wireSchemaName)().parse({ type: \(message.rawName.backendStringLiteral)\(data) });
+            """
+        }
+        return """
+        export type \(clientMessageTypeName) =
+        \(union(messageChannel.clientMessages));
+
+        export type \(serverMessageTypeName) =
+        \(union(messageChannel.serverMessages));
+
+        /** Decodes a client message by its wire name. Returns `undefined` for an undeclared type and throws on undecodable data. */
+        export function decode\(clientMessageTypeName)(message: GeneratedChannelMessageEnvelope): \(clientMessageTypeName) | undefined {
+            switch (message.type) {
+        \(decoderCases.joined(separator: "\n").prepad(2))
+                default:
+                    return undefined;
+            }
+        }
+
+        export const \(wireSchemaName) = lazySchema(() => z.discriminatedUnion("type", [
+        \(schemaMembers.joined(separator: ",\n").prepad())
+        ]));
+
+        export function encode\(serverMessageTypeName)(value: \(serverMessageTypeName)): z.output<ReturnType<typeof \(wireSchemaName)>> {
+            switch (value.type) {
+        \(encoderCases.joined(separator: "\n").prepad(2))
+                default:
+                    throw new Error("Undeclared server message type");
+            }
+        }
+        """
+    }
+
+    /// Runs the operation's middleware and input decoding as for any route, then hands the handler to the runtime, which upgrades
+    /// the connection once the handler returns. A request that is not a WebSocket upgrade gets `426 Upgrade Required`.
+    private func messageChannelRouteSource(handlerVariable: String) -> String {
+        let routeMiddleware = [
+            "...(options?.integration?.\(requestPolicy.rawValue)?.middleware ?? [])",
+            "...(options?.operationMiddleware?.\(handlerName) ?? [])",
+            "generatedRequestContextMiddleware(options?.integration?.\(requestPolicy.rawValue))"
+        ]
+        .map { ", \($0)" }
+        .joined()
+        return """
+            app.get(\(relativePath().backendStringLiteral)\(routeMiddleware), async (request: Request, response: Response, next: NextFunction) => {
+                const upgrade = takeGeneratedUpgrade(request);
+                if (!upgrade) {
+                    response.status(426).set("Upgrade", "websocket").end();
+                    return;
+                }
+        \(inputDecodingSource())
+
+                try {
+                    await serveGeneratedMessageChannel(
+                        messageChannels,
+                        upgrade,
+                        \(operationIdentifier.backendStringLiteral),
+                        (incoming: AsyncIterable<\(clientMessageTypeName)>, signal: AbortSignal) => \(handlerVariable)(input, generatedRequestContext<GeneratedHandlerContext<Integration, "\(requestPolicy.rawValue)">>(request), incoming, signal),
+                        decode\(clientMessageTypeName),
+                        (message: \(serverMessageTypeName)) => stringifyJsonResponse(encode\(serverMessageTypeName)(message))
+                    );
+                } catch (error) {
+                    next(error);
+                }
+            }, \(errorMiddlewareSource()));
+        """
+    }
+}
+
 struct TypeScriptBackendRoutesEmitter {
     let package: ApiPackage
     let models: TypeScriptBackendModelEmitter
@@ -884,7 +1033,27 @@ struct TypeScriptBackendRoutesEmitter {
         let keepAliveResolution = hasEventStreams
             ? "const eventStreamKeepAliveIntervalMs = generatedEventStreamKeepAliveInterval(options?.eventStreamKeepAliveIntervalMs);\n"
             : ""
-        let generatedContent = [handlers, fields, keepAliveResolution, routes, publicErrorBodyType, schemaDeclarations]
+        let hasMessageChannels = operations.contains { $0.messageChannel != nil }
+        let messageChannelServerCreation = hasMessageChannels
+            ? "const messageChannels = createGeneratedMessageChannelServer(options?.messageChannels);\n"
+            : ""
+        let messageChannelOption = hasMessageChannels
+            ? "\n    /** Limits and keep-alive of message channels. */\n    messageChannels?: GeneratedMessageChannelOptions;"
+            : ""
+        let messageChannelBinding = hasMessageChannels
+            ? """
+
+
+            /** Bindings of a message-channel operation: an input schema. Channel messages have no bindings. */
+            export interface GeneratedMessageChannelBinding {
+                input?: GeneratedSchemaBinding;
+                /** Message channels have no output. */
+                output?: never;
+            }
+            """
+            : ""
+        let registrationPreamble = keepAliveResolution + messageChannelServerCreation
+        let generatedContent = [handlers, fields, registrationPreamble, routes, publicErrorBodyType, schemaDeclarations, messageChannelOption]
             .joined(separator: "\n")
         let imports = importedSymbols
             .filter { symbol in
@@ -903,11 +1072,12 @@ struct TypeScriptBackendRoutesEmitter {
             "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
             "generatedResponseHasBody", "normalizeGeneratedResponse", "serializeDate",
             "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64",
-            "createGeneratedEventStreamAbortController", "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval"
+            "createGeneratedEventStreamAbortController", "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval",
+            "createGeneratedMessageChannelServer", "serveGeneratedMessageChannel", "takeGeneratedUpgrade"
         ]
         .filter(generatedContent.contains)
         .joined(separator: ",\n    ")
-        let runtimeTypeImports = ["GeneratedEventFrame", "StreamMessage"]
+        let runtimeTypeImports = ["GeneratedEventFrame", "StreamMessage", "GeneratedChannelMessageEnvelope", "GeneratedMessageChannelOptions"]
             .filter(generatedContent.contains)
             .map { ", type \($0)" }
             .joined()
@@ -939,8 +1109,7 @@ struct TypeScriptBackendRoutesEmitter {
             /** Event streams bind each event's data instead. */
             output?: never;
             events?: { readonly [Type in keyof EventData]?: GeneratedSchemaBinding<EventData[Type]> };
-        }
-
+        }\(messageChannelBinding)
         export type GeneratedMaybePromise<Value> = Value | Promise<Value>;
 
         export interface GeneratedRequestPolicy<Context = unknown> {
@@ -1008,7 +1177,7 @@ struct TypeScriptBackendRoutesEmitter {
             integration?: Integration;
             multipart?: Multipart;
             /** Milliseconds between `: keep-alive` comments on event streams. Defaults to 15 000. */
-            eventStreamKeepAliveIntervalMs?: number;
+            eventStreamKeepAliveIntervalMs?: number;\(messageChannelOption)
         }
 
         const generatedRequestContexts = new WeakMap<Request, unknown>();
@@ -1065,7 +1234,7 @@ struct TypeScriptBackendRoutesEmitter {
         }
 
         export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
-        \((keepAliveResolution + routes).prepad())
+        \((registrationPreamble + routes).prepad())
         }
         """
     }

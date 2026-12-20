@@ -867,6 +867,7 @@ The executable sample and generated-package fixtures form the compatibility matr
 | Structured multipart required/additional parts and application upload rejection | `generatedPackageServesStructuredAndRawMultipartRequests`; sample profile-photo route |
 | Repeated receipt parts requiring byte-exact raw multipart | `generatedPackageServesStructuredAndRawMultipartRequests`; sample `POST /receipts/raw` |
 | Event streams: framing, data-less events, keep-alive, pre-stream errors, validation abort, event data bindings, disconnect cancellation and `Last-Event-ID` | `generated package serves event streams over HTTP`; sample `/showcase/events` routes |
+| Message channels: framing, both unions, subprotocol headers, context middleware, size and buffer limits, pre-upgrade errors, unknown types, close codes, ping and disconnect cancellation | sample `/showcase/rooms/{room_id}/chat` channel, exercised over a real WebSocket by `samples/typescript-backend/test.mjs` |
 | Absolute and runtime operation URLs | Explicitly excluded and rejected by `generatedBackendRejectsAbsoluteAndRuntimeOperationPaths`; the runtime receipt-image operation has no fabricated backend route |
 | Swift protocols, imports, and value/reference implementation choices | Not applicable to the TypeScript runtime, per the accepted generation-boundary decision |
 
@@ -962,6 +963,31 @@ registerGeneratedRoutes(app, handlers, bindings);
 A binding that rejects an event's value after the headers aborts the connection like any other invalid event.
 
 A resumable operation (`.eventStream(resumable: true)`) receives the `Last-Event-ID` request header as the optional `lastEventId` input field and yields `StreamMessage<Event>` values (`{ event, id? }`, exported from `runtime.ts`), so the handler chooses each event's `id:`.
+
+### Express backend message channels
+
+A message-channel operation generates two discriminated unions named after the operation with `ClientMessage` and `ServerMessage` suffixes, keyed by each message's mapped name, like event unions. `decode<Operation>ClientMessage` decodes a received `{ type, data? }` by wire name, and `<Operation>ServerMessageWireSchema` with `encode<Operation>ServerMessage` validate and encode a server message, with the same wire names and lossless numeric and scalar codecs as JSON bodies. The handler receives the incoming client messages as an `AsyncIterable` and an `AbortSignal`, and returns an `AsyncIterable` of server messages:
+
+```ts
+const handlers: GeneratedHandlers = {
+    showcaseWebSocketsChat: async (input, context, incoming, signal) => {
+        const room = await rooms.join(input.roomId, context); // a thrown error here is still an HTTP error
+        return (async function* () {
+            for await (const message of incoming) {
+                if (message.type === "typing") yield { type: "memberTyping", data: { nickname: room.nickname } };
+            }
+        })();
+    }
+};
+```
+
+Express has no WebSocket support, so the generated runtime uses the `ws` package, which a standalone package with message channels lists as a dependency; add `ws` (and `@types/ws`) yourself in an existing project. Routes never own the HTTP server: call `attachGeneratedWebSockets(server, app)` from `runtime.ts` once after `listen()`. It hands each `upgrade` request to the Express app with a response bound to the socket, so the operation's security, context and parameter middleware run as for any route. Until the handler returns, errors keep their ordinary HTTP responses, written to the socket, which then closes; the same happens to an `upgrade` request that matches no channel route. A channel route answers a request that is not a WebSocket upgrade with `426 Upgrade Required`. Returning the iterable completes the upgrade, so consume `incoming` inside it, never before returning.
+
+Browsers cannot set headers on a WebSocket, so before any middleware runs, `attachGeneratedWebSockets` copies each `roundtrip.header.<name>.<value>` subprotocol entry (both base64url-encoded without padding) into the request headers, unless the request carries the header itself. The handshake selects the `roundtrip` subprotocol whenever the client offers it and accepts clients that offer none.
+
+Each message is one JSON text frame, `{"type": "<wire name>", "data": ...}`. Undeclared types are skipped; a binary frame closes the channel with `1003`; a frame that is not a JSON object with a string `type`, or declared data that does not decode, closes it with `1007`. A received message larger than 1 MiB closes it with `1009`, and a 65th message waiting for the handler closes it with `1008`. The server pings every 15 seconds and terminates a connection that has not answered the previous ping. Change these limits with `GeneratedRouteOptions.messageChannels` (`maxMessageBytes`, `bufferSize`, `pingIntervalMs`). The returned iterable finishing closes the channel with `1000`; throwing, or yielding a message that fails validation, closes it with `1011`. However the channel closes, `incoming` ends (normally on `1000`, otherwise with a `GeneratedMessageChannelClosedError` carrying the code and reason), the handler's `AbortSignal` aborts, and the route calls `return()` on the iterator.
+
+A message-channel operation's entry in `GeneratedSchemaBindings` is a `GeneratedMessageChannelBinding`, which takes an `input` schema only. Channel messages have no schema bindings, so generation rejects a channel message whose data contains an unresolved external reference or a generic other than `PatchableValue`.
 
 ## TypeScript Client Integration
 

@@ -3,10 +3,12 @@ import { z } from "zod";
 import { createApp as createGeneratedApp } from "./app.js";
 import { setTimeout as sleep } from "node:timers/promises";
 import { generatedResponse, GeneratedValidationError } from "./generated/runtime.js";
-import type { StreamMessage } from "./generated/runtime.js";
+import type { GeneratedMessageChannelOptions, StreamMessage } from "./generated/runtime.js";
 import type {
     GeneratedHandlers,
     ShowcaseEventStreamsWatchNotificationsEvent,
+    ShowcaseWebSocketsChatClientMessage,
+    ShowcaseWebSocketsChatServerMessage,
     GeneratedMultipartAdapterFactory,
     GeneratedRequestPolicy
 } from "./generated/routes.js";
@@ -217,6 +219,44 @@ async function* watchNotifications(
     }
 }
 
+/** What the chat channel observed, for the WebSocket test. */
+export const chatProbe = { clientVersion: undefined as string | undefined, order: "", cancelled: false, finished: false };
+
+async function* chat(
+    nickname: string | undefined,
+    incoming: AsyncIterable<ShowcaseWebSocketsChatClientMessage>
+): AsyncGenerator<ShowcaseWebSocketsChatServerMessage> {
+    const author = nickname ?? "anonymous";
+    let sequence = 0;
+    try {
+        for await (const message of incoming) {
+            switch (message.type) {
+                case "say": {
+                    const { requestId, text } = message.data;
+                    if (text === "/close") {
+                        yield { type: "roomClosing" };
+                        return;
+                    }
+                    if (text.trim() === "") {
+                        yield { type: "rejected", data: { requestId, reason: "Message text is blank" } };
+                        break;
+                    }
+                    sequence += 1;
+                    const messageId = `message-${sequence}`;
+                    yield { type: "accepted", data: { requestId, messageId } };
+                    yield { type: "message", data: { messageId, author, text, sentAt: new Date() } };
+                    break;
+                }
+                case "typing":
+                    yield { type: "memberTyping", data: { nickname: author } };
+                    break;
+            }
+        }
+    } finally {
+        chatProbe.finished = true;
+    }
+}
+
 export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart> = {
     futureProfilesGetProfile: async (input, context) => {
         if (context.identity !== "future-user") throw new ProfileError({ status: 403, code: "FORBIDDEN" });
@@ -269,11 +309,20 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
             }
             yield { type: "completed" as const, data: { rowCount: rowLimit, completedAt: new Date("2026-09-21T12:34:56Z") } };
         })();
+    },
+    showcaseWebSocketsChat: async (input, context, incoming, signal) => {
+        context.order.push("handler");
+        chatProbe.clientVersion = input.clientVersion;
+        chatProbe.order = context.order.join(",");
+        chatProbe.cancelled = false;
+        chatProbe.finished = false;
+        signal.addEventListener("abort", () => { chatProbe.cancelled = true; }, { once: true });
+        return chat(input.nickname, incoming);
     }
 };
 
-export function createApp(eventStreamKeepAliveIntervalMs?: number) {
-    const app = createGeneratedApp(handlers, bindings, { integration, multipart, eventStreamKeepAliveIntervalMs });
+export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChannels?: GeneratedMessageChannelOptions) {
+    const app = createGeneratedApp(handlers, bindings, { integration, multipart, eventStreamKeepAliveIntervalMs, messageChannels });
     app.use((error: unknown, _request: Request, response: express.Response, _next: express.NextFunction) => {
         if (error instanceof ProfileError) {
             response.status(error.failure.status).json({ code: error.failure.code });

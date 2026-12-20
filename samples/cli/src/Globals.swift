@@ -186,7 +186,7 @@ extension ApiPackage {
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
                     )
                 ]),
-                ApiModule(name: "Showcase", definitions: [.eventStreams])
+                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets])
             ],
         )
     }()
