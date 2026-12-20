@@ -604,6 +604,8 @@ Integration choices:
 
 Use `KotlinGradleOptions(overwritePolicy: .neverOverwriteExisting)` if you want generation to fail instead of replacing existing files.
 
+The generated project builds for Android only unless `KotlinGradleOptions(appleFramework:)` is set. `KotlinAppleFrameworkOptions(baseName: "Api")` adds the `iosArm64` and `iosSimulatorArm64` targets, each building a framework that Swift imports as `Api`, and the Ktor Darwin engine in `iosMain`. Pass `targets:` to build for fewer targets. The base name must be an ASCII identifier. Frameworks link only on macOS with Xcode. The repository sample builds both frameworks, and CI builds the sample on macOS.
+
 `KtorRestClient` and `apiKoinModule` decode response bodies with `JsonBodyCodec` unless given another `BodyCodec`. It decodes JSON with the serializer in the operation's `ApiResponseType` and a `Json { ignoreUnknownKeys = true }`; pass `JsonBodyCodec(json = …)` to decode with another `Json`.
 
 The standalone project also configures Android host tests (`withHostTest {}`) with kotlin-test, kotlinx-coroutines-test and a Ktor CIO server, so handwritten tests in `generated-api/src/androidHostTest/kotlin` can exercise the client over real HTTP. Generation never overwrites those files because they have no managed header.

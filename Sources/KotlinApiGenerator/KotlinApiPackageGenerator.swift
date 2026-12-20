@@ -12,6 +12,7 @@ public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
     case invalidOperation(operationName: String, reason: String)
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
     case runtimeOutsideBasePackage(runtimePackage: String)
+    case invalidAppleFramework(KotlinAppleFrameworkOptions)
 
     public var errorDescription: String? {
         switch self {
@@ -21,6 +22,8 @@ public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
                 "The runtime is generated into the base package; pass generateRuntime: false to use the runtime in \(runtimePackage)"
             case let .invalidModuleName(value):
                 "Invalid Gradle module name: \(value)"
+            case let .invalidAppleFramework(framework):
+                "Invalid iOS framework \(framework.baseName): its base name must be a Swift identifier, and it needs at least one target"
             case let .invalidPackage(reason):
                 "Invalid Kotlin package: \(reason)"
             case let .unresolvedExternalType(value):
@@ -163,6 +166,10 @@ public struct KotlinApiPackageGenerator {
         }
         guard options.layout == .existingProject || options.gradle.moduleName.isValidGradleModuleName else {
             throw KotlinGeneratorError.invalidModuleName(options.gradle.moduleName)
+        }
+        if let framework = options.gradle.appleFramework,
+           framework.targets.isEmpty || !framework.baseName.isValidSwiftModuleName {
+            throw KotlinGeneratorError.invalidAppleFramework(framework)
         }
         try validateGeneratedNames()
         try validateGeneratedDataTypes()
@@ -753,6 +760,34 @@ public struct KotlinApiPackageGenerator {
         .invalidOperation(operationName: operation.name, reason: reason)
     }
 
+    /// Declares the Apple targets and their framework after the `android` block, or nothing for an
+    /// Android-only project.
+    private var appleFrameworkBlock: String {
+        guard let framework = options.gradle.appleFramework else {
+            return ""
+        }
+        let lines = ["", "", "listOf("]
+            + framework.targets.map { "    \($0.rawValue)()," }
+            + [
+                ").forEach { target ->",
+                "    target.binaries.framework {",
+                "        baseName = \(framework.baseName.kotlinStringLiteral)",
+                "    }",
+                "}"
+            ]
+        return lines.map { $0.isEmpty ? $0 : "    \($0)" }.joined(separator: "\n")
+    }
+
+    /// Adds the Darwin engine after the `androidMain` dependencies, so iOS apps can create a Ktor client.
+    private var appleDependenciesBlock: String {
+        guard options.gradle.appleFramework != nil else {
+            return ""
+        }
+        return ["", "iosMain.dependencies {", "    implementation(libs.ktor.client.darwin)", "}"]
+            .map { $0.isEmpty ? $0 : "        \($0)" }
+            .joined(separator: "\n")
+    }
+
     private func gradleFiles() -> [KotlinGeneratedTextFile] {
         let gradle = options.gradle
         let namespace = gradle.namespace ?? options.basePackage
@@ -802,6 +837,7 @@ public struct KotlinApiPackageGenerator {
             ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }
             ktor-client-content-negotiation = { module = "io.ktor:ktor-client-content-negotiation", version.ref = "ktor" }
             ktor-client-okhttp = { module = "io.ktor:ktor-client-okhttp", version.ref = "ktor" }
+            ktor-client-darwin = { module = "io.ktor:ktor-client-darwin", version.ref = "ktor" }
             ktor-serialization-kotlinx-json = { module = "io.ktor:ktor-serialization-kotlinx-json", version.ref = "ktor" }
             ktor-server-cio = { module = "io.ktor:ktor-server-cio", version.ref = "ktor" }
             kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
@@ -843,7 +879,7 @@ public struct KotlinApiPackageGenerator {
                     compileSdk = \(gradle.compileSdk)
                     minSdk = \(gradle.minSdk)
                     withHostTest {}
-                }
+                }\(appleFrameworkBlock)
 
                 compilerOptions {
                     optIn.add("kotlin.time.ExperimentalTime")
@@ -865,7 +901,7 @@ public struct KotlinApiPackageGenerator {
                     }
                     androidMain.dependencies {
                         implementation(libs.ktor.client.okhttp)
-                    }
+                    }\(appleDependenciesBlock)
                     getByName("androidHostTest").dependencies {
                         implementation(libs.kotlin.test)
                         implementation(libs.kotlinx.coroutines.test)
@@ -1320,6 +1356,14 @@ private extension String {
             return false
         }
         return allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
+    }
+
+    /// An ASCII identifier, which Swift can import as a module.
+    var isValidSwiftModuleName: Bool {
+        guard let first, first.isASCII, first.isLetter || first == "_" else {
+            return false
+        }
+        return allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
     }
 
     var isValidGradleModuleName: Bool {
