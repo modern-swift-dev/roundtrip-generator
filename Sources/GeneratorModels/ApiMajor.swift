@@ -30,7 +30,7 @@ public extension ApiOperation {
     /// An operation changed incompatibly declares one operation per major instead.
     /// Marking an operation again replaces its majors.
     func versioned(_ majors: ApiMajor...) -> ApiOperation {
-        copy(path: path, majors: Set(majors))
+        copy(majors: Set(majors))
     }
 }
 
@@ -73,15 +73,15 @@ public extension ApiPackage {
                 .filter { module in module.definitions.contains { !$0.operations.isEmpty } }
                 .map { (major: major, module: $0) }
         }
-        // nil stands for the unversioned operations.
-        let declarers: [(major: ApiMajor?, module: ApiModule)] = unversioned.map { (nil, $0) } + copies.map { ($0.major, $0.module) }
-        var declaringMajors: [UUID: Set<ApiMajor?>] = [:]
+        let declarers: [(scope: MajorScope, module: ApiModule)] = unversioned.map { (.unversioned, $0) }
+            + copies.map { (.major($0.major), $0.module) }
+        var scopesByType: [UUID: Set<MajorScope>] = [:]
         for declarer in declarers {
             for id in declarer.module.declaredTypes.compactMap(\.uuid) {
-                declaringMajors[id, default: []].insert(declarer.major)
+                scopesByType[id, default: []].insert(declarer.scope)
             }
         }
-        let shared = Set(declaringMajors.filter { $0.value.count > 1 }.keys)
+        let shared = Set(scopesByType.filter { $0.value.count > 1 }.keys)
         func isShared(_ type: ApiTypeSchema) -> Bool {
             type.uuid.map(shared.contains) ?? false
         }
@@ -126,6 +126,12 @@ public extension ApiPackage {
             "Operations \(names) belong to API majors; generate each major from package.major(_:), or every major from package.allMajors()",
         )
     }
+}
+
+/// Which operations a module copy holds: the unversioned ones or one major's.
+private enum MajorScope: Hashable {
+    case unversioned
+    case major(ApiMajor)
 }
 
 private extension ApiModule {
@@ -176,28 +182,5 @@ private extension ApiOperation {
                 path
         }
         return copy(path: resolvedPath, majors: [])
-    }
-
-    func copy(path: ApiOperationPath, majors: Set<ApiMajor>) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            majors: majors,
-        )
     }
 }

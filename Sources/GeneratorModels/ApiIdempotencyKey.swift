@@ -36,25 +36,6 @@ public extension ApiOperation {
         let otherParameters = parameters.filter {
             !($0.location == .header && $0.rawName.caseInsensitiveCompare(parameter.rawName) == .orderedSame)
         }
-        return .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: otherParameters + [parameter],
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            majors: majors,
-        )
+        return copy(parameters: otherParameters + [parameter])
     }
 }

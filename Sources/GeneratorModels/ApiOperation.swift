@@ -146,6 +146,32 @@ public struct ApiOperation: Sendable {
     }
 }
 
+extension ApiOperation {
+    /// Returns a copy with the given fields replaced and every other field kept.
+    func copy(path: ApiOperationPath? = nil, parameters: [ApiParameter]? = nil, majors: Set<ApiMajor>? = nil) -> ApiOperation {
+        .init(
+            name: name,
+            method: method,
+            path: path ?? self.path,
+            security: security,
+            parameters: parameters ?? self.parameters,
+            request: request,
+            repeatedMultipartParts: repeatedMultipartParts,
+            optionalMultipartParts: optionalMultipartParts,
+            textMultipartParts: textMultipartParts,
+            maxMultipartParts: maxMultipartParts,
+            response: response,
+            acceptableStatuses: acceptableStatuses,
+            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
+            successResponses: successResponses,
+            publicErrors: publicErrors,
+            extraImports: extraImports,
+            audience: audience,
+            majors: majors ?? self.majors,
+        )
+    }
+}
+
 // MARK: - Extending Sugar Syntax
 
 public extension ApiOperation {

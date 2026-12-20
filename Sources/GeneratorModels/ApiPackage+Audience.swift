@@ -22,9 +22,9 @@ extension ApiPackage {
         }
         let catalog = Dictionary(declarations.compactMap { type in type.uuid.map { ($0, type) } }, uniquingKeysWith: { first, _ in first })
         let removedDefinitions = allModules.flatMap(\.definitions).filter { !$0.operations.isEmpty && $0.operations.allSatisfy(isRemoved) }
-        let removedTypes = audienceTypeIDs(operations.filter(isRemoved).flatMap(\.audienceDataTypes) + removedDefinitions.flatMap(\.referencedTypes), catalog: catalog)
+        let removedTypes = reachableTypeIDs(operations.filter(isRemoved).flatMap(\.rootDataTypes) + removedDefinitions.flatMap(\.referencedTypes), catalog: catalog)
         let standalone = declarations.filter { type in type.uuid.map { !removedTypes.contains($0) } ?? true }
-        let keptTypes = audienceTypeIDs(operations.filter { !isRemoved($0) }.flatMap(\.audienceDataTypes) + standalone, catalog: catalog)
+        let keptTypes = reachableTypeIDs(operations.filter { !isRemoved($0) }.flatMap(\.rootDataTypes) + standalone, catalog: catalog)
         let excluded = removedTypes.subtracting(keptTypes)
         func keep(_ type: ApiTypeSchema) -> Bool {
             type.uuid.map { !excluded.contains($0) } ?? true
@@ -69,7 +69,7 @@ extension ApiPackage {
 }
 
 private extension ApiOperation {
-    var audienceDataTypes: [ApiTypeSchema] {
+    var rootDataTypes: [ApiTypeSchema] {
         [request.dataType].compactMap(\.self)
             + response.dataTypes
             + successResponses.flatMap(\.response.dataTypes)
@@ -86,7 +86,7 @@ private extension ApiOperation {
     }
 }
 
-private func audienceTypeIDs(_ roots: [ApiTypeSchema], catalog: [UUID: ApiTypeSchema]) -> Set<UUID> {
+private func reachableTypeIDs(_ roots: [ApiTypeSchema], catalog: [UUID: ApiTypeSchema]) -> Set<UUID> {
     var visited: Set<UUID> = []
     func visit(_ type: ApiTypeSchema) {
         if let id = type.uuid, !visited.insert(id).inserted {
