@@ -24,6 +24,9 @@ kotlin {
     ).forEach { target ->
         target.binaries.framework {
             baseName = "Api"
+            // Methods of different API interfaces keep their Swift names, such as get(request:), instead of
+            // gaining underscores: each interface is implemented by its own service class.
+            binaryOption("objcExportIgnoreInterfaceMethodCollisions", "true")
         }
     }
 
