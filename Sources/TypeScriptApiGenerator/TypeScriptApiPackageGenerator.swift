@@ -27,15 +27,21 @@ public struct TypeScriptApiPackageGenerator {
         try validate(dataTypes: dataTypes, rootDataTypes: rootDataTypes)
 
         var files = options.layout == .standaloneProject ? projectFiles() : []
+        let runtime = TypeScriptRuntimeEmitter().source()
         if options.generateRuntime {
-            files.append(sourceFile(name: "runtime.ts", contents: TypeScriptRuntimeEmitter().source()))
+            files.append(sourceFile(name: "runtime.ts", contents: runtime))
         }
         let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: options, checkedTypeIDs: eventDataTypeIDs()).source()
         files.append(sourceFile(name: "models.ts", contents: models))
-        files.append(sourceFile(name: "operations.ts", contents: TypeScriptOperationFileEmitter(package: package, options: options).source()))
+        let operations = TypeScriptOperationFileEmitter(package: package, options: options).source()
+        files.append(sourceFile(name: "operations.ts", contents: operations))
+        var indexedSources = [(name: "runtime.ts", source: runtime), (name: "models.ts", source: models), (name: "operations.ts", source: operations)]
         if options.flavor == .tanStackQuery {
-            files.append(sourceFile(name: "tanstack-query.ts", contents: TypeScriptTanStackQueryEmitter(package: package, options: options).source()))
+            let tanStackQuery = TypeScriptTanStackQueryEmitter(package: package, options: options).source()
+            files.append(sourceFile(name: "tanstack-query.ts", contents: tanStackQuery))
+            indexedSources.append((name: "tanstack-query.ts", source: tanStackQuery))
         }
+        try validateIndexExports(indexedSources)
         files.append(sourceFile(name: "index.ts", contents: generatedIndex(models: models)))
         if options.layout == .standaloneProject {
             files.append(TypeScriptGeneratedTextFile(relativePath: "src/index.ts", contents: rootIndex()))
@@ -76,6 +82,20 @@ public struct TypeScriptApiPackageGenerator {
         export * from "./models.js";
         export * from "./operations.js";\(flavorExports)\(modelOverrides)
         """
+    }
+
+    /// The index re-exports every source with `export *`, which leaves a name two of them export ambiguous.
+    /// Only a model may share a name with a runtime export: the index exports the model's explicitly.
+    private func validateIndexExports(_ sources: [(name: String, source: String)]) throws {
+        let exports = sources.map { (name: $0.name, names: Self.exportedNames(in: $0.source)) }
+        for (index, first) in exports.enumerated() {
+            for second in exports[(index + 1)...] where !(first.name == "runtime.ts" && second.name == "models.ts") {
+                let shared = first.names.intersection(second.names)
+                if !shared.isEmpty {
+                    throw TypeScriptGeneratorError.ambiguousExports(names: shared.sorted(), files: [first.name, second.name])
+                }
+            }
+        }
     }
 
     /// The names a generated TypeScript source declares with a top-level `export`.

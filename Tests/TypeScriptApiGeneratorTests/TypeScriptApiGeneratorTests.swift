@@ -164,6 +164,14 @@ import Testing
         """))
     }
 
+    @Test func `a model named like a generated operation type is rejected instead of making the index ambiguous`() {
+        let request = ApiTypeSchema.object(typeName: "AdminUsersGetRequest", properties: [.string("id")])
+
+        #expect(throws: TypeScriptGeneratorError.ambiguousExports(names: ["AdminUsersGetRequest"], files: ["models.ts", "operations.ts"])) {
+            try TypeScriptApiPackageGenerator(package: testPackage(response: request.asRef, references: [request])).generatedFiles()
+        }
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_TYPESCRIPT_RUNTIME_TEST"] != nil))
     func `generated type script client compiles models named like runtime helpers`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
