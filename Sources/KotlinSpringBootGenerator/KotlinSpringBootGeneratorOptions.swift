@@ -95,7 +95,7 @@ public struct KotlinSpringBootGradleOptions: Sendable, Equatable {
         group: String = "com.example",
         version: String = "1.0.0",
         springBootVersion: String = "4.2.1",
-        kotlinVersion: String = "2.5.0",
+        kotlinVersion: String = "2.4.21",
         kotlinxSerializationVersion: String = "1.13.0",
         kotlinxDateTimeVersion: String = "0.9.0",
         ktlintGradlePluginVersion: String = "15.0.1",

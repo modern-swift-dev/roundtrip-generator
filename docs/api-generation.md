@@ -1045,7 +1045,7 @@ try KotlinSpringBootApiPackageGenerator(
 
 Generated output includes Gradle files, controllers, request DTOs, model DTOs, service interfaces, runtime support, and optionally the application entry point.
 
-The generated project targets Spring Boot 4.2.1, Kotlin 2.5.0, and a JDK 25 toolchain. It imports the Spring Boot BOM with Gradle's native `platform(...)` support rather than the `io.spring.dependency-management` plugin, so the BOM does not change the Kotlin compiler version that ktlint runs on.
+The generated project targets Spring Boot 4.2.1, Kotlin 2.4.21 (the version its BOM manages), and a JDK 25 toolchain. It imports the Spring Boot BOM with Gradle's native `platform(...)` support rather than the `io.spring.dependency-management` plugin, so the BOM does not change the Kotlin compiler version that ktlint runs on.
 
 For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOptions.existingProject(basePackage: "com.example.api")`:
 
@@ -1150,7 +1150,7 @@ Kotlin Multiplatform and Android client generators now remove stale generated fi
 
 ### Spring Boot projects import the BOM with Gradle platforms
 
-Generated Spring Boot projects target Spring Boot 4.2, Kotlin 2.5 and a JDK 25 toolchain, and import the Spring Boot BOM with `implementation(platform(SpringBootPlugin.BOM_COORDINATES))` instead of the `io.spring.dependency-management` plugin. `KotlinSpringBootGradleOptions` no longer takes `dependencyManagementVersion`; remove that argument. Regenerate standalone projects to pick up the new `build.gradle.kts` and version catalog, and build with JDK 25.
+Generated Spring Boot projects target Spring Boot 4.2, Kotlin 2.4 and a JDK 25 toolchain, and import the Spring Boot BOM with `implementation(platform(SpringBootPlugin.BOM_COORDINATES))` instead of the `io.spring.dependency-management` plugin. `KotlinSpringBootGradleOptions` no longer takes `dependencyManagementVersion`; remove that argument. Regenerate standalone projects to pick up the new `build.gradle.kts` and version catalog, and build with JDK 25.
 
 ### String enums tolerate unknown values by default
 

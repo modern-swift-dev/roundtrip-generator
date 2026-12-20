@@ -1,6 +1,6 @@
 # Generated code. Do not edit.
 [versions]
-kotlin = "2.5.0"
+kotlin = "2.4.21"
 androidGradlePlugin = "9.5.3"
 retrofit = "3.0.0"
 okhttp = "5.5.1"

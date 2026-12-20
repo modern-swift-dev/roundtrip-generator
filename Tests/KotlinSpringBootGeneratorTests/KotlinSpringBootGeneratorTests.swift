@@ -11,7 +11,7 @@ import Testing
         #expect(options.applicationName == "GeneratedApiApplication")
         #expect(options.gradle.projectName == "generated-api")
         #expect(options.gradle.springBootVersion == "4.2.1")
-        #expect(options.gradle.kotlinVersion == "2.5.0")
+        #expect(options.gradle.kotlinVersion == "2.4.21")
         #expect(options.gradle.jvmToolchain == 25)
         #expect(options.generateApplication)
         #expect(options.generateRuntime)
@@ -782,7 +782,7 @@ import Testing
         #expect(paths.contains("src/main/kotlin/com/example/api/admin/users/models/User.kt"))
 
         #expect(output.contains("springBoot = \"4.2.1\""))
-        #expect(output.contains("kotlin = \"2.5.0\""))
+        #expect(output.contains("kotlin = \"2.4.21\""))
         #expect(output.contains("alias(libs.plugins.spring.boot)"))
         #expect(output.contains("implementation(platform(SpringBootPlugin.BOM_COORDINATES))"))
         #expect(!output.contains("io.spring.dependency-management"))

@@ -1,13 +1,13 @@
 # Generated code. Do not edit.
 [versions]
-kotlin = "2.5.0"
+kotlin = "2.4.21"
 androidGradlePlugin = "9.5.3"
 ktor = "3.6.3"
 koin = "4.2.2"
 kotlinxSerialization = "1.13.0"
 kotlinxDateTime = "0.9.0"
 kotlinxCoroutines = "1.11.0"
-nativeCoroutines = "1.0.8"
+nativeCoroutines = "1.0.7"
 ktlintGradle = "15.0.1"
 
 [libraries]

@@ -106,7 +106,7 @@ public struct KotlinAndroidGradleOptions: Sendable, Equatable {
         group: String = "com.example",
         version: String = "1.0.0",
         artifactId: String = "generated-api",
-        kotlinVersion: String = "2.5.0",
+        kotlinVersion: String = "2.4.21",
         androidGradlePluginVersion: String = "9.5.3",
         retrofitVersion: String = "3.0.0",
         okHttpVersion: String = "5.5.1",
