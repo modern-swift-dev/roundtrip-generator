@@ -41,7 +41,7 @@ public struct ApiOperation: Sendable {
     /// The API majors serving this operation. Empty when the operation is unversioned.
     ///
     /// > Resolve majors with ``ApiPackage/major(_:pathPrefix:)`` or ``ApiPackage/allMajors(pathPrefix:)`` before generating code.
-    public let majors: Set<ApiMajorVersion>
+    public let majors: Set<ApiMajor>
 
     /// The name of the operation
     ///
@@ -123,7 +123,7 @@ public struct ApiOperation: Sendable {
         publicErrors: [ApiPublicError] = [],
         extraImports: [ApiImport],
         audience: ApiOperationAudience = .all,
-        majors: Set<ApiMajorVersion> = [],
+        majors: Set<ApiMajor> = [],
     ) {
         self.audience = audience
         self.majors = majors

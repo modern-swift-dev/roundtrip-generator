@@ -1,9 +1,9 @@
 import Foundation
 import GeneratorModels
-@testable import KotlinApiGenerator
+@testable import OpenApiYamlGenerator
 import Testing
 
-struct KotlinApiMajorVersionTests {
+struct OpenApiYamlMajorTests {
     @Test func `a client is generated for one major`() throws {
         let contents = try generated(package.major(.v2)).map(\.contents).joined(separator: "\n")
 
@@ -18,8 +18,8 @@ struct KotlinApiMajorVersionTests {
         }
     }
 
-    private func generated(_ package: ApiPackage) throws -> [KotlinGeneratedTextFile] {
-        try KotlinApiPackageGenerator(package: package).generatedFiles()
+    private func generated(_ package: ApiPackage) throws -> [OpenApiYamlGeneratedTextFile] {
+        try OpenApiYamlPackageGenerator(package: package).generatedFiles()
     }
 
     private var package: ApiPackage {

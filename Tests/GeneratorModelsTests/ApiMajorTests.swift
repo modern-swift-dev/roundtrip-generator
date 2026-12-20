@@ -2,7 +2,7 @@ import Foundation
 import GeneratorModels
 import Testing
 
-struct ApiMajorVersionTests {
+struct ApiMajorTests {
     private let item = ApiTypeSchema.object(typeName: "Item", properties: [.string("name")])
     private let itemV2 = ApiTypeSchema.object(typeName: "Item", properties: [.string("title")])
     private let category = ApiTypeSchema.object(typeName: "Category", properties: [.string("name")])

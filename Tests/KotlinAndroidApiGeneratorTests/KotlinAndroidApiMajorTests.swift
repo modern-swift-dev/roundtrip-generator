@@ -1,9 +1,9 @@
 import Foundation
 import GeneratorModels
+@testable import KotlinAndroidApiGenerator
 import Testing
-@testable import TypeScriptApiGenerator
 
-struct TypeScriptApiMajorVersionTests {
+struct KotlinAndroidApiMajorTests {
     @Test func `a client is generated for one major`() throws {
         let contents = try generated(package.major(.v2)).map(\.contents).joined(separator: "\n")
 
@@ -18,8 +18,8 @@ struct TypeScriptApiMajorVersionTests {
         }
     }
 
-    private func generated(_ package: ApiPackage) throws -> [TypeScriptGeneratedTextFile] {
-        try TypeScriptApiPackageGenerator(package: package).generatedFiles()
+    private func generated(_ package: ApiPackage) throws -> [KotlinAndroidGeneratedTextFile] {
+        try KotlinAndroidApiPackageGenerator(package: package).generatedFiles()
     }
 
     private var package: ApiPackage {

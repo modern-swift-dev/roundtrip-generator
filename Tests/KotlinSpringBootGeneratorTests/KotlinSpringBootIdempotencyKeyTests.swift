@@ -19,7 +19,7 @@ struct KotlinSpringBootIdempotencyKeyTests {
         #expect(controller.contains(#"@RequestHeader("Idempotency-Key", required = false) idempotencyKey: String? = null,"#))
     }
 
-    private func generatedFile(endingWith suffix: String, key: ApiIdempotencyKey) throws -> String {
+    private func generatedFile(endingWith suffix: String, key: ApiIdempotencyKeyRequirement) throws -> String {
         let package = ApiPackage(
             name: "Shop",
             targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),

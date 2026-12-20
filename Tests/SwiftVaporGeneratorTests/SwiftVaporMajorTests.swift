@@ -3,7 +3,7 @@ import GeneratorModels
 @testable import SwiftVaporGenerator
 import Testing
 
-struct SwiftVaporMajorVersionTests {
+struct SwiftVaporMajorTests {
     @Test func `one server serves every major under its own path prefix`() throws {
         let files = try SwiftVaporApiPackageGenerator(package: package).generatedFiles()
         let contents = files.map(\.contents).joined(separator: "\n")

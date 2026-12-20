@@ -1,25 +1,15 @@
 import Foundation
 import GeneratorModels
-@testable import SwiftApiGenerator
 import Testing
+@testable import TypeScriptBackendGenerator
 
-struct SwiftApiMajorVersionTests {
-    @Test func `a client is generated for one major`() throws {
-        let contents = try generated(package.major(.v2)).map(\.contents).joined(separator: "\n")
+struct TypeScriptBackendMajorTests {
+    @Test func `one server serves every major under its own path prefix`() throws {
+        let contents = try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles().map(\.contents).joined(separator: "\n")
 
-        #expect(contents.contains("api/v2/items"))
-        #expect(contents.contains("api/meta"))
-        #expect(!contents.contains("api/v1/"))
-    }
-
-    @Test func `a contract with pending majors is refused`() {
-        #expect(throws: ApiValidationError.self) {
-            try generated(package)
-        }
-    }
-
-    private func generated(_ package: ApiPackage) throws -> [SwiftGeneratedTextFile] {
-        try ApiPackageGenerator(package: package).generatedFiles()
+        #expect(contents.contains(#"app.get("/api/v1/items""#))
+        #expect(contents.contains(#"app.get("/api/v2/items""#))
+        #expect(contents.contains(#"app.get("/api/meta""#))
     }
 
     private var package: ApiPackage {

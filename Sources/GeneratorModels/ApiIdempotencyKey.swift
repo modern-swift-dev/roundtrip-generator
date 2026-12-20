@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The server keeps each key with its first response and answers a repeat with that stored response.
 /// A client generates the key once per user intent and sends the same key on every retry.
-public enum ApiIdempotencyKey: Sendable {
+public enum ApiIdempotencyKeyRequirement: Sendable {
     /// Requests without the header are refused.
     case required
 
@@ -25,9 +25,9 @@ public extension ApiOperation {
     ///
     /// Marking an operation again replaces its key.
     ///
-    /// - parameter key: Whether requests must carry the header.
-    func idempotent(_ key: ApiIdempotencyKey = .required) -> ApiOperation {
-        let parameter: ApiParameter = switch key {
+    /// - parameter requirement: Whether requests must carry the header.
+    func idempotent(_ requirement: ApiIdempotencyKeyRequirement = .required) -> ApiOperation {
+        let parameter: ApiParameter = switch requirement {
             case .required:
                 .predefined.idempotencyKey
             case .optional:

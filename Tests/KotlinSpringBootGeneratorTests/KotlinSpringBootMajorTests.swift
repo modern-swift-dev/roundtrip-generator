@@ -3,7 +3,7 @@ import GeneratorModels
 @testable import KotlinSpringBootGenerator
 import Testing
 
-struct KotlinSpringBootMajorVersionTests {
+struct KotlinSpringBootMajorTests {
     @Test func `one application serves every major under its own path prefix`() throws {
         let item = ApiTypeSchema.object(typeName: "Item", properties: [.string("name")])
         let itemV2 = ApiTypeSchema.object(typeName: "Item", properties: [.string("title")])

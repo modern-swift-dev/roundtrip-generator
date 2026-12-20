@@ -4,7 +4,7 @@ import Foundation
 ///
 /// A breaking change starts the next major while the previous major keeps being served next to it.
 /// Operations declare their majors with ``ApiOperation/versioned(_:)``; operations without majors are unversioned.
-public struct ApiMajorVersion: Hashable, Comparable, Sendable {
+public struct ApiMajor: Hashable, Comparable, Sendable {
     /// The major number. Ex: `1` for `v1`
     public let number: Int
 
@@ -14,11 +14,11 @@ public struct ApiMajorVersion: Hashable, Comparable, Sendable {
         self.number = number
     }
 
-    public static let v1 = ApiMajorVersion(1)
-    public static let v2 = ApiMajorVersion(2)
-    public static let v3 = ApiMajorVersion(3)
+    public static let v1 = ApiMajor(1)
+    public static let v2 = ApiMajor(2)
+    public static let v3 = ApiMajor(3)
 
-    public static func < (lhs: ApiMajorVersion, rhs: ApiMajorVersion) -> Bool {
+    public static func < (lhs: ApiMajor, rhs: ApiMajor) -> Bool {
         lhs.number < rhs.number
     }
 }
@@ -29,14 +29,14 @@ public extension ApiOperation {
     /// An operation shared by several majors keeps one declaration and one set of types.
     /// An operation changed incompatibly declares one operation per major instead.
     /// Marking an operation again replaces its majors.
-    func versioned(_ majors: ApiMajorVersion...) -> ApiOperation {
+    func versioned(_ majors: ApiMajor...) -> ApiOperation {
         copy(path: path, majors: Set(majors))
     }
 }
 
 public extension ApiPackage {
     /// The API majors declared by this package's operations, in ascending order.
-    var majors: [ApiMajorVersion] {
+    var majors: [ApiMajor] {
         Set(modules.flatMap(\.definitions).flatMap(\.operations).flatMap(\.majors)).sorted()
     }
 
@@ -47,7 +47,7 @@ public extension ApiPackage {
     ///
     /// - parameter major: The API major to keep.
     /// - parameter pathPrefix: The path before the major segment. Ex: `/api` serves `v1` under `/api/v1`.
-    func major(_ major: ApiMajorVersion, pathPrefix: String = "/api") -> ApiPackage {
+    func major(_ major: ApiMajor, pathPrefix: String = "/api") -> ApiPackage {
         removingOperations { !$0.majors.isEmpty && !$0.majors.contains(major) }
             .resolvingMajor(major, pathPrefix: pathPrefix)
     }
@@ -74,8 +74,8 @@ public extension ApiPackage {
                 .map { (major: major, module: $0) }
         }
         // nil stands for the unversioned operations.
-        let declarers: [(major: ApiMajorVersion?, module: ApiModule)] = unversioned.map { (nil, $0) } + copies.map { ($0.major, $0.module) }
-        var declaringMajors: [UUID: Set<ApiMajorVersion?>] = [:]
+        let declarers: [(major: ApiMajor?, module: ApiModule)] = unversioned.map { (nil, $0) } + copies.map { ($0.major, $0.module) }
+        var declaringMajors: [UUID: Set<ApiMajor?>] = [:]
         for declarer in declarers {
             for id in declarer.module.declaredTypes.compactMap(\.uuid) {
                 declaringMajors[id, default: []].insert(declarer.major)
@@ -135,7 +135,7 @@ private extension ApiModule {
 }
 
 private extension ApiPackage {
-    func resolvingMajor(_ major: ApiMajorVersion, pathPrefix: String) -> ApiPackage {
+    func resolvingMajor(_ major: ApiMajor, pathPrefix: String) -> ApiPackage {
         let modules = modules.map { module in
             ApiModule(
                 name: module.name,
@@ -163,7 +163,7 @@ private extension ApiPackage {
 }
 
 private extension ApiOperation {
-    func resolvingMajor(_ major: ApiMajorVersion, pathPrefix: String) -> ApiOperation {
+    func resolvingMajor(_ major: ApiMajor, pathPrefix: String) -> ApiOperation {
         guard majors.contains(major) else {
             return self
         }
@@ -178,7 +178,7 @@ private extension ApiOperation {
         return copy(path: resolvedPath, majors: [])
     }
 
-    func copy(path: ApiOperationPath, majors: Set<ApiMajorVersion>) -> ApiOperation {
+    func copy(path: ApiOperationPath, majors: Set<ApiMajor>) -> ApiOperation {
         .init(
             name: name,
             method: method,

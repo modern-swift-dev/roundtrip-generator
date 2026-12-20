@@ -437,7 +437,7 @@ let catalog = ApiModule(name: "Catalog", definitions: [
 ], references: [category])
 ```
 
-Diverging types may share a name, such as `Product` above, because each major's code keeps them apart. Use `ApiMajorVersion(3)` past the predefined `.v1`, `.v2` and `.v3`.
+Diverging types may share a name, such as `Product` above, because each major's code keeps them apart. Use `ApiMajor(3)` past the predefined `.v1`, `.v2` and `.v3`.
 
 Resolve the majors before generating code:
 
@@ -449,7 +449,7 @@ Both take a `pathPrefix`, `/api` by default, placed before the major segment. Ab
 An app carries one client per major the server still serves. Generate each into its own place so both can be used side by side:
 
 ```swift
-for (major, swiftDirectory, kotlinPackage) in [(ApiMajorVersion.v1, "generated/swift-v1", "com.example.api.v1"), (.v2, "generated/swift-v2", "com.example.api.v2")] {
+for (major, swiftDirectory, kotlinPackage) in [(ApiMajor.v1, "generated/swift-v1", "com.example.api.v1"), (.v2, "generated/swift-v2", "com.example.api.v2")] {
     let contract = basePackage.major(major)
     try ApiPackageGenerator(package: contract.output(to: root.appendingPathComponent(swiftDirectory))).write()
     try KotlinApiPackageGenerator(
