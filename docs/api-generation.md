@@ -624,7 +624,22 @@ Kotlin/Native exports each class under its simple name and appends underscores t
 
 Nested types follow the type they are nested in, such as `CatalogProductsGetOperation.Request`. `KotlinGeneratorOptions(objCNamePrefix:)` prefixes every one of these names, including the unchanged ones, for a client generated next to another, such as an older API major's. Runtime types and the file classes of top-level functions, such as `ApiKoinModuleKt`, keep their Kotlin names, so only one client in a framework should generate a runtime and a Koin module. Files that set a Swift name opt in to `ExperimentalObjCName` themselves. Kotlin/Native also appends underscores to a method whose selector another interface declares with other parameter types, such as `get(request:)` in every service, because one class could implement both interfaces. The generated framework sets the binary option `objcExportIgnoreInterfaceMethodCollisions`, since each API interface is implemented by its own service class, so service methods keep their names; with `.existingProject(...)`, set it on the host's framework. A class that implements two generated API interfaces whose methods share a name would then clash in Objective-C.
 
-Service methods and the `errors` flows of `RestClient` and `ApiModules` carry `@NativeCoroutines`, so Swift calls them through KMP-NativeCoroutines. The runtime's other suspend functions and event decoders are called by the generated services rather than by Swift, and carry `@NativeCoroutinesIgnore`, so they keep Kotlin/Native's own export and the iOS build reports no KMP-NativeCoroutines warnings. Swift cannot implement Kotlin suspend functions, so an iOS app supplies providers such as `ApiKeyProvider` from Kotlin code in its shared module.
+Service methods and the `errors` flows of `RestClient` and `ApiModules` carry `@NativeCoroutines`, so Swift calls them through KMP-NativeCoroutines. The runtime's other suspend functions and event decoders are called by the generated services rather than by Swift, and carry `@NativeCoroutinesIgnore`, so they keep Kotlin/Native's own export and the iOS build reports no KMP-NativeCoroutines warnings.
+
+Swift cannot implement Kotlin suspend functions, so it cannot implement `ApiKeyProvider`, `BaseUrlProvider` or `DefaultHttpHeaderProvider`, nor omit arguments that have defaults. The runtime supplies, for each provider, a `Static…` implementation that returns a fixed value and a `Block…` implementation that runs a Swift closure for each request; the closure calls its completion's `complete(…)` once, from any thread. `KtorRestClient(baseUrlProvider:apiKeyProvider:defaultHttpHeaderProvider:)` creates a client on the platform's default Ktor engine, Darwin on iOS:
+
+```swift
+let client = KtorRestClient(
+    baseUrlProvider: StaticBaseUrlProvider(baseUrl: "https://api.example.com"),
+    apiKeyProvider: BlockApiKeyProvider { completion in
+        Task { completion.complete(apiKey: await tokens.current()) }
+    },
+    defaultHttpHeaderProvider: StaticDefaultHttpHeaderProvider(headers: [:])
+)
+let products = CatalogProductsApiService(client: client)
+```
+
+A closure that never calls `complete` leaves the request waiting until it is cancelled. The repository sample's `samples/kotlin/swift/ApiUsage.swift` is type-checked against the sample's iOS framework in CI, with warnings as errors.
 
 ### Event streams
 

@@ -69,3 +69,9 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build Kotlin Multiplatform sample, Android host tests and iOS frameworks
         run: ./samples/kotlin/gradlew -p samples/kotlin build
+      - name: Type-check Swift that uses the sample's iOS framework
+        run: >-
+          xcrun --sdk iphonesimulator swiftc -typecheck -warnings-as-errors
+          -target arm64-apple-ios18.0-simulator
+          -F samples/kotlin/generated-api/build/bin/iosSimulatorArm64/debugFramework
+          samples/kotlin/swift/ApiUsage.swift

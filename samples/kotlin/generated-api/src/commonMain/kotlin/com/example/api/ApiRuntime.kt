@@ -26,6 +26,7 @@ import io.ktor.http.contentType
 import io.ktor.http.takeFrom
 import io.ktor.util.reflect.TypeInfo
 import io.ktor.utils.io.readAvailable
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -52,6 +54,7 @@ import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlin.coroutines.resume
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Duration
@@ -436,14 +439,92 @@ fun interface ApiKeyProvider {
     suspend fun apiKey(): String?
 }
 
+/** Supplies the same API key, or none, to every request. */
+class StaticApiKeyProvider(
+    private val apiKey: String?,
+) : ApiKeyProvider {
+    override suspend fun apiKey(): String? = apiKey
+}
+
+/**
+ * Supplies the API key from a block, which Swift can write where it cannot implement [ApiKeyProvider]'s suspend function:
+ * the block runs for each request that needs the key, and calls [ApiKeyCompletion.complete] once, from any thread.
+ */
+class BlockApiKeyProvider(
+    private val block: (completion: ApiKeyCompletion) -> Unit,
+) : ApiKeyProvider {
+    override suspend fun apiKey(): String? = suspendCancellableCoroutine { block(ApiKeyCompletion(it)) }
+}
+
+/** Completes a [BlockApiKeyProvider] call. Calls after the request completed or was cancelled are ignored. */
+class ApiKeyCompletion internal constructor(
+    private val continuation: CancellableContinuation<String?>,
+) {
+    fun complete(apiKey: String?) {
+        if (continuation.isActive) continuation.resume(apiKey)
+    }
+}
+
 fun interface BaseUrlProvider {
     @NativeCoroutinesIgnore
     suspend fun baseUrl(): String
 }
 
+/** Supplies the same base URL to every request. */
+class StaticBaseUrlProvider(
+    private val baseUrl: String,
+) : BaseUrlProvider {
+    override suspend fun baseUrl(): String = baseUrl
+}
+
+/**
+ * Supplies the base URL from a block, which Swift can write where it cannot implement [BaseUrlProvider]'s suspend function:
+ * the block runs for each request, and calls [BaseUrlCompletion.complete] once, from any thread.
+ */
+class BlockBaseUrlProvider(
+    private val block: (completion: BaseUrlCompletion) -> Unit,
+) : BaseUrlProvider {
+    override suspend fun baseUrl(): String = suspendCancellableCoroutine { block(BaseUrlCompletion(it)) }
+}
+
+/** Completes a [BlockBaseUrlProvider] call. Calls after the request completed or was cancelled are ignored. */
+class BaseUrlCompletion internal constructor(
+    private val continuation: CancellableContinuation<String>,
+) {
+    fun complete(baseUrl: String) {
+        if (continuation.isActive) continuation.resume(baseUrl)
+    }
+}
+
 fun interface DefaultHttpHeaderProvider {
     @NativeCoroutinesIgnore
     suspend fun headers(): Map<String, String>
+}
+
+/** Supplies the same default headers to every request. */
+class StaticDefaultHttpHeaderProvider(
+    private val headers: Map<String, String>,
+) : DefaultHttpHeaderProvider {
+    override suspend fun headers(): Map<String, String> = headers
+}
+
+/**
+ * Supplies the default headers from a block, which Swift can write where it cannot implement [DefaultHttpHeaderProvider]'s suspend function:
+ * the block runs for each request, and calls [DefaultHttpHeadersCompletion.complete] once, from any thread.
+ */
+class BlockDefaultHttpHeaderProvider(
+    private val block: (completion: DefaultHttpHeadersCompletion) -> Unit,
+) : DefaultHttpHeaderProvider {
+    override suspend fun headers(): Map<String, String> = suspendCancellableCoroutine { block(DefaultHttpHeadersCompletion(it)) }
+}
+
+/** Completes a [BlockDefaultHttpHeaderProvider] call. Calls after the request completed or was cancelled are ignored. */
+class DefaultHttpHeadersCompletion internal constructor(
+    private val continuation: CancellableContinuation<Map<String, String>>,
+) {
+    fun complete(headers: Map<String, String>) {
+        if (continuation.isActive) continuation.resume(headers)
+    }
 }
 
 interface BodyCodec {
@@ -619,6 +700,16 @@ class KtorRestClient(
     private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
     private val eventStreamIdleTimeout: Duration = 60.seconds,
 ) : RestClient {
+    /**
+     * Creates a client on the platform's default Ktor engine, such as Darwin on iOS, for Swift, which can neither
+     * create an [HttpClient] nor omit arguments that have defaults. The client lives as long as the app.
+     */
+    constructor(
+        baseUrlProvider: BaseUrlProvider,
+        apiKeyProvider: ApiKeyProvider,
+        defaultHttpHeaderProvider: DefaultHttpHeaderProvider,
+    ) : this(HttpClient(), baseUrlProvider, apiKeyProvider, defaultHttpHeaderProvider = defaultHttpHeaderProvider)
+
     init {
         require(eventStreamIdleTimeout.inWholeMilliseconds >= 1) { "eventStreamIdleTimeout must be at least 1 millisecond" }
     }
