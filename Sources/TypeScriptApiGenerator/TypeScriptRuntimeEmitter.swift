@@ -80,6 +80,8 @@ struct TypeScriptRuntimeEmitter {
             baseUrl?: string | URL;
             apiKey?: string | ApiKeyProvider | null;
             defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+            /** Limits of message channels. */
+            messageChannels?: MessageChannelOptions;
         }
 
         export class ApiError extends Error {
@@ -103,17 +105,28 @@ struct TypeScriptRuntimeEmitter {
             static streamingUnavailable(): ApiError {
                 return new ApiError("Event streams require fetch response streaming");
             }
+
+            /** A message channel whose handshake failed, including a refused one: browsers do not expose its status. */
+            static connectionFailed(): ApiError {
+                return new ApiError("Message channel connection failed");
+            }
+
+            static channelClosed(): ApiError {
+                return new ApiError("Message channel is closed");
+            }
         }
 
         export class ApiClient {
             private readonly baseUrl?: string | URL;
             private readonly apiKeyValue?: string | ApiKeyProvider | null;
             private readonly defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+            private readonly messageChannelLimits: MessageChannelLimits;
 
             constructor(options: ApiClientOptions = {}) {
                 this.baseUrl = options.baseUrl;
                 this.apiKeyValue = options.apiKey;
                 this.defaultHeaders = options.defaultHeaders;
+                this.messageChannelLimits = messageChannelLimits(options.messageChannels);
             }
 
             async apiKey(): Promise<string | null> {
@@ -182,6 +195,28 @@ struct TypeScriptRuntimeEmitter {
                     throw ApiError.streamingUnavailable();
                 }
                 return decodeServerSentEvents(fetched.body, decoder);
+            }
+
+            /**
+             * Opens a message channel over the global `WebSocket` and resolves once the server accepts the handshake.
+             *
+             * Browsers cannot set headers on a WebSocket, so every header, `Authorization` included, travels as a
+             * `roundtrip.header.<name>.<value>` subprotocol entry after `roundtrip`. A refused handshake rejects with
+             * `ApiError.connectionFailed()`. Aborting `signal` closes the channel. The client never reconnects on its own.
+             */
+            async openMessageChannel<ClientMessage, ServerMessage>(
+                request: ApiRequest,
+                encode: (message: ClientMessage) => ChannelMessageEnvelope,
+                decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined,
+                signal?: AbortSignal
+            ): Promise<MessageChannel<ClientMessage, ServerMessage>> {
+                const url = new URL(buildUrl(request.path, this.baseUrl, request.queryParameters ?? {}));
+                url.protocol = url.protocol === "https:" ? "wss:" : url.protocol === "http:" ? "ws:" : url.protocol;
+                const headers: Record<string, string> = {
+                    ...(await resolveHeaders(this.defaultHeaders)),
+                    ...(request.headers ?? {})
+                };
+                return connectMessageChannel(url.toString(), headers, encode, decode, this.messageChannelLimits, signal);
             }
 
             private async perform(request: ApiRequest): Promise<ApiResponse> {
@@ -601,6 +636,8 @@ struct TypeScriptRuntimeEmitter {
             }
             return bytes.buffer;
         }
+
+        \(messageChannelRuntime)
         """
     }
 }

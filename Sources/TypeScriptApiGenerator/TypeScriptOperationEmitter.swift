@@ -34,14 +34,17 @@ struct TypeScriptOperationFileEmitter {
             ApiOperationResult,
             ApiRequest,
             ApiResponse,
+            ChannelMessageEnvelope,
             DateInterval,
             LocalizedData,
+            MessageChannel,
             MultipartBody,
             PagedResults,
             PatchableValue,
             ServerSentEvent,
             StreamMessage,
             appendQueryParameter,
+            checkChannelMessageData,
             checkJsonAny,
             checkJsonArray,
             checkJsonBoolean,
@@ -132,6 +135,22 @@ struct TypeScriptOperationEmitter {
 
     var eventDecoderName: String {
         "decode\(eventTypeName)"
+    }
+
+    var clientMessageTypeName: String {
+        "\(operationPrefix)ClientMessage"
+    }
+
+    var serverMessageTypeName: String {
+        "\(operationPrefix)ServerMessage"
+    }
+
+    var clientMessageEncoderName: String {
+        "encode\(clientMessageTypeName)"
+    }
+
+    var serverMessageDecoderName: String {
+        "decode\(serverMessageTypeName)"
     }
 
     func requestDeclaration() -> String {
@@ -327,7 +346,7 @@ struct TypeScriptApiServiceEmitter {
     func source() -> String {
         let interfaceMethods = definition.operations.map(interfaceMethod).joined(separator: "\n")
         let implementations = definition.operations.map(implementation).joined(separator: "\n\n")
-        let events = definition.operations.compactMap(eventSource).map { "\($0)\n\n" }.joined()
+        let events = definition.operations.compactMap { eventSource(operation: $0) ?? messageChannelSource(operation: $0) }.map { "\($0)\n\n" }.joined()
         return """
         \(events)export interface \(definition.tsApiTypeName(moduleName: module.name)) {
         \(interfaceMethods.prepad())
@@ -380,13 +399,71 @@ struct TypeScriptApiServiceEmitter {
         """
     }
 
+    /// The client and server message unions, an encoder of client messages and a decoder of server messages, by wire name.
+    private func messageChannelSource(operation: ApiOperation) -> String? {
+        guard let channel = operation.response.messageChannel else {
+            return nil
+        }
+        let emitter = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options)
+        let models = TypeScriptModelEmitter(dataTypes: [], options: options, destination: .operations)
+        func union(_ messages: [ApiChannelMessage]) -> String {
+            messages.map { message in
+                let type = message.propertyName.tsPropertyName.tsStringLiteral
+                guard let dataType = message.dataType else {
+                    return "| { type: \(type) }"
+                }
+                return "| { type: \(type); data: \(TypeScriptTypeEmitter(dataType: dataType, options: options, declaredTypePrefix: "Models.").declaration) }"
+            }.joined(separator: "\n")
+        }
+        let encoderCases = channel.clientMessages.map { message in
+            let data = message.dataType.map { ", data: \(models.encodeExpression(for: $0, value: "message.data"))" } ?? ""
+            return """
+            case \(message.propertyName.tsPropertyName.tsStringLiteral):
+                return { type: \(message.rawName.tsStringLiteral)\(data) };
+            """
+        }.joined(separator: "\n")
+        let decoderCases = channel.serverMessages.map { message in
+            let type = message.propertyName.tsPropertyName.tsStringLiteral
+            let data = message.dataType.map { dataType in
+                ", data: (\(responseDecoder(for: dataType)))(checkChannelMessageData(message, \(models.checkExpression(for: dataType))))"
+            } ?? ""
+            return """
+            case \(message.rawName.tsStringLiteral):
+                return { type: \(type)\(data) };
+            """
+        }.joined(separator: "\n")
+        return """
+        export type \(emitter.clientMessageTypeName) =
+        \(union(channel.clientMessages).prepad());
+
+        export type \(emitter.serverMessageTypeName) =
+        \(union(channel.serverMessages).prepad());
+
+        function \(emitter.clientMessageEncoderName)(message: \(emitter.clientMessageTypeName)): ChannelMessageEnvelope {
+            switch (message.type) {
+        \(encoderCases.prepad(2))
+                default:
+                    throw new TypeError("Undeclared client message type");
+            }
+        }
+
+        function \(emitter.serverMessageDecoderName)(message: ChannelMessageEnvelope): \(emitter.serverMessageTypeName) | undefined {
+            switch (message.type) {
+        \(decoderCases.prepad(2))
+                default:
+                    return undefined;
+            }
+        }
+        """
+    }
+
     private func interfaceMethod(operation: ApiOperation) -> String {
         let emitter = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options)
         return "\(operation.name.tsPropertyName)(\(parameters(operation: operation, emitter: emitter))): Promise<\(returnType(operation: operation))>;"
     }
 
     private func parameters(operation: ApiOperation, emitter: TypeScriptOperationEmitter) -> String {
-        let signal = operation.response.eventStream == nil ? "" : ", signal?: AbortSignal"
+        let signal = operation.response.eventStream == nil && operation.response.messageChannel == nil ? "" : ", signal?: AbortSignal"
         return "request: \(emitter.requestTypeName)\(signal)"
     }
 
@@ -434,7 +511,7 @@ struct TypeScriptApiServiceEmitter {
                     : emitter.eventDecoderName
                 return "this.client.executeEventStream(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                return "this.client.openMessageChannel(\(builderName)(\(requestVariable)), \(emitter.clientMessageEncoderName), \(emitter.serverMessageDecoderName), signal)"
         }
     }
 
@@ -484,7 +561,8 @@ struct TypeScriptApiServiceEmitter {
                 let eventTypeName = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options).eventTypeName
                 return stream.resumable ? "AsyncIterable<StreamMessage<\(eventTypeName)>>" : "AsyncIterable<\(eventTypeName)>"
             case .messageChannel:
-                preconditionFailure("Message channels are rejected before generation")
+                let emitter = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options)
+                return "MessageChannel<\(emitter.clientMessageTypeName), \(emitter.serverMessageTypeName)>"
         }
     }
 

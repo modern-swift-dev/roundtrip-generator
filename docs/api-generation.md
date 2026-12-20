@@ -1035,6 +1035,18 @@ Resumable operations yield `StreamMessage<Event>` values with the event and its 
 
 Event streams require `fetch` response streaming (a readable `Response.body`). Browsers and Node.js support it; some runtimes, such as React Native, do not, and the call rejects with `ApiError` there.
 
+Message-channel operations return `Promise<MessageChannel<ClientMessage, ServerMessage>>`. The two discriminated unions are named like the operation's request type with `ClientMessage` and `ServerMessage` in place of `Request`, keyed by mapped name like event unions, and go through the same model encoders and decoders as request and response bodies. The client uses the global `WebSocket`, so a runtime without one is unsupported. It builds a `ws:` or `wss:` URL from the base URL, path and query parameters. Browsers cannot set headers on a WebSocket, so the client offers the subprotocol `roundtrip` followed by one `roundtrip.header.<name>.<value>` entry per header, both base64url-encoded without padding: default headers, `Authorization` on secured operations and each header parameter that has a value. The promise resolves once the server accepts the handshake. A refused handshake rejects it with `ApiError.connectionFailed()`, because browsers do not expose the handshake status.
+
+```ts
+const channel = await api.showcaseModule.webSocketsApi.chat({ roomId: "lobby", nickname: "ada" }, controller.signal);
+channel.send({ type: "say", data: { requestId: "r1", text: "hello" } });
+for await (const message of channel) {
+    if (message.type === "message") console.log(message.data.text);
+}
+```
+
+`send(message)` sends a client message; sends go out in the order they were made, and sending after the channel closed throws `ApiError`. `close()`, aborting the signal or leaving the `for await` loop early closes the channel with `1000`. Iteration skips undeclared server message types, ends normally when the channel closes with `1000`, and otherwise fails with a `MessageChannelClosedError` carrying the close code and reason. Server message data is checked like event data. A binary message, a message that is not a JSON object with a string `type`, data that does not decode, a message larger than 1 MiB and a 65th message waiting for iteration fail it with `1003`, `1007`, `1007`, `1009` and `1008` respectively. The standard `WebSocket` cannot send those codes, so the client then closes the connection without a code and the server sees `1005`. Change the limits with `ApiClientOptions.messageChannels` (`maxMessageBytes`, `bufferSize`). The client answers pings, never pings on its own, has no idle timeout and never reconnects. TanStack Query helpers are not generated for message channels.
+
 Common integration flow:
 
 ```sh

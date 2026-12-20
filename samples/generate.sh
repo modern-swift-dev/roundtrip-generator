@@ -11,7 +11,7 @@ cd "$script_dir"
 # compile the generated TypeScript sample: the v2 client and, on its runtime, the catalog's v1 client
 npm install --prefix "$script_dir/typescript" --ignore-scripts --package-lock=false
 npm run --prefix "$script_dir/typescript" build
-node --test "$script_dir/typescript/tests/runtime.test.mjs"
+node --test "$script_dir/typescript/tests/runtime.test.mjs" "$script_dir/typescript/tests/message-channel.test.mjs"
 
 # compile and exercise the standalone TypeScript backend sample
 npm install --prefix "$script_dir/typescript-backend" --ignore-scripts --package-lock=false

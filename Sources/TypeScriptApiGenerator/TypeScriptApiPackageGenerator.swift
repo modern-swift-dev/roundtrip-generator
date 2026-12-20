@@ -24,7 +24,6 @@ public struct TypeScriptApiPackageGenerator {
         try package.requireResolvedMajors()
         try package.validateEventStreams()
         try package.validateMessageChannels()
-        try package.rejectMessageChannels(target: .typeScriptClient)
         let rootDataTypes = rootDataTypes()
         let dataTypes = allGeneratedDataTypes(from: rootDataTypes)
         try validate(dataTypes: dataTypes, rootDataTypes: rootDataTypes)
@@ -326,10 +325,11 @@ public struct TypeScriptApiPackageGenerator {
         }
     }
 
-    /// The declared types reachable from event data, which get strict structural checks.
+    /// The declared types reachable from event data and server message data, which get strict structural checks.
     private func eventDataTypeIDs() -> Set<UUID> {
         let eventDataTypes = allOperations().flatMap { operation in
-            operation.response.eventStream?.events.compactMap(\.dataType) ?? []
+            (operation.response.eventStream?.events.compactMap(\.dataType) ?? [])
+                + (operation.response.messageChannel?.serverMessages.compactMap(\.dataType) ?? [])
         }
         return Set(allGeneratedDataTypes(from: eventDataTypes).compactMap(\.declaredTypeScriptTypeID))
     }

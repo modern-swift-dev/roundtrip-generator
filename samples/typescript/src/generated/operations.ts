@@ -5,14 +5,17 @@ import {
     ApiOperationResult,
     ApiRequest,
     ApiResponse,
+    ChannelMessageEnvelope,
     DateInterval,
     LocalizedData,
+    MessageChannel,
     MultipartBody,
     PagedResults,
     PatchableValue,
     ServerSentEvent,
     StreamMessage,
     appendQueryParameter,
+    checkChannelMessageData,
     checkJsonAny,
     checkJsonArray,
     checkJsonBoolean,
@@ -186,6 +189,13 @@ export interface ShowcaseEventStreamsWatchNotificationsRequest {
 export interface ShowcaseEventStreamsGenerateReportRequest {
     apiKey?: string | null;
     body: Models.ReportRequest;
+}
+
+export interface ShowcaseWebSocketsChatRequest {
+    roomId: string;
+    nickname?: string | null;
+    clientVersion?: string | null;
+    apiKey?: string | null;
 }
 
 export interface MetaInfoGetRequest {
@@ -936,6 +946,34 @@ export function buildShowcaseEventStreamsGenerateReportRequest(request: Showcase
     };
 }
 
+export function buildShowcaseWebSocketsChatRequest(request: ShowcaseWebSocketsChatRequest): ApiRequest {
+    let requestPath = "/showcase/rooms/{room_id}/chat";
+    requestPath = requestPath.replace(
+        "{room_id}",
+        encodeURIComponent(encodeFormValue(request.roomId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    if (request.nickname !== undefined && request.nickname !== null) {
+        appendQueryParameter(queryParameters, "nickname", request.nickname);
+    }
+    const headers: Record<string, string> = {};
+    if (request.clientVersion !== undefined && request.clientVersion !== null) {
+        appendQueryParameter(headers, "X-Client-Version", request.clientVersion);
+    }
+    appendQueryParameter(headers, "Authorization", (request.apiKey ?? undefined));
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "*/*"
+    };
+}
+
 export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -1536,6 +1574,58 @@ export class ShowcaseEventStreamsApiService implements ShowcaseEventStreamsApi {
     }
 }
 
+export type ShowcaseWebSocketsChatClientMessage =
+    | { type: "say"; data: Models.ChatDraft }
+    | { type: "typing" };
+
+export type ShowcaseWebSocketsChatServerMessage =
+    | { type: "accepted"; data: Models.ChatReceipt }
+    | { type: "rejected"; data: Models.ChatRejection }
+    | { type: "message"; data: Models.ChatMessage }
+    | { type: "memberTyping"; data: Models.ChatMember }
+    | { type: "roomClosing" };
+
+function encodeShowcaseWebSocketsChatClientMessage(message: ShowcaseWebSocketsChatClientMessage): ChannelMessageEnvelope {
+    switch (message.type) {
+        case "say":
+            return { type: "say", data: ModelCodecs.encodeChatDraft(message.data) };
+        case "typing":
+            return { type: "typing" };
+        default:
+            throw new TypeError("Undeclared client message type");
+    }
+}
+
+function decodeShowcaseWebSocketsChatServerMessage(message: ChannelMessageEnvelope): ShowcaseWebSocketsChatServerMessage | undefined {
+    switch (message.type) {
+        case "accepted":
+            return { type: "accepted", data: (ModelCodecs.decodeChatReceipt)(checkChannelMessageData(message, ModelCodecs.checkChatReceipt)) };
+        case "rejected":
+            return { type: "rejected", data: (ModelCodecs.decodeChatRejection)(checkChannelMessageData(message, ModelCodecs.checkChatRejection)) };
+        case "message":
+            return { type: "message", data: (ModelCodecs.decodeChatMessage)(checkChannelMessageData(message, ModelCodecs.checkChatMessage)) };
+        case "member_typing":
+            return { type: "memberTyping", data: (ModelCodecs.decodeChatMember)(checkChannelMessageData(message, ModelCodecs.checkChatMember)) };
+        case "room_closing":
+            return { type: "roomClosing" };
+        default:
+            return undefined;
+    }
+}
+
+export interface ShowcaseWebSocketsApi {
+    chat(request: ShowcaseWebSocketsChatRequest, signal?: AbortSignal): Promise<MessageChannel<ShowcaseWebSocketsChatClientMessage, ShowcaseWebSocketsChatServerMessage>>;
+}
+
+export class ShowcaseWebSocketsApiService implements ShowcaseWebSocketsApi {
+    constructor(private readonly client: ApiClient) {}
+
+    async chat(request: ShowcaseWebSocketsChatRequest, signal?: AbortSignal): Promise<MessageChannel<ShowcaseWebSocketsChatClientMessage, ShowcaseWebSocketsChatServerMessage>> {
+        const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
+        return this.client.openMessageChannel(buildShowcaseWebSocketsChatRequest(adaptedRequest), encodeShowcaseWebSocketsChatClientMessage, decodeShowcaseWebSocketsChatServerMessage, signal);
+    }
+}
+
 export interface MetaInfoApi {
     get_(request: MetaInfoGetRequest): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
@@ -1672,11 +1762,13 @@ export class ShowcaseApiModule {
     sampleModelsApi: ShowcaseSampleModelsApi;
     transportApi: ShowcaseTransportApi;
     eventStreamsApi: ShowcaseEventStreamsApi;
+    webSocketsApi: ShowcaseWebSocketsApi;
 
     constructor(client: ApiClient) {
         this.sampleModelsApi = new ShowcaseSampleModelsApiService(client);
         this.transportApi = new ShowcaseTransportApiService(client);
         this.eventStreamsApi = new ShowcaseEventStreamsApiService(client);
+        this.webSocketsApi = new ShowcaseWebSocketsApiService(client);
     }
 }
 

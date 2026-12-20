@@ -1018,6 +1018,143 @@ export function checkReportFailure(value: unknown, path: string): void {
     });
 }
 
+export interface ChatDraft {
+    requestId: string;
+    text: string;
+}
+
+export function decodeChatDraft(value: unknown): ChatDraft {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        requestId: String(object["request_id"]),
+        text: String(object["text"]),
+    };
+}
+
+export function encodeChatDraft(value: ChatDraft): unknown {
+    const output: Record<string, unknown> = {};
+    output["request_id"] = runtime.encodeJsonValue(value.requestId);
+    output["text"] = runtime.encodeJsonValue(value.text);
+    return output;
+}
+
+export interface ChatReceipt {
+    requestId: string;
+    messageId: string;
+}
+
+export function decodeChatReceipt(value: unknown): ChatReceipt {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        requestId: String(object["request_id"]),
+        messageId: String(object["message_id"]),
+    };
+}
+
+export function encodeChatReceipt(value: ChatReceipt): unknown {
+    const output: Record<string, unknown> = {};
+    output["request_id"] = runtime.encodeJsonValue(value.requestId);
+    output["message_id"] = runtime.encodeJsonValue(value.messageId);
+    return output;
+}
+
+export function checkChatReceipt(value: unknown, path: string): void {
+    runtime.checkJsonObject(value, path, {
+        "request_id": runtime.checkJsonString,
+        "message_id": runtime.checkJsonString,
+    });
+}
+
+export interface ChatRejection {
+    requestId: string;
+    reason: string;
+}
+
+export function decodeChatRejection(value: unknown): ChatRejection {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        requestId: String(object["request_id"]),
+        reason: String(object["reason"]),
+    };
+}
+
+export function encodeChatRejection(value: ChatRejection): unknown {
+    const output: Record<string, unknown> = {};
+    output["request_id"] = runtime.encodeJsonValue(value.requestId);
+    output["reason"] = runtime.encodeJsonValue(value.reason);
+    return output;
+}
+
+export function checkChatRejection(value: unknown, path: string): void {
+    runtime.checkJsonObject(value, path, {
+        "request_id": runtime.checkJsonString,
+        "reason": runtime.checkJsonString,
+    });
+}
+
+export interface ChatMessage {
+    messageId: string;
+    author: string;
+    text: string;
+    sentAt: Date;
+}
+
+export function decodeChatMessage(value: unknown): ChatMessage {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        messageId: String(object["message_id"]),
+        author: String(object["author"]),
+        text: String(object["text"]),
+        sentAt: runtime.decodeDate(object["sent_at"]),
+    };
+}
+
+export function encodeChatMessage(value: ChatMessage): unknown {
+    const output: Record<string, unknown> = {};
+    output["message_id"] = runtime.encodeJsonValue(value.messageId);
+    output["author"] = runtime.encodeJsonValue(value.author);
+    output["text"] = runtime.encodeJsonValue(value.text);
+    output["sent_at"] = runtime.encodeJsonValue(value.sentAt);
+    return output;
+}
+
+export function checkChatMessage(value: unknown, path: string): void {
+    runtime.checkJsonObject(value, path, {
+        "message_id": runtime.checkJsonString,
+        "author": runtime.checkJsonString,
+        "text": runtime.checkJsonString,
+        "sent_at": runtime.checkJsonString,
+    });
+}
+
+export interface ChatMember {
+    nickname: string;
+}
+
+export function decodeChatMember(value: unknown): ChatMember {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        nickname: String(object["nickname"]),
+    };
+}
+
+export function encodeChatMember(value: ChatMember): unknown {
+    const output: Record<string, unknown> = {};
+    output["nickname"] = runtime.encodeJsonValue(value.nickname);
+    return output;
+}
+
+export function checkChatMember(value: unknown, path: string): void {
+    runtime.checkJsonObject(value, path, {
+        "nickname": runtime.checkJsonString,
+    });
+}
+
 export interface ApiMeta {
     majors: number[];
 }
