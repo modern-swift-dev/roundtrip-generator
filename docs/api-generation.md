@@ -154,7 +154,7 @@ swift run --package-path api-generator ApiGenerator
 
 Clients and servers meet peers that are older and newer than themselves, so adding an enum value or an object field must not break either side.
 
-String enums tolerate unknown values by default (`supportGarbage: true`). Decoding a value the enum does not declare yields an extra `garbage` case (`Garbage` in Kotlin, `"__garbage__"` in TypeScript) instead of failing. This applies to the Swift client, the Kotlin Multiplatform and Android clients, the TypeScript client, and the Vapor and Spring Boot servers. Spring Boot passes an unknown value in a request body, path, query, or header to the service as `Garbage` instead of answering 400. OpenAPI marks these enums with `x-supports-unknown-values: true`. The Express backend validates enums strictly and does not apply this fallback.
+String enums tolerate unknown values by default (`supportGarbage: true`). Decoding a value the enum does not declare yields an extra `garbage` case (`Garbage` in Kotlin, `"__garbage__"` in TypeScript) instead of failing. This applies to the Swift client, the Kotlin Multiplatform and Android clients, the TypeScript client, and the Vapor and Spring Boot servers. Spring Boot passes an unknown value in a request body, path, query, or header to the service as `Garbage` instead of answering 400. OpenAPI marks these enums with `x-supports-unknown-values: true`. The Express backend validates enums strictly and does not apply this fallback; [ADR-0001](adr/0001-typescript-backend-generation-boundary.md#exception-unknown-enum-values) records this exception.
 
 Turn it off for an enum whose unknown values must be rejected:
 
