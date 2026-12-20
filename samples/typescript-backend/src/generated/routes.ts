@@ -203,6 +203,7 @@ export interface FutureProfilesGetProfileInput {
 export type FutureProfilesGetProfileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesGetProfile"], FutureProfilesGetProfileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesGetProfile"], Profile>;
 export interface FutureProfilesPatchProfileInput {
     profileId: string;
+    idempotencyKey: string;
     apiKey: string;
     body: ProfilePatch;
 }
@@ -453,11 +454,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             try {
                                         const raw_profileId = readRequestParameter(request, "path", "profile_id");
                                     const parsed_profileId = parseParameterString(raw_profileId, "profile_id", true);
+                                    const raw_idempotencyKey = readRequestParameter(request, "header", "Idempotency-Key");
+                                    const parsed_idempotencyKey = parseParameterString(raw_idempotencyKey, "Idempotency-Key", true);
                                     const raw_apiKey = readRequestParameter(request, "header", "Authorization");
                                     const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
                                     const body = decodeProfilePatch(parseJsonBody(request.body));
                                     decodedInput = {
                                         profileId: parsed_profileId,
+                                        idempotencyKey: parsed_idempotencyKey,
                                         apiKey: parsed_apiKey,
                                         body,
                                     } as FutureProfilesPatchProfileInput;

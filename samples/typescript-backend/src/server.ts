@@ -160,6 +160,7 @@ export const multipart: Multipart = {
 
 /** What the notification stream observed, for the HTTP test. */
 export const notificationStreamProbe = { cancelled: false, finished: false };
+export const patchHandlerCalls = { count: 0 };
 
 async function* watchNotifications(
     channel: string | undefined,
@@ -229,7 +230,10 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
             privatePaymentToken: "payment-secret"
         }, { status: 200, headers: { "x-profile-owner": context.identity } });
     },
-    futureProfilesPatchProfile: async (input) => input.body,
+    futureProfilesPatchProfile: async (input) => {
+        patchHandlerCalls.count += 1;
+        return generatedResponse(input.body, { status: 200, headers: { "x-idempotency-key": input.idempotencyKey } });
+    },
     futureProfilesUploadProfilePhoto: async (input, context) => {
         context.order.push("handler");
         const file = input.body.required.file[0];

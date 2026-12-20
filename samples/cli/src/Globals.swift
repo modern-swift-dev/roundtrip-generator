@@ -148,6 +148,7 @@ extension ApiPackage {
             response: profilePatch.asRef,
             acceptableStatuses: [200],
         )
+        .idempotent()
         let uploadPhoto = ApiOperation.postMultipart(
             name: "uploadProfilePhoto",
             path: .relative("/profiles/{profile_id}/photo"),

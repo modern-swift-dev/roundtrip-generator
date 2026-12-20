@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
-import { createApp, notificationStreamProbe } from "./dist/server.js";
+import { createApp, notificationStreamProbe, patchHandlerCalls } from "./dist/server.js";
 
 const server = createApp(20).listen(0);
 await new Promise((resolve) => server.once("listening", resolve));
@@ -68,13 +68,26 @@ try {
     assert.equal(invalidOutput.headers.get("x-profile-owner"), null);
     assert.deepEqual(await invalidOutput.json(), { code: "GENERATED_OUTPUT" });
 
-    const patch = await fetch(`${base}/profiles/${profileId}`, {
+    const patchRequest = (headers) => fetch(`${base}/profiles/${profileId}`, {
         method: "PATCH",
-        headers: { ...authorization, "content-type": "application/json" },
+        headers: { ...authorization, "content-type": "application/json", ...headers },
         body: '{"first_name":"Grace","biography":null}'
     });
+    const patch = await patchRequest({ "idempotency-key": "patch-1" });
     assert.equal(patch.status, 200);
+    assert.equal(patch.headers.get("x-idempotency-key"), "patch-1");
     assert.equal(await patch.text(), '{"first_name":"Grace","biography":null}');
+
+    // A retry carries the same key, which the handler sees again to recognize the repeated request.
+    const retriedPatch = await patchRequest({ "idempotency-key": "patch-1" });
+    assert.equal(retriedPatch.status, 200);
+    assert.equal(retriedPatch.headers.get("x-idempotency-key"), "patch-1");
+
+    const patchCountBeforeMissingKey = patchHandlerCalls.count;
+    const missingKey = await patchRequest({});
+    assert.equal(missingKey.status, 400);
+    assert.deepEqual(await missingKey.json(), { code: "GENERATED_INPUT" });
+    assert.equal(patchHandlerCalls.count, patchCountBeforeMissingKey);
 
     const ledgerBody = `{"entries":[{"entry_name":"charge","amount":9223372036854775807,"captured_at":"2026-09-21T12:34:56Z","evidence":"AQID"}],"totals":{"gross":18446744073709551615}}`;
     const ledger = await fetch(`${base}/profiles/${profileId}/ledger`, {

@@ -311,6 +311,8 @@ The key is the `ApiParameter.predefined.idempotencyKey` header parameter, a stri
 
 - Swift, Kotlin Multiplatform, Android and TypeScript clients take `idempotencyKey` as a request parameter: non-optional when required, optional when not. The client sends exactly the key it is given, so a retry that passes the same key sends the same header.
 - Spring Boot passes the key to the service as `idempotencyKey` on the generated request type. A request without a required key is answered 400 before the service is called. Storing keys and replaying responses is the service's job.
+- Vapor passes the key to the service the same way and answers 400 to a request without a required key before the service is called.
+- The Express backend passes the key to the handler as `input.idempotencyKey`. A request without a required key fails input validation with `GeneratedValidationError` (phase `input`) before the handler is called; the application's error middleware chooses the response, typically 400.
 - OpenAPI documents the header on the operation.
 
 ## REST Resource Shorthand
