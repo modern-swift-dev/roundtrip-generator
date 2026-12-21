@@ -47,32 +47,15 @@ public enum ApiMessageChannelViolation: Sendable, Equatable {
     case notMainResponse(status: Int)
 }
 
-/// A generation target, named in errors about definitions it cannot generate yet.
-public enum ApiGenerationTarget: String, Sendable, Equatable {
-    case swiftClient = "Swift client"
-    case vapor = "Vapor"
-    case kotlinMultiplatformClient = "Kotlin Multiplatform client"
-    case androidClient = "Android client"
-    case springBoot = "Spring Boot"
-    case typeScriptClient = "TypeScript client"
-    case expressBackend = "Express backend"
-    case openApi = "OpenAPI"
-}
-
 /// An error raised by an operation's message-channel declaration.
 public enum ApiMessageChannelError: Error, LocalizedError, Sendable, Equatable {
     /// The declaration breaks a model rule, whatever the generation target.
     case invalid(operationName: String, violation: ApiMessageChannelViolation)
 
-    /// The generation target does not support message channels yet.
-    case unsupported(operationName: String, target: ApiGenerationTarget)
-
     public var errorDescription: String? {
         switch self {
             case let .invalid(operationName, violation):
                 "Operation \(operationName) has an invalid message channel: \(violation.reason)"
-            case let .unsupported(operationName, target):
-                "Operation \(operationName) declares a message channel, which the \(target.rawValue) target does not support yet"
         }
     }
 }
@@ -113,13 +96,6 @@ public extension ApiPackage {
             if let violation = operation.messageChannelViolation {
                 throw ApiMessageChannelError.invalid(operationName: operation.name, violation: violation)
             }
-        }
-    }
-
-    /// Fails generation for a target that cannot generate message channels yet.
-    func rejectMessageChannels(target: ApiGenerationTarget) throws {
-        if let operation = operationsIncludingReferencedModules.first(where: { $0.response.messageChannel != nil }) {
-            throw ApiMessageChannelError.unsupported(operationName: operation.name, target: target)
         }
     }
 }

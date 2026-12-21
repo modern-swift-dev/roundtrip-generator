@@ -122,4 +122,3 @@ Generators validate message channels with `validateMessageChannels()` and report
 - ``ApiEventStreamViolation``
 - ``ApiMessageChannelError``
 - ``ApiMessageChannelViolation``
-- ``ApiGenerationTarget``

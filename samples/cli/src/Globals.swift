@@ -218,29 +218,6 @@ extension ApiPackage {
 }
 
 extension ApiPackage {
-    /// Drops services with message-channel operations, for generation targets that cannot generate them yet.
-    var withoutMessageChannels: ApiPackage {
-        func supported(_ module: ApiModule) -> ApiModule {
-            ApiModule(
-                name: module.name,
-                definitions: module.definitions.filter { !$0.operations.contains { $0.response.messageChannel != nil } },
-                references: module.references,
-            )
-        }
-        return ApiPackage(
-            name: name,
-            targetDirUrl: targetDirUrl,
-            modules: modules.map(supported),
-            referencedModules: referencedModules.map(supported),
-            references: references,
-            commonReferences: commonReferences,
-            imports: imports,
-            generateApiModules: generateApiModules,
-        )
-    }
-}
-
-extension ApiPackage {
     /// The catalog's v1 contract, carried by the clients next to v2 until the server stops serving v1.
     ///
     /// The sample keeps its v1 clients to the versioned catalog and the unversioned meta endpoint to stay small;
