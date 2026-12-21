@@ -1267,7 +1267,7 @@ ApiModule(name: "Probes", definitions: [
 ApiOperation.get(name: "syncState", path: .relative("/sync"), response: syncState.asRef).internal()
 ```
 
-The OpenAPI target fails validation when a public operation refers, directly or through its models, to a type declared only by an internal module. The error names the operation, the type and the module. Move the type out of the internal module or mark the operation internal.
+The OpenAPI target fails validation when the document would describe a type declared only by an internal module: a public operation, or a public model the document keeps, refers to it directly or through other models. The error names the operation or model, the type and the module. Move the type out of the internal module, or mark the operation internal.
 
 The sample validates and renders OpenAPI docs with Redocly:
 

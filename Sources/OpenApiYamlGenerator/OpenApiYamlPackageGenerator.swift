@@ -9,7 +9,7 @@ public enum OpenApiYamlPackageGeneratorError: Error, Equatable {
 }
 
 public struct OpenApiYamlPackageGenerator {
-    /// The documented contract: the given package without its internal operations and modules.
+    /// The package the document describes: the given package without its internal operations and modules.
     public let package: ApiPackage
     public let options: OpenApiYamlGeneratorOptions
     private let contract: ApiPackage

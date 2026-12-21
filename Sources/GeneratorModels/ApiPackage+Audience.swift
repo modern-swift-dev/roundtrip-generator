@@ -13,10 +13,10 @@ public extension ApiPackage {
         removingOperations(where: \.isInternal, removingModules: \.isInternal)
     }
 
-    /// Throws when a public operation refers to a data type declared only by an internal module.
-    /// The OpenAPI document would otherwise describe that internal type.
+    /// Throws when the OpenAPI document would describe a data type declared only by an internal module:
+    /// a public operation, or a public data type the document keeps, refers to it.
     func validateInternalReferences() throws {
-        let allModules = referencedModules + modules
+        let allModules = modules + referencedModules
         let publicTypeIDs = Set((references + commonReferences + allModules.filter { !$0.isInternal }.flatMap(\.declaredTypes)).compactMap(\.uuid))
         let internalTypes = allModules.filter(\.isInternal).flatMap { module in
             module.declaredTypes.compactMap { type in
@@ -26,18 +26,23 @@ public extension ApiPackage {
         guard !internalTypes.isEmpty else {
             return
         }
-        let catalog = typeCatalog(references + commonReferences + allModules.flatMap(\.declaredTypes))
-        for module in modules where !module.isInternal {
+        let catalog = typeCatalog(declaredTypes)
+        func requirePublic(_ roots: [ApiTypeSchema], of user: @autoclosure () -> String) throws {
+            let reached = reachableTypeIDs(roots, catalog: catalog)
+            if let type = internalTypes.first(where: { reached.contains($0.id) }) {
+                throw ApiValidationError.failed("\(user()) refers to \(type.name), defined in internal module \(type.module)")
+            }
+        }
+        let documented = documentedPackage
+        for module in documented.modules + documented.referencedModules {
             for definition in module.definitions {
-                for operation in definition.operations where !operation.isInternal {
-                    let reached = reachableTypeIDs(operation.rootDataTypes, catalog: catalog)
-                    if let type = internalTypes.first(where: { reached.contains($0.id) }) {
-                        throw ApiValidationError.failed(
-                            "Public operation \(module.name).\(definition.name).\(operation.name) refers to \(type.name), defined in internal module \(type.module)",
-                        )
-                    }
+                for operation in definition.operations {
+                    try requirePublic(operation.rootDataTypes, of: "Public operation \(module.name).\(definition.name).\(operation.name)")
                 }
             }
+        }
+        for type in documented.declaredTypes {
+            try requirePublic([type], of: "Public type \(type.typeName ?? "\(type)")")
         }
     }
 }
@@ -53,7 +58,7 @@ extension ApiPackage {
         guard operations.contains(where: isRemoved) || !removedModules.isEmpty else {
             return self
         }
-        let declarations = references + commonReferences + allModules.flatMap(\.declaredTypes)
+        let declarations = declaredTypes
         let catalog = typeCatalog(declarations)
         let removedDefinitions = allModules.flatMap(\.definitions).filter { !$0.operations.isEmpty && $0.operations.allSatisfy(isRemoved) }
         let removedModuleTypes = removedModules.flatMap(\.declaredTypes)
@@ -106,6 +111,13 @@ extension ApiPackage {
             imports: imports,
             generateApiModules: generateApiModules,
         )
+    }
+}
+
+private extension ApiPackage {
+    /// The data types the package, its modules and its referenced modules declare.
+    var declaredTypes: [ApiTypeSchema] {
+        references + commonReferences + (modules + referencedModules).flatMap(\.declaredTypes)
     }
 }
 

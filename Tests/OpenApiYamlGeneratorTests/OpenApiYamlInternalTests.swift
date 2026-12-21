@@ -110,6 +110,57 @@ struct OpenApiYamlInternalTests {
         #expect(error?.localizedDescription == "Public operation Catalog.Items.Status refers to ProbeResult, defined in internal module Probes")
     }
 
+    @Test func `a public type referring to a type of an internal module is refused`() {
+        let probe = ApiTypeSchema.object(typeName: "ProbeResult", properties: [.string("value")])
+        let wrapper = ApiTypeSchema.object(typeName: "Status", properties: [.ref("probe", of: probe)])
+        let package = package(modules: [
+            ApiModule(name: "Probes", definitions: [], references: [probe]).internal()
+        ], references: [wrapper])
+
+        let error = #expect(throws: ApiValidationError.self) {
+            try generated(package)
+        }
+
+        #expect(error?.localizedDescription == "Public type Status refers to ProbeResult, defined in internal module Probes")
+    }
+
+    @Test func `a referenced module's operation referring to a type of an internal module is refused`() {
+        let probe = ApiTypeSchema.object(typeName: "ProbeResult", properties: [.string("value")])
+        let package = ApiPackage(
+            name: "Shop",
+            targetDirUrl: URL(fileURLWithPath: "/unused"),
+            modules: [ApiModule(name: "Probes", definitions: [], references: [probe]).internal()],
+            referencedModules: [ApiModule(name: "Shared", definitions: [
+                ApiService(name: "Status", operations: [.get(name: "status", path: .relative("/status"), security: .unsecured, response: probe.asRef)])
+            ])],
+        )
+
+        let error = #expect(throws: ApiValidationError.self) {
+            try generated(package)
+        }
+
+        #expect(error?.localizedDescription == "Public operation Shared.Status.Status refers to ProbeResult, defined in internal module Probes")
+    }
+
+    @Test func `a public type only internal operations use may refer to a type of an internal module`() throws {
+        let probe = ApiTypeSchema.object(typeName: "ProbeResult", properties: [.string("value")])
+        let wrapper = ApiTypeSchema.object(typeName: "Status", properties: [.ref("probe", of: probe)])
+        let package = package(modules: [
+            ApiModule(name: "Catalog", definitions: [
+                ApiService(name: "Items", operations: [
+                    .get(name: "list", path: .relative("/items"), security: .unsecured),
+                    ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured, response: wrapper.asRef).internal()
+                ], references: [wrapper])
+            ]),
+            ApiModule(name: "Probes", definitions: [], references: [probe]).internal()
+        ])
+
+        let yaml = try generated(package)
+
+        #expect(!yaml.contains("Status"))
+        #expect(!yaml.contains("ProbeResult"))
+    }
+
     private func generated(_ package: ApiPackage) throws -> String {
         try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
     }
