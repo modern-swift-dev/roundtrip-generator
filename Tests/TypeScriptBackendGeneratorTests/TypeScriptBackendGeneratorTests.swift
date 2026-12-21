@@ -1114,8 +1114,12 @@ struct TypeScriptBackendGeneratorTests {
             encoding: .utf8,
         )
 
+        let client = generatedRoot.appendingPathComponent("client/models.ts")
+        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "\(TypeScriptBackendGeneratedTextFile.managedHeader)\n".write(to: client, atomically: true, encoding: .utf8)
         try generator.write()
 
+        #expect(FileManager.default.fileExists(atPath: client.path))
         #expect(!FileManager.default.fileExists(atPath: generatedRoot.appendingPathComponent("stale.ts").path))
         #expect(try String(contentsOf: generatedRoot.appendingPathComponent("handwritten.ts"), encoding: .utf8) == "handwritten")
     }

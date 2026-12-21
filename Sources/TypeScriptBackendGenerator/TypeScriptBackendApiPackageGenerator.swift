@@ -464,6 +464,8 @@ public struct TypeScriptBackendApiPackageGenerator {
         }
     }
 
+    /// Removes generated files this backend no longer writes. Its files are all directly in the source directory, so
+    /// subdirectories are left alone: one may hold a generated client.
     private func removeStaleManagedTypeScriptBackendSources(keeping relativePaths: Set<String>) throws {
         let sourceURL = options.sourceDirectory
             .split(separator: "/")
@@ -476,7 +478,7 @@ public struct TypeScriptBackendApiPackageGenerator {
         let enumerator = FileManager.default.enumerator(
             at: sourceURL,
             includingPropertiesForKeys: [.isRegularFileKey],
-            options: [.skipsHiddenFiles],
+            options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants],
         )
         let basePath = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
         while let fileURL = enumerator?.nextObject() as? URL {

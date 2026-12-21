@@ -1362,6 +1362,8 @@ Kotlin Multiplatform and Android client generators now remove stale generated fi
 
 The TypeScript client generator now removes stale generated files only directly in its source directory, not in its subdirectories, so another client can be generated inside it. Generated files left in a subdirectory by an older layout must be deleted by hand.
 
+Server generators follow the same rule. Spring Boot removes stale files only inside its base package, the TypeScript backend only directly in its source directory, and Vapor only in its own module, so other generated code can live next to them. After changing the base package, the source directory or the Vapor module name, delete the previous output by hand.
+
 ### Kotlin Multiplatform response serializers
 
 The Kotlin Multiplatform runtime's `ApiResponseType` gains a `serializer: KSerializer<T>` parameter, which generated services pass, and `KtorRestClient` and `apiKoinModule` default `bodyCodec` to the generated `JsonBodyCodec`. A `BodyCodec` that maps `typeName` to a serializer keeps working but can use `responseType.serializer` instead. Code that constructs an `ApiResponseType` itself, such as a test double, must pass the serializer.

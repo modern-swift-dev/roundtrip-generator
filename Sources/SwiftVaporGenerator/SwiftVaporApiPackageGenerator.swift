@@ -536,16 +536,12 @@ public struct SwiftVaporApiPackageGenerator {
         }
     }
 
+    /// Whether this server writes the file: another module of the package may hold another generated server.
     private func isVaporManagedSwiftSource(_ relativePath: String) -> Bool {
-        isManagedSwiftSource(relativePath, sourceRoot: sourceRoot)
-            || isManagedSwiftSource(relativePath, sourceRoot: "Sources/App")
-            || relativePath == "Sources/Run/main.swift"
-    }
-
-    private func isManagedSwiftSource(_ relativePath: String, sourceRoot: String) -> Bool {
         relativePath.hasPrefix("\(sourceRoot)/Generated/")
             || relativePath == "\(sourceRoot)/routes.generated.swift"
-            || relativePath == "\(sourceRoot)/configure.swift"
+            || options.layout == .standaloneProject
+            && (relativePath == "\(sourceRoot)/configure.swift" || relativePath == "Sources/Run/main.swift")
     }
 
     private func url(forRelativePath relativePath: String, in baseURL: URL) -> URL {

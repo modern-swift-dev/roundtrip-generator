@@ -1438,24 +1438,24 @@ import Testing
         #expect(FileManager.default.fileExists(atPath: otherGeneratedFile.path))
     }
 
-    @Test func `stale cleanup removes old module managed sources`() throws {
+    @Test func `stale cleanup keeps another server's module`() throws {
         let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
 
-        let oldModel = directory.appendingPathComponent("Sources/App/Generated/Models/Old.generated.swift")
-        let oldRoutes = directory.appendingPathComponent("Sources/App/routes.generated.swift")
-        try FileManager.default.createDirectory(at: oldModel.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try "\(SwiftVaporGeneratedTextFile.managedHeader)\nstruct Old {}\n".write(to: oldModel, atomically: true, encoding: .utf8)
-        try "\(SwiftVaporGeneratedTextFile.managedHeader)\nfunc oldRoutes() {}\n".write(to: oldRoutes, atomically: true, encoding: .utf8)
+        let model = directory.appendingPathComponent("Sources/App/Generated/Models/Old.generated.swift")
+        let routes = directory.appendingPathComponent("Sources/App/routes.generated.swift")
+        try FileManager.default.createDirectory(at: model.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try "\(SwiftVaporGeneratedTextFile.managedHeader)\nstruct Old {}\n".write(to: model, atomically: true, encoding: .utf8)
+        try "\(SwiftVaporGeneratedTextFile.managedHeader)\nfunc routes() {}\n".write(to: routes, atomically: true, encoding: .utf8)
 
         try SwiftVaporApiPackageGenerator(
             package: testPackage(targetDirUrl: directory),
             options: SwiftVaporGeneratorOptions(moduleName: "Server"),
         ).write()
 
-        #expect(!FileManager.default.fileExists(atPath: oldModel.path))
-        #expect(!FileManager.default.fileExists(atPath: oldRoutes.path))
+        #expect(FileManager.default.fileExists(atPath: model.path))
+        #expect(FileManager.default.fileExists(atPath: routes.path))
         #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent("Sources/Server/routes.generated.swift").path))
     }
 

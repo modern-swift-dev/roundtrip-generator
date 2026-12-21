@@ -2305,9 +2305,18 @@ import Testing
             to: staleFile, atomically: true, encoding: .utf8,
         )
 
+        let otherFile = directory.appendingPathComponent("src/main/kotlin/com/example/other/Other.kt")
+        try FileManager.default.createDirectory(
+            at: otherFile.deletingLastPathComponent(), withIntermediateDirectories: true,
+        )
+        try "\(KotlinSpringBootGeneratedTextFile.managedHeader)\nclass Other\n".write(
+            to: otherFile, atomically: true, encoding: .utf8,
+        )
+
         try KotlinSpringBootApiPackageGenerator(package: testPackage(targetDirUrl: directory)).write()
 
         #expect(!FileManager.default.fileExists(atPath: staleFile.path))
+        #expect(FileManager.default.fileExists(atPath: otherFile.path))
     }
 }
 

@@ -1333,7 +1333,8 @@ public struct KotlinSpringBootApiPackageGenerator {
     }
 
     private func removeStaleManagedKotlinSources(keeping generatedRelativePaths: Set<String>) throws {
-        let sourceRootURL = url(forRelativePath: "src/main/kotlin", in: package.targetDirUrl)
+        // Only this server's base package: another generator may share the source root.
+        let sourceRootURL = url(forRelativePath: sourcePath(packageName: options.basePackage), in: package.targetDirUrl)
         guard let enumerator = FileManager.default.enumerator(
             at: sourceRootURL,
             includingPropertiesForKeys: [.isRegularFileKey],
