@@ -94,7 +94,7 @@ export function adminUserListKey(request: AdminUserListRequest) {
 export function adminUserListQueryOptions(api: AdminUserApi, request: AdminUserListRequest) {
     return queryOptions({
         queryKey: adminUserListKey(request),
-        queryFn: () => api.list(request)
+        queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
@@ -105,7 +105,7 @@ export function adminUserGetKey(request: AdminUserGetRequest) {
 export function adminUserGetQueryOptions(api: AdminUserApi, request: AdminUserGetRequest) {
     return queryOptions({
         queryKey: adminUserGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
@@ -144,7 +144,7 @@ export function adminRoleListKey(request: AdminRoleListRequest) {
 export function adminRoleListQueryOptions(api: AdminRoleApi, request: AdminRoleListRequest) {
     return queryOptions({
         queryKey: adminRoleListKey(request),
-        queryFn: () => api.list(request)
+        queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
@@ -155,7 +155,7 @@ export function adminRoleGetKey(request: AdminRoleGetRequest) {
 export function adminRoleGetQueryOptions(api: AdminRoleApi, request: AdminRoleGetRequest) {
     return queryOptions({
         queryKey: adminRoleGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
@@ -194,7 +194,7 @@ export function adminGroupListKey(request: AdminGroupListRequest) {
 export function adminGroupListQueryOptions(api: AdminGroupApi, request: AdminGroupListRequest) {
     return queryOptions({
         queryKey: adminGroupListKey(request),
-        queryFn: () => api.list(request)
+        queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
@@ -205,7 +205,7 @@ export function adminGroupGetKey(request: AdminGroupGetRequest) {
 export function adminGroupGetQueryOptions(api: AdminGroupApi, request: AdminGroupGetRequest) {
     return queryOptions({
         queryKey: adminGroupGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
@@ -244,7 +244,7 @@ export function locationStructureListKey(request: LocationStructureListRequest) 
 export function locationStructureListQueryOptions(api: LocationStructureApi, request: LocationStructureListRequest) {
     return queryOptions({
         queryKey: locationStructureListKey(request),
-        queryFn: () => api.list(request)
+        queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
@@ -255,7 +255,7 @@ export function locationStructureGetKey(request: LocationStructureGetRequest) {
 export function locationStructureGetQueryOptions(api: LocationStructureApi, request: LocationStructureGetRequest) {
     return queryOptions({
         queryKey: locationStructureGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
@@ -266,7 +266,7 @@ export function showcaseSampleModelsGetMatrixKey(request: ShowcaseSampleModelsGe
 export function showcaseSampleModelsGetMatrixQueryOptions(api: ShowcaseSampleModelsApi, request: ShowcaseSampleModelsGetMatrixRequest) {
     return queryOptions({
         queryKey: showcaseSampleModelsGetMatrixKey(request),
-        queryFn: () => api.getMatrix(request)
+        queryFn: ({ signal }) => api.getMatrix(request, signal)
     });
 }
 
@@ -284,7 +284,7 @@ export function showcaseSampleModelsFollowRuntimeUrlKey(request: ShowcaseSampleM
 export function showcaseSampleModelsFollowRuntimeUrlQueryOptions(api: ShowcaseSampleModelsApi, request: ShowcaseSampleModelsFollowRuntimeUrlRequest) {
     return queryOptions({
         queryKey: showcaseSampleModelsFollowRuntimeUrlKey(request),
-        queryFn: () => api.followRuntimeUrl(request)
+        queryFn: ({ signal }) => api.followRuntimeUrl(request, signal)
     });
 }
 
@@ -323,7 +323,7 @@ export function metaInfoGetKey(request: MetaInfoGetRequest) {
 export function metaInfoGetQueryOptions(api: MetaInfoApi, request: MetaInfoGetRequest) {
     return queryOptions({
         queryKey: metaInfoGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
@@ -334,7 +334,7 @@ export function catalogProductsListCategoriesKey(request: CatalogProductsListCat
 export function catalogProductsListCategoriesQueryOptions(api: CatalogProductsApi, request: CatalogProductsListCategoriesRequest) {
     return queryOptions({
         queryKey: catalogProductsListCategoriesKey(request),
-        queryFn: () => api.listCategories(request)
+        queryFn: ({ signal }) => api.listCategories(request, signal)
     });
 }
 
@@ -345,7 +345,7 @@ export function catalogProductsGetKey(request: CatalogProductsGetRequest) {
 export function catalogProductsGetQueryOptions(api: CatalogProductsApi, request: CatalogProductsGetRequest) {
     return queryOptions({
         queryKey: catalogProductsGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
@@ -377,7 +377,7 @@ export function tenantProjectListKey(request: TenantProjectListRequest) {
 export function tenantProjectListQueryOptions(api: TenantProjectApi, request: TenantProjectListRequest) {
     return queryOptions({
         queryKey: tenantProjectListKey(request),
-        queryFn: () => api.list(request)
+        queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
@@ -388,7 +388,7 @@ export function tenantProjectGetKey(request: TenantProjectGetRequest) {
 export function tenantProjectGetQueryOptions(api: TenantProjectApi, request: TenantProjectGetRequest) {
     return queryOptions({
         queryKey: tenantProjectGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
@@ -420,7 +420,7 @@ export function tenantProjectTaskListKey(request: TenantProjectTaskListRequest) 
 export function tenantProjectTaskListQueryOptions(api: TenantProjectTaskApi, request: TenantProjectTaskListRequest) {
     return queryOptions({
         queryKey: tenantProjectTaskListKey(request),
-        queryFn: () => api.list(request)
+        queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
@@ -431,7 +431,7 @@ export function tenantProjectTaskGetKey(request: TenantProjectTaskGetRequest) {
 export function tenantProjectTaskGetQueryOptions(api: TenantProjectTaskApi, request: TenantProjectTaskGetRequest) {
     return queryOptions({
         queryKey: tenantProjectTaskGetKey(request),
-        queryFn: () => api.get_(request)
+        queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 

@@ -459,12 +459,11 @@ struct TypeScriptApiServiceEmitter {
 
     private func interfaceMethod(operation: ApiOperation) -> String {
         let emitter = TypeScriptOperationEmitter(module: module, definition: definition, operation: operation, options: options)
-        return "\(operation.name.tsPropertyName)(\(parameters(operation: operation, emitter: emitter))): Promise<\(returnType(operation: operation))>;"
+        return "\(operation.name.tsPropertyName)(\(parameters(emitter: emitter))): Promise<\(returnType(operation: operation))>;"
     }
 
-    private func parameters(operation: ApiOperation, emitter: TypeScriptOperationEmitter) -> String {
-        let signal = operation.response.eventStream == nil && operation.response.messageChannel == nil ? "" : ", signal?: AbortSignal"
-        return "request: \(emitter.requestTypeName)\(signal)"
+    private func parameters(emitter: TypeScriptOperationEmitter) -> String {
+        "request: \(emitter.requestTypeName), signal?: AbortSignal"
     }
 
     private func implementation(operation: ApiOperation) -> String {
@@ -473,7 +472,7 @@ struct TypeScriptApiServiceEmitter {
         let securitySource = securitySource(operation: operation)
         let execute = executeExpression(operation: operation, requestVariable: requestVariable, emitter: emitter)
         return """
-        async \(operation.name.tsPropertyName)(\(parameters(operation: operation, emitter: emitter))): Promise<\(returnType(operation: operation))> {
+        async \(operation.name.tsPropertyName)(\(parameters(emitter: emitter))): Promise<\(returnType(operation: operation))> {
         \(securitySource.prepad())
             return \(execute);
         }
@@ -497,14 +496,14 @@ struct TypeScriptApiServiceEmitter {
         switch operation.response {
             case let .json(type):
                 guard let type else {
-                    return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses))"
+                    return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses), undefined, signal)"
                 }
                 let decoder = responseDecoder(for: type)
-                return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses), \(decoder))"
+                return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
             case .binary:
-                return "this.client.executeBinary(\(builderName)(\(requestVariable)), \(statuses))"
+                return "this.client.executeBinary(\(builderName)(\(requestVariable)), \(statuses), signal)"
             case .none:
-                return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses))"
+                return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses), undefined, signal)"
             case let .eventStream(stream):
                 let decoder = stream.resumable
                     ? "(serverSentEvent) => decodeStreamMessage(serverSentEvent, \(emitter.eventDecoderName))"

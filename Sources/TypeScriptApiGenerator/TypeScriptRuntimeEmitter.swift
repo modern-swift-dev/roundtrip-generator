@@ -145,18 +145,26 @@ struct TypeScriptRuntimeEmitter {
                 return value;
             }
 
-            async execute(request: ApiRequest, validStatusCodes: number[]): Promise<ApiResponse>;
+            /** Aborting `signal` cancels the request. */
+            async execute(
+                request: ApiRequest,
+                validStatusCodes: number[],
+                decoder?: undefined,
+                signal?: AbortSignal
+            ): Promise<ApiResponse>;
             async execute<T>(
                 request: ApiRequest,
                 validStatusCodes: number[],
-                decoder: JsonDecoder<T>
+                decoder: JsonDecoder<T>,
+                signal?: AbortSignal
             ): Promise<ApiOperationResult<T>>;
             async execute<T>(
                 request: ApiRequest,
                 validStatusCodes: number[],
-                decoder?: JsonDecoder<T>
+                decoder?: JsonDecoder<T>,
+                signal?: AbortSignal
             ): Promise<ApiResponse | ApiOperationResult<T>> {
-                const response = await this.perform(request);
+                const response = await apiResponse(await this.fetch(request, signal));
                 if (!validStatusCodes.includes(response.statusCode)) {
                     throw ApiError.invalidStatus(response);
                 }
@@ -167,8 +175,13 @@ struct TypeScriptRuntimeEmitter {
                 return { value, response };
             }
 
-            async executeBinary(request: ApiRequest, validStatusCodes: number[]): Promise<ApiOperationResult<ArrayBuffer>> {
-                const response = await this.perform(request);
+            /** Aborting `signal` cancels the request. */
+            async executeBinary(
+                request: ApiRequest,
+                validStatusCodes: number[],
+                signal?: AbortSignal
+            ): Promise<ApiOperationResult<ArrayBuffer>> {
+                const response = await apiResponse(await this.fetch(request, signal));
                 if (!validStatusCodes.includes(response.statusCode)) {
                     throw ApiError.invalidStatus(response);
                 }
@@ -218,10 +231,6 @@ struct TypeScriptRuntimeEmitter {
                     ...(request.headers ?? {})
                 };
                 return connectMessageChannel(url.toString(), headers, encode, decode, this.messageChannelLimits, signal);
-            }
-
-            private async perform(request: ApiRequest): Promise<ApiResponse> {
-                return apiResponse(await this.fetch(request));
             }
 
             private async fetch(request: ApiRequest, signal?: AbortSignal): Promise<Response> {

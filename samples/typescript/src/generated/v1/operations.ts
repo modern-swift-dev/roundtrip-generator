@@ -99,34 +99,34 @@ export function buildCatalogProductsGetRequest(request: CatalogProductsGetReques
 }
 
 export interface MetaInfoApi {
-    get_(request: MetaInfoGetRequest): Promise<ApiOperationResult<Models.ApiMeta>>;
+    get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
 
 export class MetaInfoApiService implements MetaInfoApi {
     constructor(private readonly client: ApiClient) {}
 
-    async get_(request: MetaInfoGetRequest): Promise<ApiOperationResult<Models.ApiMeta>> {
+    async get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>> {
 
-        return this.client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta);
+        return this.client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta, signal);
     }
 }
 
 export interface CatalogProductsApi {
-    listCategories(request: CatalogProductsListCategoriesRequest): Promise<ApiOperationResult<Models.ProductCategory[]>>;
-    get_(request: CatalogProductsGetRequest): Promise<ApiOperationResult<Models.Product>>;
+    listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>>;
+    get_(request: CatalogProductsGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Product>>;
 }
 
 export class CatalogProductsApiService implements CatalogProductsApi {
     constructor(private readonly client: ApiClient) {}
 
-    async listCategories(request: CatalogProductsListCategoriesRequest): Promise<ApiOperationResult<Models.ProductCategory[]>> {
+    async listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>> {
 
-        return this.client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory));
+        return this.client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory), signal);
     }
 
-    async get_(request: CatalogProductsGetRequest): Promise<ApiOperationResult<Models.Product>> {
+    async get_(request: CatalogProductsGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Product>> {
 
-        return this.client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct);
+        return this.client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct, signal);
     }
 }
 

@@ -69,7 +69,7 @@ struct TypeScriptTanStackQueryEmitter {
         export function \(optionsName)(api: \(serviceTypeName), request: \(requestTypeName)) {
             return queryOptions({
                 queryKey: \(keyName)(request),
-                queryFn: () => api.\(serviceMethod)(request)
+                queryFn: ({ signal }) => api.\(serviceMethod)(request, signal)
             });
         }
         """

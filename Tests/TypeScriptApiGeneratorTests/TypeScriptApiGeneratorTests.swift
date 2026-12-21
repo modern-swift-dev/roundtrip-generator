@@ -69,7 +69,7 @@ import Testing
         #expect(tanStack.contains(#"export function adminUsersGetKey(request: AdminUsersGetRequest)"#))
         #expect(tanStack.contains(#"return ["AdminUsersApi", "get_", request] as const;"#))
         #expect(tanStack.contains(#"export function adminUsersGetQueryOptions(api: AdminUsersApi, request: AdminUsersGetRequest)"#))
-        #expect(tanStack.contains(#"queryFn: () => api.get_(request)"#))
+        #expect(tanStack.contains(#"queryFn: ({ signal }) => api.get_(request, signal)"#))
         #expect(tanStack.contains(#"export function adminUsersCreateMutationOptions(api: AdminUsersApi)"#))
         #expect(tanStack.contains(#"mutationFn: (request: AdminUsersCreateRequest) => api.create(request)"#))
     }
@@ -90,7 +90,7 @@ import Testing
         #expect(output.contains("export class AdminApiModule"))
         #expect(output.contains("export class ApiModules"))
         #expect(output.contains("export class ApiClient"))
-        #expect(output.contains("this.client.execute(buildAdminUsersGetRequest(adaptedRequest), [200], ModelCodecs.decodeUser)"))
+        #expect(output.contains("this.client.execute(buildAdminUsersGetRequest(adaptedRequest), [200], ModelCodecs.decodeUser, signal)"))
     }
 
     @Test func `omittable model fields exclude null and preserve omission`() throws {

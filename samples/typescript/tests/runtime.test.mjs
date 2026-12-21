@@ -61,6 +61,36 @@ test("relative paths are appended to the base URL's path", async () => {
     assert.deepEqual(requested, expected.flatMap((url) => [url, url]));
 });
 
+test("aborting the signal cancels ordinary and binary requests", async () => {
+    let requests = 0;
+    const closed = [];
+    const controllers = [];
+    const server = http.createServer((request, response) => {
+        closed.push(new Promise((resolve) => response.on("close", () => resolve(response.writableFinished))));
+        controllers[requests++].abort();
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+        const client = new ApiClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, apiKey: "secret-key" });
+        const api = new ShowcaseTransportApiService(client);
+        for (const call of [
+            (signal) => api.uploadMultipart({ body: {} }, signal),
+            (signal) => client.executeBinary({ path: { kind: "relative", path: "/file" }, method: "GET" }, [200], signal),
+            (signal) => client.execute({ path: { kind: "relative", path: "/empty" }, method: "GET" }, [204], undefined, signal)
+        ]) {
+            const controller = new AbortController();
+            controllers.push(controller);
+            await assert.rejects(call(controller.signal), { name: "AbortError" });
+        }
+        assert.deepEqual(await Promise.all(closed), [false, false, false]);
+        await assert.rejects(api.uploadMultipart({ body: {} }, AbortSignal.abort()), { name: "AbortError" });
+        assert.equal(requests, 3);
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+});
+
 test("an array sends one multipart part per element", async () => {
     let received;
     const server = http.createServer(async (request, response) => {

@@ -1292,230 +1292,230 @@ export function buildTenantProjectTaskCompleteRequest(request: TenantProjectTask
 }
 
 export interface AdminUserApi {
-    create(request: AdminUserCreateRequest): Promise<ApiOperationResult<Models.IdUser>>;
-    update(request: AdminUserUpdateRequest): Promise<ApiOperationResult<Models.IdUser>>;
-    patch(request: AdminUserPatchRequest): Promise<ApiOperationResult<Models.IdUser>>;
-    delete_(request: AdminUserDeleteRequest): Promise<ApiResponse>;
-    list(request: AdminUserListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedUser>>>;
-    get_(request: AdminUserGetRequest): Promise<ApiOperationResult<Models.IdentifiedUser>>;
+    create(request: AdminUserCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>>;
+    update(request: AdminUserUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>>;
+    patch(request: AdminUserPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>>;
+    delete_(request: AdminUserDeleteRequest, signal?: AbortSignal): Promise<ApiResponse>;
+    list(request: AdminUserListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedUser>>>;
+    get_(request: AdminUserGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedUser>>;
 }
 
 export class AdminUserApiService implements AdminUserApi {
     constructor(private readonly client: ApiClient) {}
 
-    async create(request: AdminUserCreateRequest): Promise<ApiOperationResult<Models.IdUser>> {
+    async create(request: AdminUserCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>> {
 
-        return this.client.execute(buildAdminUserCreateRequest(request), [200, 201], ModelCodecs.decodeIdUser);
+        return this.client.execute(buildAdminUserCreateRequest(request), [200, 201], ModelCodecs.decodeIdUser, signal);
     }
 
-    async update(request: AdminUserUpdateRequest): Promise<ApiOperationResult<Models.IdUser>> {
+    async update(request: AdminUserUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>> {
 
-        return this.client.execute(buildAdminUserUpdateRequest(request), [200], ModelCodecs.decodeIdUser);
+        return this.client.execute(buildAdminUserUpdateRequest(request), [200], ModelCodecs.decodeIdUser, signal);
     }
 
-    async patch(request: AdminUserPatchRequest): Promise<ApiOperationResult<Models.IdUser>> {
+    async patch(request: AdminUserPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>> {
 
-        return this.client.execute(buildAdminUserPatchRequest(request), [200], ModelCodecs.decodeIdUser);
+        return this.client.execute(buildAdminUserPatchRequest(request), [200], ModelCodecs.decodeIdUser, signal);
     }
 
-    async delete_(request: AdminUserDeleteRequest): Promise<ApiResponse> {
+    async delete_(request: AdminUserDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
 
-        return this.client.execute(buildAdminUserDeleteRequest(request), [200, 204, 205]);
+        return this.client.execute(buildAdminUserDeleteRequest(request), [200, 204, 205], undefined, signal);
     }
 
-    async list(request: AdminUserListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedUser>>> {
+    async list(request: AdminUserListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedUser>>> {
 
-        return this.client.execute(buildAdminUserListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedUser));
+        return this.client.execute(buildAdminUserListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedUser), signal);
     }
 
-    async get_(request: AdminUserGetRequest): Promise<ApiOperationResult<Models.IdentifiedUser>> {
+    async get_(request: AdminUserGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedUser>> {
 
-        return this.client.execute(buildAdminUserGetRequest(request), [200], ModelCodecs.decodeIdentifiedUser);
+        return this.client.execute(buildAdminUserGetRequest(request), [200], ModelCodecs.decodeIdentifiedUser, signal);
     }
 }
 
 export interface AdminRoleApi {
-    create(request: AdminRoleCreateRequest): Promise<ApiOperationResult<Models.IdRole>>;
-    update(request: AdminRoleUpdateRequest): Promise<ApiOperationResult<Models.IdRole>>;
-    patch(request: AdminRolePatchRequest): Promise<ApiOperationResult<Models.IdRole>>;
-    delete_(request: AdminRoleDeleteRequest): Promise<ApiResponse>;
-    list(request: AdminRoleListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedRole>>>;
-    get_(request: AdminRoleGetRequest): Promise<ApiOperationResult<Models.IdentifiedRole>>;
+    create(request: AdminRoleCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>>;
+    update(request: AdminRoleUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>>;
+    patch(request: AdminRolePatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>>;
+    delete_(request: AdminRoleDeleteRequest, signal?: AbortSignal): Promise<ApiResponse>;
+    list(request: AdminRoleListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedRole>>>;
+    get_(request: AdminRoleGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedRole>>;
 }
 
 export class AdminRoleApiService implements AdminRoleApi {
     constructor(private readonly client: ApiClient) {}
 
-    async create(request: AdminRoleCreateRequest): Promise<ApiOperationResult<Models.IdRole>> {
+    async create(request: AdminRoleCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>> {
 
-        return this.client.execute(buildAdminRoleCreateRequest(request), [200, 201], ModelCodecs.decodeIdRole);
+        return this.client.execute(buildAdminRoleCreateRequest(request), [200, 201], ModelCodecs.decodeIdRole, signal);
     }
 
-    async update(request: AdminRoleUpdateRequest): Promise<ApiOperationResult<Models.IdRole>> {
+    async update(request: AdminRoleUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>> {
 
-        return this.client.execute(buildAdminRoleUpdateRequest(request), [200], ModelCodecs.decodeIdRole);
+        return this.client.execute(buildAdminRoleUpdateRequest(request), [200], ModelCodecs.decodeIdRole, signal);
     }
 
-    async patch(request: AdminRolePatchRequest): Promise<ApiOperationResult<Models.IdRole>> {
+    async patch(request: AdminRolePatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>> {
 
-        return this.client.execute(buildAdminRolePatchRequest(request), [200], ModelCodecs.decodeIdRole);
+        return this.client.execute(buildAdminRolePatchRequest(request), [200], ModelCodecs.decodeIdRole, signal);
     }
 
-    async delete_(request: AdminRoleDeleteRequest): Promise<ApiResponse> {
+    async delete_(request: AdminRoleDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
 
-        return this.client.execute(buildAdminRoleDeleteRequest(request), [200, 204, 205]);
+        return this.client.execute(buildAdminRoleDeleteRequest(request), [200, 204, 205], undefined, signal);
     }
 
-    async list(request: AdminRoleListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedRole>>> {
+    async list(request: AdminRoleListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedRole>>> {
 
-        return this.client.execute(buildAdminRoleListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedRole));
+        return this.client.execute(buildAdminRoleListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedRole), signal);
     }
 
-    async get_(request: AdminRoleGetRequest): Promise<ApiOperationResult<Models.IdentifiedRole>> {
+    async get_(request: AdminRoleGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedRole>> {
 
-        return this.client.execute(buildAdminRoleGetRequest(request), [200], ModelCodecs.decodeIdentifiedRole);
+        return this.client.execute(buildAdminRoleGetRequest(request), [200], ModelCodecs.decodeIdentifiedRole, signal);
     }
 }
 
 export interface AdminGroupApi {
-    create(request: AdminGroupCreateRequest): Promise<ApiOperationResult<Models.IdGroup>>;
-    update(request: AdminGroupUpdateRequest): Promise<ApiOperationResult<Models.IdGroup>>;
-    patch(request: AdminGroupPatchRequest): Promise<ApiOperationResult<Models.IdGroup>>;
-    delete_(request: AdminGroupDeleteRequest): Promise<ApiResponse>;
-    list(request: AdminGroupListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedGroup>>>;
-    get_(request: AdminGroupGetRequest): Promise<ApiOperationResult<Models.IdentifiedGroup>>;
+    create(request: AdminGroupCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>>;
+    update(request: AdminGroupUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>>;
+    patch(request: AdminGroupPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>>;
+    delete_(request: AdminGroupDeleteRequest, signal?: AbortSignal): Promise<ApiResponse>;
+    list(request: AdminGroupListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedGroup>>>;
+    get_(request: AdminGroupGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedGroup>>;
 }
 
 export class AdminGroupApiService implements AdminGroupApi {
     constructor(private readonly client: ApiClient) {}
 
-    async create(request: AdminGroupCreateRequest): Promise<ApiOperationResult<Models.IdGroup>> {
+    async create(request: AdminGroupCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>> {
 
-        return this.client.execute(buildAdminGroupCreateRequest(request), [200, 201], ModelCodecs.decodeIdGroup);
+        return this.client.execute(buildAdminGroupCreateRequest(request), [200, 201], ModelCodecs.decodeIdGroup, signal);
     }
 
-    async update(request: AdminGroupUpdateRequest): Promise<ApiOperationResult<Models.IdGroup>> {
+    async update(request: AdminGroupUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>> {
 
-        return this.client.execute(buildAdminGroupUpdateRequest(request), [200], ModelCodecs.decodeIdGroup);
+        return this.client.execute(buildAdminGroupUpdateRequest(request), [200], ModelCodecs.decodeIdGroup, signal);
     }
 
-    async patch(request: AdminGroupPatchRequest): Promise<ApiOperationResult<Models.IdGroup>> {
+    async patch(request: AdminGroupPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>> {
 
-        return this.client.execute(buildAdminGroupPatchRequest(request), [200], ModelCodecs.decodeIdGroup);
+        return this.client.execute(buildAdminGroupPatchRequest(request), [200], ModelCodecs.decodeIdGroup, signal);
     }
 
-    async delete_(request: AdminGroupDeleteRequest): Promise<ApiResponse> {
+    async delete_(request: AdminGroupDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
 
-        return this.client.execute(buildAdminGroupDeleteRequest(request), [200, 204, 205]);
+        return this.client.execute(buildAdminGroupDeleteRequest(request), [200, 204, 205], undefined, signal);
     }
 
-    async list(request: AdminGroupListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedGroup>>> {
+    async list(request: AdminGroupListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedGroup>>> {
 
-        return this.client.execute(buildAdminGroupListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedGroup));
+        return this.client.execute(buildAdminGroupListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedGroup), signal);
     }
 
-    async get_(request: AdminGroupGetRequest): Promise<ApiOperationResult<Models.IdentifiedGroup>> {
+    async get_(request: AdminGroupGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedGroup>> {
 
-        return this.client.execute(buildAdminGroupGetRequest(request), [200], ModelCodecs.decodeIdentifiedGroup);
+        return this.client.execute(buildAdminGroupGetRequest(request), [200], ModelCodecs.decodeIdentifiedGroup, signal);
     }
 }
 
 export interface LocationStructureApi {
-    create(request: LocationStructureCreateRequest): Promise<ApiOperationResult<Models.IdStructure>>;
-    update(request: LocationStructureUpdateRequest): Promise<ApiOperationResult<Models.IdStructure>>;
-    patch(request: LocationStructurePatchRequest): Promise<ApiOperationResult<Models.IdStructure>>;
-    delete_(request: LocationStructureDeleteRequest): Promise<ApiResponse>;
-    list(request: LocationStructureListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedStructure>>>;
-    get_(request: LocationStructureGetRequest): Promise<ApiOperationResult<Models.IdentifiedStructure>>;
+    create(request: LocationStructureCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>>;
+    update(request: LocationStructureUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>>;
+    patch(request: LocationStructurePatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>>;
+    delete_(request: LocationStructureDeleteRequest, signal?: AbortSignal): Promise<ApiResponse>;
+    list(request: LocationStructureListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedStructure>>>;
+    get_(request: LocationStructureGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedStructure>>;
 }
 
 export class LocationStructureApiService implements LocationStructureApi {
     constructor(private readonly client: ApiClient) {}
 
-    async create(request: LocationStructureCreateRequest): Promise<ApiOperationResult<Models.IdStructure>> {
+    async create(request: LocationStructureCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>> {
 
-        return this.client.execute(buildLocationStructureCreateRequest(request), [200, 201], ModelCodecs.decodeIdStructure);
+        return this.client.execute(buildLocationStructureCreateRequest(request), [200, 201], ModelCodecs.decodeIdStructure, signal);
     }
 
-    async update(request: LocationStructureUpdateRequest): Promise<ApiOperationResult<Models.IdStructure>> {
+    async update(request: LocationStructureUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>> {
 
-        return this.client.execute(buildLocationStructureUpdateRequest(request), [200], ModelCodecs.decodeIdStructure);
+        return this.client.execute(buildLocationStructureUpdateRequest(request), [200], ModelCodecs.decodeIdStructure, signal);
     }
 
-    async patch(request: LocationStructurePatchRequest): Promise<ApiOperationResult<Models.IdStructure>> {
+    async patch(request: LocationStructurePatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>> {
 
-        return this.client.execute(buildLocationStructurePatchRequest(request), [200], ModelCodecs.decodeIdStructure);
+        return this.client.execute(buildLocationStructurePatchRequest(request), [200], ModelCodecs.decodeIdStructure, signal);
     }
 
-    async delete_(request: LocationStructureDeleteRequest): Promise<ApiResponse> {
+    async delete_(request: LocationStructureDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
 
-        return this.client.execute(buildLocationStructureDeleteRequest(request), [200, 204, 205]);
+        return this.client.execute(buildLocationStructureDeleteRequest(request), [200, 204, 205], undefined, signal);
     }
 
-    async list(request: LocationStructureListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedStructure>>> {
+    async list(request: LocationStructureListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedStructure>>> {
 
-        return this.client.execute(buildLocationStructureListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedStructure));
+        return this.client.execute(buildLocationStructureListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedStructure), signal);
     }
 
-    async get_(request: LocationStructureGetRequest): Promise<ApiOperationResult<Models.IdentifiedStructure>> {
+    async get_(request: LocationStructureGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedStructure>> {
 
-        return this.client.execute(buildLocationStructureGetRequest(request), [200], ModelCodecs.decodeIdentifiedStructure);
+        return this.client.execute(buildLocationStructureGetRequest(request), [200], ModelCodecs.decodeIdentifiedStructure, signal);
     }
 }
 
 export interface ShowcaseSampleModelsApi {
-    getMatrix(request: ShowcaseSampleModelsGetMatrixRequest): Promise<ApiOperationResult<Models.PrimitiveMatrix>>;
-    createNotification(request: ShowcaseSampleModelsCreateNotificationRequest): Promise<ApiOperationResult<Models.NotificationEnvelope>>;
-    followRuntimeUrl(request: ShowcaseSampleModelsFollowRuntimeUrlRequest): Promise<ApiOperationResult<PagedResults<Models.PrimitiveMatrix>>>;
+    getMatrix(request: ShowcaseSampleModelsGetMatrixRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.PrimitiveMatrix>>;
+    createNotification(request: ShowcaseSampleModelsCreateNotificationRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.NotificationEnvelope>>;
+    followRuntimeUrl(request: ShowcaseSampleModelsFollowRuntimeUrlRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.PrimitiveMatrix>>>;
 }
 
 export class ShowcaseSampleModelsApiService implements ShowcaseSampleModelsApi {
     constructor(private readonly client: ApiClient) {}
 
-    async getMatrix(request: ShowcaseSampleModelsGetMatrixRequest): Promise<ApiOperationResult<Models.PrimitiveMatrix>> {
+    async getMatrix(request: ShowcaseSampleModelsGetMatrixRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.PrimitiveMatrix>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.apiKey() || undefined };
-        return this.client.execute(buildShowcaseSampleModelsGetMatrixRequest(adaptedRequest), [200], ModelCodecs.decodePrimitiveMatrix);
+        return this.client.execute(buildShowcaseSampleModelsGetMatrixRequest(adaptedRequest), [200], ModelCodecs.decodePrimitiveMatrix, signal);
     }
 
-    async createNotification(request: ShowcaseSampleModelsCreateNotificationRequest): Promise<ApiOperationResult<Models.NotificationEnvelope>> {
+    async createNotification(request: ShowcaseSampleModelsCreateNotificationRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.NotificationEnvelope>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
-        return this.client.execute(buildShowcaseSampleModelsCreateNotificationRequest(adaptedRequest), [200, 201, 202], ModelCodecs.decodeNotificationEnvelope);
+        return this.client.execute(buildShowcaseSampleModelsCreateNotificationRequest(adaptedRequest), [200, 201, 202], ModelCodecs.decodeNotificationEnvelope, signal);
     }
 
-    async followRuntimeUrl(request: ShowcaseSampleModelsFollowRuntimeUrlRequest): Promise<ApiOperationResult<PagedResults<Models.PrimitiveMatrix>>> {
+    async followRuntimeUrl(request: ShowcaseSampleModelsFollowRuntimeUrlRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.PrimitiveMatrix>>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.apiKey() || undefined };
-        return this.client.execute(buildShowcaseSampleModelsFollowRuntimeUrlRequest(adaptedRequest), [200], (value) => decodePagedResults(value, ModelCodecs.decodePrimitiveMatrix));
+        return this.client.execute(buildShowcaseSampleModelsFollowRuntimeUrlRequest(adaptedRequest), [200], (value) => decodePagedResults(value, ModelCodecs.decodePrimitiveMatrix), signal);
     }
 }
 
 export interface ShowcaseTransportApi {
-    uploadMultipart(request: ShowcaseTransportUploadMultipartRequest): Promise<ApiOperationResult<Models.UploadReceipt>>;
-    uploadFile(request: ShowcaseTransportUploadFileRequest): Promise<ApiOperationResult<Models.UploadReceipt>>;
-    uploadBinary(request: ShowcaseTransportUploadBinaryRequest): Promise<ApiOperationResult<ArrayBuffer>>;
-    deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest): Promise<ApiOperationResult<Models.UploadReceipt>>;
+    uploadMultipart(request: ShowcaseTransportUploadMultipartRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>>;
+    uploadFile(request: ShowcaseTransportUploadFileRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>>;
+    uploadBinary(request: ShowcaseTransportUploadBinaryRequest, signal?: AbortSignal): Promise<ApiOperationResult<ArrayBuffer>>;
+    deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>>;
 }
 
 export class ShowcaseTransportApiService implements ShowcaseTransportApi {
     constructor(private readonly client: ApiClient) {}
 
-    async uploadMultipart(request: ShowcaseTransportUploadMultipartRequest): Promise<ApiOperationResult<Models.UploadReceipt>> {
+    async uploadMultipart(request: ShowcaseTransportUploadMultipartRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
-        return this.client.execute(buildShowcaseTransportUploadMultipartRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt);
+        return this.client.execute(buildShowcaseTransportUploadMultipartRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt, signal);
     }
 
-    async uploadFile(request: ShowcaseTransportUploadFileRequest): Promise<ApiOperationResult<Models.UploadReceipt>> {
+    async uploadFile(request: ShowcaseTransportUploadFileRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
-        return this.client.execute(buildShowcaseTransportUploadFileRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt);
+        return this.client.execute(buildShowcaseTransportUploadFileRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt, signal);
     }
 
-    async uploadBinary(request: ShowcaseTransportUploadBinaryRequest): Promise<ApiOperationResult<ArrayBuffer>> {
+    async uploadBinary(request: ShowcaseTransportUploadBinaryRequest, signal?: AbortSignal): Promise<ApiOperationResult<ArrayBuffer>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
-        return this.client.executeBinary(buildShowcaseTransportUploadBinaryRequest(adaptedRequest), [200, 202]);
+        return this.client.executeBinary(buildShowcaseTransportUploadBinaryRequest(adaptedRequest), [200, 202], signal);
     }
 
-    async deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest): Promise<ApiOperationResult<Models.UploadReceipt>> {
+    async deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
-        return this.client.execute(buildShowcaseTransportDeleteWithBodyRequest(adaptedRequest), [200, 202], ModelCodecs.decodeUploadReceipt);
+        return this.client.execute(buildShowcaseTransportDeleteWithBodyRequest(adaptedRequest), [200, 202], ModelCodecs.decodeUploadReceipt, signal);
     }
 }
 
@@ -1627,114 +1627,114 @@ export class ShowcaseWebSocketsApiService implements ShowcaseWebSocketsApi {
 }
 
 export interface MetaInfoApi {
-    get_(request: MetaInfoGetRequest): Promise<ApiOperationResult<Models.ApiMeta>>;
+    get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
 
 export class MetaInfoApiService implements MetaInfoApi {
     constructor(private readonly client: ApiClient) {}
 
-    async get_(request: MetaInfoGetRequest): Promise<ApiOperationResult<Models.ApiMeta>> {
+    async get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>> {
 
-        return this.client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta);
+        return this.client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta, signal);
     }
 }
 
 export interface CatalogProductsApi {
-    listCategories(request: CatalogProductsListCategoriesRequest): Promise<ApiOperationResult<Models.ProductCategory[]>>;
-    get_(request: CatalogProductsGetRequest): Promise<ApiOperationResult<Models.Product>>;
+    listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>>;
+    get_(request: CatalogProductsGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Product>>;
 }
 
 export class CatalogProductsApiService implements CatalogProductsApi {
     constructor(private readonly client: ApiClient) {}
 
-    async listCategories(request: CatalogProductsListCategoriesRequest): Promise<ApiOperationResult<Models.ProductCategory[]>> {
+    async listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>> {
 
-        return this.client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory));
+        return this.client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory), signal);
     }
 
-    async get_(request: CatalogProductsGetRequest): Promise<ApiOperationResult<Models.Product>> {
+    async get_(request: CatalogProductsGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Product>> {
 
-        return this.client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct);
+        return this.client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct, signal);
     }
 }
 
 export interface TenantProjectApi {
-    create(request: TenantProjectCreateRequest): Promise<ApiOperationResult<Models.IdProject>>;
-    update(request: TenantProjectUpdateRequest): Promise<ApiOperationResult<Models.IdProject>>;
-    delete_(request: TenantProjectDeleteRequest): Promise<ApiResponse>;
-    list(request: TenantProjectListRequest): Promise<ApiOperationResult<Models.IdentifiedProject[]>>;
-    get_(request: TenantProjectGetRequest): Promise<ApiOperationResult<Models.IdentifiedProject>>;
-    archive(request: TenantProjectArchiveRequest): Promise<ApiOperationResult<Models.IdObject>>;
+    create(request: TenantProjectCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdProject>>;
+    update(request: TenantProjectUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdProject>>;
+    delete_(request: TenantProjectDeleteRequest, signal?: AbortSignal): Promise<ApiResponse>;
+    list(request: TenantProjectListRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedProject[]>>;
+    get_(request: TenantProjectGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedProject>>;
+    archive(request: TenantProjectArchiveRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdObject>>;
 }
 
 export class TenantProjectApiService implements TenantProjectApi {
     constructor(private readonly client: ApiClient) {}
 
-    async create(request: TenantProjectCreateRequest): Promise<ApiOperationResult<Models.IdProject>> {
+    async create(request: TenantProjectCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdProject>> {
 
-        return this.client.execute(buildTenantProjectCreateRequest(request), [200, 201], ModelCodecs.decodeIdProject);
+        return this.client.execute(buildTenantProjectCreateRequest(request), [200, 201], ModelCodecs.decodeIdProject, signal);
     }
 
-    async update(request: TenantProjectUpdateRequest): Promise<ApiOperationResult<Models.IdProject>> {
+    async update(request: TenantProjectUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdProject>> {
 
-        return this.client.execute(buildTenantProjectUpdateRequest(request), [200], ModelCodecs.decodeIdProject);
+        return this.client.execute(buildTenantProjectUpdateRequest(request), [200], ModelCodecs.decodeIdProject, signal);
     }
 
-    async delete_(request: TenantProjectDeleteRequest): Promise<ApiResponse> {
+    async delete_(request: TenantProjectDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
 
-        return this.client.execute(buildTenantProjectDeleteRequest(request), [200, 204, 205]);
+        return this.client.execute(buildTenantProjectDeleteRequest(request), [200, 204, 205], undefined, signal);
     }
 
-    async list(request: TenantProjectListRequest): Promise<ApiOperationResult<Models.IdentifiedProject[]>> {
+    async list(request: TenantProjectListRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedProject[]>> {
 
-        return this.client.execute(buildTenantProjectListRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeIdentifiedProject));
+        return this.client.execute(buildTenantProjectListRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeIdentifiedProject), signal);
     }
 
-    async get_(request: TenantProjectGetRequest): Promise<ApiOperationResult<Models.IdentifiedProject>> {
+    async get_(request: TenantProjectGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedProject>> {
 
-        return this.client.execute(buildTenantProjectGetRequest(request), [200], ModelCodecs.decodeIdentifiedProject);
+        return this.client.execute(buildTenantProjectGetRequest(request), [200], ModelCodecs.decodeIdentifiedProject, signal);
     }
 
-    async archive(request: TenantProjectArchiveRequest): Promise<ApiOperationResult<Models.IdObject>> {
+    async archive(request: TenantProjectArchiveRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdObject>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
-        return this.client.execute(buildTenantProjectArchiveRequest(adaptedRequest), [200, 202], ModelCodecs.decodeIdObject);
+        return this.client.execute(buildTenantProjectArchiveRequest(adaptedRequest), [200, 202], ModelCodecs.decodeIdObject, signal);
     }
 }
 
 export interface TenantProjectTaskApi {
-    create(request: TenantProjectTaskCreateRequest): Promise<ApiOperationResult<Models.IdTask>>;
-    patch(request: TenantProjectTaskPatchRequest): Promise<ApiOperationResult<Models.IdTask>>;
-    list(request: TenantProjectTaskListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedTask>>>;
-    get_(request: TenantProjectTaskGetRequest): Promise<ApiOperationResult<Models.IdentifiedTask>>;
-    complete(request: TenantProjectTaskCompleteRequest): Promise<ApiOperationResult<Models.IdObject>>;
+    create(request: TenantProjectTaskCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdTask>>;
+    patch(request: TenantProjectTaskPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdTask>>;
+    list(request: TenantProjectTaskListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedTask>>>;
+    get_(request: TenantProjectTaskGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedTask>>;
+    complete(request: TenantProjectTaskCompleteRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdObject>>;
 }
 
 export class TenantProjectTaskApiService implements TenantProjectTaskApi {
     constructor(private readonly client: ApiClient) {}
 
-    async create(request: TenantProjectTaskCreateRequest): Promise<ApiOperationResult<Models.IdTask>> {
+    async create(request: TenantProjectTaskCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdTask>> {
 
-        return this.client.execute(buildTenantProjectTaskCreateRequest(request), [200, 201], ModelCodecs.decodeIdTask);
+        return this.client.execute(buildTenantProjectTaskCreateRequest(request), [200, 201], ModelCodecs.decodeIdTask, signal);
     }
 
-    async patch(request: TenantProjectTaskPatchRequest): Promise<ApiOperationResult<Models.IdTask>> {
+    async patch(request: TenantProjectTaskPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdTask>> {
 
-        return this.client.execute(buildTenantProjectTaskPatchRequest(request), [200], ModelCodecs.decodeIdTask);
+        return this.client.execute(buildTenantProjectTaskPatchRequest(request), [200], ModelCodecs.decodeIdTask, signal);
     }
 
-    async list(request: TenantProjectTaskListRequest): Promise<ApiOperationResult<PagedResults<Models.IdentifiedTask>>> {
+    async list(request: TenantProjectTaskListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedTask>>> {
 
-        return this.client.execute(buildTenantProjectTaskListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedTask));
+        return this.client.execute(buildTenantProjectTaskListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedTask), signal);
     }
 
-    async get_(request: TenantProjectTaskGetRequest): Promise<ApiOperationResult<Models.IdentifiedTask>> {
+    async get_(request: TenantProjectTaskGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedTask>> {
 
-        return this.client.execute(buildTenantProjectTaskGetRequest(request), [200], ModelCodecs.decodeIdentifiedTask);
+        return this.client.execute(buildTenantProjectTaskGetRequest(request), [200], ModelCodecs.decodeIdentifiedTask, signal);
     }
 
-    async complete(request: TenantProjectTaskCompleteRequest): Promise<ApiOperationResult<Models.IdObject>> {
+    async complete(request: TenantProjectTaskCompleteRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdObject>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.apiKey() || undefined };
-        return this.client.execute(buildTenantProjectTaskCompleteRequest(adaptedRequest), [200], ModelCodecs.decodeIdObject);
+        return this.client.execute(buildTenantProjectTaskCompleteRequest(adaptedRequest), [200], ModelCodecs.decodeIdObject, signal);
     }
 }
 
