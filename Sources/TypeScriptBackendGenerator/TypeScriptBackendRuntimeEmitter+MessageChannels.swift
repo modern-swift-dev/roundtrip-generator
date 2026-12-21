@@ -331,13 +331,10 @@ extension TypeScriptBackendRuntimeEmitter {
                 }
             });
 
-            const aborted = new Promise<"aborted">((resolve) => {
-                controller.signal.addEventListener("abort", () => resolve("aborted"), { once: true });
-            });
             void (async () => {
                 try {
                     while (!finished) {
-                        const result = await Promise.race([iterator.next(), aborted]);
+                        const result = await untilAborted(iterator.next(), controller.signal);
                         if (result === "aborted") {
                             return;
                         }

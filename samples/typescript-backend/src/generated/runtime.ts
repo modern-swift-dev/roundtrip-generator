@@ -116,6 +116,21 @@ function isAsyncIterable(value: unknown): value is AsyncIterable<unknown> {
 }
 
 /**
+ * Waits for `operation`, or until `signal` aborts. Its abort listener only lives as long as the operation, while each
+ * `Promise.race` against one promise for the whole stream would stay in memory until the stream ends.
+ */
+function untilAborted<Result>(operation: Result | PromiseLike<Result>, signal: AbortSignal): Promise<Result | "aborted"> {
+    return new Promise((resolve, reject) => {
+        const abort = () => resolve("aborted");
+        if (signal.aborted) {
+            abort();
+        }
+        signal.addEventListener("abort", abort, { once: true });
+        Promise.resolve(operation).then(resolve, reject).finally(() => signal.removeEventListener("abort", abort));
+    });
+}
+
+/**
  * Creates the signal controller for an event stream route. Closing the response before it ends aborts it.
  */
 export function createGeneratedEventStreamAbortController(response: ServerResponse): AbortController {
@@ -156,12 +171,6 @@ export async function sendGeneratedEventStream<Item>(
     response.flushHeaders();
 
     const closed = new Promise<void>((resolve) => response.once("close", () => resolve()));
-    const aborted = new Promise<"aborted">((resolve) => {
-        if (controller.signal.aborted) {
-            resolve("aborted");
-        }
-        controller.signal.addEventListener("abort", () => resolve("aborted"), { once: true });
-    });
     const keepAlive = setInterval(() => {
         if (!response.writableEnded && !response.destroyed) {
             response.write(": keep-alive\n\n");
@@ -171,7 +180,7 @@ export async function sendGeneratedEventStream<Item>(
     let flushed: Promise<void> = Promise.resolve();
     try {
         while (!controller.signal.aborted) {
-            const result = await Promise.race([iterator.next(), aborted]);
+            const result = await untilAborted(iterator.next(), controller.signal);
             if (result === "aborted") {
                 break;
             }
@@ -185,7 +194,7 @@ export async function sendGeneratedEventStream<Item>(
                 accepted = response.write(frame, () => resolve());
             });
             if (!accepted) {
-                await Promise.race([once(response, "drain"), aborted]);
+                await untilAborted(once(response, "drain"), controller.signal);
             }
         }
     } catch {
@@ -849,13 +858,10 @@ function runGeneratedMessageChannel<Client, Server>(
         }
     });
 
-    const aborted = new Promise<"aborted">((resolve) => {
-        controller.signal.addEventListener("abort", () => resolve("aborted"), { once: true });
-    });
     void (async () => {
         try {
             while (!finished) {
-                const result = await Promise.race([iterator.next(), aborted]);
+                const result = await untilAborted(iterator.next(), controller.signal);
                 if (result === "aborted") {
                     return;
                 }

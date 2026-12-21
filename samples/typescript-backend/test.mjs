@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import express from "express";
 import WebSocketClient from "ws";
 import { attachGeneratedWebSockets, registerGeneratedRoutes } from "./dist/index.js";
+import { createGeneratedEventStreamAbortController, sendGeneratedEventStream } from "./dist/generated/runtime.js";
 import { chatProbe, createApp, integration, notificationStreamProbe, patchHandlerCalls } from "./dist/server.js";
 
 const app = createApp(20, { pingIntervalMs: 30, maxMessageBytes: 1024 });
@@ -74,7 +77,41 @@ function rawUpgrade(port, path) {
     });
 }
 
+/** Streams `count` events and measures how much the heap grows, in bytes, while the stream is still open. */
+async function heapGrowthOfOpenStream(count) {
+    setFlagsFromString("--expose-gc");
+    const collectGarbage = runInNewContext("gc");
+    const usedHeap = () => {
+        collectGarbage();
+        return process.memoryUsage().heapUsed;
+    };
+    let growth;
+    async function* events() {
+        yield 0;
+        const before = usedHeap();
+        for (let index = 1; index < count; index += 1) {
+            yield index;
+        }
+        await sleep(10);
+        growth = usedHeap() - before;
+    }
+    const streams = http.createServer((_request, response) => {
+        const controller = createGeneratedEventStreamAbortController(response);
+        void sendGeneratedEventStream(response, { status: 200, headers: {}, value: events() }, controller, 15_000, (index) => ({ event: "tick", data: `${index}` }));
+    }).listen(0);
+    await new Promise((resolve) => streams.once("listening", resolve));
+    await new Promise((resolve, reject) => {
+        http.get(`http://127.0.0.1:${streams.address().port}`, (response) => response.resume().once("end", resolve)).once("error", reject);
+    });
+    streams.close();
+    return growth;
+}
+
 try {
+    // A leak of one promise reaction per event is about 5 MB here.
+    const growth = await heapGrowthOfOpenStream(20_000);
+    assert.ok(growth < 2_000_000, `an open event stream must not use memory for the events it already sent, but grew by ${growth} bytes`);
+
     const address = server.address();
     const base = `http://127.0.0.1:${address.port}`;
     const profileId = "550E8400-E29B-41D4-A716-446655440000";
