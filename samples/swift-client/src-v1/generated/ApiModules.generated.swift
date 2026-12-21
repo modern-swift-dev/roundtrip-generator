@@ -1,5 +1,10 @@
-import Combine
+#if canImport(Combine)
+    import Combine
+#endif
 import Foundation
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 import RoundTrip
 import RoundTripREST
 // ☠️☠️☠️ This is generated code, modify at your own risk
@@ -10,8 +15,10 @@ import RoundTripREST
 public struct ApiModules: @unchecked Sendable {
     /// The rest client
     public let restClient: any RestClientProtocol
-    /// The subject that publishes all `ApiError`
-    public let errorSubject: PassthroughSubject<ApiError, Never> = .init()
+    #if canImport(Combine)
+        /// The subject that publishes all `ApiError`
+        public let errorSubject: PassthroughSubject<ApiError, Never> = .init()
+    #endif
     /// MetaApiModule
     public let metaModule: MetaApiModule
     /// CatalogApiModule
@@ -23,13 +30,22 @@ public struct ApiModules: @unchecked Sendable {
         networkService: any NetworkServiceProtocol,
         httpHeaderProvider: any DefaultHttpHeaderProvider
     ) {
-        restClient = RestClient(
-            baseURLProvider: baseURLProvider,
-            apiKeyProvider: apiKeyProvider,
-            service: networkService,
-            headerProvider: httpHeaderProvider,
-            errorSubject: errorSubject
-        )
+        #if canImport(Combine)
+            restClient = RestClient(
+                baseURLProvider: baseURLProvider,
+                apiKeyProvider: apiKeyProvider,
+                service: networkService,
+                headerProvider: httpHeaderProvider,
+                errorSubject: errorSubject
+            )
+        #else
+            restClient = RestClient(
+                baseURLProvider: baseURLProvider,
+                apiKeyProvider: apiKeyProvider,
+                service: networkService,
+                headerProvider: httpHeaderProvider
+            )
+        #endif
         metaModule = MetaApiModule(client: restClient)
         catalogModule = CatalogApiModule(client: restClient)
     }
@@ -42,13 +58,22 @@ public struct ApiModules: @unchecked Sendable {
         metaModule: MetaApiModule,
         catalogModule: CatalogApiModule
     ) {
-        restClient = RestClient(
-            baseURLProvider: baseURLProvider,
-            apiKeyProvider: apiKeyProvider,
-            service: networkService,
-            headerProvider: httpHeaderProvider,
-            errorSubject: errorSubject
-        )
+        #if canImport(Combine)
+            restClient = RestClient(
+                baseURLProvider: baseURLProvider,
+                apiKeyProvider: apiKeyProvider,
+                service: networkService,
+                headerProvider: httpHeaderProvider,
+                errorSubject: errorSubject
+            )
+        #else
+            restClient = RestClient(
+                baseURLProvider: baseURLProvider,
+                apiKeyProvider: apiKeyProvider,
+                service: networkService,
+                headerProvider: httpHeaderProvider
+            )
+        #endif
         self.metaModule = metaModule
         self.catalogModule = catalogModule
     }

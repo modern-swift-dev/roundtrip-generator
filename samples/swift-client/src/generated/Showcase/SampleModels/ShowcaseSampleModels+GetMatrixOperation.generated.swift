@@ -1,8 +1,9 @@
-import Combine
 import Foundation
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 import RoundTrip
 import RoundTripREST
-import UniformTypeIdentifiers
 // ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseSampleModelsApi {
     struct GetMatrixOperation: Sendable {

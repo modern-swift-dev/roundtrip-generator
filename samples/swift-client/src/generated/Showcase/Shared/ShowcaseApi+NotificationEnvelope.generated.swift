@@ -1,8 +1,9 @@
-import Combine
 import Foundation
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
 import RoundTrip
 import RoundTripREST
-import os
 public extension ShowcaseApi {
     enum NotificationEnvelope: Codable, Sendable, Identifiable {
         case garbage

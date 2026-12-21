@@ -1,5 +1,7 @@
 import Api
-import Combine
+#if canImport(Combine)
+    import Combine
+#endif
 import Foundation
 import RoundTrip
 import RoundTripREST
@@ -300,13 +302,22 @@ private func jsonObject(_ text: String) throws -> NSDictionary {
 }
 
 private func makeClient(_ server: MessageChannelTestServer, apiKey: String = "sample") -> RestClient {
-    RestClient(
-        baseURLProvider: FixedBaseURL(baseURL: server.baseURL),
-        apiKeyProvider: FixedApiKey(apiKey: apiKey),
-        service: NetworkService(configuration: .ephemeral),
-        headerProvider: nil,
-        errorSubject: PassthroughSubject(),
-    )
+    #if canImport(Combine)
+        return RestClient(
+            baseURLProvider: FixedBaseURL(baseURL: server.baseURL),
+            apiKeyProvider: FixedApiKey(apiKey: apiKey),
+            service: NetworkService(configuration: .ephemeral),
+            headerProvider: nil,
+            errorSubject: PassthroughSubject(),
+        )
+    #else
+        return RestClient(
+            baseURLProvider: FixedBaseURL(baseURL: server.baseURL),
+            apiKeyProvider: FixedApiKey(apiKey: apiKey),
+            service: NetworkService(configuration: .ephemeral),
+            headerProvider: nil,
+        )
+    #endif
 }
 
 private struct FixedBaseURL: BaseURLProvider {

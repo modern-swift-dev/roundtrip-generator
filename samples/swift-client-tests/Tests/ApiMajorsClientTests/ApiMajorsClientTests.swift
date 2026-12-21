@@ -1,6 +1,8 @@
 import Api
 import ApiV1
-import Combine
+#if canImport(Combine)
+    import Combine
+#endif
 import Foundation
 import RoundTrip
 import RoundTripREST
@@ -77,15 +79,7 @@ private func withCatalogServer(servedMajors: [Int], _ body: (RestClient) async t
         try await app.server.start(address: .hostname("127.0.0.1", port: 0))
         let port = try #require(app.http.server.shared.localAddress?.port)
         let baseURL = try #require(URL(string: "http://127.0.0.1:\(port)"))
-        try await body(
-            RestClient(
-                baseURLProvider: FixedBaseURL(baseURL: baseURL),
-                apiKeyProvider: FixedApiKey(apiKey: nil),
-                service: NetworkService(configuration: .ephemeral),
-                headerProvider: nil,
-                errorSubject: PassthroughSubject(),
-            ),
-        )
+        try await body(makeClient(baseURL: baseURL, apiKey: nil))
     } catch {
         await app.server.shutdown()
         try? await app.asyncShutdown()
@@ -105,4 +99,23 @@ private struct FixedBaseURL: BaseURLProvider {
 
 private struct FixedApiKey: ApiKeyProvider {
     let apiKey: String?
+}
+
+private func makeClient(baseURL: URL, apiKey: String?) -> RestClient {
+    #if canImport(Combine)
+        return RestClient(
+            baseURLProvider: FixedBaseURL(baseURL: baseURL),
+            apiKeyProvider: FixedApiKey(apiKey: apiKey),
+            service: NetworkService(configuration: .ephemeral),
+            headerProvider: nil,
+            errorSubject: PassthroughSubject(),
+        )
+    #else
+        return RestClient(
+            baseURLProvider: FixedBaseURL(baseURL: baseURL),
+            apiKeyProvider: FixedApiKey(apiKey: apiKey),
+            service: NetworkService(configuration: .ephemeral),
+            headerProvider: nil,
+        )
+    #endif
 }

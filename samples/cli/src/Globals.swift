@@ -54,9 +54,7 @@ extension ApiPackage {
                 .predefined.auditStamp
             ],
             commonReferences: [],
-            imports: [
-                "Combine"
-            ],
+            imports: [],
         )
     }()
 
@@ -322,7 +320,6 @@ extension ApiService {
                 ],
                 response: .predefined.primitiveMatrix.asRef,
                 acceptableStatuses: [200],
-                extraImports: ["UniformTypeIdentifiers"],
             ),
             .post(
                 name: "createNotification",
