@@ -12,28 +12,23 @@ public protocol AdminUserService: Sendable {
 }
 
 public struct NotImplementedAdminUserService: AdminUserService {
-    public init() {}
-
+    public init() {
+    }
     public func create(_: AdminUserCreateOperationRequest) async throws -> GeneratedResponse<AdminUserIdUser> {
         throw Abort(.notImplemented)
     }
-
     public func update(_: AdminUserUpdateOperationRequest) async throws -> GeneratedResponse<AdminUserIdUser> {
         throw Abort(.notImplemented)
     }
-
     public func patch(_: AdminUserPatchOperationRequest) async throws -> GeneratedResponse<AdminUserIdUser> {
         throw Abort(.notImplemented)
     }
-
     public func delete(_: AdminUserDeleteOperationRequest) async throws -> GeneratedResponse<Void> {
         throw Abort(.notImplemented)
     }
-
     public func list(_: AdminUserListOperationRequest) async throws -> GeneratedResponse<PagedResults<AdminUserIdentifiedUser>> {
         throw Abort(.notImplemented)
     }
-
     public func get(_: AdminUserGetOperationRequest) async throws -> GeneratedResponse<AdminUserIdentifiedUser> {
         throw Abort(.notImplemented)
     }

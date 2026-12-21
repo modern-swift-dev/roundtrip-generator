@@ -13,7 +13,6 @@ public struct ShowcaseWebSocketsChatMessage: Codable, Sendable {
         self.text = text
         self.sentAt = sentAt
     }
-
     public enum CodingKeys: String, CodingKey {
         case messageId = "message_id"
         case author

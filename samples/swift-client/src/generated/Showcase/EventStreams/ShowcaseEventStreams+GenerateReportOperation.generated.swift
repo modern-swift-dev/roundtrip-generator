@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseEventStreamsApi {
     struct GenerateReportOperation: Sendable {
         public struct Request: URLRequestConvertible, Sendable {
@@ -12,7 +11,6 @@ public extension ShowcaseEventStreamsApi {
             public var requestPath: String {
                 "/showcase/events/reports"
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 let __api0ApiKeyValue = self.apiKey
@@ -20,12 +18,10 @@ public extension ShowcaseEventStreamsApi {
 
                 return values
             }
-
             public init(apiKey: String = "", body: ReportRequest) {
                 self.apiKey = apiKey
                 self.body = body
             }
-
             public func buildRequest(baseUrl: URL?, encoder: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -35,32 +31,31 @@ public extension ShowcaseEventStreamsApi {
                     path: requestPath,
                     queryParams: nil
                 )
-                request.httpMethod = "POST"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "text/event-stream")
-                }
+                    request.httpMethod = "POST"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "text/event-stream")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
                 request.contentType(mimeType: "application/json")
                 try request.codableBody(body, encoder: encoder)
-                return request
+                    return request
             }
         }
-
         public enum Event: Sendable {
             case progress(ReportProgress)
             case rowReady(ReportRow)
             case completed(ReportSummary)
             case failed(ReportFailure)
 
-            /// Decodes a server-sent event, or returns `nil` for an event name the operation does not declare.
-            public init?(serverSentEvent: ServerSentEvent, decoder: JSONDecoder) throws {
-                switch serverSentEvent.event {
+                /// Decodes a server-sent event, or returns `nil` for an event name the operation does not declare.
+                public init?(serverSentEvent: ServerSentEvent, decoder: JSONDecoder) throws {
+                    switch serverSentEvent.event {
                     case "progress":
                         self = try .progress(serverSentEvent.decodedData(decoder: decoder))
                     case "row_ready":
@@ -69,10 +64,10 @@ public extension ShowcaseEventStreamsApi {
                         self = try .completed(serverSentEvent.decodedData(decoder: decoder))
                     case "failed":
                         self = try .failed(serverSentEvent.decodedData(decoder: decoder))
-                    default:
-                        return nil
+                                default:
+                                    return nil
+                    }
                 }
-            }
         }
     }
 }

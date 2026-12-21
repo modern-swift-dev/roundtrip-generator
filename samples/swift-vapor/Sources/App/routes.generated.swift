@@ -15,21 +15,7 @@ public struct GeneratedApiServices: Sendable {
     public let tenantProjectTaskService: any TenantProjectTaskService
     public let v1CatalogProductsService: any V1CatalogProductsService
     public let v2CatalogProductsService: any V2CatalogProductsService
-    public init(
-        adminUserService: any AdminUserService,
-        adminRoleService: any AdminRoleService,
-        adminGroupService: any AdminGroupService,
-        locationStructureService: any LocationStructureService,
-        showcaseSampleModelsService: any ShowcaseSampleModelsService,
-        showcaseTransportService: any ShowcaseTransportService,
-        showcaseEventStreamsService: any ShowcaseEventStreamsService,
-        showcaseWebSocketsService: any ShowcaseWebSocketsService,
-        metaInfoService: any MetaInfoService,
-        tenantProjectService: any TenantProjectService,
-        tenantProjectTaskService: any TenantProjectTaskService,
-        v1CatalogProductsService: any V1CatalogProductsService,
-        v2CatalogProductsService: any V2CatalogProductsService
-    ) {
+    public init(adminUserService: any AdminUserService, adminRoleService: any AdminRoleService, adminGroupService: any AdminGroupService, locationStructureService: any LocationStructureService, showcaseSampleModelsService: any ShowcaseSampleModelsService, showcaseTransportService: any ShowcaseTransportService, showcaseEventStreamsService: any ShowcaseEventStreamsService, showcaseWebSocketsService: any ShowcaseWebSocketsService, metaInfoService: any MetaInfoService, tenantProjectService: any TenantProjectService, tenantProjectTaskService: any TenantProjectTaskService, v1CatalogProductsService: any V1CatalogProductsService, v2CatalogProductsService: any V2CatalogProductsService) {
         self.adminUserService = adminUserService
         self.adminRoleService = adminRoleService
         self.adminGroupService = adminGroupService
@@ -44,7 +30,6 @@ public struct GeneratedApiServices: Sendable {
         self.v1CatalogProductsService = v1CatalogProductsService
         self.v2CatalogProductsService = v2CatalogProductsService
     }
-
     public static var notImplemented: GeneratedApiServices {
         GeneratedApiServices(
             adminUserService: NotImplementedAdminUserService(),

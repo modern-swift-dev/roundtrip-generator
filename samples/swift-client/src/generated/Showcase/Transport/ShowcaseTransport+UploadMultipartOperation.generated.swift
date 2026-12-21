@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseTransportApi {
     struct UploadMultipartOperation: Sendable {
         public struct Request: URLRequestConvertible, MultipartBodyConvertible, Sendable {
@@ -18,14 +17,13 @@ public extension ShowcaseTransportApi {
                 }
             }
 
-            public mutating func appendBodyPartFile(part: MultipartBody.Part) {
-                if body["file"] == nil {
-                    body["file"] = part
-                } else {
-                    additionalBodyParts.append(("file", part))
-                }
-            }
-
+public mutating func appendBodyPartFile(part: MultipartBody.Part) {
+    if body["file"] == nil {
+        body["file"] = part
+    } else {
+        additionalBodyParts.append(("file", part))
+    }
+}
             public mutating func setBodyPartMetadata(part: MultipartBody.Part) {
                 body["metadata"] = part
                 additionalBodyParts.removeAll {
@@ -33,18 +31,16 @@ public extension ShowcaseTransportApi {
                 }
             }
 
-            public mutating func appendBodyPartMetadata(part: MultipartBody.Part) {
-                if body["metadata"] == nil {
-                    body["metadata"] = part
-                } else {
-                    additionalBodyParts.append(("metadata", part))
-                }
-            }
-
+public mutating func appendBodyPartMetadata(part: MultipartBody.Part) {
+    if body["metadata"] == nil {
+        body["metadata"] = part
+    } else {
+        additionalBodyParts.append(("metadata", part))
+    }
+}
             public var requestPath: String {
                 "/showcase/uploads/multipart"
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 let __api0ApiKeyValue = self.apiKey
@@ -52,7 +48,6 @@ public extension ShowcaseTransportApi {
 
                 return values
             }
-
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
                 if let __api0CompressValue = self.compress {
@@ -60,12 +55,10 @@ public extension ShowcaseTransportApi {
                 }
                 return values
             }
-
             public init(compress: Bool? = false, apiKey: String = "") {
                 self.compress = compress
                 self.apiKey = apiKey
             }
-
             public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -75,21 +68,21 @@ public extension ShowcaseTransportApi {
                     path: requestPath,
                     queryParams: queryParameters
                 )
-                request.httpMethod = "POST"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "application/json")
-                }
+                    request.httpMethod = "POST"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "application/json")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
 
-                return request
-            }
 
+                    return request
+            }
             public func multiPartBody(encoder _: JSONEncoder) throws -> MultipartBody {
                 guard let builder = try MultipartBody.Builder() else {
                     throw ApiError.requestEncodingFailed
@@ -109,7 +102,6 @@ public extension ShowcaseTransportApi {
                 return try builder.build()
             }
         }
-
         public typealias Response = UploadReceipt
     }
 }

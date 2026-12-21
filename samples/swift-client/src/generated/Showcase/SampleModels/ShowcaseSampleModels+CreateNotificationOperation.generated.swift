@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseSampleModelsApi {
     struct CreateNotificationOperation: Sendable {
         public struct Request: URLRequestConvertible, Sendable {
@@ -13,7 +12,6 @@ public extension ShowcaseSampleModelsApi {
             public var requestPath: String {
                 "/showcase/notifications"
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 if let __api0IdempotencyKeyValue = self.idempotencyKey {
@@ -24,13 +22,11 @@ public extension ShowcaseSampleModelsApi {
 
                 return values
             }
-
             public init(idempotencyKey: String? = nil, apiKey: String = "", body: ShowcaseApi.NotificationEnvelope) {
                 self.idempotencyKey = idempotencyKey
                 self.apiKey = apiKey
                 self.body = body
             }
-
             public func buildRequest(baseUrl: URL?, encoder: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -40,23 +36,22 @@ public extension ShowcaseSampleModelsApi {
                     path: requestPath,
                     queryParams: nil
                 )
-                request.httpMethod = "POST"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "application/json")
-                }
+                    request.httpMethod = "POST"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "application/json")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
                 request.contentType(mimeType: "application/json")
                 try request.codableBody(body, encoder: encoder)
-                return request
+                    return request
             }
         }
-
         public typealias Response = ShowcaseApi.NotificationEnvelope
     }
 }

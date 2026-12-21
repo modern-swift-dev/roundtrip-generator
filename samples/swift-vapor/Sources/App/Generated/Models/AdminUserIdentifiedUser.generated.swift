@@ -14,19 +14,7 @@ public struct AdminUserIdentifiedUser: Codable, Sendable, Identifiable {
     public var picture: URL?
     public var creationDate: Date
     public var lastUpdateDate: Date
-    public init(
-        id: Int64,
-        firstName: String,
-        lastName: String,
-        username: String,
-        email: String? = nil,
-        phone: String? = nil,
-        hireDate: Date? = nil,
-        birthDate: Date? = nil,
-        picture: URL? = nil,
-        creationDate: Date,
-        lastUpdateDate: Date
-    ) {
+    public init(id: Int64, firstName: String, lastName: String, username: String, email: String? = nil, phone: String? = nil, hireDate: Date? = nil, birthDate: Date? = nil, picture: URL? = nil, creationDate: Date, lastUpdateDate: Date) {
         self.id = id
         self.firstName = firstName
         self.lastName = lastName
@@ -39,7 +27,6 @@ public struct AdminUserIdentifiedUser: Codable, Sendable, Identifiable {
         self.creationDate = creationDate
         self.lastUpdateDate = lastUpdateDate
     }
-
     public enum CodingKeys: String, CodingKey {
         case id
         case firstName = "first_name"

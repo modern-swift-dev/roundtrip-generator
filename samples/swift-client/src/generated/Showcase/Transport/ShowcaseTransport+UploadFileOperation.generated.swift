@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseTransportApi {
     struct UploadFileOperation: Sendable {
         public struct Request: URLRequestConvertible, Equatable, Sendable {
@@ -12,7 +11,6 @@ public extension ShowcaseTransportApi {
             public var requestPath: String {
                 "/showcase/uploads/file"
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 let __api0ApiKeyValue = self.apiKey
@@ -20,12 +18,10 @@ public extension ShowcaseTransportApi {
 
                 return values
             }
-
             public init(apiKey: String = "", body: URL) {
                 self.apiKey = apiKey
                 self.body = body
             }
-
             public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -35,22 +31,22 @@ public extension ShowcaseTransportApi {
                     path: requestPath,
                     queryParams: nil
                 )
-                request.httpMethod = "POST"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "application/json")
-                }
+                    request.httpMethod = "POST"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "application/json")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
 
-                return request
+
+                    return request
             }
         }
-
         public typealias Response = UploadReceipt
     }
 }

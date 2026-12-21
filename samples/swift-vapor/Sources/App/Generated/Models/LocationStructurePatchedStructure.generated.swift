@@ -9,18 +9,15 @@ public struct LocationStructurePatchedStructure: Codable, Sendable {
         self.name = name
         self.type = type
     }
-
     public enum CodingKeys: String, CodingKey {
         case name
         case type
     }
-
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.name = try container.decodePatchable(PatchableValue<String>.self, forKey: .name)
         self.type = try container.decodePatchable(PatchableValue<StructureType>.self, forKey: .type)
     }
-
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodePatchable(self.name, forKey: .name)

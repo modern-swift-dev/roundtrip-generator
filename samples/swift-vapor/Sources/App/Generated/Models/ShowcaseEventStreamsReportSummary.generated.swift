@@ -9,7 +9,6 @@ public struct ShowcaseEventStreamsReportSummary: Codable, Sendable {
         self.rowCount = rowCount
         self.completedAt = completedAt
     }
-
     public enum CodingKeys: String, CodingKey {
         case rowCount = "row_count"
         case completedAt = "completed_at"

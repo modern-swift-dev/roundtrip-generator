@@ -13,16 +13,16 @@ public enum ShowcaseWebSocketsChatOperationServerMessage: Sendable {
 extension ShowcaseWebSocketsChatOperationServerMessage: GeneratedServerChannelMessage {
     public func generatedChannelFrame() throws -> String {
         switch self {
-            case let .accepted(data):
-                try GeneratedChannelFrame.encode(type: "accepted", data: data)
-            case let .rejected(data):
-                try GeneratedChannelFrame.encode(type: "rejected", data: data)
-            case let .message(data):
-                try GeneratedChannelFrame.encode(type: "message", data: data)
-            case let .memberTyping(data):
-                try GeneratedChannelFrame.encode(type: "member_typing", data: data)
-            case .roomClosing:
-                try GeneratedChannelFrame.encode(type: "room_closing")
+        case let .accepted(data):
+            try GeneratedChannelFrame.encode(type: "accepted", data: data)
+        case let .rejected(data):
+            try GeneratedChannelFrame.encode(type: "rejected", data: data)
+        case let .message(data):
+            try GeneratedChannelFrame.encode(type: "message", data: data)
+        case let .memberTyping(data):
+            try GeneratedChannelFrame.encode(type: "member_typing", data: data)
+        case .roomClosing:
+            try GeneratedChannelFrame.encode(type: "room_closing")
         }
     }
 }

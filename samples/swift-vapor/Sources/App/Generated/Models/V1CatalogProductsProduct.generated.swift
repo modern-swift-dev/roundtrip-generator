@@ -11,7 +11,6 @@ public struct V1CatalogProductsProduct: Codable, Sendable {
         self.name = name
         self.priceCents = priceCents
     }
-
     public enum CodingKeys: String, CodingKey {
         case id
         case name

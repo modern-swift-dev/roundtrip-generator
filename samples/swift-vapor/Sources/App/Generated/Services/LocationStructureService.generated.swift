@@ -12,28 +12,23 @@ public protocol LocationStructureService: Sendable {
 }
 
 public struct NotImplementedLocationStructureService: LocationStructureService {
-    public init() {}
-
+    public init() {
+    }
     public func create(_: LocationStructureCreateOperationRequest) async throws -> GeneratedResponse<LocationStructureIdStructure> {
         throw Abort(.notImplemented)
     }
-
     public func update(_: LocationStructureUpdateOperationRequest) async throws -> GeneratedResponse<LocationStructureIdStructure> {
         throw Abort(.notImplemented)
     }
-
     public func patch(_: LocationStructurePatchOperationRequest) async throws -> GeneratedResponse<LocationStructureIdStructure> {
         throw Abort(.notImplemented)
     }
-
     public func delete(_: LocationStructureDeleteOperationRequest) async throws -> GeneratedResponse<Void> {
         throw Abort(.notImplemented)
     }
-
     public func list(_: LocationStructureListOperationRequest) async throws -> GeneratedResponse<PagedResults<LocationStructureIdentifiedStructure>> {
         throw Abort(.notImplemented)
     }
-
     public func get(_: LocationStructureGetOperationRequest) async throws -> GeneratedResponse<LocationStructureIdentifiedStructure> {
         throw Abort(.notImplemented)
     }

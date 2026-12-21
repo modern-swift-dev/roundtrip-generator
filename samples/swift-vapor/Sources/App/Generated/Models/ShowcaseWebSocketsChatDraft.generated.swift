@@ -9,7 +9,6 @@ public struct ShowcaseWebSocketsChatDraft: Codable, Sendable {
         self.requestId = requestId
         self.text = text
     }
-
     public enum CodingKeys: String, CodingKey {
         case requestId = "request_id"
         case text

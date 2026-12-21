@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension AdminUserApi {
     struct PatchedUser: Codable, Sendable {
         public var firstName: PatchableValue<String>
@@ -14,16 +13,7 @@ public extension AdminUserApi {
         public var hireDate: PatchableValue<Date>
         public var birthDate: PatchableValue<Date>
         public var picture: PatchableValue<URL>
-        public init(
-            firstName: PatchableValue<String> = .unmodified,
-            lastName: PatchableValue<String> = .unmodified,
-            username: PatchableValue<String> = .unmodified,
-            email: PatchableValue<String> = .unmodified,
-            phone: PatchableValue<String> = .unmodified,
-            hireDate: PatchableValue<Date> = .unmodified,
-            birthDate: PatchableValue<Date> = .unmodified,
-            picture: PatchableValue<URL> = .unmodified
-        ) {
+        public init(firstName: PatchableValue<String> = .unmodified, lastName: PatchableValue<String> = .unmodified, username: PatchableValue<String> = .unmodified, email: PatchableValue<String> = .unmodified, phone: PatchableValue<String> = .unmodified, hireDate: PatchableValue<Date> = .unmodified, birthDate: PatchableValue<Date> = .unmodified, picture: PatchableValue<URL> = .unmodified) {
             self.firstName = firstName
             self.lastName = lastName
             self.username = username
@@ -33,7 +23,6 @@ public extension AdminUserApi {
             self.birthDate = birthDate
             self.picture = picture
         }
-
         public enum CodingKeys: String, CodingKey {
             case firstName = "first_name"
             case lastName = "last_name"
@@ -44,7 +33,6 @@ public extension AdminUserApi {
             case birthDate = "birth_date"
             case picture
         }
-
         /// Custom Encoding Method for `PatchableValue` fields
         public func encode(to encoder: any Encoder) throws {
             var codingContainer = encoder.container(keyedBy: Self.CodingKeys.self)
@@ -73,7 +61,6 @@ public extension AdminUserApi {
                 try codingContainer.encode(self.picture, forKey: .picture)
             }
         }
-
         public init(from decoder: any Decoder) throws {
             let codingContainer = try decoder.container(keyedBy: Self.CodingKeys.self)
             if codingContainer.contains(.firstName) {
@@ -149,7 +136,6 @@ public extension AdminUserApi {
                 self.picture = .unmodified
             }
         }
-
         /// Reset all patchable fields to `unmodified`
         public mutating func resetPatchableFields() {
             self.firstName = .unmodified
@@ -161,16 +147,15 @@ public extension AdminUserApi {
             self.birthDate = .unmodified
             self.picture = .unmodified
         }
-
         public func isUnmodified() -> Bool {
-            self.firstName.isUnmodified &&
-                self.lastName.isUnmodified &&
-                self.username.isUnmodified &&
-                self.email.isUnmodified &&
-                self.phone.isUnmodified &&
-                self.hireDate.isUnmodified &&
-                self.birthDate.isUnmodified &&
-                self.picture.isUnmodified
+            return self.firstName.isUnmodified &&
+            self.lastName.isUnmodified &&
+            self.username.isUnmodified &&
+            self.email.isUnmodified &&
+            self.phone.isUnmodified &&
+            self.hireDate.isUnmodified &&
+            self.birthDate.isUnmodified &&
+            self.picture.isUnmodified
         }
     }
 }

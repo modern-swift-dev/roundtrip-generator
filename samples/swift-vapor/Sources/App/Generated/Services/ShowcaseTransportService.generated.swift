@@ -10,20 +10,17 @@ public protocol ShowcaseTransportService: Sendable {
 }
 
 public struct NotImplementedShowcaseTransportService: ShowcaseTransportService {
-    public init() {}
-
+    public init() {
+    }
     public func uploadMultipart(_: ShowcaseTransportUploadMultipartOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
         throw Abort(.notImplemented)
     }
-
     public func uploadFile(_: ShowcaseTransportUploadFileOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
         throw Abort(.notImplemented)
     }
-
     public func uploadBinary(_: ShowcaseTransportUploadBinaryOperationRequest) async throws -> GeneratedResponse<Data> {
         throw Abort(.notImplemented)
     }
-
     public func deleteWithBody(_: ShowcaseTransportDeleteWithBodyOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
         throw Abort(.notImplemented)
     }

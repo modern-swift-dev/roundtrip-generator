@@ -12,14 +12,14 @@ public enum ShowcaseEventStreamsGenerateReportOperationEvent: Sendable {
 extension ShowcaseEventStreamsGenerateReportOperationEvent: GeneratedServerSentEventConvertible {
     public func generatedServerSentEvent() throws -> GeneratedServerSentEvent {
         switch self {
-            case let .progress(data):
-                try GeneratedServerSentEvent(name: "progress", data: data)
-            case let .rowReady(data):
-                try GeneratedServerSentEvent(name: "row_ready", data: data)
-            case let .completed(data):
-                try GeneratedServerSentEvent(name: "completed", data: data)
-            case let .failed(data):
-                try GeneratedServerSentEvent(name: "failed", data: data)
+        case let .progress(data):
+            try GeneratedServerSentEvent(name: "progress", data: data)
+        case let .rowReady(data):
+            try GeneratedServerSentEvent(name: "row_ready", data: data)
+        case let .completed(data):
+            try GeneratedServerSentEvent(name: "completed", data: data)
+        case let .failed(data):
+            try GeneratedServerSentEvent(name: "failed", data: data)
         }
     }
 }

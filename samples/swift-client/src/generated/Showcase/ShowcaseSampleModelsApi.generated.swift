@@ -21,13 +21,12 @@ public protocol ShowcaseSampleModelsApiAsyncAwaitProtocol: Sendable {
     ) async throws -> ApiOperationResult<ShowcaseSampleModelsApi.FollowRuntimeUrlOperation.Response>
 }
 
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     public init(client: any RestClientProtocol) {
         self.client = client
     }
-
     private struct NextPageRequest: URLRequestConvertible, Sendable {
         let requestPath: URL
         let httpHeaders: [String: String]
@@ -47,7 +46,6 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
             return request
         }
     }
-
     public func getNextPage(
         _ currentPage: FollowRuntimeUrlOperation.Response,
         request: FollowRuntimeUrlOperation.Request
@@ -64,7 +62,6 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
             validStatusCode: [200]
         )
     }
-
     public func getMatrix(request: GetMatrixOperation.Request) async throws -> ApiOperationResult<GetMatrixOperation.Response> {
         var adaptedRequest = request
         if adaptedRequest.apiKey?.isEmpty != false {
@@ -75,7 +72,6 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
             validStatusCode: [200]
         )
     }
-
     public func createNotification(request: CreateNotificationOperation.Request) async throws -> ApiOperationResult<CreateNotificationOperation.Response> {
         var adaptedRequest = request
         if adaptedRequest.apiKey.isEmpty {
@@ -86,7 +82,6 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
             validStatusCode: [200, 201, 202]
         )
     }
-
     public func followRuntimeUrl(request: FollowRuntimeUrlOperation.Request) async throws -> ApiOperationResult<FollowRuntimeUrlOperation.Response> {
         var adaptedRequest = request
         if adaptedRequest.apiKey?.isEmpty != false {

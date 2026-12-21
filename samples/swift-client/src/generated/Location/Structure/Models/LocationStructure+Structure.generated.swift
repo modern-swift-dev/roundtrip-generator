@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension LocationStructureApi {
     struct Structure: Codable, Sendable {
         public var name: String
@@ -12,7 +11,6 @@ public extension LocationStructureApi {
             self.name = name
             self.type = type
         }
-
         public enum CodingKeys: String, CodingKey {
             case name
             case type

@@ -1,8 +1,7 @@
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public struct MetaApiModule: Sendable {
     /// MetaInfoApiAsyncAwaitProtocol
     public let infoAsyncApi: any MetaInfoApiAsyncAwaitProtocol
@@ -11,7 +10,6 @@ public struct MetaApiModule: Sendable {
         let infoImpl = MetaInfoApi(client: client)
         infoAsyncApi = infoImpl
     }
-
     /// Initializer
     public init(
         infoAsyncApi: any MetaInfoApiAsyncAwaitProtocol

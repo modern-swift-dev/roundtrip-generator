@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseSampleModelsApi {
     struct PrimitiveMatrix: Codable, Sendable, Equatable, Hashable {
         public var uuid: UUID
@@ -34,36 +33,7 @@ public extension ShowcaseSampleModelsApi {
         public var related: [NamedObject]
         public var externalWindow: DateInterval
         public var archived: Bool
-        public init(
-            uuid: UUID,
-            title: String = "Untitled",
-            count: Int = 1,
-            largeCount: Int64 = 1,
-            mediumCount: Int32 = 1,
-            smallCount: Int16 = 1,
-            tinyCount: Int8 = 1,
-            unsignedCount: UInt = 1,
-            unsignedLargeCount: UInt64 = 1,
-            unsignedMediumCount: UInt32 = 1,
-            unsignedSmallCount: UInt16 = 1,
-            unsignedTinyCount: UInt8 = 1,
-            ratio: Double = 0.5,
-            enabled: Bool = true,
-            createdAt: Date,
-            businessDate: TimelessDate,
-            businessTime: Time,
-            callbackUrl: URL? = nil,
-            payload: Data,
-            metadata: [String: String?],
-            aliases: [String],
-            steps: [Int],
-            visibility: ShowcaseApi.SampleVisibility,
-            score: SampleScore,
-            audit: AuditStamp,
-            related: [NamedObject],
-            externalWindow: DateInterval,
-            archived: Bool = false
-        ) {
+        public init(uuid: UUID, title: String = "Untitled", count: Int = 1, largeCount: Int64 = 1, mediumCount: Int32 = 1, smallCount: Int16 = 1, tinyCount: Int8 = 1, unsignedCount: UInt = 1, unsignedLargeCount: UInt64 = 1, unsignedMediumCount: UInt32 = 1, unsignedSmallCount: UInt16 = 1, unsignedTinyCount: UInt8 = 1, ratio: Double = 0.5, enabled: Bool = true, createdAt: Date, businessDate: TimelessDate, businessTime: Time, callbackUrl: URL? = nil, payload: Data, metadata: [String: String?], aliases: [String], steps: [Int], visibility: ShowcaseApi.SampleVisibility, score: SampleScore, audit: AuditStamp, related: [NamedObject], externalWindow: DateInterval, archived: Bool = false) {
             self.uuid = uuid
             self.title = title
             self.count = count
@@ -93,7 +63,6 @@ public extension ShowcaseSampleModelsApi {
             self.externalWindow = externalWindow
             self.archived = archived
         }
-
         public enum CodingKeys: String, CodingKey {
             case uuid
             case title
@@ -124,17 +93,14 @@ public extension ShowcaseSampleModelsApi {
             case externalWindow = "external_window"
             case archived
         }
-
         public static func == (lhs: PrimitiveMatrix, rhs: PrimitiveMatrix) -> Bool {
             lhs.uuid == rhs.uuid
         }
-
         public func hash(into hasher: inout Hasher) {
             hasher.combine(self.uuid)
         }
-
-        /// ☠️☠️☠️ This is generated code, modify at your own risk
-        public struct AuditStamp: Codable, Sendable {
+        // ☠️☠️☠️ This is generated code, modify at your own risk
+public struct AuditStamp: Codable, Sendable {
             public var createdBy: UUID
             public var createdAt: Date
             public var updatedAt: Date?
@@ -143,7 +109,6 @@ public extension ShowcaseSampleModelsApi {
                 self.createdAt = createdAt
                 self.updatedAt = updatedAt
             }
-
             public enum CodingKeys: String, CodingKey {
                 case createdBy = "created_by"
                 case createdAt = "created_at"

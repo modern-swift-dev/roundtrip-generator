@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension TenantProjectTaskApi {
     struct Task: Codable, Sendable {
         public var title: String
@@ -16,7 +15,6 @@ public extension TenantProjectTaskApi {
             self.dueAt = dueAt
             self.done = done
         }
-
         public enum CodingKeys: String, CodingKey {
             case title
             case details

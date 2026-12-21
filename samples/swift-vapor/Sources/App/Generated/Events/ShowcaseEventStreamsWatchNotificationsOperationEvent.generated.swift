@@ -10,10 +10,10 @@ public enum ShowcaseEventStreamsWatchNotificationsOperationEvent: Sendable {
 extension ShowcaseEventStreamsWatchNotificationsOperationEvent: GeneratedServerSentEventConvertible {
     public func generatedServerSentEvent() throws -> GeneratedServerSentEvent {
         switch self {
-            case let .notification(data):
-                try GeneratedServerSentEvent(name: "notification", data: data)
-            case .heartbeat:
-                GeneratedServerSentEvent(name: "heartbeat")
+        case let .notification(data):
+            try GeneratedServerSentEvent(name: "notification", data: data)
+        case .heartbeat:
+            GeneratedServerSentEvent(name: "heartbeat")
         }
     }
 }

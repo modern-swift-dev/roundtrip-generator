@@ -9,11 +9,9 @@ public struct NamedObject: Codable, Sendable, Equatable, Hashable {
         self.id = id
         self.name = name
     }
-
     public static func == (lhs: NamedObject, rhs: NamedObject) -> Bool {
         lhs.id == rhs.id
     }
-
     public func hash(into hasher: inout Hasher) {
         hasher.combine(self.id)
     }

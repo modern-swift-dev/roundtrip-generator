@@ -11,7 +11,6 @@ public struct AuditStamp: Codable, Sendable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
     }
-
     public enum CodingKeys: String, CodingKey {
         case createdBy = "created_by"
         case createdAt = "created_at"

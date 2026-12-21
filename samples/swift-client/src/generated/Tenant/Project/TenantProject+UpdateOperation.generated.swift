@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension TenantProjectApi {
     struct UpdateOperation: Sendable {
         public struct Request: URLRequestConvertible, Sendable {
@@ -19,7 +18,6 @@ public extension TenantProjectApi {
                 )
                 return path
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 let __api0TenantIdValue = self.tenantId
@@ -27,13 +25,11 @@ public extension TenantProjectApi {
 
                 return values
             }
-
             public init(tenantId: String, projectId: String, body: Project) {
                 self.tenantId = tenantId
                 self.projectId = projectId
                 self.body = body
             }
-
             public func buildRequest(baseUrl: URL?, encoder: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -46,23 +42,22 @@ public extension TenantProjectApi {
                     throw ApiError.invalidURL
                 }
                 var request = try URLRequest(url: url, queryParams: nil)
-                request.httpMethod = "PUT"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "application/json")
-                }
+                    request.httpMethod = "PUT"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "application/json")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
                 request.contentType(mimeType: "application/json")
                 try request.codableBody(body, encoder: encoder)
-                return request
+                    return request
             }
         }
-
         public typealias Response = IdProject
     }
 }

@@ -11,7 +11,7 @@ public protocol ShowcaseWebSocketsApiAsyncAwaitProtocol: Sendable {
     ) async throws -> MessageChannel<ShowcaseWebSocketsApi.ChatOperation.ClientMessage, ShowcaseWebSocketsApi.ChatOperation.ServerMessage>
 }
 
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class ShowcaseWebSocketsApi: ShowcaseWebSocketsApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     private let incomingMessageBufferSize: Int
@@ -23,7 +23,6 @@ public final class ShowcaseWebSocketsApi: ShowcaseWebSocketsApiAsyncAwaitProtoco
         self.client = client
         self.incomingMessageBufferSize = incomingMessageBufferSize
     }
-
     public func chat(request: ChatOperation.Request) async throws -> MessageChannel<ChatOperation.ClientMessage, ChatOperation.ServerMessage> {
         var adaptedRequest = request
         if adaptedRequest.apiKey.isEmpty {

@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension TenantProjectApi {
     struct ArchiveOperation: Sendable {
         public struct Request: URLRequestConvertible, Sendable {
@@ -21,7 +20,6 @@ public extension TenantProjectApi {
                 )
                 return path
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 let __api0TenantIdValue = self.tenantId
@@ -33,7 +31,6 @@ public extension TenantProjectApi {
 
                 return values
             }
-
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
                 if let __api0CascadeValue = self.cascade {
@@ -41,7 +38,6 @@ public extension TenantProjectApi {
                 }
                 return values
             }
-
             public init(tenantId: String, projectId: String, cascade: Bool? = false, idempotencyKey: String, apiKey: String = "") {
                 self.tenantId = tenantId
                 self.projectId = projectId
@@ -49,7 +45,6 @@ public extension TenantProjectApi {
                 self.idempotencyKey = idempotencyKey
                 self.apiKey = apiKey
             }
-
             public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -62,22 +57,22 @@ public extension TenantProjectApi {
                     throw ApiError.invalidURL
                 }
                 var request = try URLRequest(url: url, queryParams: queryParameters)
-                request.httpMethod = "POST"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "application/json")
-                }
+                    request.httpMethod = "POST"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "application/json")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
 
-                return request
+
+                    return request
             }
         }
-
         public typealias Response = IdObject
     }
 }

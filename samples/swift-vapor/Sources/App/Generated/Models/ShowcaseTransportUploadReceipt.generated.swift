@@ -11,17 +11,14 @@ public struct ShowcaseTransportUploadReceipt: Codable, Sendable, Equatable, Hash
         self.bytes = bytes
         self.state = state
     }
-
     public enum CodingKeys: String, CodingKey {
         case uploadId = "upload_id"
         case bytes
         case state
     }
-
     public static func == (lhs: ShowcaseTransportUploadReceipt, rhs: ShowcaseTransportUploadReceipt) -> Bool {
         lhs.uploadId == rhs.uploadId
     }
-
     public func hash(into hasher: inout Hasher) {
         hasher.combine(self.uploadId)
     }

@@ -10,15 +10,7 @@ public struct ShowcaseSampleModelsGetMatrixOperationRequest: Sendable {
     public var traceId: String?
     public var sampleSession: String?
     public var apiKey: String?
-    public init(
-        matrixId: String,
-        visible: Bool,
-        visibility: ShowcaseSampleVisibility,
-        scores: [ShowcaseSampleModelsPrimitiveMatrixSampleScore],
-        traceId: String?,
-        sampleSession: String?,
-        apiKey: String?
-    ) {
+    public init(matrixId: String, visible: Bool, visibility: ShowcaseSampleVisibility, scores: [ShowcaseSampleModelsPrimitiveMatrixSampleScore], traceId: String?, sampleSession: String?, apiKey: String?) {
         self.matrixId = matrixId
         self.visible = visible
         self.visibility = visibility

@@ -7,7 +7,6 @@ public struct TenantProjectTaskCompleteTaskRequest: Codable, Sendable {
     public init(completedAt: Date) {
         self.completedAt = completedAt
     }
-
     public enum CodingKeys: String, CodingKey {
         case completedAt = "completed_at"
     }

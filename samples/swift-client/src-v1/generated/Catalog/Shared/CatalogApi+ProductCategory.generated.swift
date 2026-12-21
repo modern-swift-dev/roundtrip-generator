@@ -1,8 +1,7 @@
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension CatalogApi {
     struct ProductCategory: Codable, Sendable {
         public var id: String
@@ -11,7 +10,6 @@ public extension CatalogApi {
             self.id = id
             self.name = name
         }
-
         public enum CodingKeys: String, CodingKey {
             case id
             case name

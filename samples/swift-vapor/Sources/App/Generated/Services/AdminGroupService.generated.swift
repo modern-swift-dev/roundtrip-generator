@@ -12,28 +12,23 @@ public protocol AdminGroupService: Sendable {
 }
 
 public struct NotImplementedAdminGroupService: AdminGroupService {
-    public init() {}
-
+    public init() {
+    }
     public func create(_: AdminGroupCreateOperationRequest) async throws -> GeneratedResponse<AdminGroupIdGroup> {
         throw Abort(.notImplemented)
     }
-
     public func update(_: AdminGroupUpdateOperationRequest) async throws -> GeneratedResponse<AdminGroupIdGroup> {
         throw Abort(.notImplemented)
     }
-
     public func patch(_: AdminGroupPatchOperationRequest) async throws -> GeneratedResponse<AdminGroupIdGroup> {
         throw Abort(.notImplemented)
     }
-
     public func delete(_: AdminGroupDeleteOperationRequest) async throws -> GeneratedResponse<Void> {
         throw Abort(.notImplemented)
     }
-
     public func list(_: AdminGroupListOperationRequest) async throws -> GeneratedResponse<PagedResults<AdminGroupIdentifiedGroup>> {
         throw Abort(.notImplemented)
     }
-
     public func get(_: AdminGroupGetOperationRequest) async throws -> GeneratedResponse<AdminGroupIdentifiedGroup> {
         throw Abort(.notImplemented)
     }

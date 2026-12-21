@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public struct AdminApiModule: Sendable {
     /// AdminUserApiAsyncAwaitProtocol
     public let userAsyncApi: any AdminUserApiAsyncAwaitProtocol
@@ -20,7 +19,6 @@ public struct AdminApiModule: Sendable {
         let groupImpl = AdminGroupApi(client: client)
         groupAsyncApi = groupImpl
     }
-
     /// Initializer
     public init(
         userAsyncApi: any AdminUserApiAsyncAwaitProtocol,

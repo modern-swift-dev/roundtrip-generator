@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseWebSocketsApi {
     struct ChatMessage: Codable, Sendable {
         public var messageId: String
@@ -16,7 +15,6 @@ public extension ShowcaseWebSocketsApi {
             self.text = text
             self.sentAt = sentAt
         }
-
         public enum CodingKeys: String, CodingKey {
             case messageId = "message_id"
             case author

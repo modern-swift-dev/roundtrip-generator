@@ -9,15 +9,13 @@ public struct MetaInfoController: Sendable {
         self.service = service
         self.security = security
     }
-
     public func register(routes: RoutesBuilder) throws {
-        routes.on(.GET, .constant("api"), .constant("meta"), use: get)
+            routes.on(.GET, .constant("api"), .constant("meta"), use: get)
 
     }
-
     private func get(req: Request) async throws -> Response {
-        let serviceRequest = MetaInfoGetOperationRequest()
-        let serviceResponse = try await service.get(serviceRequest)
-        return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
+            let serviceRequest = MetaInfoGetOperationRequest()
+            let serviceResponse = try await service.get(serviceRequest)
+            return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

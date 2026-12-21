@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public struct LocationApiModule: Sendable {
     /// LocationStructureApiAsyncAwaitProtocol
     public let structureAsyncApi: any LocationStructureApiAsyncAwaitProtocol
@@ -12,7 +11,6 @@ public struct LocationApiModule: Sendable {
         let structureImpl = LocationStructureApi(client: client)
         structureAsyncApi = structureImpl
     }
-
     /// Initializer
     public init(
         structureAsyncApi: any LocationStructureApiAsyncAwaitProtocol

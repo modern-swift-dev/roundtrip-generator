@@ -13,18 +13,15 @@ public struct ShowcasePushNotification: Codable, Sendable, Equatable, Hashable, 
         self.body = body
         self.customData = customData
     }
-
     public enum CodingKeys: String, CodingKey {
         case id
         case title
         case body
         case customData = "custom_data"
     }
-
     public static func == (lhs: ShowcasePushNotification, rhs: ShowcasePushNotification) -> Bool {
         lhs.id == rhs.id
     }
-
     public func hash(into hasher: inout Hasher) {
         hasher.combine(self.id)
     }

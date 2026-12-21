@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 /// ⚠️⚠️⚠️ use of @unchecked Sendable is done here because PassthroughSubject is not
 /// technically sendable, but is still completely thread-safe in the way it operates.
 ///
@@ -46,7 +45,6 @@ public struct ApiModules: @unchecked Sendable {
         catalogModule = CatalogApiModule(client: restClient)
         tenantModule = TenantApiModule(client: restClient)
     }
-
     /// initializer
     public init(
         apiKeyProvider: any ApiKeyProvider,

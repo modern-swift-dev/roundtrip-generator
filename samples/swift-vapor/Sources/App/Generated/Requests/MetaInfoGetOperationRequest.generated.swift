@@ -3,5 +3,7 @@ import Foundation
 import Vapor
 
 public struct MetaInfoGetOperationRequest: Sendable {
-    public init() {}
+    public init() {
+
+    }
 }

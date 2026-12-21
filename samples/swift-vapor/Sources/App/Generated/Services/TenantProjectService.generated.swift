@@ -12,28 +12,23 @@ public protocol TenantProjectService: Sendable {
 }
 
 public struct NotImplementedTenantProjectService: TenantProjectService {
-    public init() {}
-
+    public init() {
+    }
     public func create(_: TenantProjectCreateOperationRequest) async throws -> GeneratedResponse<TenantProjectIdProject> {
         throw Abort(.notImplemented)
     }
-
     public func update(_: TenantProjectUpdateOperationRequest) async throws -> GeneratedResponse<TenantProjectIdProject> {
         throw Abort(.notImplemented)
     }
-
     public func delete(_: TenantProjectDeleteOperationRequest) async throws -> GeneratedResponse<Void> {
         throw Abort(.notImplemented)
     }
-
     public func list(_: TenantProjectListOperationRequest) async throws -> GeneratedResponse<[TenantProjectIdentifiedProject]> {
         throw Abort(.notImplemented)
     }
-
     public func get(_: TenantProjectGetOperationRequest) async throws -> GeneratedResponse<TenantProjectIdentifiedProject> {
         throw Abort(.notImplemented)
     }
-
     public func archive(_: TenantProjectArchiveOperationRequest) async throws -> GeneratedResponse<IdObject> {
         throw Abort(.notImplemented)
     }

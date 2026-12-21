@@ -8,12 +8,11 @@ public protocol V1CatalogProductsService: Sendable {
 }
 
 public struct NotImplementedV1CatalogProductsService: V1CatalogProductsService {
-    public init() {}
-
+    public init() {
+    }
     public func listCategories(_: V1CatalogProductsListCategoriesOperationRequest) async throws -> GeneratedResponse<[ProductCategory]> {
         throw Abort(.notImplemented)
     }
-
     public func get(_: V1CatalogProductsGetOperationRequest) async throws -> GeneratedResponse<V1CatalogProductsProduct> {
         throw Abort(.notImplemented)
     }

@@ -3,22 +3,19 @@ import Foundation
 import RoundTrip
 import RoundTripREST
 import Synchronization
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 /// A message the client sends on a message channel.
 public protocol MessageChannelClientMessage: Sendable {
     /// Encodes the message as its JSON text frame.
     func frame(encoder: JSONEncoder) throws -> String
 }
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 /// A message the server sends on a message channel.
 public protocol MessageChannelServerMessage: Sendable {
     /// Decodes a JSON text frame, or returns `nil` for a message type the operation does not declare.
     init?(frame: String, decoder: JSONDecoder) throws
 }
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 /// Ends a message channel that closed with a code other than `1000`.
 public struct MessageChannelError: Error, Sendable {
     /// The close code: the server's, or the one the client closed with because of the server.
@@ -39,8 +36,7 @@ public struct MessageChannelError: Error, Sendable {
         self.underlyingError = underlyingError
     }
 }
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 /// A message channel, open once the server accepted the WebSocket handshake.
 ///
 /// Send client messages with ``send(_:)`` and iterate the channel for server messages, from one task at a time.
@@ -69,8 +65,8 @@ public final class MessageChannel<
             bufferingPolicy: .bufferingOldest(incomingBufferSize)
         )
         let state = MessageChannelState(connection: connection, finish: {
-            continuation.finish(throwing: $0)
-        })
+                continuation.finish(throwing: $0)
+            })
         self.client = client
         self.serverMessages = serverMessages
         self.state = state
@@ -126,8 +122,7 @@ public final class MessageChannel<
         serverMessages.makeAsyncIterator()
     }
 }
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 /// How a message channel ended, and the queue that keeps its sends in order.
 final class MessageChannelState: Sendable {
     private struct Value {
@@ -199,8 +194,7 @@ final class MessageChannelState: Sendable {
         }
     }
 }
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 /// Encodes and decodes the JSON text frames of message channels, `{"type": "<wire name>", "data": <data>}`.
 enum MessageChannelFrame {
     /// Encodes a message without data.

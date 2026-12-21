@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseApi {
     struct PushNotification: Codable, Sendable, Equatable, Hashable, Identifiable {
         public var id: UUID
@@ -16,18 +15,15 @@ public extension ShowcaseApi {
             self.body = body
             self.customData = customData
         }
-
         public enum CodingKeys: String, CodingKey {
             case id
             case title
             case body
             case customData = "custom_data"
         }
-
         public static func == (lhs: PushNotification, rhs: PushNotification) -> Bool {
             lhs.id == rhs.id
         }
-
         public func hash(into hasher: inout Hasher) {
             hasher.combine(self.id)
         }

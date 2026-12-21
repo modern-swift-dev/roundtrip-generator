@@ -13,14 +13,12 @@ public struct TenantProjectTaskPatchedTask: Codable, Sendable {
         self.dueAt = dueAt
         self.done = done
     }
-
     public enum CodingKeys: String, CodingKey {
         case title
         case details
         case dueAt = "due_at"
         case done
     }
-
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.title = try container.decodePatchable(PatchableValue<String>.self, forKey: .title)
@@ -28,7 +26,6 @@ public struct TenantProjectTaskPatchedTask: Codable, Sendable {
         self.dueAt = try container.decodePatchable(PatchableValue<Date>.self, forKey: .dueAt)
         self.done = try container.decodePatchable(PatchableValue<Bool>.self, forKey: .done)
     }
-
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodePatchable(self.title, forKey: .title)

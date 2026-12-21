@@ -7,8 +7,8 @@ public protocol MetaInfoService: Sendable {
 }
 
 public struct NotImplementedMetaInfoService: MetaInfoService {
-    public init() {}
-
+    public init() {
+    }
     public func get(_: MetaInfoGetOperationRequest) async throws -> GeneratedResponse<MetaApiMeta> {
         throw Abort(.notImplemented)
     }

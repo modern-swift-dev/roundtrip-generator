@@ -9,7 +9,6 @@ public struct ShowcaseEventStreamsReportRequest: Codable, Sendable {
         self.query = query
         self.rowLimit = rowLimit
     }
-
     public enum CodingKeys: String, CodingKey {
         case query
         case rowLimit = "row_limit"

@@ -12,28 +12,23 @@ public protocol AdminRoleService: Sendable {
 }
 
 public struct NotImplementedAdminRoleService: AdminRoleService {
-    public init() {}
-
+    public init() {
+    }
     public func create(_: AdminRoleCreateOperationRequest) async throws -> GeneratedResponse<AdminRoleIdRole> {
         throw Abort(.notImplemented)
     }
-
     public func update(_: AdminRoleUpdateOperationRequest) async throws -> GeneratedResponse<AdminRoleIdRole> {
         throw Abort(.notImplemented)
     }
-
     public func patch(_: AdminRolePatchOperationRequest) async throws -> GeneratedResponse<AdminRoleIdRole> {
         throw Abort(.notImplemented)
     }
-
     public func delete(_: AdminRoleDeleteOperationRequest) async throws -> GeneratedResponse<Void> {
         throw Abort(.notImplemented)
     }
-
     public func list(_: AdminRoleListOperationRequest) async throws -> GeneratedResponse<PagedResults<AdminRoleIdentifiedRole>> {
         throw Abort(.notImplemented)
     }
-
     public func get(_: AdminRoleGetOperationRequest) async throws -> GeneratedResponse<AdminRoleIdentifiedRole> {
         throw Abort(.notImplemented)
     }

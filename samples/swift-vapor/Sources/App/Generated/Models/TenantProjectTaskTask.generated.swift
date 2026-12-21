@@ -13,7 +13,6 @@ public struct TenantProjectTaskTask: Codable, Sendable {
         self.dueAt = dueAt
         self.done = done
     }
-
     public enum CodingKeys: String, CodingKey {
         case title
         case details

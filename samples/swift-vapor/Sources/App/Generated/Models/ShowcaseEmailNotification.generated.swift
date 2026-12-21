@@ -13,11 +13,9 @@ public struct ShowcaseEmailNotification: Codable, Sendable, Equatable, Hashable,
         self.body = body
         self.recipients = recipients
     }
-
     public static func == (lhs: ShowcaseEmailNotification, rhs: ShowcaseEmailNotification) -> Bool {
         lhs.id == rhs.id
     }
-
     public func hash(into hasher: inout Hasher) {
         hasher.combine(self.id)
     }

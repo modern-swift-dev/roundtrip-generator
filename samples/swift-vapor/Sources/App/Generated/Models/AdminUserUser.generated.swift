@@ -21,7 +21,6 @@ public struct AdminUserUser: Codable, Sendable {
         self.birthDate = birthDate
         self.picture = picture
     }
-
     public enum CodingKeys: String, CodingKey {
         case firstName = "first_name"
         case lastName = "last_name"

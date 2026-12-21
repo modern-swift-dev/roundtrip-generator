@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension CatalogProductsApi {
     struct Product: Codable, Sendable {
         public var id: String
@@ -14,7 +13,6 @@ public extension CatalogProductsApi {
             self.title = title
             self.price = price
         }
-
         public enum CodingKeys: String, CodingKey {
             case id
             case title

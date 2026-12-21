@@ -1,8 +1,7 @@
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension CatalogProductsApi {
     struct GetOperation: Sendable {
         public struct Request: URLRequestConvertible, Equatable, Sendable {
@@ -16,11 +15,9 @@ public extension CatalogProductsApi {
                 )
                 return path
             }
-
             public init(productId: String) {
                 self.productId = productId
             }
-
             public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -33,13 +30,14 @@ public extension CatalogProductsApi {
                     throw ApiError.invalidURL
                 }
                 var request = try URLRequest(url: url, queryParams: nil)
-                request.httpMethod = "GET"
-                request.accept(mimeType: "application/json")
+                    request.httpMethod = "GET"
+                    request.accept(mimeType: "application/json")
 
-                return request
+
+
+                    return request
             }
         }
-
         public typealias Response = Product
     }
 }

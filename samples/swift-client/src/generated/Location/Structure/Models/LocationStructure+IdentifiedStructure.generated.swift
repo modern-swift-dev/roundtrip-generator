@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension LocationStructureApi {
     struct IdentifiedStructure: Codable, Sendable, Identifiable {
         public var id: Int64
@@ -18,7 +17,6 @@ public extension LocationStructureApi {
             self.creationDate = creationDate
             self.lastUpdateDate = lastUpdateDate
         }
-
         public enum CodingKeys: String, CodingKey {
             case id
             case name

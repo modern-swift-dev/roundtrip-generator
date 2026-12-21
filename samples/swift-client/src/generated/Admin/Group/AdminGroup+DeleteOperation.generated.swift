@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension AdminGroupApi {
     struct DeleteOperation: Sendable {
         public struct Request: URLRequestConvertible, Equatable, Sendable {
@@ -17,11 +16,9 @@ public extension AdminGroupApi {
                 )
                 return path
             }
-
             public init(groupId: Int64) {
                 self.groupId = groupId
             }
-
             public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -34,10 +31,12 @@ public extension AdminGroupApi {
                     throw ApiError.invalidURL
                 }
                 var request = try URLRequest(url: url, queryParams: nil)
-                request.httpMethod = "DELETE"
-                request.accept(mimeType: "*/*")
+                    request.httpMethod = "DELETE"
+                    request.accept(mimeType: "*/*")
 
-                return request
+
+
+                    return request
             }
         }
     }

@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension AdminUserApi {
     struct User: Codable, Sendable {
         public var firstName: String
@@ -24,7 +23,6 @@ public extension AdminUserApi {
             self.birthDate = birthDate
             self.picture = picture
         }
-
         public enum CodingKeys: String, CodingKey {
             case firstName = "first_name"
             case lastName = "last_name"

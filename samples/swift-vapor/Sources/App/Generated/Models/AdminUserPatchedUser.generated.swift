@@ -11,16 +11,7 @@ public struct AdminUserPatchedUser: Codable, Sendable {
     public var hireDate: PatchableValue<Date>
     public var birthDate: PatchableValue<Date>
     public var picture: PatchableValue<URL>
-    public init(
-        firstName: PatchableValue<String> = .unmodified,
-        lastName: PatchableValue<String> = .unmodified,
-        username: PatchableValue<String> = .unmodified,
-        email: PatchableValue<String> = .unmodified,
-        phone: PatchableValue<String> = .unmodified,
-        hireDate: PatchableValue<Date> = .unmodified,
-        birthDate: PatchableValue<Date> = .unmodified,
-        picture: PatchableValue<URL> = .unmodified
-    ) {
+    public init(firstName: PatchableValue<String> = .unmodified, lastName: PatchableValue<String> = .unmodified, username: PatchableValue<String> = .unmodified, email: PatchableValue<String> = .unmodified, phone: PatchableValue<String> = .unmodified, hireDate: PatchableValue<Date> = .unmodified, birthDate: PatchableValue<Date> = .unmodified, picture: PatchableValue<URL> = .unmodified) {
         self.firstName = firstName
         self.lastName = lastName
         self.username = username
@@ -30,7 +21,6 @@ public struct AdminUserPatchedUser: Codable, Sendable {
         self.birthDate = birthDate
         self.picture = picture
     }
-
     public enum CodingKeys: String, CodingKey {
         case firstName = "first_name"
         case lastName = "last_name"
@@ -41,7 +31,6 @@ public struct AdminUserPatchedUser: Codable, Sendable {
         case birthDate = "birth_date"
         case picture
     }
-
     public init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.firstName = try container.decodePatchable(PatchableValue<String>.self, forKey: .firstName)
@@ -53,7 +42,6 @@ public struct AdminUserPatchedUser: Codable, Sendable {
         self.birthDate = try container.decodePatchable(PatchableValue<Date>.self, forKey: .birthDate)
         self.picture = try container.decodePatchable(PatchableValue<URL>.self, forKey: .picture)
     }
-
     public func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodePatchable(self.firstName, forKey: .firstName)

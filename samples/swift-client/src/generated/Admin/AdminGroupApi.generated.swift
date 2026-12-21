@@ -30,13 +30,12 @@ public protocol AdminGroupApiAsyncAwaitProtocol: Sendable {
     ) async throws -> ApiOperationResult<AdminGroupApi.ListOperation.Response>
 }
 
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class AdminGroupApi: AdminGroupApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     public init(client: any RestClientProtocol) {
         self.client = client
     }
-
     private struct NextPageRequest: URLRequestConvertible, Sendable {
         let requestPath: URL
         let httpHeaders: [String: String]
@@ -56,7 +55,6 @@ public final class AdminGroupApi: AdminGroupApiAsyncAwaitProtocol, Sendable {
             return request
         }
     }
-
     public func getNextPage(
         _ currentPage: ListOperation.Response,
         request: ListOperation.Request
@@ -69,44 +67,38 @@ public final class AdminGroupApi: AdminGroupApiAsyncAwaitProtocol, Sendable {
             validStatusCode: [200]
         )
     }
-
     public func create(request: CreateOperation.Request) async throws -> ApiOperationResult<CreateOperation.Response> {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200, 201]
         )
     }
-
     public func update(request: UpdateOperation.Request) async throws -> ApiOperationResult<UpdateOperation.Response> {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200]
         )
     }
-
     public func patch(request: PatchOperation.Request) async throws -> ApiOperationResult<PatchOperation.Response> {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200]
         )
     }
-
     public func delete(request: DeleteOperation.Request) async throws -> ApiResponse {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200, 204, 205]
         )
     }
-
     public func list(request: ListOperation.Request) async throws -> ApiOperationResult<ListOperation.Response> {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200]
         )
     }
-
     public func get(request: GetOperation.Request) async throws -> ApiOperationResult<GetOperation.Response> {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200]
         )

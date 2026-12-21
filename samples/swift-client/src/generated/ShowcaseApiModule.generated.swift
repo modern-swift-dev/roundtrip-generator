@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public struct ShowcaseApiModule: Sendable {
     /// ShowcaseSampleModelsApiAsyncAwaitProtocol
     public let sampleModelsAsyncApi: any ShowcaseSampleModelsApiAsyncAwaitProtocol
@@ -24,7 +23,6 @@ public struct ShowcaseApiModule: Sendable {
         let webSocketsImpl = ShowcaseWebSocketsApi(client: client)
         webSocketsAsyncApi = webSocketsImpl
     }
-
     /// Initializer
     public init(
         sampleModelsAsyncApi: any ShowcaseSampleModelsApiAsyncAwaitProtocol,

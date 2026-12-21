@@ -15,7 +15,6 @@ public struct LocationStructureIdentifiedStructure: Codable, Sendable, Identifia
         self.creationDate = creationDate
         self.lastUpdateDate = lastUpdateDate
     }
-
     public enum CodingKeys: String, CodingKey {
         case id
         case name

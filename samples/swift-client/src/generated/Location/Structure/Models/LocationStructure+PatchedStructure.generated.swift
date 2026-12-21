@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension LocationStructureApi {
     struct PatchedStructure: Codable, Sendable {
         public var name: PatchableValue<String>
@@ -12,12 +11,10 @@ public extension LocationStructureApi {
             self.name = name
             self.type = type
         }
-
         public enum CodingKeys: String, CodingKey {
             case name
             case type
         }
-
         /// Custom Encoding Method for `PatchableValue` fields
         public func encode(to encoder: any Encoder) throws {
             var codingContainer = encoder.container(keyedBy: Self.CodingKeys.self)
@@ -28,7 +25,6 @@ public extension LocationStructureApi {
                 try codingContainer.encode(self.type, forKey: .type)
             }
         }
-
         public init(from decoder: any Decoder) throws {
             let codingContainer = try decoder.container(keyedBy: Self.CodingKeys.self)
             if codingContainer.contains(.name) {
@@ -50,16 +46,14 @@ public extension LocationStructureApi {
                 self.type = .unmodified
             }
         }
-
         /// Reset all patchable fields to `unmodified`
         public mutating func resetPatchableFields() {
             self.name = .unmodified
             self.type = .unmodified
         }
-
         public func isUnmodified() -> Bool {
-            self.name.isUnmodified &&
-                self.type.isUnmodified
+            return self.name.isUnmodified &&
+            self.type.isUnmodified
         }
     }
 }

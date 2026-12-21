@@ -3,8 +3,7 @@ import Foundation
 import RoundTrip
 import RoundTripREST
 import UniformTypeIdentifiers
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseSampleModelsApi {
     struct GetMatrixOperation: Sendable {
         public struct Request: URLRequestConvertible, Equatable, Sendable {
@@ -24,7 +23,6 @@ public extension ShowcaseSampleModelsApi {
                 )
                 return path
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 if let __api0TraceIdValue = self.traceId {
@@ -41,13 +39,12 @@ public extension ShowcaseSampleModelsApi {
                         return nil
                     }
                     return "\(encodedName)=\(encodedValue)"
-                }.joined(separator: "; ")
+                } .joined(separator: "; ")
                 if !cookies.isEmpty {
                     values["Cookie"] = cookies
                 }
                 return values
             }
-
             public var httpCookies: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
                 if let __api0SampleSessionValue = self.sampleSession {
@@ -55,7 +52,6 @@ public extension ShowcaseSampleModelsApi {
                 }
                 return values
             }
-
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
                 let __api0VisibleValue = self.visible
@@ -64,21 +60,12 @@ public extension ShowcaseSampleModelsApi {
                 values["visibility"] = __api1VisibilityValue.rawValue
                 if let __api2ScoresValue = self.scores, !__api2ScoresValue.isEmpty {
                     values["scores"] = __api2ScoresValue.map {
-                        $0.rawValue.formEncodableValue()
-                    }.joined(separator: ",")
+                    $0.rawValue.formEncodableValue()
+                } .joined(separator: ",")
                 }
                 return values
             }
-
-            public init(
-                matrixId: String,
-                visible: Bool = true,
-                visibility: ShowcaseApi.SampleVisibility = .public,
-                scores: [SampleScore]? = [.high],
-                traceId: String? = nil,
-                sampleSession: String? = nil,
-                apiKey: String? = nil
-            ) {
+            public init(matrixId: String, visible: Bool = true, visibility: ShowcaseApi.SampleVisibility = .`public`, scores: [SampleScore]? = [.high], traceId: String? = nil, sampleSession: String? = nil, apiKey: String? = nil) {
                 self.matrixId = matrixId
                 self.visible = visible
                 self.visibility = visibility
@@ -87,7 +74,6 @@ public extension ShowcaseSampleModelsApi {
                 self.sampleSession = sampleSession
                 self.apiKey = apiKey
             }
-
             public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -100,22 +86,22 @@ public extension ShowcaseSampleModelsApi {
                     throw ApiError.invalidURL
                 }
                 var request = try URLRequest(url: url, queryParams: queryParameters)
-                request.httpMethod = "GET"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "application/json")
-                }
+                    request.httpMethod = "GET"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "application/json")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
 
-                return request
+
+                    return request
             }
         }
-
         public typealias Response = PrimitiveMatrix
     }
 }

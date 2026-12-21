@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseWebSocketsApi {
     struct ChatReceipt: Codable, Sendable {
         public var requestId: String
@@ -12,7 +11,6 @@ public extension ShowcaseWebSocketsApi {
             self.requestId = requestId
             self.messageId = messageId
         }
-
         public enum CodingKeys: String, CodingKey {
             case requestId = "request_id"
             case messageId = "message_id"

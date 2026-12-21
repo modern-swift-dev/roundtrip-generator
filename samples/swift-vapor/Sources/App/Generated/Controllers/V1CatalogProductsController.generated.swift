@@ -9,25 +9,22 @@ public struct V1CatalogProductsController: Sendable {
         self.service = service
         self.security = security
     }
-
     public func register(routes: RoutesBuilder) throws {
-        routes.on(.GET, .constant("api"), .constant("v1"), .constant("categories"), use: listCategories)
-        routes.on(.GET, .constant("api"), .constant("v1"), .constant("products"), .parameter("product_id"), use: get)
+            routes.on(.GET, .constant("api"), .constant("v1"), .constant("categories"), use: listCategories)
+            routes.on(.GET, .constant("api"), .constant("v1"), .constant("products"), .parameter("product_id"), use: get)
 
     }
-
     private func listCategories(req: Request) async throws -> Response {
-        let serviceRequest = V1CatalogProductsListCategoriesOperationRequest()
-        let serviceResponse = try await service.listCategories(serviceRequest)
-        return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
+            let serviceRequest = V1CatalogProductsListCategoriesOperationRequest()
+            let serviceResponse = try await service.listCategories(serviceRequest)
+            return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
-
     private func get(req: Request) async throws -> Response {
-        let productId = try GeneratedRequestValueParser.requiredString(req.parameters.get("product_id"), name: "product_id")
-        let serviceRequest = V1CatalogProductsGetOperationRequest(
-            productId: productId
-        )
-        let serviceResponse = try await service.get(serviceRequest)
-        return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
+            let productId = try GeneratedRequestValueParser.requiredString(req.parameters.get("product_id"), name: "product_id")
+            let serviceRequest = V1CatalogProductsGetOperationRequest(
+                productId: productId
+            )
+            let serviceResponse = try await service.get(serviceRequest)
+            return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

@@ -14,22 +14,20 @@ public protocol CatalogProductsApiAsyncAwaitProtocol: Sendable {
     ) async throws -> ApiOperationResult<CatalogProductsApi.GetOperation.Response>
 }
 
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class CatalogProductsApi: CatalogProductsApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     public init(client: any RestClientProtocol) {
         self.client = client
     }
-
     public func listCategories(request: ListCategoriesOperation.Request) async throws -> ApiOperationResult<ListCategoriesOperation.Response> {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200]
         )
     }
-
     public func get(request: GetOperation.Request) async throws -> ApiOperationResult<GetOperation.Response> {
-        try await client.execute(
+        return try await client.execute(
             request: request,
             validStatusCode: [200]
         )

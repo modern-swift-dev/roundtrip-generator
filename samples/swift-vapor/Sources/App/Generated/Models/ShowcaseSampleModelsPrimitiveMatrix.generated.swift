@@ -31,36 +31,7 @@ public struct ShowcaseSampleModelsPrimitiveMatrix: Codable, Sendable, Equatable,
     public var related: [NamedObject]
     public var externalWindow: DateInterval
     public var archived: Bool
-    public init(
-        uuid: UUID,
-        title: String = "Untitled",
-        count: Int = 1,
-        largeCount: Int64 = 1,
-        mediumCount: Int32 = 1,
-        smallCount: Int16 = 1,
-        tinyCount: Int8 = 1,
-        unsignedCount: UInt = 1,
-        unsignedLargeCount: UInt64 = 1,
-        unsignedMediumCount: UInt32 = 1,
-        unsignedSmallCount: UInt16 = 1,
-        unsignedTinyCount: UInt8 = 1,
-        ratio: Double = 0.5,
-        enabled: Bool = true,
-        createdAt: Date,
-        businessDate: TimelessDate,
-        businessTime: Time,
-        callbackUrl: URL? = nil,
-        payload: Data,
-        metadata: [String: String?],
-        aliases: [String],
-        steps: [Int],
-        visibility: ShowcaseSampleVisibility,
-        score: ShowcaseSampleModelsPrimitiveMatrixSampleScore,
-        audit: AuditStamp,
-        related: [NamedObject],
-        externalWindow: DateInterval,
-        archived: Bool = false
-    ) {
+    public init(uuid: UUID, title: String = "Untitled", count: Int = 1, largeCount: Int64 = 1, mediumCount: Int32 = 1, smallCount: Int16 = 1, tinyCount: Int8 = 1, unsignedCount: UInt = 1, unsignedLargeCount: UInt64 = 1, unsignedMediumCount: UInt32 = 1, unsignedSmallCount: UInt16 = 1, unsignedTinyCount: UInt8 = 1, ratio: Double = 0.5, enabled: Bool = true, createdAt: Date, businessDate: TimelessDate, businessTime: Time, callbackUrl: URL? = nil, payload: Data, metadata: [String: String?], aliases: [String], steps: [Int], visibility: ShowcaseSampleVisibility, score: ShowcaseSampleModelsPrimitiveMatrixSampleScore, audit: AuditStamp, related: [NamedObject], externalWindow: DateInterval, archived: Bool = false) {
         self.uuid = uuid
         self.title = title
         self.count = count
@@ -90,7 +61,6 @@ public struct ShowcaseSampleModelsPrimitiveMatrix: Codable, Sendable, Equatable,
         self.externalWindow = externalWindow
         self.archived = archived
     }
-
     public enum CodingKeys: String, CodingKey {
         case uuid
         case title
@@ -121,11 +91,9 @@ public struct ShowcaseSampleModelsPrimitiveMatrix: Codable, Sendable, Equatable,
         case externalWindow = "external_window"
         case archived
     }
-
     public static func == (lhs: ShowcaseSampleModelsPrimitiveMatrix, rhs: ShowcaseSampleModelsPrimitiveMatrix) -> Bool {
         lhs.uuid == rhs.uuid
     }
-
     public func hash(into hasher: inout Hasher) {
         hasher.combine(self.uuid)
     }

@@ -9,34 +9,31 @@ public struct ShowcaseEventStreamsController: Sendable {
         self.service = service
         self.security = security
     }
-
     public func register(routes: RoutesBuilder) throws {
-        routes.on(.GET, .constant("showcase"), .constant("events"), .constant("notifications"), use: watchNotifications)
-        routes.on(.POST, .constant("showcase"), .constant("events"), .constant("reports"), use: generateReport)
+            routes.on(.GET, .constant("showcase"), .constant("events"), .constant("notifications"), use: watchNotifications)
+            routes.on(.POST, .constant("showcase"), .constant("events"), .constant("reports"), use: generateReport)
 
     }
-
     private func watchNotifications(req: Request) async throws -> Response {
-        let channel = GeneratedRequestValueParser.optionalString(req.query[String.self, at: "channel"])
-        let lastEventId = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Last-Event-ID"))
-        let serviceRequest = ShowcaseEventStreamsWatchNotificationsOperationRequest(
-            channel: channel,
-            lastEventId: lastEventId
-        )
-        let serviceResponse = try await service.watchNotifications(serviceRequest)
-        return try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: [200])
+            let channel = GeneratedRequestValueParser.optionalString(req.query[String.self, at: "channel"])
+            let lastEventId = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Last-Event-ID"))
+            let serviceRequest = ShowcaseEventStreamsWatchNotificationsOperationRequest(
+                channel: channel,
+                lastEventId: lastEventId
+            )
+            let serviceResponse = try await service.watchNotifications(serviceRequest)
+            return try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: [200])
     }
-
     private func generateReport(req: Request) async throws -> Response {
-        let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.EventStreams.GenerateReport")
-        try await security.requireAuthorization(securityRequest)
-        let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
-        let body = try req.content.decode(ShowcaseEventStreamsReportRequest.self)
-        let serviceRequest = ShowcaseEventStreamsGenerateReportOperationRequest(
-            apiKey: apiKey,
-            body: body
-        )
-        let serviceResponse = try await service.generateReport(serviceRequest)
-        return try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: [200])
+            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.EventStreams.GenerateReport")
+            try await security.requireAuthorization(securityRequest)
+            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let body = try req.content.decode(ShowcaseEventStreamsReportRequest.self)
+            let serviceRequest = ShowcaseEventStreamsGenerateReportOperationRequest(
+                apiKey: apiKey,
+                body: body
+            )
+            let serviceResponse = try await service.generateReport(serviceRequest)
+            return try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: [200])
     }
 }

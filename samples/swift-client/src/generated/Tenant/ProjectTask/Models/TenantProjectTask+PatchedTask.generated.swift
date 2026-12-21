@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension TenantProjectTaskApi {
     struct PatchedTask: Codable, Sendable {
         public var title: PatchableValue<String>
@@ -16,14 +15,12 @@ public extension TenantProjectTaskApi {
             self.dueAt = dueAt
             self.done = done
         }
-
         public enum CodingKeys: String, CodingKey {
             case title
             case details
             case dueAt = "due_at"
             case done
         }
-
         /// Custom Encoding Method for `PatchableValue` fields
         public func encode(to encoder: any Encoder) throws {
             var codingContainer = encoder.container(keyedBy: Self.CodingKeys.self)
@@ -40,7 +37,6 @@ public extension TenantProjectTaskApi {
                 try codingContainer.encode(self.done, forKey: .done)
             }
         }
-
         public init(from decoder: any Decoder) throws {
             let codingContainer = try decoder.container(keyedBy: Self.CodingKeys.self)
             if codingContainer.contains(.title) {
@@ -80,7 +76,6 @@ public extension TenantProjectTaskApi {
                 self.done = .unmodified
             }
         }
-
         /// Reset all patchable fields to `unmodified`
         public mutating func resetPatchableFields() {
             self.title = .unmodified
@@ -88,12 +83,11 @@ public extension TenantProjectTaskApi {
             self.dueAt = .unmodified
             self.done = .unmodified
         }
-
         public func isUnmodified() -> Bool {
-            self.title.isUnmodified &&
-                self.details.isUnmodified &&
-                self.dueAt.isUnmodified &&
-                self.done.isUnmodified
+            return self.title.isUnmodified &&
+            self.details.isUnmodified &&
+            self.dueAt.isUnmodified &&
+            self.done.isUnmodified
         }
     }
 }

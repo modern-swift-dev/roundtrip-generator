@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public struct TenantApiModule: Sendable {
     /// TenantProjectApiAsyncAwaitProtocol
     public let projectAsyncApi: any TenantProjectApiAsyncAwaitProtocol
@@ -16,7 +15,6 @@ public struct TenantApiModule: Sendable {
         let projectTaskImpl = TenantProjectTaskApi(client: client)
         projectTaskAsyncApi = projectTaskImpl
     }
-
     /// Initializer
     public init(
         projectAsyncApi: any TenantProjectApiAsyncAwaitProtocol,

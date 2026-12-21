@@ -7,7 +7,9 @@ public struct IdObject: Codable, Sendable, Equatable, Hashable {
     public init(id: Int64) {
         self.id = id
     }
-
+    public static func == (lhs: IdObject, rhs: IdObject) -> Bool {
+        lhs.id == rhs.id
+    }
     public func hash(into hasher: inout Hasher) {
         hasher.combine(self.id)
     }

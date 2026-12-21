@@ -12,8 +12,8 @@ public struct ShowcaseTransportUploadMultipartOperationMultipartBody: Sendable {
 }
 
 struct ShowcaseTransportUploadMultipartOperationMultipartBodyDecode: Content {
-    var file: File?
-    var metadata: File?
+    public var file: File?
+    public var metadata: File?
     enum CodingKeys: String, CodingKey {
         case file
         case metadata

@@ -1,17 +1,15 @@
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension MetaInfoApi {
     struct GetOperation: Sendable {
         public struct Request: URLRequestConvertible, Equatable, Sendable {
             public var requestPath: String {
                 "/api/meta"
             }
-
-            public init() {}
-
+            public init() {
+            }
             public func buildRequest(baseUrl: URL?, encoder _: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -21,13 +19,14 @@ public extension MetaInfoApi {
                     path: requestPath,
                     queryParams: nil
                 )
-                request.httpMethod = "GET"
-                request.accept(mimeType: "application/json")
+                    request.httpMethod = "GET"
+                    request.accept(mimeType: "application/json")
 
-                return request
+
+
+                    return request
             }
         }
-
         public typealias Response = MetaApi.ApiMeta
     }
 }

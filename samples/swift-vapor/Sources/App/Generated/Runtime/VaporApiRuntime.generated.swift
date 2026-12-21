@@ -11,7 +11,6 @@ public struct GeneratedResponse<Value> {
         self.headers = headers
         self.value = value
     }
-
     public init(status: HTTPResponseStatus, headers: HTTPHeaders = HTTPHeaders()) {
         self.status = status
         self.headers = headers
@@ -19,15 +18,15 @@ public struct GeneratedResponse<Value> {
     }
 }
 
-extension GeneratedResponse: Sendable where Value: Sendable {}
+extension GeneratedResponse: Sendable where Value: Sendable {
+}
 
 public enum GeneratedResponseEncoder {
     public static func empty(_ response: GeneratedResponse<Void>, validStatusCodes: [Int]) throws -> Response {
         try validateStatus(response.status, validStatusCodes: validStatusCodes)
         return Response(status: response.status, headers: response.headers)
     }
-
-    public static func json(_ response: GeneratedResponse<some Encodable>, validStatusCodes: [Int]) throws -> Response {
+    public static func json<Value: Encodable>(_ response: GeneratedResponse<Value>, validStatusCodes: [Int]) throws -> Response {
         try validateStatus(response.status, validStatusCodes: validStatusCodes)
         guard isBodyAllowed(for: response.status) else {
             return Response(status: response.status, headers: response.headers)
@@ -39,7 +38,6 @@ public enum GeneratedResponseEncoder {
         try vaporResponse.content.encode(value, as: .json)
         return vaporResponse
     }
-
     public static func binary(_ response: GeneratedResponse<Data>, contentType: String, validStatusCodes: [Int]) throws -> Response {
         try validateStatus(response.status, validStatusCodes: validStatusCodes)
         guard isBodyAllowed(for: response.status) else {
@@ -52,7 +50,6 @@ public enum GeneratedResponseEncoder {
         headers.replaceOrAdd(name: .contentType, value: contentType)
         return Response(status: response.status, headers: headers, body: .init(data: value))
     }
-
     public static func eventStream<Event: GeneratedServerSentEventConvertible>(
         _ response: GeneratedResponse<AsyncThrowingStream<Event, any Error>>,
         request: Request,
@@ -72,13 +69,11 @@ public enum GeneratedResponseEncoder {
         )
         return Response(status: response.status, headers: headers, body: .init(managedAsyncStream: writer.write))
     }
-
     private static func validateStatus(_ status: HTTPResponseStatus, validStatusCodes: [Int]) throws {
         guard validStatusCodes.contains(Int(status.code)) else {
             throw Abort(.internalServerError, reason: "Unexpected response status: \(status.code)")
         }
     }
-
     private static func isBodyAllowed(for status: HTTPResponseStatus) -> Bool {
         !(100 ..< 200 ~= Int(status.code) || [204, 205, 304].contains(Int(status.code)))
     }
@@ -94,7 +89,6 @@ public struct GeneratedServerSentEvent: Sendable, Equatable {
         data = ""
         id = nil
     }
-
     /// Encodes the data with the JSON encoder Vapor uses for JSON responses.
     public init(name: String, data: some Encodable) throws {
         var buffer = ByteBuffer()
@@ -104,19 +98,18 @@ public struct GeneratedServerSentEvent: Sendable, Equatable {
         self.data = String(buffer: buffer)
         id = nil
     }
-
     /// The event's frame: `event:`, then `id:` when set, then one `data:` line per data line.
     public func frame() throws -> String {
         var frame = "event: \(name)\n"
         if let id {
             guard !id.unicodeScalars.contains(where: { $0 == "\r" || $0 == "\n" || $0 == "\0"
-            }) else {
+                }) else {
                 throw Abort(.internalServerError, reason: "Invalid server-sent event id")
             }
             frame += "id: \(id)\n"
         }
         for line in data.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "\r" || $0 == "\n" || $0 == "\r\n"
-        }) {
+            }) {
             frame += line.isEmpty ? "data:\n" : "data: \(line)\n"
         }
         return frame + "\n"
@@ -137,7 +130,8 @@ public struct StreamMessage<Event> {
     }
 }
 
-extension StreamMessage: Sendable where Event: Sendable {}
+extension StreamMessage: Sendable where Event: Sendable {
+}
 
 extension StreamMessage: GeneratedServerSentEventConvertible where Event: GeneratedServerSentEventConvertible {
     public func generatedServerSentEvent() throws -> GeneratedServerSentEvent {
@@ -166,7 +160,6 @@ public extension Application {
             storage[GeneratedEventStreamConfigurationKey.self] = newValue
         }
     }
-
     private struct GeneratedEventStreamConfigurationKey: StorageKey {
         typealias Value = GeneratedEventStreamConfiguration
     }
@@ -178,6 +171,10 @@ struct GeneratedEventStreamWriter<Event: GeneratedServerSentEventConvertible>: S
     let events: AsyncThrowingStream<Event, any Error>
     let keepAliveInterval: TimeInterval
     private let started = Started()
+    init(events: AsyncThrowingStream<Event, any Error>, keepAliveInterval: TimeInterval) {
+        self.events = events
+        self.keepAliveInterval = keepAliveInterval
+    }
     @Sendable func write(to writer: any AsyncBodyStreamWriter) async throws {
         // Vapor calls the body again with a failing writer after an aborted stream: write only once.
         guard started.start() else {
@@ -199,8 +196,7 @@ struct GeneratedEventStreamWriter<Event: GeneratedServerSentEventConvertible>: S
             group.cancelAll()
         }
     }
-
-    /// The flag is only read and written under the lock.
+    // The flag is only read and written under the lock.
     private final class Started: @unchecked Sendable {
         private let startLock = NSLock()
         private var isStarted = false
@@ -246,7 +242,6 @@ public extension Application {
             storage[GeneratedMessageChannelConfigurationKey.self] = newValue
         }
     }
-
     private struct GeneratedMessageChannelConfigurationKey: StorageKey {
         typealias Value = GeneratedMessageChannelConfiguration
     }
@@ -272,43 +267,35 @@ public enum GeneratedChannelFrame {
     public static func encode(type: String) throws -> String {
         try json(Envelope<Bool>(type: type, data: nil))
     }
-
     /// Encodes a message and its data.
     public static func encode(type: String, data: some Encodable) throws -> String {
         try json(Envelope(type: type, data: data))
     }
-
     /// The wire name of a frame. Throws when the frame is not a JSON object with a string `type`.
     public static func type(of frame: String) throws -> String {
         try decode(TypeField.self, from: frame).type
     }
-
     /// Decodes the data of a frame. Throws when the frame has no `data` or it does not decode.
     public static func data<Value: Decodable>(of frame: String, as _: Value.Type) throws -> Value {
         try decode(DataField<Value>.self, from: frame).data
     }
-
     private static func json(_ value: some Encodable) throws -> String {
         var buffer = ByteBuffer()
         var headers = HTTPHeaders()
         try ContentConfiguration.global.requireEncoder(for: .json).encode(value, to: &buffer, headers: &headers)
         return String(buffer: buffer)
     }
-
     private static func decode<Value: Decodable>(_ type: Value.Type, from frame: String) throws -> Value {
         try ContentConfiguration.global.requireDecoder(for: .json).decode(type, from: ByteBuffer(string: frame), headers: HTTPHeaders())
     }
-
     /// Omits `data` when it is `nil`.
     private struct Envelope<Value: Encodable>: Encodable {
         let type: String
         let data: Value?
     }
-
     private struct TypeField: Decodable {
         let type: String
     }
-
     private struct DataField<Value: Decodable>: Decodable {
         let data: Value
     }
@@ -339,17 +326,15 @@ public struct GeneratedMessageChannel<
     private static var subprotocol: String {
         "roundtrip"
     }
-
     private static var headerEntryPrefix: String {
         "roundtrip.header."
     }
-
     /// Validates the handshake and adds the headers carried as `roundtrip.header.<name>.<value>` subprotocol
     /// entries to the request, unless the request carries a header with the same name.
     /// A request without `Upgrade: websocket` gets `426 Upgrade Required`, and a malformed handshake `400`.
     public init(request: Request) throws {
         guard request.headers[canonicalForm: "Upgrade"].contains(where: { $0.lowercased() == "websocket"
-        }) else {
+            }) else {
             throw Abort(.upgradeRequired, headers: ["Upgrade": "websocket"], reason: "Expected a WebSocket handshake")
         }
         guard Self.isWebSocketHandshake(request.headers) else {
@@ -366,7 +351,6 @@ public struct GeneratedMessageChannel<
             bufferingPolicy: .bufferingOldest(configuration.incomingBufferSize)
         )
     }
-
     /// Upgrades the request, selecting the `roundtrip` subprotocol when the client offers it, then writes
     /// the server messages. The channel closes with `1000` when they finish and `1011` when they throw or
     /// one does not encode. The client closing or disconnecting cancels them.
@@ -386,7 +370,6 @@ public struct GeneratedMessageChannel<
             }
         )
     }
-
     /// Runs on the event loop as soon as the socket opens, before it reads any message.
     private static func serve(
         _ socket: WebSocket,
@@ -438,34 +421,32 @@ public struct GeneratedMessageChannel<
             }
         }
     }
-
     private static func closeCode(_ socket: WebSocket) -> Int {
         switch socket.closeCode {
             case .none:
-                1006
+            1006
             case .normalClosure:
-                1000
+            1000
             case .goingAway:
-                1001
+            1001
             case .protocolError:
-                1002
+            1002
             case .unacceptableData:
-                1003
+            1003
             case .dataInconsistentWithMessage:
-                1007
+            1007
             case .policyViolation:
-                1008
+            1008
             case .messageTooLarge:
-                1009
+            1009
             case .missingExtension:
-                1010
+            1010
             case .unexpectedServerError:
-                1011
+            1011
             case let .unknown(code):
-                Int(code)
+            Int(code)
         }
     }
-
     /// Checks what Vapor and NIO check before upgrading, so that a handshake they would drop is refused
     /// before the handler runs.
     private static func isWebSocketHandshake(_ headers: HTTPHeaders) -> Bool {
@@ -475,11 +456,9 @@ public struct GeneratedMessageChannel<
             && headers["Sec-WebSocket-Version"] == ["13"]
             && headers["Sec-WebSocket-Key"].count == 1
     }
-
     private static func subprotocols(_ headers: HTTPHeaders) -> [String] {
         headers[canonicalForm: "Sec-WebSocket-Protocol"].map(String.init)
     }
-
     /// The header of a `roundtrip.header.<name>.<value>` entry, whose parts are unpadded base64url.
     private static func header(entry: String) -> (name: String, value: String)? {
         guard entry.hasPrefix(headerEntryPrefix) else {
@@ -491,7 +470,6 @@ public struct GeneratedMessageChannel<
         }
         return (name, value)
     }
-
     private static func base64URLDecoded(_ text: Substring) -> String? {
         var base64 = text.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
         base64 += String(repeating: "=", count: (4 - base64.count % 4) % 4)
@@ -507,11 +485,12 @@ public protocol GeneratedSecurityMiddleware: Sendable {
 }
 
 public struct AllowAllGeneratedSecurityMiddleware: GeneratedSecurityMiddleware {
-    public init() {}
-
-    public func requireAuthorization(_: GeneratedSecurityRequest) async throws {}
-
-    public func authorizeOptional(_: GeneratedSecurityRequest) async throws {}
+    public init() {
+    }
+    public func requireAuthorization(_: GeneratedSecurityRequest) async throws {
+    }
+    public func authorizeOptional(_: GeneratedSecurityRequest) async throws {
+    }
 }
 
 public struct GeneratedSecurityRequest: Sendable {
@@ -532,7 +511,6 @@ public struct GeneratedSecurityRequest: Sendable {
         headers = headerValues
         cookies = Self.cookieValues(from: request.headers.first(name: .cookie))
     }
-
     private static func cookieValues(from header: String?) -> [String: String] {
         guard let header else {
             return [:]
@@ -558,7 +536,6 @@ public enum GeneratedBodyReader {
         }
         return buffer.readData(length: buffer.readableBytes) ?? Data()
     }
-
     private static func validateContentType(_ value: String?, expectedContentType: String?) throws {
         guard let expectedContentType else {
             return
@@ -567,8 +544,8 @@ public enum GeneratedBodyReader {
             .split(separator: ";", maxSplits: 1)
             .first
             .map {
-                String($0).trimmingCharacters(in: .whitespacesAndNewlines)
-            }
+            String($0).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
         guard actualContentType?.caseInsensitiveCompare(expectedContentType) == .orderedSame else {
             throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: \(expectedContentType)")
         }
@@ -584,7 +561,6 @@ public struct GeneratedMultipartPart: Sendable {
         self.contentType = contentType
         self.data = data
     }
-
     public init(file: File) {
         var buffer = file.data
         self.init(
@@ -602,7 +578,6 @@ public enum GeneratedRequestValueParser {
         }
         return parsed
     }
-
     public static func optional<T: LosslessStringConvertible>(_ value: String?, name: String, as type: T.Type) throws -> T? {
         guard let value, !value.isEmpty else {
             return nil
@@ -612,18 +587,15 @@ public enum GeneratedRequestValueParser {
         }
         return parsed
     }
-
     public static func requiredString(_ value: String?, name: String) throws -> String {
         guard let value else {
             throw Abort(.badRequest, reason: "Missing parameter: \(name)")
         }
         return value
     }
-
     public static func optionalString(_ value: String?) -> String? {
         value
     }
-
     public static func requiredArray<T: LosslessStringConvertible>(_ value: String?, name: String, as type: T.Type) throws -> [T] {
         try split(value, name: name).map { raw in
             guard let parsed = T(raw) else {
@@ -632,32 +604,27 @@ public enum GeneratedRequestValueParser {
             return parsed
         }
     }
-
     public static func optionalArray<T: LosslessStringConvertible>(_ value: String?, name: String, as type: T.Type) throws -> [T]? {
         guard let value, !value.isEmpty else {
             return nil
         }
         return try requiredArray(value, name: name, as: type)
     }
-
     public static func requiredStringArray(_ value: String?, name: String) throws -> [String] {
         try split(value, name: name)
     }
-
     public static func optionalStringArray(_ value: String?) -> [String]? {
         guard let value, !value.isEmpty else {
             return nil
         }
         return value.split(separator: ",").map(String.init)
     }
-
     public static func requiredDate(_ value: String?, name: String) throws -> Date {
         guard let value, let parsed = parseDateTime(value) else {
             throw Abort(.badRequest, reason: "Missing or invalid date parameter: \(name)")
         }
         return parsed
     }
-
     public static func optionalDate(_ value: String?, name: String) throws -> Date? {
         guard let value, !value.isEmpty else {
             return nil
@@ -667,14 +634,12 @@ public enum GeneratedRequestValueParser {
         }
         return parsed
     }
-
     public static func requiredDateOnly(_ value: String?, name: String) throws -> Date {
         guard let value, let parsed = dateFormatters.dateOnly(from: value) else {
             throw Abort(.badRequest, reason: "Missing or invalid date parameter: \(name)")
         }
         return parsed
     }
-
     public static func optionalDateOnly(_ value: String?, name: String) throws -> Date? {
         guard let value, !value.isEmpty else {
             return nil
@@ -684,14 +649,12 @@ public enum GeneratedRequestValueParser {
         }
         return parsed
     }
-
     public static func requiredTime(_ value: String?, name: String) throws -> Time {
         guard let value, isValidTime(value) else {
             throw Abort(.badRequest, reason: "Missing or invalid time parameter: \(name)")
         }
         return Time(value)
     }
-
     public static func optionalTime(_ value: String?, name: String) throws -> Time? {
         guard let value, !value.isEmpty else {
             return nil
@@ -701,21 +664,18 @@ public enum GeneratedRequestValueParser {
         }
         return Time(value)
     }
-
     public static func requiredStringRawEnum<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> T where T.RawValue == String {
         guard let value, let parsed = stringRawEnum(value, as: type) else {
             throw Abort(.badRequest, reason: "Missing or invalid enum parameter: \(name)")
         }
         return parsed
     }
-
     public static func optionalStringRawEnum<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> T? where T.RawValue == String {
         guard let value, !value.isEmpty else {
             return nil
         }
         return try requiredStringRawEnum(value, name: name, as: type)
     }
-
     public static func requiredStringRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T] where T.RawValue == String {
         try requiredStringArray(value, name: name).map { raw in
             guard let parsed = stringRawEnum(raw, as: type) else {
@@ -724,33 +684,28 @@ public enum GeneratedRequestValueParser {
             return parsed
         }
     }
-
     /// A value the enum does not declare falls back to its `__garbage__` case when it has one.
     private static func stringRawEnum<T: RawRepresentable>(_ raw: String, as _: T.Type) -> T? where T.RawValue == String {
         T(rawValue: raw) ?? T(rawValue: "__garbage__")
     }
-
     public static func optionalStringRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T]? where T.RawValue == String {
         guard let value, !value.isEmpty else {
             return nil
         }
         return try requiredStringRawEnumArray(value, name: name, as: type)
     }
-
     public static func requiredIntRawEnum<T: RawRepresentable>(_ value: String?, name: String, as _: T.Type) throws -> T where T.RawValue == Int {
         guard let value, let intValue = Int(value), let parsed = T(rawValue: intValue) else {
             throw Abort(.badRequest, reason: "Missing or invalid enum parameter: \(name)")
         }
         return parsed
     }
-
     public static func optionalIntRawEnum<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> T? where T.RawValue == Int {
         guard let value, !value.isEmpty else {
             return nil
         }
         return try requiredIntRawEnum(value, name: name, as: type)
     }
-
     public static func requiredIntRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T] where T.RawValue == Int {
         try requiredStringArray(value, name: name).map { raw in
             guard let rawValue = Int(raw), let parsed = T(rawValue: rawValue) else {
@@ -759,14 +714,12 @@ public enum GeneratedRequestValueParser {
             return parsed
         }
     }
-
     public static func optionalIntRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T]? where T.RawValue == Int {
         guard let value, !value.isEmpty else {
             return nil
         }
         return try requiredIntRawEnumArray(value, name: name, as: type)
     }
-
     private static func split(_ value: String?, name: String) throws -> [String] {
         guard let value else {
             throw Abort(.badRequest, reason: "Missing parameter: \(name)")
@@ -776,12 +729,11 @@ public enum GeneratedRequestValueParser {
         }
         return value.split(separator: ",").map(String.init)
     }
-
     private static func isValidTime(_ value: String) -> Bool {
         let parts = value.split(separator: ":", omittingEmptySubsequences: false)
         guard parts.count == 3,
               parts.allSatisfy({ $0.count == 2
-              }),
+            }),
               let hour = Int(parts[0]),
               let minute = Int(parts[1]),
               let second = Int(parts[2]) else {
@@ -791,13 +743,11 @@ public enum GeneratedRequestValueParser {
             && (0 ... 59).contains(minute)
             && (0 ... 59).contains(second)
     }
-
     private static let dateFormatters = DateFormatters()
     private static func parseDateTime(_ value: String) -> Date? {
         dateFormatters.dateTime(from: value)
     }
-
-    /// Formatter instances never escape this lock-protected cache.
+    // Formatter instances never escape this lock-protected cache.
     private final class DateFormatters: @unchecked Sendable {
         private let lock = NSLock()
         private let dateTimeFormatter = ISO8601DateFormatter()
@@ -806,7 +756,6 @@ public enum GeneratedRequestValueParser {
             formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
             return formatter
         }()
-
         private let dateOnlyFormatter: DateFormatter = {
             let formatter = DateFormatter()
             formatter.calendar = Calendar(identifier: .iso8601)
@@ -816,7 +765,6 @@ public enum GeneratedRequestValueParser {
             formatter.isLenient = false
             return formatter
         }()
-
         func dateTime(from value: String) -> Date? {
             lock.lock()
             defer {
@@ -824,7 +772,6 @@ public enum GeneratedRequestValueParser {
             }
             return dateTimeFormatter.date(from: value) ?? fractionalDateTimeFormatter.date(from: value)
         }
-
         func dateOnly(from value: String) -> Date? {
             lock.lock()
             defer {
@@ -840,12 +787,10 @@ public struct TimelessDate: Codable, Sendable, Equatable, Hashable, LosslessStri
     public init(_ description: String) {
         self.description = description
     }
-
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         description = try container.decode(String.self)
     }
-
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(description)
@@ -857,12 +802,10 @@ public struct Time: Codable, Sendable, Equatable, Hashable, LosslessStringConver
     public init(_ description: String) {
         self.description = description
     }
-
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         description = try container.decode(String.self)
     }
-
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         try container.encode(description)
@@ -876,7 +819,8 @@ public struct LocalizedData<Value: Codable>: Codable {
     }
 }
 
-extension LocalizedData: Sendable where Value: Sendable {}
+extension LocalizedData: Sendable where Value: Sendable {
+}
 
 public enum PatchableValue<Value: Codable>: Codable {
     case unmodified
@@ -888,7 +832,6 @@ public enum PatchableValue<Value: Codable>: Codable {
         }
         return false
     }
-
     public init(from decoder: Decoder) throws {
         let container = try decoder.singleValueContainer()
         if container.decodeNil() {
@@ -897,7 +840,6 @@ public enum PatchableValue<Value: Codable>: Codable {
             self = .value(try container.decode(Value.self))
         }
     }
-
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         switch self {
@@ -911,7 +853,8 @@ public enum PatchableValue<Value: Codable>: Codable {
     }
 }
 
-extension PatchableValue: Sendable where Value: Sendable {}
+extension PatchableValue: Sendable where Value: Sendable {
+}
 
 public extension KeyedDecodingContainer {
     func decodePatchable<Value: Codable>(
@@ -929,8 +872,8 @@ public extension KeyedDecodingContainer {
 }
 
 public extension KeyedEncodingContainer {
-    mutating func encodePatchable(
-        _ value: PatchableValue<some Codable>,
+    mutating func encodePatchable<Value: Codable>(
+        _ value: PatchableValue<Value>,
         forKey key: Key
     ) throws {
         switch value {
@@ -951,7 +894,6 @@ public struct PagedResults<Value: Codable>: Codable {
     public var hasNext: Bool {
         next != nil && !results.isEmpty
     }
-
     public init(results: [Value], next: URL? = nil, count: Int? = nil) {
         self.results = results
         self.next = next
@@ -959,7 +901,8 @@ public struct PagedResults<Value: Codable>: Codable {
     }
 }
 
-extension PagedResults: Sendable where Value: Sendable {}
+extension PagedResults: Sendable where Value: Sendable {
+}
 
 public enum GeneratedJSONValue: Codable, Sendable, Equatable {
     case null
@@ -984,7 +927,6 @@ public enum GeneratedJSONValue: Codable, Sendable, Equatable {
             self = .object(try container.decode([String: GeneratedJSONValue].self))
         }
     }
-
     public func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         switch self {

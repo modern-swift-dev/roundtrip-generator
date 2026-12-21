@@ -19,7 +19,6 @@ public struct TenantProjectTaskIdentifiedTask: Codable, Sendable, Identifiable {
         self.creationDate = creationDate
         self.lastUpdateDate = lastUpdateDate
     }
-
     public enum CodingKeys: String, CodingKey {
         case id
         case title

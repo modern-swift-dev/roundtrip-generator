@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseTransportApi {
     struct UploadBinaryOperation: Sendable {
         public struct Request: URLRequestConvertible, Equatable, Sendable {
@@ -13,7 +12,6 @@ public extension ShowcaseTransportApi {
             public var requestPath: String {
                 "/showcase/uploads/binary"
             }
-
             public var httpHeaders: [String: String] {
                 var values: [String: String] = [:]
                 if let __api0ContentMd5Value = self.contentMd5 {
@@ -24,13 +22,11 @@ public extension ShowcaseTransportApi {
 
                 return values
             }
-
             public init(contentMd5: String? = nil, apiKey: String = "", body: Data) {
                 self.contentMd5 = contentMd5
                 self.apiKey = apiKey
                 self.body = body
             }
-
             public func buildRequest(baseUrl: URL?, encoder: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -40,20 +36,20 @@ public extension ShowcaseTransportApi {
                     path: requestPath,
                     queryParams: nil
                 )
-                request.httpMethod = "POST"
-                let httpHeaders = self.httpHeaders
-                let hasExplicitAccept = httpHeaders.keys.contains {
-                    $0.lowercased() == "accept"
-                }
-                if !hasExplicitAccept {
-                    request.accept(mimeType: "application/zip")
-                }
+                    request.httpMethod = "POST"
+                    let httpHeaders = self.httpHeaders
+                    let hasExplicitAccept = httpHeaders.keys.contains {
+                        $0.lowercased() == "accept"
+                    }
+                    if !hasExplicitAccept {
+                        request.accept(mimeType: "application/zip")
+                    }
                 for (key, value) in httpHeaders {
                     request.addHeader(value, name: key)
                 }
                 request.contentType(mimeType: "application/octet-stream")
                 request.httpBody = body
-                return request
+                    return request
             }
         }
     }

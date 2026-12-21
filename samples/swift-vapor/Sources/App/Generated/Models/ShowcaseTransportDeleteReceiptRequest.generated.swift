@@ -9,7 +9,6 @@ public struct ShowcaseTransportDeleteReceiptRequest: Codable, Sendable {
         self.uploadIds = uploadIds
         self.reason = reason
     }
-
     public enum CodingKeys: String, CodingKey {
         case uploadIds = "upload_ids"
         case reason

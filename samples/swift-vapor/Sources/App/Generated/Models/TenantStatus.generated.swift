@@ -10,7 +10,6 @@ public enum TenantStatus: String, Codable, Sendable, CaseIterable, Identifiable 
     public var id: String {
         rawValue
     }
-
     public init(from decoder: Decoder) throws {
         do {
             let container = try decoder.singleValueContainer()

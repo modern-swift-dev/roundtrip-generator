@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseEventStreamsApi {
     struct ReportFailure: Codable, Sendable {
         public var code: String
@@ -12,7 +11,6 @@ public extension ShowcaseEventStreamsApi {
             self.code = code
             self.message = message
         }
-
         public enum CodingKeys: String, CodingKey {
             case code
             case message

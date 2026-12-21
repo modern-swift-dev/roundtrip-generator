@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension TenantProjectTaskApi {
     struct IdentifiedTask: Codable, Sendable, Identifiable {
         public var id: UUID
@@ -22,7 +21,6 @@ public extension TenantProjectTaskApi {
             self.creationDate = creationDate
             self.lastUpdateDate = lastUpdateDate
         }
-
         public enum CodingKeys: String, CodingKey {
             case id
             case title

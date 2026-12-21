@@ -2,8 +2,7 @@ import Combine
 import Foundation
 import RoundTrip
 import RoundTripREST
-
-/// ☠️☠️☠️ This is generated code, modify at your own risk
+// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension AdminGroupApi {
     struct UpdateOperation: Sendable {
         public struct Request: URLRequestConvertible, Sendable {
@@ -18,12 +17,10 @@ public extension AdminGroupApi {
                 )
                 return path
             }
-
             public init(groupId: Int64, body: Group) {
                 self.groupId = groupId
                 self.body = body
             }
-
             public func buildRequest(baseUrl: URL?, encoder: JSONEncoder) throws -> URLRequest {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
@@ -36,15 +33,14 @@ public extension AdminGroupApi {
                     throw ApiError.invalidURL
                 }
                 var request = try URLRequest(url: url, queryParams: nil)
-                request.httpMethod = "PUT"
-                request.accept(mimeType: "application/json")
+                    request.httpMethod = "PUT"
+                    request.accept(mimeType: "application/json")
 
                 request.contentType(mimeType: "application/json")
                 try request.codableBody(body, encoder: encoder)
-                return request
+                    return request
             }
         }
-
         public typealias Response = IdGroup
     }
 }

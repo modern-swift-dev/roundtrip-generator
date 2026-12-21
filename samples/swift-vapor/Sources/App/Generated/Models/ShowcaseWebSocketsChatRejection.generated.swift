@@ -9,7 +9,6 @@ public struct ShowcaseWebSocketsChatRejection: Codable, Sendable {
         self.requestId = requestId
         self.reason = reason
     }
-
     public enum CodingKeys: String, CodingKey {
         case requestId = "request_id"
         case reason
