@@ -521,7 +521,7 @@ let package = Package(
         .library(name: "GeneratedApi", targets: ["GeneratedApi"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.4.0")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.0.0")
     ],
     targets: [
         .target(
@@ -539,7 +539,9 @@ let package = Package(
 
 Add any additional modules listed in `ApiPackage.imports` to your target dependencies. The generator adds the required `Foundation`, `RoundTrip`, and `RoundTripREST` imports automatically, plus `FoundationNetworking`, which holds `URLRequest` and `URLSession` on Linux; the consuming manifest must still declare the RoundTrip products.
 
-Generated clients require roundtrip-swift 1.3.0 or later, the release that adds `RestClient.webSocket(request:)`, whether or not the contract declares a message channel. On Linux they require 1.4.0 or later, the first release that builds there.
+Generated clients require roundtrip-swift 2.0.0 or later.
+
+A relative operation path is appended to the path of the base URL: `/users/{id}` on `https://example.com/v1` gives `https://example.com/v1/users/42`. Before roundtrip-swift 2.0.0 it replaced that path, so if your base URL has a path that your operation paths repeat, remove it from one of them. Headers that an operation sets, `Accept` and `Content-Type` included, win over those of the client's `DefaultHttpHeaderProvider`.
 
 Generated clients build on Apple platforms and Linux. The generator imports `Combine` and `FoundationNetworking` behind `#if canImport`, because each exists on only one of them. On Linux, `ApiModules` has no `errorSubject`, because roundtrip-swift's error publisher needs Combine, so API errors are only thrown. To build on Linux, list in `ApiPackage.imports` and an operation's `extraImports` only modules that exist there.
 

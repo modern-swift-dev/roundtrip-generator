@@ -19,7 +19,7 @@ Before writing, the generator validates duplicate data-type definitions and oper
 
 The generator writes source files only. The generated project's `Package.swift` and external dependencies remain the caller's responsibility.
 
-Generated sources require roundtrip-swift 1.3.0 or later. Event-stream operations return `AsyncThrowingStream<Event, any Error>`, or `AsyncThrowingStream<StreamMessage<Event>, any Error>` when resumable, opened through `RestClientProtocol/serverSentEvents(request:validStatusCode:)`. Message-channel operations return `MessageChannel<ClientMessage, ServerMessage>`, opened through `RestClientProtocol/webSocket(request:)`.
+Generated sources require roundtrip-swift 2.0.0 or later. Event-stream operations return `AsyncThrowingStream<Event, any Error>`, or `AsyncThrowingStream<StreamMessage<Event>, any Error>` when resumable, opened through `RestClientProtocol/serverSentEvents(request:validStatusCode:)`. Message-channel operations return `MessageChannel<ClientMessage, ServerMessage>`, opened through `RestClientProtocol/webSocket(request:)`.
 
 ## Topics
 

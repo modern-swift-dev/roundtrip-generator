@@ -596,7 +596,7 @@ import Testing
             .swiftCode(parentClassName: "", imports: [])
             .toString()
 
-        #expect(output.contains("components.percentEncodedPath = requestPath"))
+        #expect(output.contains("components.percentEncodedPath += requestPath"))
         #expect(output.contains("var request = try URLRequest(url: url, queryParams: nil)"))
         #expect(!output.contains("URLRequest(\n                        baseUrl: baseUrl,\n                        path: requestPath"))
     }

@@ -651,7 +651,10 @@ struct ApiOperationGenerator {
                     guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
                         throw ApiError.invalidURL
                     }
-                    components.percentEncodedPath = requestPath
+                    if components.percentEncodedPath.hasSuffix("/") {
+                        components.percentEncodedPath.removeLast()
+                    }
+                    components.percentEncodedPath += requestPath
                     guard let url = components.url else { throw ApiError.invalidURL }
                     var request = try URLRequest(url: url, queryParams: \(hasQueryParams ? "queryParameters" : "nil"))
                     """

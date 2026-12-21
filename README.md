@@ -32,7 +32,7 @@ Add the products you need to the executable target:
 .product(name: "SwiftApiGenerator", package: "roundtrip-generator")
 ```
 
-Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all seven output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 1.3.0 or later, or 1.4.0 or later on Linux; generated Vapor servers depend on Vapor.
+Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all seven output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 2.0.0 or later; generated Vapor servers depend on Vapor.
 
 A small schema can use typed builder closures and default imports:
 

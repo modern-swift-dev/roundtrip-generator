@@ -9,7 +9,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../swift-client"),
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "1.4.0"),
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.0.0"),
         .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4")
     ],
     targets: [
@@ -52,6 +52,12 @@ let package = Package(
         ),
         .testTarget(
             name: "ModelDecodingTests",
+            dependencies: [
+                .product(name: "Api", package: "swift-client")
+            ]
+        ),
+        .testTarget(
+            name: "RequestURLTests",
             dependencies: [
                 .product(name: "Api", package: "swift-client")
             ]
