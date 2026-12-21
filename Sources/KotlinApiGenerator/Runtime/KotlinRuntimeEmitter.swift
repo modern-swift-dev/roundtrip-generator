@@ -30,6 +30,7 @@ struct KotlinRuntimeEmitter {
                 "io.ktor.client.request.prepareRequest",
                 "io.ktor.client.request.request",
                 "io.ktor.client.request.setBody",
+                "io.ktor.client.statement.HttpResponse",
                 "io.ktor.client.statement.bodyAsBytes",
                 "io.ktor.client.statement.bodyAsChannel",
                 "io.ktor.http.ContentType",
@@ -580,7 +581,9 @@ struct KotlinRuntimeEmitter {
             data object ApiKeyRequired : ApiError("API key is required")
             data object InvalidUrl : ApiError("Invalid URL")
             data object RequestEncodingFailed : ApiError("Request encoding failed")
-            data class UnexpectedStatusCode(val statusCode: Int) : ApiError("Unexpected HTTP status $statusCode")
+
+            /** The server answered with a status the operation does not accept. [response] carries its headers and, when it could be read, its body. */
+            data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
         }
 
         /**
@@ -879,7 +882,8 @@ struct KotlinRuntimeEmitter {
                                     headersTimeout.cancel()
                                     val statusCode = response.status.value
                                     if (statusCode !in validStatusCodes) {
-                                        throwError(ApiError.UnexpectedStatusCode(statusCode))
+                                        val body = withTimeoutOrNull(eventStreamIdleTimeout) { response.bodyAsBytes() }
+                                        throwError(ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body)))
                                     }
                                     val headers = response.headers.entries().associate { it.key to it.value }
                                     val dataDecoder =
@@ -944,7 +948,7 @@ struct KotlinRuntimeEmitter {
                                     if (statusCode !in validStatusCodes) {
                                         // Darwin keeps a refused handshake open until its response is cancelled.
                                         response.cancel()
-                                        opened.completeExceptionally(ApiError.UnexpectedStatusCode(statusCode))
+                                        opened.completeExceptionally(ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body = null)))
                                         return@execute
                                     }
                                     val channel =
@@ -978,17 +982,20 @@ struct KotlinRuntimeEmitter {
                 progress: ApiProgress? = null,
             ): ApiResponse {
                 val ktorResponse = httpClient.request { configure(apiRequest, progress) }
-                val statusCode = ktorResponse.status.value
-                if (statusCode !in validStatusCodes) {
-                    throwError(ApiError.UnexpectedStatusCode(statusCode))
+                val response = ktorResponse.toApiResponse(ktorResponse.bodyAsBytes())
+                if (response.statusCode !in validStatusCodes) {
+                    throwError(ApiError.UnexpectedStatusCode(response.statusCode, response))
                 }
-                return ApiResponse(
-                    statusCode = statusCode,
-                    headers = ktorResponse.headers.entries().associate { it.key to it.value },
-                    mimeType = ktorResponse.headers["Content-Type"],
-                    body = ktorResponse.bodyAsBytes(),
-                )
+                return response
             }
+
+            private fun HttpResponse.toApiResponse(body: ByteArray?): ApiResponse =
+                ApiResponse(
+                    statusCode = status.value,
+                    headers = headers.entries().associate { it.key to it.value },
+                    mimeType = headers["Content-Type"],
+                    body = body,
+                )
 
             private suspend fun HttpRequestBuilder.configure(
                 apiRequest: ApiRequest,

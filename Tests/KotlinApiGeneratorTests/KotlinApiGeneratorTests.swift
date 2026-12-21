@@ -1802,7 +1802,9 @@ import Testing
             data object ApiKeyRequired : ApiError("API key is required")
             data object InvalidUrl : ApiError("Invalid URL")
             data object RequestEncodingFailed : ApiError("Request encoding failed")
-            data class UnexpectedStatusCode(val statusCode: Int) : ApiError("Unexpected HTTP status $statusCode")
+
+            /** The server answered with a status the operation does not accept. [response] carries its headers and, when it could be read, its body. */
+            data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
         }
         """))
         #expect(runtime.contains("""
@@ -1843,15 +1845,15 @@ import Testing
         #expect(runtime.contains("if (effectiveHeaders.keys.none { it.equals(\"Accept\", ignoreCase = true) })"))
         #expect(runtime.contains("expectSuccess = false"))
         #expect(runtime.contains("override suspend fun requireApiKey(): String = apiKey() ?: throwError(ApiError.ApiKeyRequired)"))
-        #expect(runtime.contains("throwError(ApiError.UnexpectedStatusCode(statusCode))"))
+        #expect(runtime.contains("throwError(ApiError.UnexpectedStatusCode(response.statusCode, response))"))
         #expect(runtime.contains("""
             private suspend fun throwError(error: ApiError): Nothing {
                 errorFlow.emit(error)
                 throw error
             }
         """))
-        #expect(runtime.contains("body = ktorResponse.bodyAsBytes()"))
-        #expect(runtime.contains("mimeType = ktorResponse.headers[\"Content-Type\"]"))
+        #expect(runtime.contains("ktorResponse.toApiResponse(ktorResponse.bodyAsBytes())"))
+        #expect(runtime.contains("mimeType = headers[\"Content-Type\"]"))
         #expect(!runtime.contains("Unexpected HTTP status ${response.statusCode}"))
     }
 

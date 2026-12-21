@@ -162,6 +162,7 @@ class MessageChannelTest {
                 val error = assertFailsWith<ApiError.UnexpectedStatusCode> { api.chat(ChatOperation.Request(roomId = "lobby")) }
 
                 assertEquals(401, error.statusCode)
+                assertEquals(401, error.response?.statusCode)
                 assertEquals(error, reported.await())
                 errors.cancel()
             }

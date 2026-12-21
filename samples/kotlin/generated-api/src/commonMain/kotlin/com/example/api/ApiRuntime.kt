@@ -19,6 +19,7 @@ import io.ktor.client.request.header
 import io.ktor.client.request.prepareRequest
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.ContentType
@@ -569,7 +570,9 @@ sealed class ApiError(message: String) : Exception(message) {
     data object ApiKeyRequired : ApiError("API key is required")
     data object InvalidUrl : ApiError("Invalid URL")
     data object RequestEncodingFailed : ApiError("Request encoding failed")
-    data class UnexpectedStatusCode(val statusCode: Int) : ApiError("Unexpected HTTP status $statusCode")
+
+    /** The server answered with a status the operation does not accept. [response] carries its headers and, when it could be read, its body. */
+    data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
 }
 
 /**
@@ -868,7 +871,8 @@ class KtorRestClient(
                             headersTimeout.cancel()
                             val statusCode = response.status.value
                             if (statusCode !in validStatusCodes) {
-                                throwError(ApiError.UnexpectedStatusCode(statusCode))
+                                val body = withTimeoutOrNull(eventStreamIdleTimeout) { response.bodyAsBytes() }
+                                throwError(ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body)))
                             }
                             val headers = response.headers.entries().associate { it.key to it.value }
                             val dataDecoder =
@@ -933,7 +937,7 @@ class KtorRestClient(
                             if (statusCode !in validStatusCodes) {
                                 // Darwin keeps a refused handshake open until its response is cancelled.
                                 response.cancel()
-                                opened.completeExceptionally(ApiError.UnexpectedStatusCode(statusCode))
+                                opened.completeExceptionally(ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body = null)))
                                 return@execute
                             }
                             val channel =
@@ -967,17 +971,20 @@ class KtorRestClient(
         progress: ApiProgress? = null,
     ): ApiResponse {
         val ktorResponse = httpClient.request { configure(apiRequest, progress) }
-        val statusCode = ktorResponse.status.value
-        if (statusCode !in validStatusCodes) {
-            throwError(ApiError.UnexpectedStatusCode(statusCode))
+        val response = ktorResponse.toApiResponse(ktorResponse.bodyAsBytes())
+        if (response.statusCode !in validStatusCodes) {
+            throwError(ApiError.UnexpectedStatusCode(response.statusCode, response))
         }
-        return ApiResponse(
-            statusCode = statusCode,
-            headers = ktorResponse.headers.entries().associate { it.key to it.value },
-            mimeType = ktorResponse.headers["Content-Type"],
-            body = ktorResponse.bodyAsBytes(),
-        )
+        return response
     }
+
+    private fun HttpResponse.toApiResponse(body: ByteArray?): ApiResponse =
+        ApiResponse(
+            statusCode = status.value,
+            headers = headers.entries().associate { it.key to it.value },
+            mimeType = headers["Content-Type"],
+            body = body,
+        )
 
     private suspend fun HttpRequestBuilder.configure(
         apiRequest: ApiRequest,

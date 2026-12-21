@@ -146,6 +146,7 @@ class EventStreamTest {
                 val error = assertFailsWith<ApiError.UnexpectedStatusCode> { flow.toList() }
 
                 assertEquals(404, error.statusCode)
+                assertEquals("""{"error":"gone"}""", error.response?.body?.decodeToString())
                 assertEquals(1, requests.get())
                 assertEquals(error, reportedError.await())
                 errors.cancel()

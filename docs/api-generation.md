@@ -681,7 +681,7 @@ fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<Strea
 ```
 
 - The request starts when the flow is collected, including API key resolution, and cancelling the collector closes the connection.
-- A status outside the acceptable statuses throws `ApiError.UnexpectedStatusCode` from `collect` and is also published on `errors`, like other operations.
+- A status outside the acceptable statuses throws `ApiError.UnexpectedStatusCode` from `collect` and is also published on `errors`, like other operations. Its `response` holds the status, headers and body the server sent.
 - Event data is decoded with the client's `BodyCodec`, using the event's `ApiResponseType`. A declared event that fails to decode ends the flow with the codec's exception; an undeclared event name is skipped.
 - A transport failure after the first event ends the flow with the engine's exception.
 - Resumable operations add `lastEventId: String? = null` to the request, sent as `Last-Event-ID`, and emit `StreamMessage(event, id)`, where `id` is the last event ID the server sent, carried forward. The client never reconnects on its own and ignores `retry:`.
@@ -1371,6 +1371,10 @@ Server generators follow the same rule. Spring Boot removes stale files only ins
 ### TypeScript clients keep the base URL's path
 
 The TypeScript client used to drop the path of `baseUrl`, unlike the other clients. It now appends operation paths to it. If your `baseUrl` has a path that the client was ignoring, remove it.
+
+### Kotlin Multiplatform status errors carry the response
+
+`ApiError.UnexpectedStatusCode` gains a `response: ApiResponse?`, as on Android, so an app can read an error body. Swift code that constructs this error must pass it.
 
 ### Kotlin Multiplatform response serializers
 
