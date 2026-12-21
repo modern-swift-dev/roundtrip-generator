@@ -6,7 +6,7 @@ import { runInNewContext } from "node:vm";
 import express from "express";
 import WebSocketClient from "ws";
 import { attachGeneratedWebSockets, registerGeneratedRoutes } from "./dist/index.js";
-import { createGeneratedEventStreamAbortController, sendGeneratedEventStream } from "./dist/generated/runtime.js";
+import { createGeneratedEventStreamAbortController, parseDouble, parseJsonBody, sendGeneratedEventStream } from "./dist/generated/runtime.js";
 import { chatProbe, createApp, integration, notificationStreamProbe, patchHandlerCalls } from "./dist/server.js";
 
 const app = createApp(20, { pingIntervalMs: 30, maxMessageBytes: 1024 });
@@ -108,6 +108,12 @@ async function heapGrowthOfOpenStream(count) {
 }
 
 try {
+    for (const [json, double] of [["1.5", 1.5], ["2", 2], ["1e16", 1e16], ["9007199254740993", 9007199254740992], ["-12345678901234567890", -12345678901234567000]]) {
+        assert.equal(parseDouble(parseJsonBody(json)), double, json);
+    }
+    assert.throws(() => parseDouble(parseJsonBody("1e400")), /outside the supported range/);
+    assert.throws(() => parseDouble(parseJsonBody(`1${"0".repeat(400)}`)), /outside the supported range/);
+
     // A leak of one promise reaction per event is about 5 MB here.
     const growth = await heapGrowthOfOpenStream(20_000);
     assert.ok(growth < 2_000_000, `an open event stream must not use memory for the events it already sent, but grew by ${growth} bytes`);

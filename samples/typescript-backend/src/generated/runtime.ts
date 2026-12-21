@@ -336,18 +336,13 @@ export function parseNarrowInteger(value: number | bigint, minimum: bigint, maxi
     return Number(integer);
 }
 
+/** The closest double to a JSON number, which `parseJsonBody` reads as a `bigint` when it is written as an integer. */
 export function parseDouble(value: number | bigint): number {
-    if (typeof value === "bigint") {
-        const number = Number(value);
-        if (!Number.isSafeInteger(number) || BigInt(number) !== value) {
-            throw new Error("Integer cannot be represented exactly as a number");
-        }
-        return number;
-    }
-    if (!Number.isFinite(value) || (Number.isInteger(value) && !Number.isSafeInteger(value))) {
+    const double = Number(value);
+    if (!Number.isFinite(double)) {
         throw new Error("Number is outside the supported range");
     }
-    return value;
+    return double;
 }
 
 type ParameterRequest = {
