@@ -6,6 +6,10 @@ excluded:
   - samples/swift-client-tests/.build
   - samples/cli/.build
   - .swiftpm
+  - "**/*.generated.swift"
+
+# Pre-commit lints only staged files, which may all be generated (excluded) sources.
+allow_zero_lintable_files: true
 
 disabled_rules:
   - line_length
