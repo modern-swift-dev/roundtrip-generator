@@ -66,6 +66,8 @@ jobs:
             echo "::error::Generated samples differ from the committed ones. Run (cd samples && swift run --package-path cli cli) and commit the result."
             exit 1
           fi
+      - name: Test the generated Swift client sample
+        run: swift test --package-path samples/swift-client-tests
 
   spring-sample:
     runs-on: ubuntu-latest
