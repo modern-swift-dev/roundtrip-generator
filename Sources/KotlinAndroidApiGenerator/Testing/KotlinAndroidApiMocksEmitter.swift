@@ -38,7 +38,68 @@ struct KotlinAndroidApiMocksEmitter {
             .joined(separator: "\n\n")
             NewLine()
             apiModulesMocksDeclaration(modules: modulesWithDefinitions)
+            if hasMessageChannels {
+                NewLine()
+                testMessageChannelDeclaration
+            }
         }
+    }
+
+    private var hasMessageChannels: Bool {
+        (package.referencedModules + package.modules)
+            .flatMap(\.definitions)
+            .flatMap(\.operations)
+            .contains { $0.response.messageChannel != nil }
+    }
+
+    /// The channel a message channel operation's mock handler returns: it records what the code under test sends
+    /// and lets the test play the server's side.
+    private var testMessageChannelDeclaration: String {
+        """
+        /**
+         * A message channel for tests: it records the client messages sent through it in [sent], while [emit] and
+         * [close] play the server's side.
+         */
+        class TestMessageChannel<C : Any, S : Any> : MessageChannel<C, S> {
+            private val messages = Channel<S>(Channel.UNLIMITED)
+            private val sentMessages = mutableListOf<C>()
+
+            @Volatile private var ending: MessageChannelClosedException? = null
+
+            /** The client messages sent so far, in order. */
+            val sent: List<C>
+                get() = synchronized(sentMessages) { sentMessages.toList() }
+
+            override val incoming: Flow<S> =
+                flow {
+                    for (message in messages) emit(message)
+                    ending?.takeIf { it.code != 1000 }?.let { throw ApiError.Transport(it) }
+                }
+
+            override suspend fun send(message: C) {
+                ending?.let { throw ApiError.Transport(it) }
+                synchronized(sentMessages) { sentMessages += message }
+            }
+
+            override fun close() = close(1000)
+
+            /** Delivers a server message to [incoming]. */
+            fun emit(message: S) {
+                check(messages.trySend(message).isSuccess) { "The message channel is closed" }
+            }
+
+            /** Closes the channel as the server would: `1000` completes [incoming] and any other code fails it. */
+            @Synchronized
+            fun close(
+                code: Int,
+                reason: String = "",
+            ) {
+                if (ending != null) return
+                ending = MessageChannelClosedException(code, reason)
+                messages.close()
+            }
+        }
+        """
     }
 
     private func mockDeclaration(module: ApiModule, definition: ApiService) -> any Node {
@@ -66,7 +127,7 @@ struct KotlinAndroidApiMocksEmitter {
         }
         var code = declaration.toString()
         for operation in definition.operations {
-            for nestedType in ["Request", "Event"] {
+            for nestedType in ["Request", "Event", "ClientMessage", "ServerMessage"] {
                 code = code.replacingOccurrences(
                     of: "\(operation.kotlinOperationTypeName).\(nestedType)",
                     with: "\(packageName(module: module, definition: definition)).\(operation.kotlinOperationTypeName).\(nestedType)",
@@ -93,7 +154,9 @@ struct KotlinAndroidApiMocksEmitter {
 
     private func handlerStorage(operation: ApiOperation) -> any Node {
         let suspendModifier = operation.kotlinAndroidIsSuspending ? "suspend " : ""
-        let returnType = operation.kotlinAndroidServiceReturnType(options: options)
+        let returnType = operation.response.messageChannel == nil
+            ? operation.kotlinAndroidServiceReturnType(options: options)
+            : "TestMessageChannel<\(operation.kotlinOperationTypeName).ClientMessage, \(operation.kotlinOperationTypeName).ServerMessage>"
         if operation.request.mockRequiresProgress {
             return """
             var \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler: \(suspendModifier)(\(operation.kotlinOperationTypeName).Request, ApiProgress?) -> \(returnType) = { _, _ ->
@@ -329,6 +392,10 @@ struct KotlinAndroidApiMocksEmitter {
                     if operation.response.eventStream != nil {
                         imports.formUnion(runtimeImports(["StreamMessage"], currentPackage: currentPackage))
                         imports.insert("kotlinx.coroutines.flow.Flow")
+                    }
+                    if operation.response.messageChannel != nil {
+                        imports.formUnion(runtimeImports(["ApiError", "MessageChannel", "MessageChannelClosedException"], currentPackage: currentPackage))
+                        imports.formUnion(["kotlinx.coroutines.channels.Channel", "kotlinx.coroutines.flow.Flow", "kotlinx.coroutines.flow.flow"])
                     }
                     var inputTypes: [ApiTypeSchema] = [operation.request.dataType].compactMap(\.self)
                     for parameter in operation.expandedParameters {

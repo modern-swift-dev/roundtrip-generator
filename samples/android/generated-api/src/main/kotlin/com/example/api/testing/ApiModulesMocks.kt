@@ -2,6 +2,7 @@
 package com.example.api.testing
 
 import com.example.api.AdminApiModule
+import com.example.api.ApiError
 import com.example.api.ApiModules
 import com.example.api.ApiOperationResult
 import com.example.api.ApiProgress
@@ -9,6 +10,8 @@ import com.example.api.ApiResponse
 import com.example.api.ApiUploadSource
 import com.example.api.CatalogApiModule
 import com.example.api.LocationApiModule
+import com.example.api.MessageChannel
+import com.example.api.MessageChannelClosedException
 import com.example.api.MetaApiModule
 import com.example.api.MultipartBody
 import com.example.api.PagedResults
@@ -24,9 +27,12 @@ import com.example.api.meta.info.MetaInfoApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.transport.ShowcaseTransportApi
+import com.example.api.showcase.websockets.ShowcaseWebSocketsApi
 import com.example.api.tenant.project.TenantProjectApi
 import com.example.api.tenant.projecttask.TenantProjectTaskApi
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 
 class AdminUserApiMock : AdminUserApi {
     val createCalls = mutableListOf<com.example.api.admin.user.CreateOperation.Request>()
@@ -754,6 +760,30 @@ class ShowcaseEventStreamsApiMock : ShowcaseEventStreamsApi {
     }
 }
 
+class ShowcaseWebSocketsApiMock : ShowcaseWebSocketsApi {
+    val chatCalls = mutableListOf<com.example.api.showcase.websockets.ChatOperation.Request>()
+
+    var chatHandler: suspend (com.example.api.showcase.websockets.ChatOperation.Request) -> TestMessageChannel<com.example.api.showcase.websockets.ChatOperation.ClientMessage, com.example.api.showcase.websockets.ChatOperation.ServerMessage> = {
+        error("No mock handler for chat")
+    }
+
+    override suspend fun chat(
+        roomId: String,
+        nickname: String?,
+        clientVersion: String?,
+        apiKey: String?,
+    ): MessageChannel<com.example.api.showcase.websockets.ChatOperation.ClientMessage, com.example.api.showcase.websockets.ChatOperation.ServerMessage> {
+            val request = com.example.api.showcase.websockets.ChatOperation.Request(roomId = roomId, nickname = nickname, clientVersion = clientVersion, apiKey = apiKey)
+        chatCalls += request
+        return chatHandler(request)
+    }
+
+    fun resetMock() {
+        chatCalls.clear()
+        chatHandler = { error("No mock handler for chat") }
+    }
+}
+
 class MetaInfoApiMock : MetaInfoApi {
     val getCalls = mutableListOf<com.example.api.meta.info.GetOperation.Request>()
 
@@ -1057,6 +1087,7 @@ class ApiModulesMocks {
     lateinit var showcaseSampleModelsApi: ShowcaseSampleModelsApiMock
     lateinit var showcaseTransportApi: ShowcaseTransportApiMock
     lateinit var showcaseEventStreamsApi: ShowcaseEventStreamsApiMock
+    lateinit var showcaseWebSocketsApi: ShowcaseWebSocketsApiMock
     lateinit var metaInfoApi: MetaInfoApiMock
     lateinit var catalogProductsApi: CatalogProductsApiMock
     lateinit var tenantProjectApi: TenantProjectApiMock
@@ -1077,13 +1108,14 @@ class ApiModulesMocks {
         showcaseSampleModelsApi = ShowcaseSampleModelsApiMock()
         showcaseTransportApi = ShowcaseTransportApiMock()
         showcaseEventStreamsApi = ShowcaseEventStreamsApiMock()
+        showcaseWebSocketsApi = ShowcaseWebSocketsApiMock()
         metaInfoApi = MetaInfoApiMock()
         catalogProductsApi = CatalogProductsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
         adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
-        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi)
+        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi)
         metaModule = MetaApiModule(infoApi = metaInfoApi)
         catalogModule = CatalogApiModule(productsApi = catalogProductsApi)
         tenantModule = TenantApiModule(projectApi = tenantProjectApi, projectTaskApi = tenantProjectTaskApi)
@@ -1098,9 +1130,54 @@ class ApiModulesMocks {
         showcaseSampleModelsApi.resetMock()
         showcaseTransportApi.resetMock()
         showcaseEventStreamsApi.resetMock()
+        showcaseWebSocketsApi.resetMock()
         metaInfoApi.resetMock()
         catalogProductsApi.resetMock()
         tenantProjectApi.resetMock()
         tenantProjectTaskApi.resetMock()
+    }
+}
+
+/**
+ * A message channel for tests: it records the client messages sent through it in [sent], while [emit] and
+ * [close] play the server's side.
+ */
+class TestMessageChannel<C : Any, S : Any> : MessageChannel<C, S> {
+    private val messages = Channel<S>(Channel.UNLIMITED)
+    private val sentMessages = mutableListOf<C>()
+
+    @Volatile private var ending: MessageChannelClosedException? = null
+
+    /** The client messages sent so far, in order. */
+    val sent: List<C>
+        get() = synchronized(sentMessages) { sentMessages.toList() }
+
+    override val incoming: Flow<S> =
+        flow {
+            for (message in messages) emit(message)
+            ending?.takeIf { it.code != 1000 }?.let { throw ApiError.Transport(it) }
+        }
+
+    override suspend fun send(message: C) {
+        ending?.let { throw ApiError.Transport(it) }
+        synchronized(sentMessages) { sentMessages += message }
+    }
+
+    override fun close() = close(1000)
+
+    /** Delivers a server message to [incoming]. */
+    fun emit(message: S) {
+        check(messages.trySend(message).isSuccess) { "The message channel is closed" }
+    }
+
+    /** Closes the channel as the server would: `1000` completes [incoming] and any other code fails it. */
+    @Synchronized
+    fun close(
+        code: Int,
+        reason: String = "",
+    ) {
+        if (ending != null) return
+        ending = MessageChannelClosedException(code, reason)
+        messages.close()
     }
 }

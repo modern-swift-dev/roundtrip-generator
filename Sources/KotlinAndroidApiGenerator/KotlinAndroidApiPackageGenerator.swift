@@ -143,7 +143,9 @@ public struct KotlinAndroidApiPackageGenerator {
                         name: "\(operation.kotlinOperationTypeName).kt",
                         node: emitter.kotlinCode(
                             packageName: definitionPackage,
-                            imports: operationImports(operation, currentPackage: definitionPackage) + eventImports(operation, currentPackage: definitionPackage),
+                            imports: operationImports(operation, currentPackage: definitionPackage)
+                                + eventImports(operation, currentPackage: definitionPackage)
+                                + channelMessageImports(operation, currentPackage: definitionPackage),
                         ),
                     ))
                 }
@@ -164,7 +166,6 @@ public struct KotlinAndroidApiPackageGenerator {
     private func validate() throws {
         try package.validateEventStreams()
         try package.validateMessageChannels()
-        try package.rejectMessageChannels(target: .androidClient)
         guard options.basePackage.isValidKotlinAndroidPackage else {
             throw KotlinAndroidGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -445,6 +446,7 @@ public struct KotlinAndroidApiPackageGenerator {
 
         try parameters.forEach { try validate(parameter: $0, operation: operation) }
         try validateEventNames(operation)
+        try validateChannelMessageNames(operation)
         try validateMultipartParts(operation)
         try validatePath(operation: operation, parameters: parameters)
     }
@@ -465,6 +467,26 @@ public struct KotlinAndroidApiPackageGenerator {
         let collisions = Set(stream.events.map(\.kotlinTypeName)).intersection(reservedNames)
         guard collisions.isEmpty else {
             throw invalidOperation(operation, "has event names that shadow generated or referenced types: \(collisions.sorted())")
+        }
+    }
+
+    /// Message classes are nested in the operation's `ClientMessage` and `ServerMessage` interfaces, beside the
+    /// companion object kotlinx.serialization generates for them, so a class named like either interface, that
+    /// companion, an annotation or a type its data declaration refers to would shadow that name.
+    private func validateChannelMessageNames(_ operation: ApiOperation) throws {
+        guard let channel = operation.response.messageChannel else {
+            return
+        }
+        let messages = channel.clientMessages + channel.serverMessages
+        let referencedNames = messages.compactMap(\.dataType).flatMap { dataType in
+            dataType.kotlinTypeDeclaration(options: options)
+                .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
+                .map(String.init)
+        }
+        let reservedNames = ["ClientMessage", "ServerMessage", "Companion", "Serializable", "SerialName"]
+        let collisions = Set(messages.map(\.kotlinTypeName)).intersection(reservedNames + referencedNames)
+        guard collisions.isEmpty else {
+            throw invalidOperation(operation, "has channel message names that shadow generated or referenced types: \(collisions.sorted())")
         }
     }
 
@@ -932,6 +954,9 @@ public struct KotlinAndroidApiPackageGenerator {
             imports.formUnion(runtimeImports(["StreamMessage"], currentPackage: currentPackage))
             imports.formUnion(["Flow", "emitAll", "flow", "map"].map { "kotlinx.coroutines.flow.\($0)" })
         }
+        if definition.operations.contains(where: { $0.response.messageChannel != nil }) {
+            imports.formUnion(runtimeImports(["MessageChannel"], currentPackage: currentPackage))
+        }
         for operation in definition.operations {
             imports.formUnion(operationImports(operation, currentPackage: currentPackage))
             if let responseType = operation.response.dataType {
@@ -987,6 +1012,21 @@ public struct KotlinAndroidApiPackageGenerator {
         for eventType in operation.response.dataTypes {
             imports.formUnion(eventType.kotlinTypeImports(options: options))
             imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
+        }
+        return Array(imports)
+    }
+
+    private func channelMessageImports(_ operation: ApiOperation, currentPackage: String) -> [String] {
+        guard let channel = operation.response.messageChannel else {
+            return []
+        }
+        var imports: Set = ["kotlinx.serialization.SerialName", "kotlinx.serialization.Serializable"]
+        if channel.dataTypes.contains(where: \.usesDirectKotlinAndroidByteArraySerializer) {
+            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
+        }
+        for messageType in channel.dataTypes {
+            imports.formUnion(messageType.kotlinTypeImports(options: options))
+            imports.formUnion(localTypeImports(for: messageType, currentPackage: currentPackage))
         }
         return Array(imports)
     }

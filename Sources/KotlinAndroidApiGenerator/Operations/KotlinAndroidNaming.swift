@@ -40,6 +40,9 @@ extension ApiOperation {
     }
 
     func kotlinAndroidServiceReturnType(options: KotlinAndroidGeneratorOptions) -> String {
+        if response.messageChannel != nil {
+            return "MessageChannel<\(kotlinOperationTypeName).ClientMessage, \(kotlinOperationTypeName).ServerMessage>"
+        }
         if let stream = response.eventStream {
             let event = "\(kotlinOperationTypeName).Event"
             return stream.resumable ? "Flow<StreamMessage<\(event)>>" : "Flow<\(event)>"
@@ -52,6 +55,13 @@ extension ApiOperation {
 }
 
 extension ApiStreamEvent {
+    var kotlinTypeName: String {
+        propertyName.kotlinTypeName
+    }
+}
+
+extension ApiChannelMessage {
+    /// The nested class or object generated for this message inside the operation's `ClientMessage` or `ServerMessage` interface.
     var kotlinTypeName: String {
         propertyName.kotlinTypeName
     }

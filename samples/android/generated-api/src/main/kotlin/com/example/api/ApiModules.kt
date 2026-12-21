@@ -19,6 +19,8 @@ import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.transport.ShowcaseTransportApi
 import com.example.api.showcase.transport.ShowcaseTransportApiService
+import com.example.api.showcase.websockets.ShowcaseWebSocketsApi
+import com.example.api.showcase.websockets.ShowcaseWebSocketsApiService
 import com.example.api.tenant.project.TenantProjectApi
 import com.example.api.tenant.project.TenantProjectApiService
 import com.example.api.tenant.projecttask.TenantProjectTaskApi
@@ -50,11 +52,13 @@ data class ShowcaseApiModule(
     val sampleModelsApi: ShowcaseSampleModelsApi,
     val transportApi: ShowcaseTransportApi,
     val eventStreamsApi: ShowcaseEventStreamsApi,
+    val webSocketsApi: ShowcaseWebSocketsApi,
 ) {
     constructor(client: RestClient) : this(
         sampleModelsApi = ShowcaseSampleModelsApiService(client = client),
         transportApi = ShowcaseTransportApiService(client = client),
         eventStreamsApi = ShowcaseEventStreamsApiService(client = client),
+        webSocketsApi = ShowcaseWebSocketsApiService(client = client),
     )
 }
 

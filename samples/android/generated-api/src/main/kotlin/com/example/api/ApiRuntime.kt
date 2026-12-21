@@ -4,9 +4,11 @@ package com.example.api
 import android.content.ContentResolver
 import android.net.Uri
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -26,12 +28,14 @@ import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.elementNames
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.long
@@ -43,12 +47,16 @@ import okhttp3.OkHttpClient
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import okio.BufferedSink
 import okio.BufferedSource
+import okio.ByteString
 import okio.ByteString.Companion.encodeUtf8
 import okio.ForwardingSink
 import okio.buffer
 import okio.source
+import okio.utf8Size
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.http.Body
@@ -417,6 +425,37 @@ sealed class ApiError(message: String, cause: Throwable? = null) : Exception(mes
     data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
 }
 
+/**
+ * A message channel opened by an accepted WebSocket handshake: it sends client messages, delivers server
+ * messages through [incoming] and closes. Clients never reconnect on their own.
+ */
+interface MessageChannel<C : Any, S : Any> {
+    /**
+     * The server messages, in the order they arrived; collect it once. It completes when either side closes
+     * the channel with `1000`, and fails with [ApiError.Transport] caused by a [MessageChannelClosedException]
+     * on any other close code or a connection failure. Messages wait in a bounded buffer until collected; a
+     * full buffer closes with `1008`.
+     */
+    val incoming: Flow<S>
+
+    /**
+     * Sends a client message. Concurrent sends go out in the order they were made. Throws [ApiError.Transport]
+     * caused by a [MessageChannelClosedException] once the channel is closed, and when OkHttp's outgoing queue
+     * is full, which closes the channel with `1001`.
+     */
+    suspend fun send(message: C)
+
+    /** Closes the channel with `1000`, which completes [incoming]. */
+    fun close()
+}
+
+/** Ends a message channel with its close [code] and [reason]; a connection failure carries `1006`. */
+class MessageChannelClosedException(
+    val code: Int,
+    val reason: String,
+    cause: Throwable? = null,
+) : IOException(if (reason.isEmpty()) "Message channel closed with code $code" else "Message channel closed with code $code: $reason", cause)
+
 fun interface ApiProgress {
     fun update(
         bytesSent: Long,
@@ -550,6 +589,18 @@ interface RestClient {
         flow {
             throw UnsupportedOperationException("event streams need a RestClient that implements stream")
         }
+
+    /**
+     * Opens a message channel and returns it once the server accepts the WebSocket handshake. A refused
+     * handshake throws [ApiError.UnexpectedStatusCode]. Implementations that predate message channels
+     * inherit a default that throws [UnsupportedOperationException].
+     */
+    suspend fun <C : Any, S : Any> messageChannel(
+        request: ApiRequestConvertible,
+        validStatusCodes: Set<Int>,
+        clientMessageSerializer: KSerializer<C>,
+        serverMessageSerializer: KSerializer<S>,
+    ): MessageChannel<C, S> = throw UnsupportedOperationException("message channels need a RestClient that implements messageChannel")
 }
 
 @Suppress("UNCHECKED_CAST")
@@ -599,6 +650,8 @@ fun createRestClient(
     defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
     json: Json = Json { ignoreUnknownKeys = true },
     eventStreamIdleTimeout: Duration = 60.seconds,
+    maxChannelMessageSize: Int = 1_048_576,
+    channelMessageBufferSize: Int = 64,
 ): RestClient =
     RetrofitRestClient(
         httpClient,
@@ -607,10 +660,12 @@ fun createRestClient(
         defaultHttpHeaderProvider = defaultHttpHeaderProvider,
         json = json,
         eventStreamIdleTimeout = eventStreamIdleTimeout,
+        maxChannelMessageSize = maxChannelMessageSize,
+        channelMessageBufferSize = channelMessageBufferSize,
     )
 
 class RetrofitRestClient(
-    httpClient: OkHttpClient,
+    private val httpClient: OkHttpClient,
     private val baseUrlProvider: BaseUrlProvider,
     private val apiKeyProvider: ApiKeyProvider = ApiKeyProvider { null },
     bodyCodec: BodyCodec? = null,
@@ -618,6 +673,8 @@ class RetrofitRestClient(
     private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
     private val json: Json = Json { ignoreUnknownKeys = true },
     eventStreamIdleTimeout: Duration = 60.seconds,
+    private val maxChannelMessageSize: Int = 1_048_576,
+    private val channelMessageBufferSize: Int = 64,
 ) : RestClient {
     private val bodyCodec: BodyCodec = bodyCodec ?: JsonBodyCodec(json)
 
@@ -627,7 +684,13 @@ class RetrofitRestClient(
         require(eventStreamIdleTimeout.isInfinite() || eventStreamIdleTimeout.inWholeMilliseconds in 1L..Int.MAX_VALUE) {
             "eventStreamIdleTimeout must be Duration.INFINITE or between 1 and ${Int.MAX_VALUE} milliseconds"
         }
+        require(maxChannelMessageSize >= 1) { "maxChannelMessageSize must be at least 1 byte" }
+        require(channelMessageBufferSize >= 1) { "channelMessageBufferSize must be at least 1 message" }
     }
+
+    // Channel messages travel as {"type": "<wire name>", "data": <data>}: the client's JSON settings, with the
+    // wire name as the class discriminator.
+    private val channelMessageJson = Json(json) { classDiscriminator = "type" }
 
     // A stream read fails after eventStreamIdleTimeout without bytes; keep-alive comments reset it.
     // Duration.INFINITE disables the timeout.
@@ -760,6 +823,42 @@ class RetrofitRestClient(
                 uploads.close()
             }
         }
+
+    override suspend fun <C : Any, S : Any> messageChannel(
+        request: ApiRequestConvertible,
+        validStatusCodes: Set<Int>,
+        clientMessageSerializer: KSerializer<C>,
+        serverMessageSerializer: KSerializer<S>,
+    ): MessageChannel<C, S> {
+        val prepared = guarded { prepare(request.toApiRequest(), UploadStreams(), null) }
+        val channel =
+            OkHttpMessageChannel(
+                json = channelMessageJson,
+                clientMessageSerializer = clientMessageSerializer,
+                serverMessageSerializer = serverMessageSerializer,
+                validStatusCodes = validStatusCodes,
+                maxMessageSize = maxChannelMessageSize,
+                bufferSize = channelMessageBufferSize,
+            )
+        // OkHttp lifts the read and call timeouts once the handshake succeeds, so an open channel has no idle timeout.
+        val webSocket =
+            httpClient.newWebSocket(
+                okhttp3.Request.Builder()
+                    .url(prepared.url)
+                    .headers(prepared.headers.toHeaders())
+                    .build(),
+                channel,
+            )
+        try {
+            channel.awaitOpen()
+        } catch (error: CancellationException) {
+            webSocket.cancel()
+            throw error
+        } catch (error: ApiError) {
+            throwError(error)
+        }
+        return channel
+    }
 
     private fun openEventStream(response: okhttp3.Response, validStatusCodes: Set<Int>): ServerSentEventParser {
         val body = requireBody(response.body)
@@ -894,6 +993,162 @@ class RetrofitRestClient(
             else -> json.encodeToString(request.bodyType ?: throw ApiError.RequestEncodingFailed, body)
                 .toRequestBody((request.contentType ?: "application/json").toMediaType())
         }
+    }
+}
+
+private class OkHttpMessageChannel<C : Any, S : Any>(
+    private val json: Json,
+    private val clientMessageSerializer: KSerializer<C>,
+    private val serverMessageSerializer: KSerializer<S>,
+    private val validStatusCodes: Set<Int>,
+    private val maxMessageSize: Int,
+    private val bufferSize: Int,
+) : WebSocketListener(), MessageChannel<C, S> {
+    private val opened = CompletableDeferred<Unit>()
+
+    @Volatile private var webSocket: WebSocket? = null
+    private val messages = Channel<S>(bufferSize)
+    private val ending = CompletableDeferred<MessageChannelClosedException>()
+
+    // A sealed type's descriptor lists its subclasses' serial names: the declared wire names.
+    private val serverMessageTypes = serverMessageSerializer.descriptor.getElementDescriptor(1).elementNames.toSet()
+
+    // The flow rethrows the ending itself rather than closing the buffer with it, so collectors see the very
+    // ApiError.Transport and its MessageChannelClosedException cause.
+    override val incoming: Flow<S> =
+        flow {
+            for (message in messages) emit(message)
+            val ending = ending.await()
+            if (ending.code != NORMAL_CLOSURE) throw ApiError.Transport(ending)
+        }
+
+    /** Returns once the server accepted the handshake, or throws the [ApiError] that refused it. */
+    suspend fun awaitOpen() {
+        opened.await()
+    }
+
+    override suspend fun send(message: C) {
+        if (ending.isCompleted) throw ApiError.Transport(ending.await())
+        val text = json.encodeToString(clientMessageSerializer, message)
+        // OkHttp queues sends in call order, and refuses them once the channel closes or its outgoing queue is
+        // full, in which case it closes the channel with `1001` itself.
+        if (webSocket?.send(text) != true) {
+            closeWith(GOING_AWAY, "The outgoing message queue is full")
+            throw ApiError.Transport(ending.await())
+        }
+    }
+
+    override fun close() = closeWith(NORMAL_CLOSURE, "")
+
+    override fun onOpen(
+        webSocket: WebSocket,
+        response: okhttp3.Response,
+    ) {
+        this.webSocket = webSocket
+        opened.complete(Unit)
+    }
+
+    override fun onMessage(
+        webSocket: WebSocket,
+        text: String,
+    ) {
+        if (ending.isCompleted) return
+        if (text.utf8Size() > maxMessageSize) {
+            return closeWith(MESSAGE_TOO_BIG, "A server message is larger than $maxMessageSize bytes")
+        }
+        val message =
+            try {
+                decode(text)
+            } catch (failure: IllegalArgumentException) {
+                // kotlinx.serialization's exceptions are IllegalArgumentExceptions.
+                return closeWith(INVALID_DATA, "A server message could not be decoded", failure)
+            } ?: return
+        if (!messages.trySend(message).isSuccess) {
+            closeWith(POLICY_VIOLATION, "More than $bufferSize server messages are waiting")
+        }
+    }
+
+    override fun onMessage(
+        webSocket: WebSocket,
+        bytes: ByteString,
+    ) {
+        closeWith(UNSUPPORTED_DATA, "Binary messages are not supported")
+    }
+
+    override fun onClosing(
+        webSocket: WebSocket,
+        code: Int,
+        reason: String,
+    ) {
+        end(MessageChannelClosedException(code, reason))
+        // Answer the server's close so the connection ends cleanly.
+        webSocket.close(NORMAL_CLOSURE, null)
+    }
+
+    override fun onClosed(
+        webSocket: WebSocket,
+        code: Int,
+        reason: String,
+    ) {
+        end(MessageChannelClosedException(code, reason))
+    }
+
+    override fun onFailure(
+        webSocket: WebSocket,
+        t: Throwable,
+        response: okhttp3.Response?,
+    ) {
+        if (!opened.isCompleted) {
+            val refused = response?.takeIf { it.code !in validStatusCodes }
+            opened.completeExceptionally(
+                if (refused == null) {
+                    ApiError.Transport(t)
+                } else {
+                    ApiError.UnexpectedStatusCode(
+                        refused.code,
+                        ApiResponse(statusCode = refused.code, headers = refused.headers.toMultimap(), mimeType = refused.header("Content-Type")),
+                    )
+                },
+            )
+        }
+        end(MessageChannelClosedException(CONNECTION_FAILED, t.message ?: "The connection failed", t))
+    }
+
+    /** Decodes a server message, or returns `null` for a wire name the channel does not declare. */
+    private fun decode(text: String): S? {
+        val element = json.parseToJsonElement(text)
+        val type =
+            ((element as? JsonObject)?.get("type") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SerializationException("A channel message must be a JSON object with a string type")
+        return if (type in serverMessageTypes) json.decodeFromJsonElement(serverMessageSerializer, element) else null
+    }
+
+    /** Ends the channel and closes the connection with [code]. */
+    private fun closeWith(
+        code: Int,
+        reason: String,
+        cause: Throwable? = null,
+    ) {
+        if (end(MessageChannelClosedException(code, reason, cause))) {
+            webSocket?.close(code, reason)
+        }
+    }
+
+    /** Ends [incoming] once, after the messages already buffered. */
+    private fun end(ending: MessageChannelClosedException): Boolean {
+        if (!this.ending.complete(ending)) return false
+        messages.close()
+        return true
+    }
+
+    private companion object {
+        const val NORMAL_CLOSURE = 1000
+        const val GOING_AWAY = 1001
+        const val UNSUPPORTED_DATA = 1003
+        const val CONNECTION_FAILED = 1006
+        const val INVALID_DATA = 1007
+        const val POLICY_VIOLATION = 1008
+        const val MESSAGE_TOO_BIG = 1009
     }
 }
 

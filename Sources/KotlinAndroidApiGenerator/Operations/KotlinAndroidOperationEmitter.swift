@@ -28,6 +28,10 @@ struct KotlinAndroidOperationEmitter {
                     NewLine()
                     eventDeclaration(stream)
                 }
+                if let channel = operation.response.messageChannel {
+                    NewLine()
+                    messageTypeDeclarations(channel: channel)
+                }
             }
             "}"
         }
@@ -79,6 +83,9 @@ struct KotlinAndroidOperationEmitter {
     func serviceMethodImplementation() -> any Node {
         if operation.response.eventStream != nil {
             return streamMethodImplementation()
+        }
+        if operation.response.messageChannel != nil {
+            return messageChannelMethodImplementation()
         }
         let requestArgument = operation.security == .unsecured ? "request" : "adaptedRequest"
         var callArguments = ["request = \(requestArgument)"]
@@ -150,7 +157,7 @@ struct KotlinAndroidOperationEmitter {
         operation.response.eventStream?.resumable == true
     }
 
-    private var validStatusCodes: [Int] {
+    var validStatusCodes: [Int] {
         guard operation.response.dataType != nil else {
             return operation.clientAcceptableStatuses
         }
@@ -202,7 +209,7 @@ struct KotlinAndroidOperationEmitter {
         }
     }
 
-    private var adaptedRequestExpression: String {
+    var adaptedRequestExpression: String {
         switch operation.security {
             case .unsecured:
                 "request"
