@@ -2,8 +2,6 @@
 package com.example.api.v2catalog.products
 
 import com.example.api.GeneratedResponseEntityEncoder
-import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
 import com.example.api.ProductCategory
 import com.example.api.v2catalog.products.models.Money
 import com.example.api.v2catalog.products.models.Product
@@ -26,7 +24,6 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class V2CatalogProductsController(
     private val service: V2CatalogProductsService,
-    private val security: GeneratedSecurityMiddleware,
 ) {
     @GetMapping("/api/v2/categories", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun listCategories(servletRequest: HttpServletRequest): ResponseEntity<List<ProductCategory>> {

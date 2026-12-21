@@ -52,7 +52,7 @@ public struct GeneratedApiServices: Sendable {
 public func routes(
     _ app: Application,
     services: GeneratedApiServices = .notImplemented,
-    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware()
+    security: any GeneratedSecurityMiddleware
 ) throws {
     try routes(app.routes, services: services, security: security)
 }
@@ -60,7 +60,7 @@ public func routes(
 public func routes(
     _ routes: RoutesBuilder,
     services: GeneratedApiServices = .notImplemented,
-    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware()
+    security: any GeneratedSecurityMiddleware
 ) throws {
     try AdminUserController(
         service: services.adminUserService,

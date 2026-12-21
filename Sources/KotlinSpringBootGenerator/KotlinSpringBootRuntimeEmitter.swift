@@ -39,7 +39,6 @@ struct KotlinSpringBootRuntimeEmitter {
                     "kotlinx.serialization.json.JsonDecoder",
                     "kotlinx.serialization.json.JsonElement",
                     "kotlinx.serialization.json.JsonEncoder",
-                    "org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean",
                     "org.springframework.context.SmartLifecycle",
                     "org.springframework.context.annotation.Configuration",
                     "org.springframework.http.HttpHeaders",
@@ -395,8 +394,7 @@ struct KotlinSpringBootRuntimeEmitter {
                     suspend fun authorizeOptional(request: GeneratedSecurityRequest)
                 }
 
-                @ConditionalOnMissingBean(GeneratedSecurityMiddleware::class)
-                @Component
+                /** Accepts every request. Never a bean by default: declare it as one to turn security off. */
                 class AllowAllGeneratedSecurityMiddleware : GeneratedSecurityMiddleware {
                     override suspend fun requireAuthorization(request: GeneratedSecurityRequest) = Unit
 

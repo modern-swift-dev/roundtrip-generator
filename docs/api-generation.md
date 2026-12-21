@@ -1114,6 +1114,21 @@ For an existing Vapor project, start with `SwiftVaporGeneratorOptions.existingPr
 - Keep hand-written service implementations separate from generated service protocols and controllers.
 - Register generated routes from the generated route configuration file in your app setup.
 
+### Vapor security
+
+Routes of `.secured` operations call `requireAuthorization` on your `GeneratedSecurityMiddleware` before the service, and routes of `.optional` operations call `authorizeOptional`. Throw `Abort(.unauthorized)` to reject a request. As soon as the package has such an operation, the generated `routes` functions require a `security` argument and the scaffolded `configure` throws `MissingSecurityMiddlewareError` at startup without one:
+
+```swift
+struct TokenSecurity: GeneratedSecurityMiddleware {
+    func requireAuthorization(_ request: GeneratedSecurityRequest) async throws { /* verify request.headers */ }
+    func authorizeOptional(_ request: GeneratedSecurityRequest) async throws { /* verify a token when there is one */ }
+}
+
+try routes(app, services: services, security: TokenSecurity())
+```
+
+`AllowAllGeneratedSecurityMiddleware()` accepts every request. Pass it explicitly only when something in front of the application already authenticates requests, or in tests.
+
 ### Vapor event streams
 
 An event-stream operation generates one `Sendable` event enum per operation, named after its request type with an `Event` suffix (for example `ShowcaseEventStreamsGenerateReportOperationEvent`). Events with data carry it as an associated value; data-less events are plain cases. The service method returns the events as an `AsyncThrowingStream`:
@@ -1196,6 +1211,21 @@ For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOption
 - Set `generateApplication: false` when your app already has its own `@SpringBootApplication`.
 - Implement generated service interfaces in hand-written code outside generated paths.
 - Keep package names stable; generated imports are derived from `basePackage`.
+
+### Spring Boot security
+
+Controllers call `requireAuthorization` on your `GeneratedSecurityMiddleware` bean for `.secured` operations and `authorizeOptional` for `.optional` ones, before the service. Throw a `ResponseStatusException(HttpStatus.UNAUTHORIZED)` to reject a request. As soon as the package has such an operation, the application does not start until you declare that bean:
+
+```kotlin
+@Component
+class TokenSecurity : GeneratedSecurityMiddleware {
+    override suspend fun requireAuthorization(request: GeneratedSecurityRequest) { /* verify request.request.getHeader("Authorization") */ }
+
+    override suspend fun authorizeOptional(request: GeneratedSecurityRequest) { /* verify a token when there is one */ }
+}
+```
+
+`AllowAllGeneratedSecurityMiddleware` accepts every request. Declare it as a bean yourself only when something in front of the application, such as Spring Security, already authenticates requests, or in tests.
 
 ### Spring Boot event streams
 
@@ -1319,6 +1349,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Vapor and Spring Boot servers require a security middleware
+
+Generated Vapor servers used to accept every request to `.secured` and `.optional` operations until a `GeneratedSecurityMiddleware` was supplied, and Spring Boot servers declared an accept-all fallback bean. A package with such operations now refuses to start without a middleware, like the TypeScript backend: the Vapor `routes` functions have no default for `security`, `configure` throws `MissingSecurityMiddlewareError`, and Spring Boot has no fallback bean. Pass or declare your middleware, or `AllowAllGeneratedSecurityMiddleware` to accept every request. Spring Boot controllers whose operations are all unsecured no longer take a `security` constructor argument. See [Vapor security](#vapor-security) and [Spring Boot security](#spring-boot-security).
 
 ### API majors
 

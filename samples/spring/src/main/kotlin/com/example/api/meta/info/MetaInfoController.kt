@@ -2,8 +2,6 @@
 package com.example.api.meta.info
 
 import com.example.api.GeneratedResponseEntityEncoder
-import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
 import com.example.api.meta.shared.ApiMeta
 import jakarta.servlet.http.HttpServletRequest
 import org.springframework.http.MediaType
@@ -24,7 +22,6 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class MetaInfoController(
     private val service: MetaInfoService,
-    private val security: GeneratedSecurityMiddleware,
 ) {
     @GetMapping("/api/meta", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun `get`(servletRequest: HttpServletRequest): ResponseEntity<ApiMeta> {

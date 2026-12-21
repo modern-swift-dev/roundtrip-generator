@@ -344,14 +344,14 @@ struct KotlinSpringBootOperationEmitter {
         ]
         .filter { !$0.isEmpty }
         .joined(separator: "\n\n")
+        let securityDependency = requiresSecurity ? "\n    private val security: GeneratedSecurityMiddleware," : ""
         let eventStreamsDependency = hasEventStreams ? "\n    private val eventStreams: GeneratedEventStreamEncoder," : ""
         let messageChannelsDependency = hasMessageChannels ? "\n    private val messageChannels: GeneratedMessageChannels," : ""
         let supertype = hasMessageChannels ? " : WebSocketConfigurer" : ""
         let body = """
         @RestController
         class \(controllerName)(
-            private val service: \(serviceName),
-            private val security: GeneratedSecurityMiddleware,\(eventStreamsDependency)\(messageChannelsDependency)
+            private val service: \(serviceName),\(securityDependency)\(eventStreamsDependency)\(messageChannelsDependency)
         )\(supertype) {
         \(declarations)
         }
@@ -1068,12 +1068,16 @@ struct KotlinSpringBootOperationEmitter {
         routableOperations.contains { $0.response.messageChannel != nil }
     }
 
+    /// Whether the controller calls the security middleware, and so cannot be created without one.
+    private var requiresSecurity: Bool {
+        routableOperations.contains { $0.security != .unsecured }
+    }
+
     private func controllerImports() -> [String] {
-        var imports: Set<String> = runtimeImports([
-            "GeneratedResponseEntityEncoder",
-            "GeneratedSecurityMiddleware",
-            "GeneratedSecurityRequest"
-        ])
+        var imports: Set<String> = runtimeImports(["GeneratedResponseEntityEncoder"])
+        if requiresSecurity {
+            imports.formUnion(runtimeImports(["GeneratedSecurityMiddleware", "GeneratedSecurityRequest"]))
+        }
         imports.formUnion([
             "jakarta.servlet.http.HttpServletRequest",
             "org.springframework.http.MediaType",

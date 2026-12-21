@@ -819,9 +819,24 @@ import Testing
         #expect(output.contains("sealed class PatchableValue<out T>"))
         #expect(output.contains("interface AdminUsersService"))
         #expect(output.contains("@ConditionalOnMissingBean(AdminUsersService::class)\n@Service\nclass NotImplementedAdminUsersService : AdminUsersService"))
-        #expect(output.contains("@ConditionalOnMissingBean(GeneratedSecurityMiddleware::class)\n@Component\nclass AllowAllGeneratedSecurityMiddleware"))
+        #expect(!output.contains("@ConditionalOnMissingBean(GeneratedSecurityMiddleware::class)"))
+        #expect(output.contains("*/\nclass AllowAllGeneratedSecurityMiddleware : GeneratedSecurityMiddleware"))
         #expect(output.contains("@RestController"))
         #expect(output.contains("private val security: GeneratedSecurityMiddleware"))
+    }
+
+    @Test func `controllers only take a security middleware for secured operations`() throws {
+        func controller(security: ApiAuthorizationHeaderPolicy) throws -> String? {
+            try KotlinSpringBootApiPackageGenerator(package: ApiPackage(name: "Live", targetDirUrl: FileManager.default.temporaryDirectory, modules: [
+                ApiModule(name: "Live", definitions: [
+                    ApiService(name: "Status", operations: [.get(name: "ping", path: .relative("/ping"), security: security)])
+                ])
+            ])).generatedFiles().first { $0.relativePath.hasSuffix("Controller.kt") }?.contents
+        }
+
+        #expect(try controller(security: .unsecured)?.contains("GeneratedSecurity") == false)
+        #expect(try controller(security: .secured)?.contains("    private val security: GeneratedSecurityMiddleware,\n") == true)
+        #expect(try controller(security: .optional)?.contains("    private val security: GeneratedSecurityMiddleware,\n") == true)
     }
 
     @Test func `generated spring gradle files escape kotlin strings`() throws {

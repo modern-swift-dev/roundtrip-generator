@@ -828,6 +828,24 @@ import Testing
         #expect(optionalAuthorizationRange.lowerBound < bodyDecodeRange.lowerBound)
     }
 
+    @Test func `security middleware is only optional without secured operations`() throws {
+        func output(security: ApiAuthorizationHeaderPolicy) throws -> String {
+            try SwiftVaporApiPackageGenerator(package: ApiPackage(name: "Live", targetDirUrl: FileManager.default.temporaryDirectory, modules: [
+                ApiModule(name: "Live", definitions: [
+                    ApiService(name: "Status", operations: [.get(name: "ping", path: .relative("/ping"), security: security)])
+                ])
+            ])).generatedFiles().map(\.contents).joined(separator: "\n")
+        }
+        let allowAllDefault = "security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware()"
+
+        #expect(try output(security: .unsecured).components(separatedBy: allowAllDefault).count - 1 == 3)
+        for security in [ApiAuthorizationHeaderPolicy.secured, .optional] {
+            let secured = try output(security: security)
+            #expect(!secured.contains(allowAllDefault))
+            #expect(secured.contains("throw MissingSecurityMiddlewareError()"))
+        }
+    }
+
     @Test func `unsecured routes do not build a security request`() throws {
         let controller = try #require(
             SwiftVaporApiPackageGenerator(package: testPackage()).generatedFiles().first {

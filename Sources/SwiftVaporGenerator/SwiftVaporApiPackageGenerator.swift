@@ -356,7 +356,58 @@ public struct SwiftVaporApiPackageGenerator {
         """)
     }
 
+    private var requiresSecurity: Bool {
+        package.modules.contains { module in
+            module.definitions.contains { definition in
+                definition.operations.contains { $0.isSwiftVaporRoutable && $0.security != .unsecured }
+            }
+        }
+    }
+
+    /// The `security` parameter of the generated `routes` functions, required as soon as an operation is secured.
+    private var securityParameter: String {
+        "security: any GeneratedSecurityMiddleware" + (requiresSecurity ? "" : " = AllowAllGeneratedSecurityMiddleware()")
+    }
+
+    /// `configure` compiles without a security middleware, so the generated `Run` target builds, but throws at startup
+    /// when an operation needs one.
+    private func securedConfigureFile() -> SwiftVaporGeneratedTextFile {
+        let declarations = SwiftGeneratedSyntax.parse("configure") {
+            let configure = try FunctionDeclSyntax(
+                """
+                public func configure(
+                    _ app: Application,
+                    services: GeneratedApiServices = .notImplemented,
+                    security: (any GeneratedSecurityMiddleware)? = nil
+                ) async throws {
+                    guard let security else {
+                        throw MissingSecurityMiddlewareError()
+                    }
+                    try routes(app, services: services, security: security)
+                }
+                """,
+            )
+            let error = try StructDeclSyntax(
+                """
+                public struct MissingSecurityMiddlewareError: Error, CustomStringConvertible {
+                    public var description: String {
+                        "The API has secured operations: pass a GeneratedSecurityMiddleware to configure(_:services:security:)."
+                    }
+                }
+                """,
+            )
+            return [DeclSyntax(configure), DeclSyntax(error)]
+        }
+        return SwiftVaporGeneratedTextFile(
+            relativePath: "\(sourceRoot)/configure.swift",
+            syntax: SwiftVaporSyntax.sourceFile(imports: ["import Vapor"], declarations: declarations),
+        )
+    }
+
     private func configureFile() -> SwiftVaporGeneratedTextFile {
+        guard !requiresSecurity else {
+            return securedConfigureFile()
+        }
         let configure = SwiftGeneratedSyntax.parse("configure") {
             try FunctionDeclSyntax(
                 """
@@ -422,7 +473,7 @@ public struct SwiftVaporApiPackageGenerator {
                 public func routes(
                     _ app: Application,
                     services: GeneratedApiServices = .notImplemented,
-                    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware()
+                    \(raw: securityParameter)
                 ) throws {
                     try routes(app.routes, services: services, security: security)
                 }
@@ -433,7 +484,7 @@ public struct SwiftVaporApiPackageGenerator {
                 public func routes(
                     _ routes: RoutesBuilder,
                     services: GeneratedApiServices = .notImplemented,
-                    security: any GeneratedSecurityMiddleware = AllowAllGeneratedSecurityMiddleware()
+                    \(raw: securityParameter)
                 ) throws
                 """,
             ) {

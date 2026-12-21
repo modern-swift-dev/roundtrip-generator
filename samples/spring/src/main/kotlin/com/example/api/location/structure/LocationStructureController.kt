@@ -2,8 +2,6 @@
 package com.example.api.location.structure
 
 import com.example.api.GeneratedResponseEntityEncoder
-import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
 import com.example.api.PagedResults
 import com.example.api.PatchableValue
 import com.example.api.StructureType
@@ -32,7 +30,6 @@ import org.springframework.web.server.ResponseStatusException
 @RestController
 class LocationStructureController(
     private val service: LocationStructureService,
-    private val security: GeneratedSecurityMiddleware,
 ) {
     private fun <T> badRequestOnParse(block: () -> T): T =
         try {

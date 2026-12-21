@@ -27,7 +27,6 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
 import org.springframework.context.SmartLifecycle
 import org.springframework.context.annotation.Configuration
 import org.springframework.http.HttpHeaders
@@ -388,8 +387,7 @@ interface GeneratedSecurityMiddleware {
     suspend fun authorizeOptional(request: GeneratedSecurityRequest)
 }
 
-@ConditionalOnMissingBean(GeneratedSecurityMiddleware::class)
-@Component
+/** Accepts every request. Never a bean by default: declare it as one to turn security off. */
 class AllowAllGeneratedSecurityMiddleware : GeneratedSecurityMiddleware {
     override suspend fun requireAuthorization(request: GeneratedSecurityRequest) = Unit
 

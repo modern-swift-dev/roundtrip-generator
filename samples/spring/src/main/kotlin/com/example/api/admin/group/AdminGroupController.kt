@@ -2,8 +2,6 @@
 package com.example.api.admin.group
 
 import com.example.api.GeneratedResponseEntityEncoder
-import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
 import com.example.api.PagedResults
 import com.example.api.PatchableValue
 import com.example.api.admin.group.models.Group
@@ -29,7 +27,6 @@ import org.springframework.web.bind.annotation.RestController
 @RestController
 class AdminGroupController(
     private val service: AdminGroupService,
-    private val security: GeneratedSecurityMiddleware,
 ) {
     @PostMapping("/group", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun create(
