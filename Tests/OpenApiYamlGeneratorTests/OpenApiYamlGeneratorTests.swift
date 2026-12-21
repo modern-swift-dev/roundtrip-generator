@@ -115,6 +115,54 @@ import Testing
         #expect(!yaml.contains("PatchableValueCoordinates:"))
     }
 
+    private func yaml(references: [ApiTypeSchema], title: String? = nil) throws -> String {
+        let package = ApiPackage(name: "Values", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [], references: references)
+        return try OpenApiYamlPackageGenerator(package: package, options: .init(title: title)).generatedFile().contents
+    }
+
+    @Test func `patchable fields accept null and are never required`() throws {
+        let yaml = try yaml(references: [.object(typeName: "Patch", properties: [
+            .init(rawName: "name", propertyName: "name", dataType: .string().asPatchable)
+        ])])
+
+        #expect(yaml.contains("name:\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
+        #expect(!yaml.contains("required:"))
+    }
+
+    @Test(arguments: [
+        ApiTypeSchema.int(5), .int8(5), .int16(5), .int32(5), .int64(5), .uint(5), .uint8(5), .uint16(5), .uint32(5), .uint64(5)
+    ]) func `integer defaults are numbers`(dataType: ApiTypeSchema) throws {
+        let yaml = try yaml(references: [.object(typeName: "Counter", properties: [.init(rawName: "count", propertyName: "count", dataType: dataType)])])
+
+        #expect(yaml.contains("default: 5\n"))
+    }
+
+    @Test func `binary model fields are base64 strings`() throws {
+        let yaml = try yaml(references: [.object(typeName: "Attachment", properties: [.init(rawName: "bytes", propertyName: "bytes", dataType: .binary)])])
+
+        #expect(yaml.contains("bytes:\n          type: \"string\"\n          contentEncoding: \"base64\""))
+    }
+
+    @Test func `extra properties of dynamic objects follow the rules of model properties`() throws {
+        let yaml = try yaml(references: [.dynamicObject(
+            typeName: "Notice",
+            objectTypePropertyName: "type",
+            objectDataPropertyName: "data",
+            objectTypes: [(objectTypeName: "Text", objectTypeRawName: "text", objectType: .string())],
+            extraProperties: [.string("note").optional, .string("secret").unpublished, .string("id")],
+        )])
+
+        #expect(yaml.contains("note:\n              anyOf:"))
+        #expect(!yaml.contains("secret"))
+        #expect(yaml.contains("- \"data\"\n            - \"id\""))
+    }
+
+    @Test func `strings escape line breaks and control characters`() throws {
+        let yaml = try yaml(references: [], title: "One\nTwo\t\u{0}\u{2028}\"\\é")
+
+        #expect(yaml.contains(#"title: "One\nTwo\t\u0000\u2028\"\\é""#))
+    }
+
     @Test func `optional dictionary values accept explicit null`() throws {
         let requirements = ApiTypeSchema.object(typeName: "Requirements", properties: [
             .keyedByString("answers", valueType: .string(), valueOptional: true)

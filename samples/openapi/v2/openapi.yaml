@@ -1749,11 +1749,23 @@ components:
       type: "object"
       properties:
         first_name:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         last_name:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         username:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         email:
           anyOf:
             -
@@ -1787,10 +1799,6 @@ components:
               format: "uri"
             -
               type: "null"
-      required:
-        - "first_name"
-        - "last_name"
-        - "username"
     PagedResultsIdentifiedUser:
       type: "object"
     Role:
@@ -1831,9 +1839,11 @@ components:
       type: "object"
       properties:
         name:
-          type: "string"
-      required:
-        - "name"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
     PagedResultsIdentifiedRole:
       type: "object"
     Group:
@@ -1874,9 +1884,11 @@ components:
       type: "object"
       properties:
         name:
-          type: "string"
-      required:
-        - "name"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
     PagedResultsIdentifiedGroup:
       type: "object"
     Structure:
@@ -1923,12 +1935,17 @@ components:
       type: "object"
       properties:
         name:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         type:
-          $ref: "#/components/schemas/StructureType"
-      required:
-        - "name"
-        - "type"
+          anyOf:
+            -
+              $ref: "#/components/schemas/StructureType"
+            -
+              type: "null"
     PagedResultsIdentifiedStructure:
       type: "object"
     SampleVisibility:
@@ -1997,8 +2014,12 @@ components:
             visibility:
               $ref: "#/components/schemas/SampleVisibility"
             sent_at:
-              type: "string"
-              format: "date-time"
+              anyOf:
+                -
+                  type: "string"
+                  format: "date-time"
+                -
+                  type: "null"
           required:
             - "channel"
             - "payload"
@@ -2015,8 +2036,12 @@ components:
             visibility:
               $ref: "#/components/schemas/SampleVisibility"
             sent_at:
-              type: "string"
-              format: "date-time"
+              anyOf:
+                -
+                  type: "string"
+                  format: "date-time"
+                -
+                  type: "null"
           required:
             - "channel"
             - "payload"
@@ -2042,18 +2067,18 @@ components:
         medium_count:
           type: "integer"
           format: "int32"
-          default: "1"
+          default: 1
         small_count:
           type: "integer"
-          default: "1"
+          default: 1
         tiny_count:
           type: "integer"
-          default: "1"
+          default: 1
         unsigned_count:
           type: "integer"
           format: "int64"
           minimum: 0
-          default: "1"
+          default: 1
         unsigned_large_count:
           type: "integer"
           format: "int64"
@@ -2063,15 +2088,15 @@ components:
           type: "integer"
           format: "int32"
           minimum: 0
-          default: "1"
+          default: 1
         unsigned_small_count:
           type: "integer"
           minimum: 0
-          default: "1"
+          default: 1
         unsigned_tiny_count:
           type: "integer"
           minimum: 0
-          default: "1"
+          default: 1
         ratio:
           type: "number"
           format: "double"
@@ -2097,7 +2122,7 @@ components:
               type: "null"
         payload:
           type: "string"
-          format: "binary"
+          contentEncoding: "base64"
         metadata:
           type: "object"
           additionalProperties:
@@ -2460,26 +2485,37 @@ components:
       type: "object"
       properties:
         name:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         status:
-          $ref: "#/components/schemas/TenantStatus"
+          anyOf:
+            -
+              $ref: "#/components/schemas/TenantStatus"
+            -
+              type: "null"
         owners:
-          type: "array"
-          items:
-            $ref: "#/components/schemas/NamedObject"
+          anyOf:
+            -
+              type: "array"
+              items:
+                $ref: "#/components/schemas/NamedObject"
+            -
+              type: "null"
         labels:
-          type: "object"
-          additionalProperties:
-            anyOf:
-              -
-                type: "string"
-              -
-                type: "null"
-      required:
-        - "name"
-        - "status"
-        - "owners"
-        - "labels"
+          anyOf:
+            -
+              type: "object"
+              additionalProperties:
+                anyOf:
+                  -
+                    type: "string"
+                  -
+                    type: "null"
+            -
+              type: "null"
     Task:
       type: "object"
       properties:
@@ -2552,7 +2588,11 @@ components:
       type: "object"
       properties:
         title:
-          type: "string"
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
         details:
           anyOf:
             -
@@ -2567,11 +2607,12 @@ components:
             -
               type: "null"
         done:
-          type: "boolean"
-          default: false
-      required:
-        - "title"
-        - "done"
+          anyOf:
+            -
+              type: "boolean"
+              default: false
+            -
+              type: "null"
     PagedResultsIdentifiedTask:
       type: "object"
     CompleteTaskRequest:

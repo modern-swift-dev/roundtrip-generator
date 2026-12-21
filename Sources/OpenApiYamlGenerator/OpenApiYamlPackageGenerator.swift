@@ -491,7 +491,8 @@ public struct OpenApiYamlPackageGenerator {
 
     private func renderSchema(_ dataType: ApiTypeSchema, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
         if let valueType = dataType.openApiPatchableValueType {
-            renderSchema(valueType, &yaml, context: &context)
+            // An omitted property leaves the value alone, and an explicit null clears it.
+            renderNullableSchema(valueType, &yaml, context: &context)
             return
         }
         switch dataType {
@@ -589,20 +590,14 @@ public struct OpenApiYamlPackageGenerator {
                 yaml.scalar("type", "boolean")
                 yaml.scalar("default", value)
             case .binary:
+                // Bytes inside JSON are a base64 string, unlike a whole binary body or multipart part.
                 yaml.scalar("type", "string")
-                yaml.scalar("format", "binary")
+                yaml.scalar("contentEncoding", "base64")
             case let .keyedByString(type, isOptional):
                 yaml.scalar("type", "object")
                 yaml.map("additionalProperties") {
                     if isOptional {
-                        yaml.list("anyOf") {
-                            yaml.mapItem {
-                                renderSchema(type, &yaml, context: &context)
-                            }
-                            yaml.mapItem {
-                                yaml.scalar("type", "null")
-                            }
-                        }
+                        renderNullableSchema(type, &yaml, context: &context)
                     } else {
                         renderSchema(type, &yaml, context: &context)
                     }
@@ -645,13 +640,9 @@ public struct OpenApiYamlPackageGenerator {
                                 yaml.map(OpenApiYamlWriter.quotedKey(objectDataPropertyName)) {
                                     renderSchema(objectType.objectType, &yaml, context: &context)
                                 }
-                                for property in extraProperties where property.publishedAsField {
-                                    yaml.map(OpenApiYamlWriter.quotedKey(property.rawName)) {
-                                        renderSchema(property.dataType, &yaml, context: &context)
-                                    }
-                                }
+                                renderProperties(extraProperties, &yaml, context: &context)
                             }
-                            yaml.list("required", scalars: [objectTypePropertyName, objectDataPropertyName] + extraProperties.filter(\.required).map(\.rawName))
+                            yaml.list("required", scalars: [objectTypePropertyName, objectDataPropertyName] + requiredNames(extraProperties))
                         }
                     }
                 }
@@ -670,36 +661,60 @@ public struct OpenApiYamlPackageGenerator {
     }
 
     private func renderObjectSchema(properties: [ApiModelProperty], _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
-        let published = properties.filter(\.publishedAsField)
         yaml.scalar("type", "object")
-        if !published.isEmpty {
+        if properties.contains(where: \.publishedAsField) {
             yaml.map("properties") {
-                for property in published {
-                    yaml.map(OpenApiYamlWriter.quotedKey(property.rawName)) {
-                        if property.presence == .optionalNullable {
-                            yaml.list("anyOf") {
-                                yaml.mapItem {
-                                    renderSchema(property.dataType, &yaml, context: &context)
-                                    if case let .booleanLiteral(value) = property.constraint {
-                                        yaml.list("enum", scalars: [value])
-                                    }
-                                }
-                                yaml.mapItem {
-                                    yaml.scalar("type", "null")
-                                }
-                            }
-                        } else {
-                            renderSchema(property.dataType, &yaml, context: &context)
-                            if case let .booleanLiteral(value) = property.constraint {
-                                yaml.list("enum", scalars: [value])
-                            }
-                        }
+                renderProperties(properties, &yaml, context: &context)
+            }
+            let required = requiredNames(properties)
+            if !required.isEmpty {
+                yaml.list("required", scalars: required)
+            }
+        }
+    }
+
+    private func renderProperties(_ properties: [ApiModelProperty], _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
+        for property in properties where property.publishedAsField {
+            let enumeration: [Bool]? = if case let .booleanLiteral(value) = property.constraint {
+                [value]
+            } else {
+                nil
+            }
+            let isPatchable = property.dataType.openApiPatchableValueType != nil
+            yaml.map(OpenApiYamlWriter.quotedKey(property.rawName)) {
+                if property.presence == .optionalNullable, !isPatchable {
+                    renderNullableSchema(property.dataType, enumeration: enumeration, &yaml, context: &context)
+                } else {
+                    renderSchema(property.dataType, &yaml, context: &context)
+                    if let enumeration {
+                        yaml.list("enum", scalars: enumeration)
                     }
                 }
             }
-            let required = published.filter(\.required).map(\.rawName)
-            if !required.isEmpty {
-                yaml.list("required", scalars: required)
+        }
+    }
+
+    private func requiredNames(_ properties: [ApiModelProperty]) -> [String] {
+        properties
+            .filter { $0.publishedAsField && $0.required && $0.dataType.openApiPatchableValueType == nil }
+            .map(\.rawName)
+    }
+
+    private func renderNullableSchema(
+        _ dataType: ApiTypeSchema,
+        enumeration: [Bool]? = nil,
+        _ yaml: inout OpenApiYamlWriter,
+        context: inout OpenApiYamlRenderContext,
+    ) {
+        yaml.list("anyOf") {
+            yaml.mapItem {
+                renderSchema(dataType, &yaml, context: &context)
+                if let enumeration {
+                    yaml.list("enum", scalars: enumeration)
+                }
+            }
+            yaml.mapItem {
+                yaml.scalar("type", "null")
             }
         }
     }
@@ -1187,11 +1202,7 @@ private final class OpenApiYamlWriter {
                 Self.quote(value)
             case let value as Bool:
                 value ? "true" : "false"
-            case let value as Int:
-                "\(value)"
-            case let value as Int64:
-                "\(value)"
-            case let value as UInt64:
+            case let value as any BinaryInteger:
                 "\(value)"
             case let value as Double:
                 "\(value)"
@@ -1200,11 +1211,31 @@ private final class OpenApiYamlWriter {
         }
     }
 
+    /// A YAML double-quoted scalar on one line: line breaks and other non-printable characters are escaped.
     private static func quote(_ value: String) -> String {
-        let escaped = value
-            .replacingOccurrences(of: #"\"#, with: #"\\"#)
-            .replacingOccurrences(of: #"""#, with: #"\""#)
-        return "\"\(escaped)\""
+        let escaped = value.unicodeScalars.map { scalar in
+            switch scalar {
+                case "\\":
+                    #"\\"#
+                case "\"":
+                    #"\""#
+                case "\n":
+                    #"\n"#
+                case "\r":
+                    #"\r"#
+                case "\t":
+                    #"\t"#
+                case "\u{00}" ..< "\u{20}",
+                     "\u{7F}" ..< "\u{A0}",
+                     "\u{2028}",
+                     "\u{2029}",
+                     "\u{FEFF}":
+                    String(format: #"\u%04X"#, scalar.value)
+                default:
+                    String(scalar)
+            }
+        }
+        return "\"\(escaped.joined())\""
     }
 }
 
