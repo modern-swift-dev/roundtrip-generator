@@ -19,7 +19,7 @@ Read the [published documentation](https://modern-swift-dev.github.io/docs/round
 
 ## Usage
 
-Use Swift 6.2 or later and macOS 15 or later for the included generator executable. The package depends on SwiftSyntax 603.0.2 or later within the 603.x release series. Add this package to your executable's `Package.swift`:
+Use Swift 6.2 or later on macOS 15 or later, or on Linux, for the included generator executable. Both platforms generate identical output, and CI builds, tests and regenerates the samples on Linux. The package depends on SwiftSyntax 603.0.2 or later within the 603.x release series. Add this package to your executable's `Package.swift`:
 
 ```swift
 .package(path: "../roundtrip-generator")
@@ -32,7 +32,7 @@ Add the products you need to the executable target:
 .product(name: "SwiftApiGenerator", package: "roundtrip-generator")
 ```
 
-Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all seven output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 1.3.0 or later; generated Vapor servers depend on Vapor.
+Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all seven output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 1.3.0 or later, which builds only on Apple platforms; generated Vapor servers depend on Vapor.
 
 A small schema can use typed builder closures and default imports:
 
