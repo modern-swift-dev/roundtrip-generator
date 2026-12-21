@@ -40,6 +40,20 @@ public mutating func appendBodyPartMetadata(part: MultipartBody.Part) {
         additionalBodyParts.append(("metadata", part))
     }
 }
+            public mutating func setBodyPartAttachments(part: MultipartBody.Part) {
+                body["attachments"] = part
+                additionalBodyParts.removeAll {
+                    $0.0 == "attachments"
+                }
+            }
+
+public mutating func appendBodyPartAttachments(part: MultipartBody.Part) {
+    if body["attachments"] == nil {
+        body["attachments"] = part
+    } else {
+        additionalBodyParts.append(("attachments", part))
+    }
+}
             public var requestPath: String {
                 "/showcase/uploads/multipart"
             }

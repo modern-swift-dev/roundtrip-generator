@@ -213,6 +213,12 @@ struct TypeScriptBackendOperationEmitter {
         "multipartAdapter_\(handlerName)"
     }
 
+    /// The declared limits of repeated parts, as an object literal by part name.
+    private var maxMultipartParts: String {
+        let limits = operation.maxMultipartParts.sorted { $0.key < $1.key }.map { "\($0.key.backendStringLiteral): \($0.value)" }
+        return limits.isEmpty ? "{}" : "{ \(limits.joined(separator: ", ")) }"
+    }
+
     func multipartAdapterRegistrationSource() -> String {
         guard case let .multiPart(parts) = operation.request else {
             return ""
@@ -223,7 +229,8 @@ struct TypeScriptBackendOperationEmitter {
         if (!\(multipartAdapterVariable)Factory) { throw new Error(\("Missing multipart adapter for \(handlerName)".backendStringLiteral)); }
         const \(multipartAdapterVariable) = \(multipartAdapterVariable)Factory({
             id: \(operationIdentifier.backendStringLiteral),
-            requiredParts: [\(requiredParts)]
+            requiredParts: [\(requiredParts)],
+            maxParts: \(maxMultipartParts)
         }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["\(handlerName)"]>>;
         """
     }
@@ -790,7 +797,7 @@ struct TypeScriptBackendOperationEmitter {
         .joined(separator: ",\n")
         return """
         {
-            parts: multipartParts,
+            parts: \(operation.maxMultipartParts.isEmpty ? "multipartParts" : "generatedLimitedMultipartParts(multipartParts, \(maxMultipartParts))"),
             required: {
         \(required.prepad(8))
             }
@@ -1131,6 +1138,8 @@ struct TypeScriptBackendRoutesEmitter {
         export interface GeneratedMultipartOperation {
             readonly id: string;
             readonly requiredParts: readonly string[];
+            /** The most parts a request may carry under each repeated name that declares a limit. */
+            readonly maxParts: Readonly<Record<string, number>>;
         }
 
         export interface GeneratedMultipartAdapter<Part = unknown> {
@@ -1152,6 +1161,18 @@ struct TypeScriptBackendRoutesEmitter {
             readonly parts: ReadonlyMap<string, readonly Part[]>;
             readonly required: { readonly [Name in RequiredPart]: readonly [Part, ...Part[]] };
         };
+
+        function generatedLimitedMultipartParts<Part>(
+            parts: ReadonlyMap<string, readonly Part[]>,
+            maxParts: Readonly<Record<string, number>>
+        ): ReadonlyMap<string, readonly Part[]> {
+            for (const [name, maximum] of Object.entries(maxParts)) {
+                if ((parts.get(name)?.length ?? 0) > maximum) {
+                    throw new Error(`Too many multipart parts: ${name}`);
+                }
+            }
+            return parts;
+        }
 
         function generatedRequiredMultipartPart<Part>(parts: ReadonlyMap<string, readonly Part[]>, name: string): readonly [Part, ...Part[]] {
             const values = parts.get(name);

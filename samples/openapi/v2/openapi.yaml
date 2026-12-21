@@ -1241,7 +1241,12 @@ paths:
                   format: "binary"
                 metadata:
                   type: "string"
-                  format: "binary"
+                attachments:
+                  type: "array"
+                  maxItems: 2
+                  items:
+                    type: "string"
+                    format: "binary"
               required:
                 - "file"
                 - "metadata"

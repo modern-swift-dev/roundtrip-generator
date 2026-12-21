@@ -37,6 +37,7 @@ import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageConverters
 import org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter
 import org.springframework.stereotype.Component
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -293,6 +294,17 @@ data class GeneratedMultipartPart(
                 contentType = part.contentType,
                 bytes = part.inputStream.use { it.readBytes() },
             )
+
+        fun fromAll(
+            name: String,
+            parts: List<Part>?,
+            maximum: Int = Int.MAX_VALUE,
+        ): List<GeneratedMultipartPart> {
+            if (parts.orEmpty().size > maximum) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many multipart parts: $name")
+            }
+            return parts.orEmpty().map(::from)
+        }
     }
 }
 

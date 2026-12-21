@@ -36,6 +36,7 @@ class ShowcaseTransportController(
         @RequestHeader("Authorization") apiKey: String,
         @RequestPart("file", required = false) `file`: Part?,
         @RequestPart("metadata", required = false) metadata: Part?,
+        @RequestPart("attachments", required = false) attachments: List<@JvmSuppressWildcards Part>?,
     ): ResponseEntity<UploadReceipt> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.Transport.UploadMultipart")
         security.requireAuthorization(securityRequest)
@@ -43,7 +44,12 @@ class ShowcaseTransportController(
             ShowcaseTransportUploadMultipartRequest(
                 compress = compress,
                 apiKey = apiKey,
-                body = mapOf("file" to `file`?.let(GeneratedMultipartPart::from), "metadata" to metadata?.let(GeneratedMultipartPart::from)),
+                body =
+                    mapOf(
+                        "file" to listOfNotNull(`file`?.let(GeneratedMultipartPart::from)),
+                        "metadata" to listOfNotNull(metadata?.let(GeneratedMultipartPart::from)),
+                        "attachments" to GeneratedMultipartPart.fromAll("attachments", attachments, maximum = 2),
+                    ),
             )
         val serviceResponse = service.uploadMultipart(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201))

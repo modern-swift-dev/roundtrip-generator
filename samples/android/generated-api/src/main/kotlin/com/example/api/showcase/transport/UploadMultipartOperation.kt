@@ -23,13 +23,18 @@ object UploadMultipartOperation {
         fun appendMetadata(part: MultipartBody.Part): Request =
             if (body.parts.containsKey("metadata")) copy(body = body.copy(additionalParts = body.additionalParts + ("metadata" to part))) else withMetadata(part)
 
+        fun withAttachments(part: MultipartBody.Part): Request =
+            copy(body = body.copy(parts = body.parts + ("attachments" to part), additionalParts = body.additionalParts.filterNot { it.first == "attachments" }))
+        fun appendAttachments(part: MultipartBody.Part): Request =
+            if (body.parts.containsKey("attachments")) copy(body = body.copy(additionalParts = body.additionalParts + ("attachments" to part))) else withAttachments(part)
+
         override fun toApiRequest(): ApiRequest =
             ApiRequest(
                 method = "POST",
                 path = requestPath(),
                 queryParameters = queryParameters(),
                 headers = headers(),
-                body = body,
+                body = body.also { require(body.parts.containsKey("file")); require(body.parts.containsKey("metadata")) },
                 bodyType = null,
                 contentType = null,
                 accept = "application/json",

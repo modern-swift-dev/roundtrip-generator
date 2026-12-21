@@ -6,5 +6,5 @@ import com.example.api.GeneratedMultipartPart
 data class ShowcaseTransportUploadMultipartRequest(
     val compress: Boolean = false,
     val apiKey: String,
-    val body: Map<String, GeneratedMultipartPart?>,
+    val body: Map<String, List<GeneratedMultipartPart>>,
 )

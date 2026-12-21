@@ -481,12 +481,32 @@ import Testing
         #expect(output.contains("let body = try req.content.decode(AdminUsersUser.self)"))
         #expect(output.contains("let body = try GeneratedBodyReader.data(from: req, expectedContentType: \"application/octet-stream\")"))
         #expect(output.contains("let body = try GeneratedBodyReader.data(from: req)\n"))
-        #expect(output.contains("let decodedMultipart = try req.content.decode(AdminUsersUploadMultipartOperationMultipartBodyDecode.self)"))
+        #expect(output.contains("let multipartForm = try GeneratedMultipartForm(request: req)"))
         #expect(output.contains("let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: \"Authorization\"), name: \"Authorization\")"))
         #expect(!output.contains("apiKey = (GeneratedRequestValueParser.optionalString(req.headers.first(name: \"Authorization\"))) ?? \"\""))
         #expect(!output.contains("GeneratedResponseEncoder.yaml"))
         #expect(output.contains("try GeneratedResponseEncoder.binary(serviceResponse, contentType: \"application/zip\", validStatusCodes: [200, 201, 204])"))
         #expect(output.contains("try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])"))
+    }
+
+    @Test func `repeated multipart parts are lists`() throws {
+        let upload = ApiOperation.postMultipart(
+            name: "upload",
+            path: .relative("/upload"),
+            security: .unsecured,
+            multiParts: ["file", "receipts", "photos"],
+            response: nil,
+        )
+        .withRepeatedMultipartParts(["receipts", "photos"])
+        .withMaxMultipartParts(["receipts": 5])
+        let output = try SwiftVaporApiPackageGenerator(package: ApiPackage(name: "Live", targetDirUrl: FileManager.default.temporaryDirectory, modules: [
+            ApiModule(name: "Live", definitions: [ApiService(name: "Files", operations: [upload])])
+        ])).generatedFiles().map(\.contents).joined(separator: "\n")
+
+        #expect(output.contains("init(file: GeneratedMultipartPart? = nil, receipts: [GeneratedMultipartPart] = [], photos: [GeneratedMultipartPart] = [])"))
+        #expect(output.contains("file: multipartForm.part(\"file\")"))
+        #expect(output.contains("receipts: try multipartForm.parts(\"receipts\", maximum: 5)"))
+        #expect(output.contains("photos: try multipartForm.parts(\"photos\")"))
     }
 
     @Test func `route literals use explicit path components`() throws {

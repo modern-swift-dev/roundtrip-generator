@@ -21,10 +21,11 @@ public struct ShowcaseTransportController: Sendable {
             try await security.requireAuthorization(securityRequest)
             let compress = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "compress"], name: "compress", as: Bool.self)) ?? false
             let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
-            let decodedMultipart = try req.content.decode(ShowcaseTransportUploadMultipartOperationMultipartBodyDecode.self)
+            let multipartForm = try GeneratedMultipartForm(request: req)
             let body = ShowcaseTransportUploadMultipartOperationMultipartBody(
-                file: decodedMultipart.file.map(GeneratedMultipartPart.init(file:)),
-                metadata: decodedMultipart.metadata.map(GeneratedMultipartPart.init(file:))
+                file: multipartForm.part("file"),
+                metadata: multipartForm.part("metadata"),
+                attachments: try multipartForm.parts("attachments", maximum: 2)
             )
             let serviceRequest = ShowcaseTransportUploadMultipartOperationRequest(
                 compress: compress,

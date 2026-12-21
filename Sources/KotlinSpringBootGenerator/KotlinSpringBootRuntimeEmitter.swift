@@ -49,6 +49,7 @@ struct KotlinSpringBootRuntimeEmitter {
                     "org.springframework.http.converter.HttpMessageConverters",
                     "org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter",
                     "org.springframework.stereotype.Component",
+                    "org.springframework.web.server.ResponseStatusException",
                     "org.springframework.web.servlet.config.annotation.WebMvcConfigurer"
                 ],
                 body: """
@@ -300,6 +301,17 @@ struct KotlinSpringBootRuntimeEmitter {
                                 contentType = part.contentType,
                                 bytes = part.inputStream.use { it.readBytes() },
                             )
+
+                        fun fromAll(
+                            name: String,
+                            parts: List<Part>?,
+                            maximum: Int = Int.MAX_VALUE,
+                        ): List<GeneratedMultipartPart> {
+                            if (parts.orEmpty().size > maximum) {
+                                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many multipart parts: $name")
+                            }
+                            return parts.orEmpty().map(::from)
+                        }
                     }
                 }
 

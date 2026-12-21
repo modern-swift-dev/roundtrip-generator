@@ -355,11 +355,16 @@ extension ApiService {
                 ],
                 multiParts: [
                     "file",
-                    "metadata"
+                    "metadata",
+                    "attachments"
                 ],
                 response: .predefined.uploadReceipt.asRef,
                 acceptableStatuses: [200, 201],
-            ),
+            )
+            .withRepeatedMultipartParts(["attachments"])
+            .withOptionalMultipartParts(["attachments"])
+            .withTextMultipartParts(["metadata"])
+            .withMaxMultipartParts(["attachments": 2]),
             .post(
                 name: "uploadFile",
                 path: .relative("/showcase/uploads/file"),
@@ -925,6 +930,10 @@ private extension ApiOperation {
             security: security,
             parameters: parameters,
             request: request.linuxPortableVaporSample,
+            repeatedMultipartParts: repeatedMultipartParts,
+            optionalMultipartParts: optionalMultipartParts,
+            textMultipartParts: textMultipartParts,
+            maxMultipartParts: maxMultipartParts,
             response: response.linuxPortableVaporSample,
             acceptableStatuses: acceptableStatuses,
             extraImports: extraImports.linuxPortableVaporSampleImports,

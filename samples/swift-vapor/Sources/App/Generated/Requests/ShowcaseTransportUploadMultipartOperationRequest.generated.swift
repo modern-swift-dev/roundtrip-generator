@@ -5,18 +5,11 @@ import Vapor
 public struct ShowcaseTransportUploadMultipartOperationMultipartBody: Sendable {
     public var file: GeneratedMultipartPart?
     public var metadata: GeneratedMultipartPart?
-    public init(file: GeneratedMultipartPart? = nil, metadata: GeneratedMultipartPart? = nil) {
+    public var attachments: [GeneratedMultipartPart]
+    public init(file: GeneratedMultipartPart? = nil, metadata: GeneratedMultipartPart? = nil, attachments: [GeneratedMultipartPart] = []) {
         self.file = file
         self.metadata = metadata
-    }
-}
-
-struct ShowcaseTransportUploadMultipartOperationMultipartBodyDecode: Content {
-    public var file: File?
-    public var metadata: File?
-    enum CodingKeys: String, CodingKey {
-        case file
-        case metadata
+        self.attachments = attachments
     }
 }
 

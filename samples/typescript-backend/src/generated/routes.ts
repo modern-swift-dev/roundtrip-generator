@@ -116,6 +116,8 @@ export type GeneratedHandlerContext<Integration, Policy extends keyof GeneratedR
 export interface GeneratedMultipartOperation {
     readonly id: string;
     readonly requiredParts: readonly string[];
+    /** The most parts a request may carry under each repeated name that declares a limit. */
+    readonly maxParts: Readonly<Record<string, number>>;
 }
 
 export interface GeneratedMultipartAdapter<Part = unknown> {
@@ -137,6 +139,18 @@ export type GeneratedMultipartBody<Part, RequiredPart extends string> = {
     readonly parts: ReadonlyMap<string, readonly Part[]>;
     readonly required: { readonly [Name in RequiredPart]: readonly [Part, ...Part[]] };
 };
+
+function generatedLimitedMultipartParts<Part>(
+    parts: ReadonlyMap<string, readonly Part[]>,
+    maxParts: Readonly<Record<string, number>>
+): ReadonlyMap<string, readonly Part[]> {
+    for (const [name, maximum] of Object.entries(maxParts)) {
+        if ((parts.get(name)?.length ?? 0) > maximum) {
+            throw new Error(`Too many multipart parts: ${name}`);
+        }
+    }
+    return parts;
+}
 
 function generatedRequiredMultipartPart<Part>(parts: ReadonlyMap<string, readonly Part[]>, name: string): readonly [Part, ...Part[]] {
     const values = parts.get(name);
@@ -646,7 +660,8 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     if (!multipartAdapter_futureProfilesUploadProfilePhotoFactory) { throw new Error("Missing multipart adapter for futureProfilesUploadProfilePhoto"); }
                     const multipartAdapter_futureProfilesUploadProfilePhoto = multipartAdapter_futureProfilesUploadProfilePhotoFactory({
                         id: "Future.Profiles.UploadProfilePhoto",
-                        requiredParts: ["file", "metadata"]
+                        requiredParts: ["file", "metadata"],
+                        maxParts: {}
                     }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>>;
                     const sendPublicError_futureProfilesUploadProfilePhoto = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 

@@ -63,7 +63,7 @@ public struct ApiOperation: Sendable {
     /// The request type
     public let request: ApiRequestBody
 
-    /// Multipart names represented as arrays of files in generated API descriptions.
+    /// Multipart names a request may carry several times. Generated servers read them as lists.
     public let repeatedMultipartParts: Set<String>
 
     /// Multipart names that may be omitted from a request. All others remain required.
@@ -72,7 +72,7 @@ public struct ApiOperation: Sendable {
     /// Multipart names whose wire content is text rather than binary.
     public let textMultipartParts: Set<String>
 
-    /// Maximum number of parts permitted for each repeated multipart name.
+    /// Maximum number of parts permitted for each repeated multipart name. Generated servers refuse more.
     public let maxMultipartParts: [String: Int]
 
     /// The response type

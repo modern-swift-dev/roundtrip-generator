@@ -36,7 +36,7 @@ test("enum decoding preserves coercion, unknown fallback, and rejection", () => 
 
 const http = await import("node:http");
 const { ApiClient, ApiError } = await import("../dist/generated/runtime.js");
-const { ShowcaseEventStreamsApiService } = await import("../dist/generated/operations.js");
+const { ShowcaseEventStreamsApiService, ShowcaseTransportApiService } = await import("../dist/generated/operations.js");
 
 test("relative paths are appended to the base URL's path", async () => {
     const requested = [];
@@ -59,6 +59,32 @@ test("relative paths are appended to the base URL's path", async () => {
 
     const expected = ["/items/a%2Fb?page=1", "/items/a%2Fb?page=1", "/api/v1/items/a%2Fb?page=1", "/api/v1/items/a%2Fb?page=1", "/api/v1/items/a%2Fb?page=1"];
     assert.deepEqual(requested, expected.flatMap((url) => [url, url]));
+});
+
+test("an array sends one multipart part per element", async () => {
+    let received;
+    const server = http.createServer(async (request, response) => {
+        const chunks = [];
+        for await (const chunk of request) chunks.push(chunk);
+        received = await new Response(Buffer.concat(chunks), { headers: { "Content-Type": request.headers["content-type"] } }).formData();
+        response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ upload_id: "u1", bytes: 6, state: "stored" }));
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+        const client = new ApiClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, apiKey: "secret-key" });
+        await new ShowcaseTransportApiService(client).uploadMultipart({
+            compress: false,
+            body: { metadata: "a note", attachments: [new Blob(["one"]), { blob: new Blob(["two"]), fileName: "two.txt" }] }
+        });
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+
+    assert.equal(received.get("metadata"), "a note");
+    const attachments = received.getAll("attachments");
+    assert.deepEqual(await Promise.all(attachments.map((file) => file.text())), ["one", "two"]);
+    assert.equal(attachments[1].name, "two.txt");
 });
 
 async function withStubServer(handler, run) {

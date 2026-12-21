@@ -656,6 +656,25 @@ import Testing
         }
     }
 
+    @Test func `repeated multipart parts are lists`() throws {
+        let upload = ApiOperation.postMultipart(
+            name: "upload",
+            path: .relative("/upload"),
+            security: .unsecured,
+            multiParts: ["document", "receipts"],
+            response: nil,
+        )
+        .withRepeatedMultipartParts(["receipts"])
+        .withMaxMultipartParts(["receipts": 5])
+        let output = try KotlinSpringBootApiPackageGenerator(package: multipartValidationPackage(operation: upload)).generatedFiles()
+            .map(\.contents).joined(separator: "\n")
+
+        #expect(output.contains("@RequestPart(\"receipts\", required = false) receipts: List<@JvmSuppressWildcards Part>?"))
+        #expect(output.contains("val body: Map<String, List<GeneratedMultipartPart>>"))
+        #expect(output.contains("\"document\" to listOfNotNull(document?.let(GeneratedMultipartPart::from))"))
+        #expect(output.contains("\"receipts\" to GeneratedMultipartPart.fromAll(\"receipts\", receipts, maximum = 5)"))
+    }
+
     @Test func `spring multipart parts fail validation when generated parameters are invalid`() {
         let emptyParts = ApiOperation.postMultipart(
             name: "upload",

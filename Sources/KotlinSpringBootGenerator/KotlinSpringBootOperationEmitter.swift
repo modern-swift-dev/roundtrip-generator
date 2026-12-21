@@ -617,7 +617,9 @@ struct KotlinSpringBootOperationEmitter {
             case let .multiPart(parts):
                 parameters.append(
                     contentsOf: parts.map { part in
-                        "@RequestPart(\(part.kotlinSpringBootStringLiteral), required = false) \(part.kotlinSpringBootPropertyName): Part?"
+                        // A Kotlin `List<Part>` parameter compiles to `List<? extends Part>`, which Spring does not bind.
+                        let type = operation.repeatedMultipartParts.contains(part) ? "List<@JvmSuppressWildcards Part>?" : "Part?"
+                        return "@RequestPart(\(part.kotlinSpringBootStringLiteral), required = false) \(part.kotlinSpringBootPropertyName): \(type)"
                     },
                 )
             case .none:
@@ -714,7 +716,9 @@ struct KotlinSpringBootOperationEmitter {
                         property: KotlinSpringBootProperty(
                             name: "body",
                             typeName: .init(
-                                "Map<String, GeneratedMultipartPart?>",
+                                operation.repeatedMultipartParts.isEmpty
+                                    ? "Map<String, GeneratedMultipartPart?>"
+                                    : "Map<String, List<GeneratedMultipartPart>>",
                                 imports: runtimeImports(["GeneratedMultipartPart"]),
                             ),
                             nullable: false,
@@ -773,7 +777,8 @@ struct KotlinSpringBootOperationEmitter {
             moduleName: module.name, definitionName: definition.name,
         )
         let arguments = requestProperties(operation).map { item in
-            "\(item.property.name) = \(serviceRequestValueExpression(item: item, operation: operation))"
+            let value = serviceRequestValueExpression(item: item, operation: operation)
+            return "\(item.property.name) =\(value.hasPrefix("\n") ? "" : " ")\(value)"
         }
         guard !arguments.isEmpty else {
             return "\(requestName)()"
@@ -805,9 +810,21 @@ struct KotlinSpringBootOperationEmitter {
             } ?? propertyName
         }
         let entries = parts.map { part in
-            "\(part.kotlinSpringBootStringLiteral) to \(part.kotlinSpringBootPropertyName)?.let(GeneratedMultipartPart::from)"
+            let name = part.kotlinSpringBootStringLiteral
+            let value = "\(part.kotlinSpringBootPropertyName)?.let(GeneratedMultipartPart::from)"
+            guard !operation.repeatedMultipartParts.isEmpty else {
+                return "\(name) to \(value)"
+            }
+            guard operation.repeatedMultipartParts.contains(part) else {
+                return "\(name) to listOfNotNull(\(value))"
+            }
+            let maximum = operation.maxMultipartParts[part].map { ", maximum = \($0)" } ?? ""
+            return "\(name) to GeneratedMultipartPart.fromAll(\(name), \(part.kotlinSpringBootPropertyName)\(maximum))"
         }
-        return "mapOf(\(entries.joined(separator: ", ")))"
+        guard !operation.repeatedMultipartParts.isEmpty else {
+            return "mapOf(\(entries.joined(separator: ", ")))"
+        }
+        return "\n    mapOf(\n\(entries.map { "        \($0),\n" }.joined())    )"
     }
 
     private func serviceRequestParameterValueExpression(

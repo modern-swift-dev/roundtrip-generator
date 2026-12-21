@@ -287,6 +287,18 @@ let upload = ApiOperation.postMultipart(
 )
 ```
 
+Multipart parts are required, single and binary unless declared otherwise:
+
+```swift
+upload
+    .withOptionalMultipartParts(["metadata"])
+    .withTextMultipartParts(["metadata"])
+    .withRepeatedMultipartParts(["file"])
+    .withMaxMultipartParts(["file": 5])
+```
+
+Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
+
 Useful path forms:
 
 - `.relative("/users/{user_id}")`: relative API path with generated path substitution.
@@ -905,7 +917,7 @@ Raw and file-body operations use `Uint8Array` at the handler boundary. Binary re
 
 Binary responses preserve their exact bytes and declared MIME type. Return the bytes directly for the default status, or use `generatedResponse(value, { status, headers })` from `src/generated/runtime.ts` to select one of the operation's acceptable statuses and add response headers such as pagination metadata. An unexpected status reaches the application's error boundary. `.none` operations and no-body statuses (`1xx`, `204`, `205`, and `304`) end without a response body while retaining headers. Absolute and runtime-supplied backend paths remain explicitly rejected.
 
-Multipart operations use an application-owned adapter because upload middleware, limits, storage, and per-part validation differ between Express applications. The generated factory receives the operation identifier and all declared required part names. Its middleware parses or stages the upload, and `read` returns every uploaded value as a map of part name to an array so additional names and repeated values are retained:
+Multipart operations use an application-owned adapter because upload middleware, limits, storage, and per-part validation differ between Express applications. The generated factory receives the operation identifier, all declared required part names, and the maximum of each repeated part that has one, `maxParts`. Its middleware parses or stages the upload, and `read` returns every uploaded value as a map of part name to an array so additional names and repeated values are retained:
 
 ```ts
 import type {
@@ -942,7 +954,7 @@ const handlers: GeneratedHandlers<{}, {}, Multipart> = {
 registerGeneratedRoutes(app, handlers, undefined, { multipart });
 ```
 
-Registration fails when a declared multipart operation has no adapter. On each request, generated policy middleware and context resolution run before adapter middleware; adapter `read` then runs before generated parameter and required-part validation. Missing declared parts become `GeneratedValidationError` input failures. Exceptions from application upload middleware or `read` remain application errors for the host error boundary to classify. Content-type rules, file-size limits, storage decisions, and richer part schemas belong in the adapter rather than the Swift API model.
+Registration fails when a declared multipart operation has no adapter. On each request, generated policy middleware and context resolution run before adapter middleware; adapter `read` then runs before generated parameter and required-part validation. Missing required parts, and more parts than a declared maximum, become `GeneratedValidationError` input failures. Exceptions from application upload middleware or `read` remain application errors for the host error boundary to classify. Content-type rules, file-size limits, storage decisions, and richer part schemas belong in the adapter rather than the Swift API model.
 
 Use a binary operation with MIME type `multipart/form-data` when the handler must receive the original multipart bytes instead. That route uses `Uint8Array` and preserves the exact boundary, content, and repeated-part representation; generated code does not reinterpret it as a named-part map. Choose structured multipart for typed uploaded values and raw multipart for byte-exact forwarding, verification, or legacy protocols.
 
@@ -1367,6 +1379,10 @@ Kotlin Multiplatform and Android client generators now remove stale generated fi
 The TypeScript client generator now removes stale generated files only directly in its source directory, not in its subdirectories, so another client can be generated inside it. Generated files left in a subdirectory by an older layout must be deleted by hand.
 
 Server generators follow the same rule. Spring Boot removes stale files only inside its base package, the TypeScript backend only directly in its source directory, and Vapor only in its own module, so other generated code can live next to them. After changing the base package, the source directory or the Vapor module name, delete the previous output by hand.
+
+### Servers read repeated multipart parts
+
+Parts declared with `withRepeatedMultipartParts` were only documented as arrays: Vapor and Spring Boot kept one of them. The Vapor property of such a part is now `[GeneratedMultipartPart]`, and the Spring Boot request body of an operation with repeated parts is a `Map<String, List<GeneratedMultipartPart>>`. Operations without repeated parts keep their types. Vapor now also reads parts without a filename, which used to be missing, and reports the content type each part declares.
 
 ### TypeScript clients keep the base URL's path
 

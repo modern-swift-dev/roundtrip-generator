@@ -34,6 +34,7 @@ struct SwiftVaporRuntimeEmitter {
                     DeclSyntax(generatedSecurityRequest),
                     DeclSyntax(generatedBodyReader),
                     DeclSyntax(generatedMultipartPart),
+                    DeclSyntax(generatedMultipartForm),
                     DeclSyntax(generatedRequestValueParser),
                     DeclSyntax(timelessDate),
                     DeclSyntax(time),
@@ -911,13 +912,78 @@ struct SwiftVaporRuntimeEmitter {
                 )
                 try InitializerDeclSyntax(
                     """
-                    public init(file: File) {
-                        var buffer = file.data
+                    public init(part: MultipartPart) {
+                        var buffer = part.body
+                        let filename = part.filename
                         self.init(
-                            filename: file.filename,
-                            contentType: file.contentType?.serialize(),
+                            filename: filename,
+                            contentType: part.contentType ?? filename.flatMap { File(data: part.body, filename: $0).contentType?.serialize() },
                             data: buffer.readData(length: buffer.readableBytes) ?? Data()
                         )
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    /// Reads the parts itself: `Content` decoding keeps only the last of several parts with the same name, and does not
+    /// read a part without a filename, such as a text part, as a file.
+    private var generatedMultipartForm: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedMultipartForm") {
+            try StructDeclSyntax("/// The parts of a `multipart/form-data` request, in the order they were sent.\npublic struct GeneratedMultipartForm: Sendable") {
+                try VariableDeclSyntax("private let parts: [(name: String, part: GeneratedMultipartPart)]")
+                try InitializerDeclSyntax(
+                    """
+                    public init(request: Request) throws {
+                        guard let contentType = request.headers.contentType, contentType.type == "multipart", contentType.subType == "form-data" else {
+                            throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: multipart/form-data")
+                        }
+                        guard let boundary = contentType.parameters["boundary"] else {
+                            throw Abort(.badRequest, reason: "Missing multipart boundary")
+                        }
+                        guard let body = request.body.data else {
+                            throw Abort(.badRequest, reason: "Missing request body")
+                        }
+                        var parts: [(name: String, part: GeneratedMultipartPart)] = []
+                        var part = MultipartPart(body: ByteBuffer())
+                        let parser = MultipartParser(boundary: boundary)
+                        parser.onHeader = { name, value in
+                            part.headers.replaceOrAdd(name: name, value: value)
+                        }
+                        parser.onBody = { chunk in
+                            part.body.writeBuffer(&chunk)
+                        }
+                        parser.onPartComplete = {
+                            if let name = part.name {
+                                parts.append((name: name, part: GeneratedMultipartPart(part: part)))
+                            }
+                            part = MultipartPart(body: ByteBuffer())
+                        }
+                        do {
+                            try parser.execute(body)
+                        } catch {
+                            throw Abort(.badRequest, reason: "Invalid multipart body")
+                        }
+                        self.parts = parts
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    public func part(_ name: String) -> GeneratedMultipartPart? {
+                        parts.last { $0.name == name }?.part
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    public func parts(_ name: String, maximum: Int = .max) throws -> [GeneratedMultipartPart] {
+                        let matching = parts.filter { $0.name == name }.map(\\.part)
+                        guard matching.count <= maximum else {
+                            throw Abort(.badRequest, reason: "Too many multipart parts: \\(name)")
+                        }
+                        return matching
                     }
                     """,
                 )

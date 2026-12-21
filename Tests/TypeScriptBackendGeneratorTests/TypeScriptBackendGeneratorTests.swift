@@ -283,12 +283,13 @@ struct TypeScriptBackendGeneratorTests {
             path: .relative("/feedback"),
             security: .unsecured,
             multiParts: ["answers", "files"],
-        ).withOptionalMultipartParts(["files"])
+        ).withOptionalMultipartParts(["files"]).withRepeatedMultipartParts(["files"]).withMaxMultipartParts(["files": 5])
 
         let files = try TypeScriptBackendApiPackageGenerator(package: testPackage(operation: operation)).generatedFiles()
         let routes = try #require(files.first { $0.relativePath == "src/generated/routes.ts" }?.contents)
 
-        #expect(routes.contains("requiredParts: [\"answers\"]"))
+        #expect(routes.contains("maxParts: { \"files\": 5 }"))
+        #expect(routes.contains("parts: generatedLimitedMultipartParts(multipartParts, { \"files\": 5 })"))
         #expect(routes.contains("GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart[\"adminUsersFeedback\"]>, \"answers\">"))
         #expect(routes.contains("generatedRequiredMultipartPart(multipartParts, \"answers\")"))
         #expect(!routes.contains("generatedRequiredMultipartPart(multipartParts, \"files\")"))

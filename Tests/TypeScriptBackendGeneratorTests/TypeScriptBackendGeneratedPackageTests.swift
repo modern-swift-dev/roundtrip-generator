@@ -1282,7 +1282,8 @@ struct TypeScriptBackendGeneratedPackageTests {
                 factoryCalls += 1;
                 assert.deepEqual(operation, {
                     id: "Files.Uploads.Profile",
-                    requiredParts: ["file", "metadata"]
+                    requiredParts: ["file", "metadata"],
+                    maxParts: {}
                 });
                 return {
                     middleware: [

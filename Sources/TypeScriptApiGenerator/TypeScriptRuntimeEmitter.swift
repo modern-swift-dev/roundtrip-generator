@@ -12,7 +12,8 @@ struct TypeScriptRuntimeEmitter {
 
         export type ApiFileContent = Blob | File | { blob: Blob; fileName?: string; contentType?: string };
         export type MultipartPart = string | Blob | File | ArrayBuffer | ApiFileContent;
-        export type MultipartBody = Record<string, MultipartPart>;
+        /** Parts by name. An array sends one part per element under the same name. */
+        export type MultipartBody = Record<string, MultipartPart | readonly MultipartPart[]>;
 
         export interface ApiRequest {
             method: string;
@@ -600,9 +601,14 @@ struct TypeScriptRuntimeEmitter {
             return !!value && typeof value === "object" && !(value instanceof Blob) && !(value instanceof ArrayBuffer);
         }
 
+        function isMultipartPartList(value: MultipartPart | readonly MultipartPart[]): value is readonly MultipartPart[] {
+            return Array.isArray(value);
+        }
+
         function multipartFormData(body: MultipartBody): FormData {
             const formData = new FormData();
-            Object.entries(body).forEach(([name, part]) => {
+            const parts = Object.entries(body).flatMap(([name, value]) => (isMultipartPartList(value) ? value : [value]).map((part) => [name, part] as const));
+            parts.forEach(([name, part]) => {
                 if (part instanceof File) {
                     formData.append(name, part, part.name);
                 } else if (part instanceof Blob) {

@@ -561,13 +561,67 @@ public struct GeneratedMultipartPart: Sendable {
         self.contentType = contentType
         self.data = data
     }
-    public init(file: File) {
-        var buffer = file.data
+    public init(part: MultipartPart) {
+        var buffer = part.body
+        let filename = part.filename
         self.init(
-            filename: file.filename,
-            contentType: file.contentType?.serialize(),
+            filename: filename,
+            contentType: part.contentType ?? filename.flatMap {
+                File(data: part.body, filename: $0).contentType?.serialize()
+            },
             data: buffer.readData(length: buffer.readableBytes) ?? Data()
         )
+    }
+}
+
+/// The parts of a `multipart/form-data` request, in the order they were sent.
+public struct GeneratedMultipartForm: Sendable {
+    private let parts: [(name: String, part: GeneratedMultipartPart)]
+    public init(request: Request) throws {
+        guard let contentType = request.headers.contentType, contentType.type == "multipart", contentType.subType == "form-data" else {
+            throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: multipart/form-data")
+        }
+        guard let boundary = contentType.parameters["boundary"] else {
+            throw Abort(.badRequest, reason: "Missing multipart boundary")
+        }
+        guard let body = request.body.data else {
+            throw Abort(.badRequest, reason: "Missing request body")
+        }
+        var parts: [(name: String, part: GeneratedMultipartPart)] = []
+        var part = MultipartPart(body: ByteBuffer())
+        let parser = MultipartParser(boundary: boundary)
+        parser.onHeader = { name, value in
+            part.headers.replaceOrAdd(name: name, value: value)
+        }
+        parser.onBody = { chunk in
+            part.body.writeBuffer(&chunk)
+        }
+        parser.onPartComplete = {
+            if let name = part.name {
+                parts.append((name: name, part: GeneratedMultipartPart(part: part)))
+            }
+            part = MultipartPart(body: ByteBuffer())
+        }
+        do {
+            try parser.execute(body)
+        } catch {
+            throw Abort(.badRequest, reason: "Invalid multipart body")
+        }
+        self.parts = parts
+    }
+    public func part(_ name: String) -> GeneratedMultipartPart? {
+        parts.last {
+            $0.name == name
+        }?.part
+    }
+    public func parts(_ name: String, maximum: Int = .max) throws -> [GeneratedMultipartPart] {
+        let matching = parts.filter {
+            $0.name == name
+        } .map(\.part)
+        guard matching.count <= maximum else {
+            throw Abort(.badRequest, reason: "Too many multipart parts: \(name)")
+        }
+        return matching
     }
 }
 

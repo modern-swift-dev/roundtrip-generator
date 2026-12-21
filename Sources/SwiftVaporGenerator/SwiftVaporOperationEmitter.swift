@@ -233,9 +233,12 @@ struct SwiftVaporOperationEmitter {
         )
     }
 
-    private func initializer(properties: [(name: String, type: String)], defaultValue: String? = nil) -> InitializerDeclSyntax {
+    private func initializer(
+        properties: [(name: String, type: String)],
+        defaultValue: ((name: String, type: String)) -> String? = { _ in nil },
+    ) -> InitializerDeclSyntax {
         let parameters = properties.map { property in
-            "\(property.name): \(property.type)\(defaultValue.map { " = \($0)" } ?? "")"
+            "\(property.name): \(property.type)\(defaultValue(property).map { " = \($0)" } ?? "")"
         }.joined(separator: ", ")
         let assignments = properties.map { "self.\($0.name) = \($0.name)" }.joined(separator: "\n")
         return SwiftGeneratedSyntax.parse("request initializer") {
@@ -416,14 +419,17 @@ struct SwiftVaporOperationEmitter {
                 return ["        let \(localName) = try GeneratedBodyReader.data(from: req)"]
             case let .multiPart(parts):
                 let multipartType = operation.swiftVaporMultipartTypeName(moduleName: module.name, definitionName: definition.name)
-                let decodeType = "\(multipartType)Decode"
                 let mapLines = parts.map { part -> String in
-                    let propertyName = part.swiftPropertyName
-                    return "            \(propertyName): decodedMultipart.\(propertyName).map(GeneratedMultipartPart.init(file:))"
+                    let name = part.swiftVaporStringLiteral
+                    guard operation.repeatedMultipartParts.contains(part) else {
+                        return "            \(part.swiftPropertyName): multipartForm.part(\(name))"
+                    }
+                    let maximum = operation.maxMultipartParts[part].map { ", maximum: \($0)" } ?? ""
+                    return "            \(part.swiftPropertyName): try multipartForm.parts(\(name)\(maximum))"
                 }
                 .joined(separator: ",\n")
                 return [
-                    "        let decodedMultipart = try req.content.decode(\(decodeType).self)",
+                    "        let multipartForm = try GeneratedMultipartForm(request: req)",
                     """
                             let \(localName) = \(multipartType)(
                     \(mapLines)
@@ -439,34 +445,18 @@ struct SwiftVaporOperationEmitter {
         }
 
         let multipartType = operation.swiftVaporMultipartTypeName(moduleName: module.name, definitionName: definition.name)
+        let properties = parts.map { part in
+            (name: part.swiftPropertyName, type: operation.repeatedMultipartParts.contains(part) ? "[GeneratedMultipartPart]" : "GeneratedMultipartPart?")
+        }
         let multipart = SwiftGeneratedSyntax.parse("multipart body \(multipartType)") {
             try StructDeclSyntax("public struct \(raw: multipartType): Sendable") {
-                for part in parts {
-                    try VariableDeclSyntax("public var \(raw: part.swiftPropertyName): GeneratedMultipartPart?")
+                for property in properties {
+                    try VariableDeclSyntax("public var \(raw: property.name): \(raw: property.type)")
                 }
-                initializer(
-                    properties: parts.map { (name: $0.swiftPropertyName, type: "GeneratedMultipartPart?") },
-                    defaultValue: "nil",
-                )
+                initializer(properties: properties) { $0.type.hasPrefix("[") ? "[]" : "nil" }
             }
         }
-        let decode = SwiftGeneratedSyntax.parse("multipart decoder \(multipartType)") {
-            try StructDeclSyntax("struct \(raw: multipartType)Decode: Content") {
-                for part in parts {
-                    try VariableDeclSyntax("public var \(raw: part.swiftPropertyName): File?")
-                }
-                try EnumDeclSyntax("enum CodingKeys: String, CodingKey") {
-                    for part in parts {
-                        if part.swiftPropertyName == part {
-                            try EnumCaseDeclSyntax("case \(raw: part.swiftPropertyName)")
-                        } else {
-                            try EnumCaseDeclSyntax("case \(raw: part.swiftPropertyName) = \(literal: part)")
-                        }
-                    }
-                }
-            }
-        }
-        return [DeclSyntax(multipart), DeclSyntax(decode)]
+        return [DeclSyntax(multipart)]
     }
 
     private func requestProperties(_ operation: ApiOperation) -> [(name: String, type: String)] {
@@ -519,7 +509,7 @@ struct SwiftVaporOperationEmitter {
     private func localBindings(for propertyNames: [String]) -> [(propertyName: String, localName: String)] {
         var usedNames: Set = [
             Self.messageChannelLocalName,
-            "decodedMultipart",
+            "multipartForm",
             "req",
             "securityRequest",
             "serviceRequest",
