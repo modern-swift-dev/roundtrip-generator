@@ -29,6 +29,22 @@ struct SwiftGenerationPreviewTests {
         }
     }
 
+    @Test func `writing over existing output replaces the directory and leaves no temporary siblings`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let destination = root.appendingPathComponent("Generated")
+        let generator = generator(at: destination)
+        try generator.write()
+        let stale = destination.appendingPathComponent("Stale.swift")
+        try "// stale".write(to: stale, atomically: true, encoding: .utf8)
+        try generator.write()
+        #expect(!FileManager.default.fileExists(atPath: stale.path))
+        for file in try generator.generatedFiles() {
+            #expect(try String(contentsOf: destination.appendingPathComponent(file.relativePath), encoding: .utf8) == file.contents)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path) == ["Generated"])
+    }
+
     @Test func `managed write preserves handwritten files and removes stale sources`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

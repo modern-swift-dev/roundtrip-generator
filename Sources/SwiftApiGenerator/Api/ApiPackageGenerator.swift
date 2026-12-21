@@ -71,11 +71,21 @@ public struct ApiPackageGenerator {
             try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             try file.contents.write(to: url, atomically: true, encoding: .utf8)
         }
-        if fileManager.fileExists(atPath: destination.path) {
-            _ = try fileManager.replaceItemAt(destination, withItemAt: staging)
-        } else {
+        guard fileManager.fileExists(atPath: destination.path) else {
             try fileManager.moveItem(at: staging, to: destination)
+            return
         }
+        // Swap with two renames rather than `replaceItemAt`, which fails on Linux when the destination is a
+        // non-empty directory. The previous output is restored if the second rename fails.
+        let previous = parent.appendingPathComponent(".\(destination.lastPathComponent).old.\(UUID().uuidString)")
+        try fileManager.moveItem(at: destination, to: previous)
+        do {
+            try fileManager.moveItem(at: staging, to: destination)
+        } catch {
+            try? fileManager.moveItem(at: previous, to: destination)
+            throw error
+        }
+        try fileManager.removeItem(at: previous)
     }
 
     private static func sourceURLs(in directory: URL) throws -> [URL] {
