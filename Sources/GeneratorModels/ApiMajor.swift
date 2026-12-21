@@ -96,6 +96,7 @@ public extension ApiPackage {
                     ApiService(name: definition.name, operations: definition.operations, references: definition.referencedTypes.filter { !isShared($0) })
                 },
                 references: module.references.filter { !isShared($0) },
+                isInternal: module.isInternal,
             )
         }
         return ApiPackage(
@@ -134,12 +135,6 @@ private enum MajorScope: Hashable {
     case major(ApiMajor)
 }
 
-private extension ApiModule {
-    var declaredTypes: [ApiTypeSchema] {
-        references + definitions.flatMap(\.referencedTypes)
-    }
-}
-
 private extension ApiPackage {
     func resolvingMajor(_ major: ApiMajor, pathPrefix: String) -> ApiPackage {
         let modules = modules.map { module in
@@ -153,6 +148,7 @@ private extension ApiPackage {
                     )
                 },
                 references: module.references,
+                isInternal: module.isInternal,
             )
         }
         return ApiPackage(

@@ -298,6 +298,7 @@ public struct ApiRestResource: Sendable {
                     acceptableStatuses: extraOperation.acceptableStatuses,
                     clientOnlyAcceptableStatuses: extraOperation.clientOnlyAcceptableStatuses,
                     extraImports: extraOperation.extraImports,
+                    isInternal: extraOperation.isInternal,
                     majors: extraOperation.majors,
                 ),
             )

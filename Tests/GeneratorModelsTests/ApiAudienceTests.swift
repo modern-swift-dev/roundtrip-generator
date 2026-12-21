@@ -17,6 +17,49 @@ struct ApiAudienceTests {
         #expect(ApiOperation.get(name: "public", path: .relative("/public"), security: .unsecured).audience == .all)
     }
 
+    @Test func copiesPreserveInternalMark() {
+        let operation = ApiOperation.get(name: "probe", path: .relative("/probe"), security: .unsecured).internal()
+        let stream = ApiOperation.get(
+            name: "watch",
+            path: .relative("/watch"),
+            security: .unsecured,
+            events: .eventStream { ApiStreamEvent("tick") },
+        ).internal()
+        let resource = ApiRestResource(
+            dataType: .object(typeName: "User", properties: [.string("name")]),
+            operationTypes: [],
+            subOperations: [operation],
+        )
+        let module = ApiModule(name: "Probes", definitions: [ApiService(name: "Health", operations: [operation.versioned(.v1)])])
+        let copies = [
+            operation.adding([]), operation.adaptingRequest { $0 }, operation.adaptingResponse { $0 },
+            operation.renaming(to: "other"), operation.withExtraImports([]),
+            operation.withSuccessResponse(status: 200, response: .none), operation.withRepeatedMultipartParts([]),
+            operation.withOptionalMultipartParts([]), operation.withTextMultipartParts([]),
+            operation.withMaxMultipartParts([:]), operation.withClientOnlyAcceptableStatuses([201]),
+            operation.idempotent(), operation.backendOnly(), operation.versioned(.v2),
+            stream.adaptingResponse { $0 }, stream.renaming(to: "follow")
+        ] + resource.generateOperations(parentPath: "", parentPathParams: [])
+            + ApiPackage(name: "Majors", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [module]).major(.v1)
+            .modules.flatMap(\.definitions).flatMap(\.operations)
+        #expect(copies.count == 18)
+        let unmarked = copies.filter { !$0.isInternal }
+        #expect(unmarked.isEmpty)
+        #expect(!ApiOperation.get(name: "public", path: .relative("/public"), security: .unsecured).isInternal)
+    }
+
+    @Test func internalModuleMarksEveryOperation() {
+        let operation = ApiOperation.get(name: "probe", path: .relative("/probe"), security: .unsecured)
+        let module = ApiModule(name: "Probes", definitions: [ApiService(name: "Health", operations: [operation, operation.renaming(to: "deep")])])
+
+        let marked = module.internal()
+
+        #expect(!module.isInternal)
+        #expect(marked.isInternal)
+        let unmarked = marked.definitions.flatMap(\.operations).filter { !$0.isInternal }
+        #expect(unmarked.isEmpty)
+    }
+
     @Test func clientProjectionRemovesOnlyExclusiveDependencies() {
         let shared = ApiTypeSchema.object(typeName: "Shared", properties: [.string("name")])
         let privateLeaf = ApiTypeSchema.object(typeName: "PrivateLeaf", properties: [.string("secret")])

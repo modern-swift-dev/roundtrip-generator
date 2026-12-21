@@ -1255,6 +1255,20 @@ try OpenApiYamlPackageGenerator(
 
 Generated documents declare `openapi: 3.2.0`. An event-stream operation documents `text/event-stream` content for each acceptable status, with an `itemSchema` that is a `oneOf` over its stream events: each event constrains `event` to its wire name and, when it carries data, documents `data` as a JSON string (`contentMediaType: application/json`) whose `contentSchema` references the event's schema. Resumable operations also document the event `id` and an optional `Last-Event-ID` request header. Public errors keep their JSON responses. An array query or cookie parameter is documented with `style: form` and `explode: false`, the single comma-separated value (`?status=active,paused`) that every generated client sends and every generated server reads.
 
+### Internal operations and modules
+
+Append `.internal()` to an operation, or to an `ApiModule` to mark every operation in it, to keep it out of the OpenAPI document. Use it for operations your own apps call with no compatibility guarantee, or for test-only probes. Every server and client target still generates internal operations. The OpenAPI document leaves them out of `paths`, and leaves out of `components` the schemas only internal operations use and every schema an internal module declares. A schema that a public operation also uses stays. `.internal()` and `.backendOnly()` are independent: an operation marked with both is served, left out of clients, and left out of the document.
+
+```swift
+ApiModule(name: "Probes", definitions: [
+    ApiService(name: "Health", operations: [.get(name: "probe", path: .relative("/probe"))])
+]).internal()
+
+ApiOperation.get(name: "syncState", path: .relative("/sync"), response: syncState.asRef).internal()
+```
+
+The OpenAPI target fails validation when a public operation refers, directly or through its models, to a type declared only by an internal module. The error names the operation, the type and the module. Move the type out of the internal module or mark the operation internal.
+
 The sample validates and renders OpenAPI docs with Redocly:
 
 ```sh
@@ -1341,6 +1355,10 @@ Existing array initializers, resource identifier arguments, REST default securit
 Operations target all generators by default. Append `.backendOnly()` to an operation to keep its server route and OpenAPI definition while excluding its Swift, Kotlin, Android, and TypeScript client APIs. Built-in operation-copy helpers preserve this audience. Code that constructs a replacement `ApiOperation` must pass `audience: operation.audience` explicitly.
 
 Client generation also removes models reachable exclusively from backend-only operations, including parameter, success-response, and public-error dependencies. Shared client dependencies and independently declared models remain. Services whose operations are all backend-only do not produce empty client APIs; retained shared models are moved to module references when necessary.
+
+### Internal operations
+
+Operations and modules are public unless marked with `.internal()`, so existing contracts produce the same OpenAPI document. Built-in operation-copy helpers, REST resource sub-operations and API major resolution preserve the mark. Code that constructs a replacement `ApiOperation` must pass `isInternal: operation.isInternal` explicitly. See [Internal operations and modules](#internal-operations-and-modules).
 
 ### TypeScript backend middleware and thrown errors
 

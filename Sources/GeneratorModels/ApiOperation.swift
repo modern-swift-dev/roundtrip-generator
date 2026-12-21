@@ -38,6 +38,9 @@ public struct ApiOperation: Sendable {
     /// Controls whether client targets expose this operation.
     public private(set) var audience: ApiOperationAudience
 
+    /// Whether the OpenAPI target leaves this operation out. Server and client targets generate it as usual.
+    public private(set) var isInternal: Bool
+
     /// The API majors serving this operation. Empty when the operation is unversioned.
     ///
     /// > Resolve majors with ``ApiPackage/major(_:pathPrefix:)`` or ``ApiPackage/allMajors(pathPrefix:)`` before generating code.
@@ -123,9 +126,11 @@ public struct ApiOperation: Sendable {
         publicErrors: [ApiPublicError] = [],
         extraImports: [ApiImport],
         audience: ApiOperationAudience = .all,
+        isInternal: Bool = false,
         majors: Set<ApiMajor> = [],
     ) {
         self.audience = audience
+        self.isInternal = isInternal
         self.majors = majors
         self.name = name
         self.method = method
@@ -167,6 +172,7 @@ extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors ?? self.majors,
         )
     }
@@ -179,6 +185,15 @@ public extension ApiOperation {
     func backendOnly() -> ApiOperation {
         var copy = self
         copy.audience = .backendOnly
+        return copy
+    }
+
+    /// Leaves this operation out of the OpenAPI document, keeping it in every server and client target.
+    ///
+    /// Schemas only internal operations use are left out too. Independent of ``backendOnly()``.
+    func `internal`() -> ApiOperation {
+        var copy = self
+        copy.isInternal = true
         return copy
     }
 
@@ -206,6 +221,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -249,6 +265,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -292,6 +309,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -320,6 +338,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -346,6 +365,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports + extras,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -370,6 +390,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -394,6 +415,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -418,6 +440,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -442,6 +465,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -466,6 +490,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }
@@ -490,6 +515,7 @@ public extension ApiOperation {
             publicErrors: publicErrors,
             extraImports: extraImports,
             audience: audience,
+            isInternal: isInternal,
             majors: majors,
         )
     }

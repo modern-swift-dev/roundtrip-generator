@@ -9,12 +9,16 @@ public enum OpenApiYamlPackageGeneratorError: Error, Equatable {
 }
 
 public struct OpenApiYamlPackageGenerator {
+    /// The documented contract: the given package without its internal operations and modules.
     public let package: ApiPackage
     public let options: OpenApiYamlGeneratorOptions
+    private let contract: ApiPackage
 
+    /// - parameter package: The contract to document. Its internal operations and modules are left out.
     public init(package: ApiPackage, options: OpenApiYamlGeneratorOptions = .init()) {
-        self.package = package
+        self.package = package.documentedPackage
         self.options = options
+        contract = package
     }
 
     public func write() throws {
@@ -30,7 +34,8 @@ public struct OpenApiYamlPackageGenerator {
     }
 
     private func render() throws -> String {
-        try package.requireResolvedMajors()
+        try contract.requireResolvedMajors()
+        try contract.validateInternalReferences()
         try package.validateEventStreams()
         try package.validateMessageChannels()
         try validateUniqueMethodAndPath()
