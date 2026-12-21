@@ -373,6 +373,26 @@ try {
     assert.equal(chatProbe.clientVersion, "header");
     overridden.socket.close(1000);
     await overridden.closed;
+    // A page cannot forge the headers that browsers and proxies set.
+    await new Promise((resolve, reject) => {
+        const upgradeServer = http.createServer();
+        attachGeneratedWebSockets(upgradeServer, (request, response) => {
+            const forged = Object.entries(request.headers).filter(([, value]) => value === "forged").map(([name]) => name);
+            response.end();
+            upgradeServer.close();
+            try {
+                assert.deepEqual(forged, ["x-tenant-id"]);
+                resolve();
+            } catch (error) {
+                reject(error);
+            }
+        });
+        upgradeServer.listen(0, () => {
+            const names = ["Cookie", "Origin", "Forwarded", "X-Forwarded-For", "x-real-ip", "Sec-Fetch-Site", "Proxy-Authorization", "X-Tenant-Id"];
+            const protocols = ["roundtrip", ...names.map((name) => headerProtocol(name, "forged"))];
+            connect(`ws://127.0.0.1:${upgradeServer.address().port}/`, { protocols }).catch(() => undefined);
+        });
+    });
     const native = await connect(chatUrl, { headers: { Authorization: "Bearer future-user" } });
     assert.equal(native.socket.protocol, "");
     assert.equal(chatProbe.clientVersion, undefined);

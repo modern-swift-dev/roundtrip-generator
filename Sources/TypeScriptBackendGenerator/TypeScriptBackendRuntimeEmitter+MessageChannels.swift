@@ -1,3 +1,5 @@
+import GeneratorModels
+
 extension TypeScriptBackendRuntimeEmitter {
     var messageChannelImports: String {
         """
@@ -10,7 +12,9 @@ extension TypeScriptBackendRuntimeEmitter {
 
     /// Serves message channels: the upgrade hand-off to the Express app, subprotocol headers, framing, limits, keep-alive and cancellation.
     var messageChannelRuntime: String {
-        #"""
+        let reservedHeaders = ApiMessageChannel.reservedSubprotocolHeaders.map(\.backendStringLiteral).joined(separator: ", ")
+        let reservedPrefixes = ApiMessageChannel.reservedSubprotocolHeaderPrefixes.map(\.backendStringLiteral).joined(separator: ", ")
+        return #"""
         /** A channel message as one text frame carries it: its wire name and, for a message with data, its JSON data. */
         export interface GeneratedChannelMessageEnvelope {
             readonly type: string;
@@ -80,6 +84,9 @@ extension TypeScriptBackendRuntimeEmitter {
 
         const generatedUpgrades = new WeakMap<IncomingMessage, GeneratedUpgrade>();
         const generatedHeaderSubprotocolPrefix = "roundtrip.header.";
+        /** Headers that browsers and proxies set and servers trust, which a page must not choose through a subprotocol entry. */
+        const generatedReservedSubprotocolHeaders: ReadonlySet<string> = new Set([\#(reservedHeaders)]);
+        const generatedReservedSubprotocolHeaderPrefixes: readonly string[] = [\#(reservedPrefixes)];
 
         /**
          * Serves the generated message channels of `app` on `server`. Call it once, after `listen()`.
@@ -108,7 +115,7 @@ extension TypeScriptBackendRuntimeEmitter {
             return request.headers.upgrade?.toLowerCase() === "websocket" ? upgrade : undefined;
         }
 
-        /** Copies each `roundtrip.header.<name>.<value>` subprotocol into the request headers, unless the request carries that header. */
+        /** Copies each `roundtrip.header.<name>.<value>` subprotocol into the request headers, unless the request carries that header or it is reserved. */
         function applyGeneratedHeaderSubprotocols(request: IncomingMessage): void {
             const offered = request.headers["sec-websocket-protocol"];
             if (typeof offered !== "string") {
@@ -126,6 +133,9 @@ extension TypeScriptBackendRuntimeEmitter {
                     continue;
                 }
                 const key = name.toLowerCase();
+                if (generatedReservedSubprotocolHeaders.has(key) || generatedReservedSubprotocolHeaderPrefixes.some((prefix) => key.startsWith(prefix))) {
+                    continue;
+                }
                 if (request.headers[key] === undefined) {
                     request.headers[key] = value;
                 }

@@ -602,6 +602,9 @@ export interface GeneratedUpgrade {
 
 const generatedUpgrades = new WeakMap<IncomingMessage, GeneratedUpgrade>();
 const generatedHeaderSubprotocolPrefix = "roundtrip.header.";
+/** Headers that browsers and proxies set and servers trust, which a page must not choose through a subprotocol entry. */
+const generatedReservedSubprotocolHeaders: ReadonlySet<string> = new Set(["cf-connecting-ip", "connection", "content-length", "cookie", "expect", "forwarded", "host", "keep-alive", "origin", "referer", "te", "trailer", "transfer-encoding", "true-client-ip", "upgrade", "via", "x-client-ip", "x-cluster-client-ip", "x-real-ip"]);
+const generatedReservedSubprotocolHeaderPrefixes: readonly string[] = ["proxy-", "sec-", "x-forwarded-"];
 
 /**
  * Serves the generated message channels of `app` on `server`. Call it once, after `listen()`.
@@ -630,7 +633,7 @@ export function takeGeneratedUpgrade(request: IncomingMessage): GeneratedUpgrade
     return request.headers.upgrade?.toLowerCase() === "websocket" ? upgrade : undefined;
 }
 
-/** Copies each `roundtrip.header.<name>.<value>` subprotocol into the request headers, unless the request carries that header. */
+/** Copies each `roundtrip.header.<name>.<value>` subprotocol into the request headers, unless the request carries that header or it is reserved. */
 function applyGeneratedHeaderSubprotocols(request: IncomingMessage): void {
     const offered = request.headers["sec-websocket-protocol"];
     if (typeof offered !== "string") {
@@ -648,6 +651,9 @@ function applyGeneratedHeaderSubprotocols(request: IncomingMessage): void {
             continue;
         }
         const key = name.toLowerCase();
+        if (generatedReservedSubprotocolHeaders.has(key) || generatedReservedSubprotocolHeaderPrefixes.some((prefix) => key.startsWith(prefix))) {
+            continue;
+        }
         if (request.headers[key] === undefined) {
             request.headers[key] = value;
         }

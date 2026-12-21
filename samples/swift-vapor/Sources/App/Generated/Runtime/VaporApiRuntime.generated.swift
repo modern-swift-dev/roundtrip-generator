@@ -329,8 +329,15 @@ public struct GeneratedMessageChannel<
     private static var headerEntryPrefix: String {
         "roundtrip.header."
     }
+    /// Whether browsers or proxies set the header and servers trust it, so that a page must not choose it
+    /// through a subprotocol entry.
+    private static func isReserved(header name: String) -> Bool {
+        let name = name.lowercased()
+        return ["cf-connecting-ip", "connection", "content-length", "cookie", "expect", "forwarded", "host", "keep-alive", "origin", "referer", "te", "trailer", "transfer-encoding", "true-client-ip", "upgrade", "via", "x-client-ip", "x-cluster-client-ip", "x-real-ip"].contains(name)
+            || ["proxy-", "sec-", "x-forwarded-"].contains(where: name.hasPrefix)
+    }
     /// Validates the handshake and adds the headers carried as `roundtrip.header.<name>.<value>` subprotocol
-    /// entries to the request, unless the request carries a header with the same name.
+    /// entries to the request, unless the header is reserved or the request carries one with the same name.
     /// A request without `Upgrade: websocket` gets `426 Upgrade Required`, and a malformed handshake `400`.
     public init(request: Request) throws {
         guard request.headers[canonicalForm: "Upgrade"].contains(where: { $0.lowercased() == "websocket"
@@ -341,7 +348,7 @@ public struct GeneratedMessageChannel<
             throw Abort(.badRequest, reason: "Invalid WebSocket handshake")
         }
         let carried = Self.subprotocols(request.headers).compactMap(Self.header(entry:))
-        for (name, value) in carried where !request.headers.contains(name: name) {
+        for (name, value) in carried where !Self.isReserved(header: name) && !request.headers.contains(name: name) {
             request.headers.add(name: name, value: value)
         }
         self.request = request

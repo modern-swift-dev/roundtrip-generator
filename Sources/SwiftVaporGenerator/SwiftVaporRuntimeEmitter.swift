@@ -1,3 +1,4 @@
+import GeneratorModels
 import SwiftApiGenerator
 import SwiftSyntax
 import SwiftSyntaxBuilder
@@ -627,10 +628,21 @@ struct SwiftVaporRuntimeEmitter {
                 try VariableDeclSyntax("private let configuration: GeneratedMessageChannelConfiguration")
                 try VariableDeclSyntax(#"private static var subprotocol: String { "roundtrip" }"#)
                 try VariableDeclSyntax(#"private static var headerEntryPrefix: String { "roundtrip.header." }"#)
+                try FunctionDeclSyntax(
+                    """
+                    /// Whether browsers or proxies set the header and servers trust it, so that a page must not choose it
+                    /// through a subprotocol entry.
+                    private static func isReserved(header name: String) -> Bool {
+                        let name = name.lowercased()
+                        return \(literal: ApiMessageChannel.reservedSubprotocolHeaders).contains(name)
+                            || \(literal: ApiMessageChannel.reservedSubprotocolHeaderPrefixes).contains(where: name.hasPrefix)
+                    }
+                    """,
+                )
                 try InitializerDeclSyntax(
                     """
                     /// Validates the handshake and adds the headers carried as `roundtrip.header.<name>.<value>` subprotocol
-                    /// entries to the request, unless the request carries a header with the same name.
+                    /// entries to the request, unless the header is reserved or the request carries one with the same name.
                     /// A request without `Upgrade: websocket` gets `426 Upgrade Required`, and a malformed handshake `400`.
                     public init(request: Request) throws {
                         guard request.headers[canonicalForm: "Upgrade"].contains(where: { $0.lowercased() == "websocket" }) else {
@@ -640,7 +652,7 @@ struct SwiftVaporRuntimeEmitter {
                             throw Abort(.badRequest, reason: "Invalid WebSocket handshake")
                         }
                         let carried = Self.subprotocols(request.headers).compactMap(Self.header(entry:))
-                        for (name, value) in carried where !request.headers.contains(name: name) {
+                        for (name, value) in carried where !Self.isReserved(header: name) && !request.headers.contains(name: name) {
                             request.headers.add(name: name, value: value)
                         }
                         self.request = request

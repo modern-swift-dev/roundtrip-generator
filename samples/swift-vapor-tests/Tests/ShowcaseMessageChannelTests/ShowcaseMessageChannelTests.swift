@@ -233,6 +233,24 @@ import Vapor
         }
     }
 
+    @Test func `subprotocol entries cannot forge headers that browsers and proxies set`() async throws {
+        let app = try await Application.make(.testing)
+        let names = ["Cookie", "Origin", "Forwarded", "X-Forwarded-For", "x-real-ip", "Sec-Fetch-Site", "Proxy-Authorization", "X-Tenant-Id"]
+        let entries = names.map { "roundtrip.header.\(base64URL($0)).\(base64URL("forged"))" }
+        let request = Request(application: app, headers: [
+            "Upgrade": "websocket",
+            "Connection": "Upgrade",
+            "Sec-WebSocket-Version": "13",
+            "Sec-WebSocket-Key": "dGhlIHNhbXBsZSBub25jZQ==",
+            "Sec-WebSocket-Protocol": entries.joined(separator: ",")
+        ], on: app.eventLoopGroup.next())
+
+        _ = try GeneratedMessageChannel<ShowcaseWebSocketsChatOperationClientMessage, ShowcaseWebSocketsChatOperationServerMessage>(request: request)
+
+        #expect(request.headers.filter { $0.value == "forged" }.map(\.name) == ["X-Tenant-Id"])
+        try await app.asyncShutdown()
+    }
+
     @Test func `a client that offers no subprotocol is accepted without one`() async throws {
         try await withChatServer { server in
             let connection = try await server.rawHandshake(headers: [("Authorization", "Bearer sample"), ("X-Client-Version", "3.0.0")])

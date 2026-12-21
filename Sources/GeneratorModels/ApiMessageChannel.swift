@@ -42,4 +42,15 @@ public struct ApiMessageChannel: Sendable {
     public var dataTypes: [ApiTypeSchema] {
         (clientMessages + serverMessages).compactMap(\.dataType)
     }
+
+    /// Lowercase names of headers that generated servers ignore in `roundtrip.header.<name>.<value>` subprotocol entries.
+    ///
+    /// A page chooses these entries freely, while servers trust these headers because a browser or a proxy sets them.
+    public static let reservedSubprotocolHeaders = [
+        "cf-connecting-ip", "connection", "content-length", "cookie", "expect", "forwarded", "host", "keep-alive", "origin", "referer", "te",
+        "trailer", "transfer-encoding", "true-client-ip", "upgrade", "via", "x-client-ip", "x-cluster-client-ip", "x-real-ip"
+    ]
+
+    /// Lowercase prefixes of further header names ignored like ``reservedSubprotocolHeaders``.
+    public static let reservedSubprotocolHeaderPrefixes = ["proxy-", "sec-", "x-forwarded-"]
 }

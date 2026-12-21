@@ -1,10 +1,15 @@
 import Foundation
+import GeneratorBuilder
+import GeneratorModels
 
 /// The runtime that serves message channels with spring-websocket, generated only for packages that declare one, so
 /// packages without channels do not depend on spring-websocket.
 struct KotlinSpringBootMessageChannelRuntimeEmitter {
     func file(packageName: String) -> KotlinSpringBootGeneratedTextFile {
-        KotlinSpringBootGeneratedTextFile(
+        let reservedHeaders = ApiMessageChannel.reservedSubprotocolHeaders
+            .map { "\($0.kotlinSpringBootStringLiteral),".prepad(4) }.joined(separator: "\n")
+        let reservedPrefixes = ApiMessageChannel.reservedSubprotocolHeaderPrefixes.map(\.kotlinSpringBootStringLiteral).joined(separator: ", ")
+        return KotlinSpringBootGeneratedTextFile(
             relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/ApiMessageChannels.kt",
             contents: KotlinSpringBootFileEmitter.render(
                 packageName: packageName,
@@ -109,6 +114,7 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                                 .map { it.trim() }
                                 .filter { it.startsWith(HEADER_PREFIX) }
                                 .mapNotNull { decode(it.removePrefix(HEADER_PREFIX)) }
+                                .filterNot { (name, _) -> isReserved(name.lowercase()) }
                                 .forEach { (name, value) -> merge(name, listOf(value)) { values, added -> values + added } }
                         }
 
@@ -169,6 +175,17 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                             }
 
                         private const val HEADER_PREFIX = "roundtrip.header."
+
+                        // Headers that browsers and proxies set and servers trust, which a page must not choose through a
+                        // subprotocol entry.
+                        private val RESERVED_HEADERS =
+                            setOf(
+                \#(reservedHeaders)
+                            )
+                        private val RESERVED_HEADER_PREFIXES = listOf(\#(reservedPrefixes))
+
+                        private fun isReserved(name: String): Boolean =
+                            name in RESERVED_HEADERS || RESERVED_HEADER_PREFIXES.any { name.startsWith(it) }
                     }
                 }
 

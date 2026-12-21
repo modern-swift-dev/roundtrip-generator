@@ -18,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Value
@@ -28,6 +29,7 @@ import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpStatus
+import org.springframework.mock.web.MockHttpServletRequest
 import org.springframework.web.server.ResponseStatusException
 import java.io.DataInputStream
 import java.net.Socket
@@ -269,6 +271,17 @@ class MessageChannelHttpTest {
         assertEquals("roundtrip", channel.subprotocol)
         assertEquals("2.1.0", ChatService.lastRequest?.clientVersion)
         assertEquals("Bearer good", ChatService.lastRequest?.apiKey)
+    }
+
+    @Test
+    fun subprotocolEntriesCannotForgeHeadersThatBrowsersAndProxiesSet() {
+        val reserved = listOf("Cookie", "Origin", "Forwarded", "X-Forwarded-For", "x-real-ip", "Sec-Fetch-Site", "Proxy-Authorization")
+        val entries = (reserved + "X-Tenant-Id").joinToString { "roundtrip.header.${encode(it)}.${encode("forged")}" }
+        val request = GeneratedHandshakeRequest(MockHttpServletRequest().apply { addHeader("Sec-WebSocket-Protocol", entries) })
+
+        reserved.forEach { assertNull(request.getHeader(it), it) }
+        assertEquals("forged", request.getHeader("X-Tenant-Id"))
+        assertEquals(listOf("Sec-WebSocket-Protocol", "X-Tenant-Id"), request.headerNames.toList())
     }
 
     @Test

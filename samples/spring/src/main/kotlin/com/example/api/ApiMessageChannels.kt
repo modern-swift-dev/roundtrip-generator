@@ -100,6 +100,7 @@ class GeneratedHandshakeRequest(
                 .map { it.trim() }
                 .filter { it.startsWith(HEADER_PREFIX) }
                 .mapNotNull { decode(it.removePrefix(HEADER_PREFIX)) }
+                .filterNot { (name, _) -> isReserved(name.lowercase()) }
                 .forEach { (name, value) -> merge(name, listOf(value)) { values, added -> values + added } }
         }
 
@@ -160,6 +161,35 @@ class GeneratedHandshakeRequest(
             }
 
         private const val HEADER_PREFIX = "roundtrip.header."
+
+        // Headers that browsers and proxies set and servers trust, which a page must not choose through a
+        // subprotocol entry.
+        private val RESERVED_HEADERS =
+            setOf(
+                "cf-connecting-ip",
+                "connection",
+                "content-length",
+                "cookie",
+                "expect",
+                "forwarded",
+                "host",
+                "keep-alive",
+                "origin",
+                "referer",
+                "te",
+                "trailer",
+                "transfer-encoding",
+                "true-client-ip",
+                "upgrade",
+                "via",
+                "x-client-ip",
+                "x-cluster-client-ip",
+                "x-real-ip",
+            )
+        private val RESERVED_HEADER_PREFIXES = listOf("proxy-", "sec-", "x-forwarded-")
+
+        private fun isReserved(name: String): Boolean =
+            name in RESERVED_HEADERS || RESERVED_HEADER_PREFIXES.any { name.startsWith(it) }
     }
 }
 
