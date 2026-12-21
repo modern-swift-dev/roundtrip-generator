@@ -243,7 +243,7 @@ public struct OpenApiYamlPackageGenerator {
         yaml.map("responses") {
             for status in operation.acceptableStatuses.sorted() {
                 yaml.map(OpenApiYamlWriter.quotedKey("\(status)")) {
-                    yaml.scalar("description", HTTPURLResponse.localizedString(forStatusCode: status).capitalized)
+                    yaml.scalar("description", OpenApiYamlStatusDescription.description(forStatus: status))
                     let success = operation.successResponses.first { $0.status == status }
                     if let success, !success.requiredHeaders.isEmpty {
                         yaml.map("headers") {
@@ -264,7 +264,7 @@ public struct OpenApiYamlPackageGenerator {
             }
             for error in operation.publicErrors.sorted(by: { $0.status < $1.status }) {
                 yaml.map(OpenApiYamlWriter.quotedKey("\(error.status)")) {
-                    yaml.scalar("description", HTTPURLResponse.localizedString(forStatusCode: error.status).capitalized)
+                    yaml.scalar("description", OpenApiYamlStatusDescription.description(forStatus: error.status))
                     if error.status.canCarryResponseBody {
                         renderResponseContent(error.response, &yaml, context: context)
                     }
