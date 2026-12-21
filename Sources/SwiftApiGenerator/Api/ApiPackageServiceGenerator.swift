@@ -37,10 +37,12 @@ struct ApiPackageServiceGenerator {
                         public let restClient: any RestClientProtocol
                         """,
                     )
-                    try VariableDeclSyntax(
+                    DeclSyntax(
                         """
-                        /// The subject that publishes all `ApiError`
-                        public let errorSubject: PassthroughSubject<ApiError, Never> = .init()
+                        #if canImport(Combine)
+                            /// The subject that publishes all `ApiError`
+                            public let errorSubject: PassthroughSubject<ApiError, Never> = .init()
+                        #endif
                         """,
                     )
 
@@ -62,13 +64,7 @@ struct ApiPackageServiceGenerator {
                             networkService: any NetworkServiceProtocol,
                             httpHeaderProvider: any DefaultHttpHeaderProvider
                         ) {
-                            restClient = RestClient(
-                                baseURLProvider: baseURLProvider,
-                                apiKeyProvider: apiKeyProvider,
-                                service: networkService,
-                                headerProvider: httpHeaderProvider,
-                                errorSubject: errorSubject
-                            )
+                        \(raw: Self.restClientAssignment)
                         \(raw: modulesWithDefinitions.map { module in
                             "    \(module.swiftModulePropertyName) = \(module.swiftApiModuleTypeName)(client: restClient)"
                         }.joined(separator: "\n"))
@@ -88,13 +84,7 @@ struct ApiPackageServiceGenerator {
                             "    \(module.swiftModulePropertyName): \(module.swiftApiModuleTypeName)"
                         }.joined(separator: ",\n"))
                         ) {
-                            restClient = RestClient(
-                                baseURLProvider: baseURLProvider,
-                                apiKeyProvider: apiKeyProvider,
-                                service: networkService,
-                                headerProvider: httpHeaderProvider,
-                                errorSubject: errorSubject
-                            )
+                        \(raw: Self.restClientAssignment)
                         \(raw: modulesWithDefinitions.map { module in
                             "    self.\(module.swiftModulePropertyName) = \(module.swiftModulePropertyName)"
                         }.joined(separator: "\n"))
@@ -107,6 +97,25 @@ struct ApiPackageServiceGenerator {
 
         return SwiftSyntaxNode(source)
     }
+
+    private static let restClientAssignment = """
+        #if canImport(Combine)
+            restClient = RestClient(
+                baseURLProvider: baseURLProvider,
+                apiKeyProvider: apiKeyProvider,
+                service: networkService,
+                headerProvider: httpHeaderProvider,
+                errorSubject: errorSubject
+            )
+        #else
+            restClient = RestClient(
+                baseURLProvider: baseURLProvider,
+                apiKeyProvider: apiKeyProvider,
+                service: networkService,
+                headerProvider: httpHeaderProvider
+            )
+        #endif
+    """
 
     private static func importDeclaration(_ value: ApiImport) -> DeclSyntax {
         SwiftImport(name: value.name, annotation: value.annotation).declaration

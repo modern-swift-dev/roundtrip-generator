@@ -11,7 +11,7 @@ struct SwiftImportsDXTests {
             referencedModules: [], references: [], commonReferences: [],
             imports: [.init(name: "RoundTrip", annotation: "@preconcurrency"), "Custom", "Custom"],
         )
-        #expect(package.swiftImports.map(\.name) == ["Custom", "Foundation", "RoundTrip", "RoundTripREST"])
+        #expect(package.swiftImports.map(\.name) == ["Custom", "Foundation", "FoundationNetworking", "RoundTrip", "RoundTripREST"])
         #expect(package.swiftImports.first { $0.name == "RoundTrip" }?.annotation == "@preconcurrency")
     }
 
@@ -22,5 +22,21 @@ struct SwiftImportsDXTests {
         let code = ApiOperationGenerator(operation: operation).swiftCode(parentClassName: "Users", imports: imports).toString()
         #expect(code.components(separatedBy: "import Foundation").count == 2)
         #expect(code.contains("@preconcurrency import Foundation"))
+    }
+
+    @Test func `imports modules that exist on some platforms only behind can import`() {
+        #expect(SwiftImport(name: "FoundationNetworking").toString() == """
+        #if canImport(FoundationNetworking)
+            import FoundationNetworking
+        #endif
+
+        """)
+        #expect(SwiftImport(name: "Combine", annotation: "preconcurrency").toString() == """
+        #if canImport(Combine)
+            @preconcurrency import Combine
+        #endif
+
+        """)
+        #expect(SwiftImport(name: "Foundation").toString() == "import Foundation")
     }
 }

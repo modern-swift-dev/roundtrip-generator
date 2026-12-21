@@ -30,8 +30,20 @@ struct SwiftImport: BodyNode, ExpressibleByStringLiteral {
     }
 
     var declaration: DeclSyntax {
-        DeclSyntax(importDeclaration)
+        guard Self.platformConditionalModules.contains(name) else {
+            return DeclSyntax(importDeclaration)
+        }
+        return DeclSyntax(
+            """
+            #if canImport(\(raw: name))
+                \(importDeclaration)
+            #endif
+            """,
+        )
     }
+
+    /// Modules that exist on some platforms only: `Combine` on Apple platforms, `FoundationNetworking` on Linux.
+    private static let platformConditionalModules: Set<String> = ["Combine", "FoundationNetworking"]
 
     var importDeclaration: ImportDeclSyntax {
         SwiftGeneratedSyntax.parse("import") {

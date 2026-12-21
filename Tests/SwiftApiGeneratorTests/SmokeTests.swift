@@ -812,6 +812,26 @@ import Testing
         }
     }
 
+    @Test func `garbage tolerant dynamic object does not import the apple only os module`() throws {
+        let payload = ApiTypeSchema.object(typeName: "Payload", properties: [
+            .string("value")
+        ])
+        let dynamicObject = ApiTypeSchema.dynamicObject(
+            typeName: "Event",
+            objectTypes: [
+                (objectTypeName: "payload", objectTypeRawName: "payload", objectType: payload)
+            ],
+            supportGarbage: true,
+        )
+        let package = ApiPackage(
+            name: "TestApi", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [], referencedModules: [],
+            references: [dynamicObject], commonReferences: [], imports: [],
+        )
+
+        let file = try #require(ApiPackageGenerator(package: package).generatedFiles().first { $0.contents.contains("case garbage") })
+        #expect(!file.contents.contains("import os"))
+    }
+
     @Test func `dynamic object validator rejects duplicate nested type declarations`() {
         let firstPayload = ApiTypeSchema.object(typeName: "Payload", properties: [
             .string("value")
@@ -2603,7 +2623,31 @@ import Testing
         let apiModules = directory.appendingPathComponent("ApiModules.generated.swift")
         #expect(FileManager.default.fileExists(atPath: apiModules.path))
         let contents = try String(contentsOf: apiModules, encoding: .utf8)
-        #expect(contents.contains("import Combine"))
+        // Combine and RestClient's error subject exist on Apple platforms only.
+        #expect(contents.contains("""
+        #if canImport(Combine)
+            import Combine
+        #endif
+        """))
+        #expect(contents.contains("""
+            #if canImport(Combine)
+                /// The subject that publishes all `ApiError`
+                public let errorSubject: PassthroughSubject<ApiError, Never> = .init()
+            #endif
+        """))
+        #expect(contents.contains("""
+                        headerProvider: httpHeaderProvider,
+                        errorSubject: errorSubject
+                    )
+                #else
+                    restClient = RestClient(
+                        baseURLProvider: baseURLProvider,
+                        apiKeyProvider: apiKeyProvider,
+                        service: networkService,
+                        headerProvider: httpHeaderProvider
+                    )
+                #endif
+        """))
     }
 
     @Test func `package generator emits round trip imports without blanket swift lint disables`() throws {

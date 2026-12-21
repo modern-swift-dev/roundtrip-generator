@@ -54,7 +54,7 @@ struct ApiTypeSchemaGenerator {
             throw ApiValidationError.failed("Output directory must be a file URL: \(url)")
         }
 
-        var imports = dataType.allImports + imports
+        let imports = dataType.allImports + imports
         var outputTypeName = ""
         switch dataType {
             case let .object(typeName, _, _, _, _, _):
@@ -63,10 +63,7 @@ struct ApiTypeSchemaGenerator {
                 outputTypeName = typeName
             case let .intEnum(typeName, _, _, _):
                 outputTypeName = typeName
-            case let .dynamicObject(typeName, _, _, _, _, supportGarbage, _, _, _):
-                if supportGarbage {
-                    imports.append(ApiImport(stringLiteral: "os"))
-                }
+            case let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
                 outputTypeName = typeName
             default:
                 break

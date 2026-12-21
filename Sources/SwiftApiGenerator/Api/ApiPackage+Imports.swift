@@ -2,8 +2,9 @@ import GeneratorModels
 
 extension ApiPackage {
     /// Keep explicitly annotated imports while adding the Swift runtime dependencies.
+    /// `FoundationNetworking` holds `URLRequest` and `URLSession` on Linux.
     var swiftImports: [ApiImport] {
-        (imports + ["Foundation", "RoundTrip", "RoundTripREST"]).swiftUniqueImports
+        (imports + ["Foundation", "FoundationNetworking", "RoundTrip", "RoundTripREST"]).swiftUniqueImports
     }
 }
 
