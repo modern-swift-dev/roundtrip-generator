@@ -1243,6 +1243,8 @@ class TokenSecurity : GeneratedSecurityMiddleware {
 }
 ```
 
+Without an `Authorization` header, your middleware chooses the response. If it accepts the request anyway, the controller answers `400`, because the service request needs the header. Spring binds every other parameter and the body before the controller runs, so a request that also misses a required parameter or has a malformed body gets its `400` before the middleware sees it. To reject unauthenticated requests before that, use a servlet filter such as Spring Security.
+
 `AllowAllGeneratedSecurityMiddleware` accepts every request. Declare it as a bean yourself only when something in front of the application, such as Spring Security, already authenticates requests, or in tests.
 
 ### Spring Boot event streams

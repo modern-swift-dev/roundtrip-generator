@@ -958,7 +958,12 @@ import Testing
         #expect(
             output.contains("@CookieValue(\"session_id\", required = false) sessionId: String? = null"),
         )
-        #expect(output.contains("@RequestHeader(\"Authorization\") apiKey: String"))
+        #expect(output.contains("@RequestHeader(\"Authorization\", required = false) apiKey: String?,"))
+        #expect(
+            output.contains(
+                "apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, \"Missing Authorization header\")",
+            ),
+        )
         #expect(output.contains("visibility = visibility?.let { this.badRequestOnParse { Visibility.fromValue(it) } }"))
         #expect(output.contains("createdAt = createdAt?.let { this.badRequestOnParse { Instant.parse(it) } }"))
         #expect(output.contains("@RequestBody body: User"))

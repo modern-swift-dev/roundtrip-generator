@@ -9,6 +9,7 @@ import com.example.api.showcase.transport.models.DeleteReceiptRequest
 import com.example.api.showcase.transport.models.UploadReceipt
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.Part
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @RestController
 class ShowcaseTransportController(
@@ -33,7 +35,7 @@ class ShowcaseTransportController(
     suspend fun uploadMultipart(
         servletRequest: HttpServletRequest,
         @RequestParam("compress", required = false) compress: Boolean = false,
-        @RequestHeader("Authorization") apiKey: String,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestPart("file", required = false) `file`: Part?,
         @RequestPart("metadata", required = false) metadata: Part?,
         @RequestPart("attachments", required = false) attachments: List<@JvmSuppressWildcards Part>?,
@@ -43,7 +45,7 @@ class ShowcaseTransportController(
         val serviceRequest =
             ShowcaseTransportUploadMultipartRequest(
                 compress = compress,
-                apiKey = apiKey,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body =
                     mapOf(
                         "file" to listOfNotNull(`file`?.let(GeneratedMultipartPart::from)),
@@ -58,14 +60,14 @@ class ShowcaseTransportController(
     @PostMapping("/showcase/uploads/file", consumes = [MediaType.APPLICATION_OCTET_STREAM_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun uploadFile(
         servletRequest: HttpServletRequest,
-        @RequestHeader("Authorization") apiKey: String,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: ByteArray,
     ): ResponseEntity<UploadReceipt> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.Transport.UploadFile")
         security.requireAuthorization(securityRequest)
         val serviceRequest =
             ShowcaseTransportUploadFileRequest(
-                apiKey = apiKey,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = body,
             )
         val serviceResponse = service.uploadFile(serviceRequest)
@@ -76,7 +78,7 @@ class ShowcaseTransportController(
     suspend fun uploadBinary(
         servletRequest: HttpServletRequest,
         @RequestHeader("Content-MD5", required = false) contentMd5: String? = null,
-        @RequestHeader("Authorization") apiKey: String,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.Transport.UploadBinary")
@@ -84,7 +86,7 @@ class ShowcaseTransportController(
         val serviceRequest =
             ShowcaseTransportUploadBinaryRequest(
                 contentMd5 = contentMd5,
-                apiKey = apiKey,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = body,
             )
         val serviceResponse = service.uploadBinary(serviceRequest)
@@ -94,14 +96,14 @@ class ShowcaseTransportController(
     @DeleteMapping("/showcase/uploads", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun deleteWithBody(
         servletRequest: HttpServletRequest,
-        @RequestHeader("Authorization") apiKey: String,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: DeleteReceiptRequest,
     ): ResponseEntity<UploadReceipt> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.Transport.DeleteWithBody")
         security.requireAuthorization(securityRequest)
         val serviceRequest =
             ShowcaseTransportDeleteWithBodyRequest(
-                apiKey = apiKey,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = body,
             )
         val serviceResponse = service.deleteWithBody(serviceRequest)

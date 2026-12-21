@@ -632,9 +632,13 @@ struct KotlinSpringBootOperationEmitter {
     }
 
     private func controllerParameter(_ parameter: ApiParameter) -> String {
+        if parameter.isGeneratedRequiredAuthorizationHeader {
+            // Optional here, so that a request without it reaches the security middleware, which decides its status.
+            return "@RequestHeader(\(parameter.rawName.kotlinSpringBootStringLiteral), required = false) \(parameter.propertyName.kotlinSpringBootPropertyName): String?"
+        }
         let propertyName = parameter.propertyName.kotlinSpringBootPropertyName
         let typeName = parameter.dataType.kotlinSpringBootBindingTypeName(options: options)
-        let defaultValue = parameterBindingDefaultValue(parameter)
+        let defaultValue = parameter.dataType.kotlinSpringBootBindingDefaultValue(options: options)
         let nullable = parameter.isRequired || defaultValue != nil ? "" : "?"
         let typeDeclaration = "\(typeName.declaration)\(nullable)"
         let required = parameter.isRequired && defaultValue == nil ? "" : ", required = false"
@@ -754,13 +758,6 @@ struct KotlinSpringBootOperationEmitter {
         return parameter.dataType.kotlinSpringBootDefaultValue(options: options)
     }
 
-    private func parameterBindingDefaultValue(_ parameter: ApiParameter) -> String? {
-        if parameter.isGeneratedRequiredAuthorizationHeader {
-            return nil
-        }
-        return parameter.dataType.kotlinSpringBootBindingDefaultValue(options: options)
-    }
-
     private func serviceRequestDeclaration(_ operation: ApiOperation) -> String {
         let expression = serviceRequestExpression(operation)
         if expression.contains("\n") {
@@ -776,8 +773,12 @@ struct KotlinSpringBootOperationEmitter {
         let requestName = operation.kotlinSpringBootRequestTypeName(
             moduleName: module.name, definitionName: definition.name,
         )
+        let authorization = operation.expandedParameters.first(where: \.isGeneratedRequiredAuthorizationHeader)?
+            .propertyName.kotlinSpringBootPropertyName
         let arguments = requestProperties(operation).map { item in
-            let value = serviceRequestValueExpression(item: item, operation: operation)
+            let value = item.property.name == authorization
+                ? "\(item.property.name) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, \"Missing Authorization header\")"
+                : serviceRequestValueExpression(item: item, operation: operation)
             return "\(item.property.name) =\(value.hasPrefix("\n") ? "" : " ")\(value)"
         }
         guard !arguments.isEmpty else {
@@ -1112,7 +1113,11 @@ struct KotlinSpringBootOperationEmitter {
             "org.springframework.web.bind.annotation.RequestPart",
             "org.springframework.web.bind.annotation.RestController"
         ])
-        if needsParseBadRequestHelper {
+        let requiresAuthorizationHeader = routableOperations.contains { operation in
+            operation.response.messageChannel == nil
+                && operation.expandedParameters.contains(where: \.isGeneratedRequiredAuthorizationHeader)
+        }
+        if needsParseBadRequestHelper || requiresAuthorizationHeader {
             imports.formUnion([
                 "org.springframework.http.HttpStatus",
                 "org.springframework.web.server.ResponseStatusException"

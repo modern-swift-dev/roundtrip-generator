@@ -7,6 +7,7 @@ import com.example.api.GeneratedSecurityMiddleware
 import com.example.api.GeneratedSecurityRequest
 import com.example.api.showcase.eventstreams.models.ReportRequest
 import jakarta.servlet.http.HttpServletRequest
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 
 @RestController
@@ -48,14 +50,14 @@ class ShowcaseEventStreamsController(
     @PostMapping("/showcase/events/reports", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
     suspend fun generateReport(
         servletRequest: HttpServletRequest,
-        @RequestHeader("Authorization") apiKey: String,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: ReportRequest,
     ): ResponseEntity<SseEmitter> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.EventStreams.GenerateReport")
         security.requireAuthorization(securityRequest)
         val serviceRequest =
             ShowcaseEventStreamsGenerateReportRequest(
-                apiKey = apiKey,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = body,
             )
         val serviceResponse = service.generateReport(serviceRequest)

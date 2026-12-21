@@ -74,7 +74,7 @@ class ShowcaseSampleModelsController(
     suspend fun createNotification(
         servletRequest: HttpServletRequest,
         @RequestHeader("Idempotency-Key", required = false) idempotencyKey: String? = null,
-        @RequestHeader("Authorization") apiKey: String,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: NotificationEnvelope,
     ): ResponseEntity<NotificationEnvelope> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.SampleModels.CreateNotification")
@@ -82,7 +82,7 @@ class ShowcaseSampleModelsController(
         val serviceRequest =
             ShowcaseSampleModelsCreateNotificationRequest(
                 idempotencyKey = idempotencyKey,
-                apiKey = apiKey,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = body,
             )
         val serviceResponse = service.createNotification(serviceRequest)

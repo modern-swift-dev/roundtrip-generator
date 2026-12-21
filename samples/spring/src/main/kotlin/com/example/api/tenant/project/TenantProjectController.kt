@@ -131,7 +131,7 @@ class TenantProjectController(
         @PathVariable("project_id") projectId: String,
         @RequestParam("cascade", required = false) cascade: Boolean = false,
         @RequestHeader("Idempotency-Key") idempotencyKey: String,
-        @RequestHeader("Authorization") apiKey: String,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
     ): ResponseEntity<IdObject> {
         val securityRequest = GeneratedSecurityRequest(servletRequest, "Tenant.Project.Archive")
         security.requireAuthorization(securityRequest)
@@ -141,7 +141,7 @@ class TenantProjectController(
                 projectId = projectId,
                 cascade = cascade,
                 idempotencyKey = idempotencyKey,
-                apiKey = apiKey,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
             )
         val serviceResponse = service.archive(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 202))
