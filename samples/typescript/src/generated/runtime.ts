@@ -564,7 +564,9 @@ function buildUrl(path: ApiRequestPath, baseUrl: string | URL | undefined, query
             if (!baseUrl) {
                 throw ApiError.invalidUrl();
             }
-            url = new URL(path.path, baseUrl);
+            url = new URL(baseUrl);
+            // Appended to the base URL's own path, if any, instead of replacing it.
+            url = new URL(`${url.pathname.replace(/\/+$/, "")}/${path.path.replace(/^\/+/, "")}`, url);
             break;
         case "absolute":
             url = new URL(path.url);

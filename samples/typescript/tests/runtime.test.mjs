@@ -38,6 +38,29 @@ const http = await import("node:http");
 const { ApiClient, ApiError } = await import("../dist/generated/runtime.js");
 const { ShowcaseEventStreamsApiService } = await import("../dist/generated/operations.js");
 
+test("relative paths are appended to the base URL's path", async () => {
+    const requested = [];
+    const server = http.createServer((request, response) => {
+        requested.push(request.url);
+        response.writeHead(204).end();
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    try {
+        for (const baseUrl of [origin, `${origin}/`, `${origin}/api/v1`, `${origin}/api/v1/`, new URL(`${origin}/api/v1?ignored=1`)]) {
+            for (const path of ["/items/a%2Fb", "items/a%2Fb"]) {
+                await new ApiClient({ baseUrl }).execute({ path: { kind: "relative", path }, method: "GET", queryParameters: { page: "1" } }, [204]);
+            }
+        }
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+
+    const expected = ["/items/a%2Fb?page=1", "/items/a%2Fb?page=1", "/api/v1/items/a%2Fb?page=1", "/api/v1/items/a%2Fb?page=1", "/api/v1/items/a%2Fb?page=1"];
+    assert.deepEqual(requested, expected.flatMap((url) => [url, url]));
+});
+
 async function withStubServer(handler, run) {
     const server = http.createServer(handler);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
