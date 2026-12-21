@@ -1287,6 +1287,8 @@ try OpenApiYamlPackageGenerator(
 
 Generated documents declare `openapi: 3.2.0`. An event-stream operation documents `text/event-stream` content for each acceptable status, with an `itemSchema` that is a `oneOf` over its stream events: each event constrains `event` to its wire name and, when it carries data, documents `data` as a JSON string (`contentMediaType: application/json`) whose `contentSchema` references the event's schema. Resumable operations also document the event `id` and an optional `Last-Event-ID` request header. Public errors keep their JSON responses. An array query or cookie parameter is documented with `style: form` and `explode: false`, the single comma-separated value (`?status=active,paused`) that every generated client sends and every generated server reads.
 
+Every declared type is one component named after it, whichever module declares it. Two different types with the same name fail validation with `duplicateSchemaName`; rename one of them. Declaring the same schema twice is fine.
+
 ### Internal operations and modules
 
 Append `.internal()` to an operation, or to an `ApiModule` to mark every operation in it, to keep it out of the OpenAPI document. Use it for operations your own apps call with no compatibility guarantee, or for test-only probes. Every server and client target still generates internal operations. The OpenAPI document leaves them out of `paths`, and leaves out of `components` the schemas only internal operations use and every schema an internal module declares. A schema that a public operation also uses stays. `.internal()` and `.backendOnly()` are independent: an operation marked with both is served, left out of clients, and left out of the document.

@@ -328,6 +328,48 @@ import Testing
         #expect(yaml.contains("enum:\n            - false"))
     }
 
+    private func package(schemasByModule: [ApiTypeSchema]) -> ApiPackage {
+        ApiPackage(
+            name: "Duplicate",
+            targetDirUrl: URL(fileURLWithPath: "/tmp/openapi"),
+            modules: schemasByModule.enumerated().map { index, schema in
+                ApiModule(name: "Module\(index)", definitions: [
+                    ApiService(name: "Records", operations: [
+                        .get(name: "get", path: .relative("/records/\(index)"), security: .unsecured, response: schema.asRef)
+                    ], references: [schema])
+                ])
+            },
+        )
+    }
+
+    @Test func `different types with the same name are rejected`() {
+        let first = ApiTypeSchema.object(typeName: "Item", properties: [.string("name")])
+        let second = ApiTypeSchema.object(typeName: "Item", properties: [.int("count")])
+
+        #expect(throws: OpenApiYamlPackageGeneratorError.duplicateSchemaName("Item")) {
+            _ = try OpenApiYamlPackageGenerator(package: package(schemasByModule: [first, second])).generatedFile()
+        }
+    }
+
+    @Test func `the same type declared twice is one schema`() throws {
+        let declarations = (0 ..< 2).map { _ in ApiTypeSchema.object(typeName: "Item", properties: [.string("name")]) }
+
+        let yaml = try OpenApiYamlPackageGenerator(package: package(schemasByModule: declarations)).generatedFile().contents
+
+        #expect(yaml.components(separatedBy: "\n    Item:\n").count == 2)
+    }
+
+    @Test func `a type referenced before its declaration keeps its properties`() throws {
+        let external = ApiTypeSchema.object(typeName: "Holder", properties: [
+            ApiModelProperty(rawName: "item", propertyName: "item", dataType: .reference(typeName: "Item"))
+        ])
+        let item = ApiTypeSchema.object(typeName: "Item", properties: [.string("name")])
+
+        let yaml = try OpenApiYamlPackageGenerator(package: package(schemasByModule: [external, item])).generatedFile().contents
+
+        #expect(yaml.contains("    Item:\n      type: \"object\"\n      properties:\n        name:"))
+    }
+
     @Test func `duplicate method and path is rejected`() {
         let first = ApiOperation.get(
             name: "first",

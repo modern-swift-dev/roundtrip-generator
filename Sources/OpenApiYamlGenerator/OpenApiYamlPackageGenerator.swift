@@ -6,6 +6,8 @@ import GeneratorModels
 
 public enum OpenApiYamlPackageGeneratorError: Error, Equatable {
     case duplicateMethodAndPath(String)
+    /// Two different types would be the same component of `components/schemas`.
+    case duplicateSchemaName(String)
 }
 
 public struct OpenApiYamlPackageGenerator {
@@ -41,6 +43,7 @@ public struct OpenApiYamlPackageGenerator {
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)
+        try validateUniqueSchemaNames(context)
 
         var yaml = OpenApiYamlWriter()
         yaml.line(OpenApiYamlGeneratedTextFile.managedHeader)
@@ -83,6 +86,35 @@ public struct OpenApiYamlPackageGenerator {
             }
         }
         return yaml.output
+    }
+
+    /// Every type name is one component, whichever module declares it. Declaring the same schema twice is harmless.
+    private func validateUniqueSchemaNames(_ context: OpenApiYamlRenderContext) throws {
+        func rendered(_ dataType: ApiTypeSchema) -> String {
+            var yaml = OpenApiYamlWriter()
+            var context = context
+            renderSchema(dataType, &yaml, context: &context)
+            return yaml.output
+        }
+
+        for (name, dataType) in context.redeclaredSchemas {
+            guard let first = context.schemas[name], rendered(first) == rendered(dataType) else {
+                throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name)
+            }
+        }
+        let channelSchemaNames = messageChannelOperations().flatMap { item -> [String] in
+            guard let channel = item.operation.response.messageChannel else {
+                return []
+            }
+            return [(ApiChannelDirection.client, channel.clientMessages), (.server, channel.serverMessages)].flatMap { direction, messages in
+                [context.channelSchemaName(operationId: item.operationId, direction: direction)]
+                    + messages.map { context.channelMessageSchemaName(operationId: item.operationId, direction: direction, message: $0) }
+            }
+        }
+        var names = Set(context.schemaOrder)
+        for name in channelSchemaNames where !names.insert(name).inserted {
+            throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name)
+        }
     }
 
     private func messageChannelOperations() -> [OpenApiYamlOperation] {
@@ -897,6 +929,10 @@ public struct OpenApiYamlPackageGenerator {
 private struct OpenApiYamlRenderContext {
     private(set) var schemas: [String: ApiTypeSchema] = [:]
     private(set) var schemaOrder: [String] = []
+    /// Types declared under a name that another type already has.
+    private(set) var redeclaredSchemas: [(name: String, dataType: ApiTypeSchema)] = []
+    /// Names that are only referenced so far, without a declaration.
+    private var placeholderNames: Set<String> = []
     private var visitedTypeIDs: Set<UUID> = []
 
     mutating func register(_ dataType: ApiTypeSchema) {
@@ -904,10 +940,16 @@ private struct OpenApiYamlRenderContext {
             registerUsed(type: valueType)
             return
         }
-        if let name = declaredSchemaName(for: dataType) {
-            register(dataType, name: name)
-        } else {
-            registerNested(in: dataType)
+        switch dataType {
+            case .reference,
+                 .genericReference:
+                registerUsed(type: dataType)
+            default:
+                if let name = declaredSchemaName(for: dataType) {
+                    register(dataType, name: name)
+                } else {
+                    registerNested(in: dataType)
+                }
         }
     }
 
@@ -969,7 +1011,13 @@ private struct OpenApiYamlRenderContext {
     }
 
     private mutating func register(_ dataType: ApiTypeSchema, name: String) {
-        if schemas[name] == nil {
+        if let existing = schemas[name] {
+            if placeholderNames.remove(name) != nil {
+                schemas[name] = dataType
+            } else if existing.uuid == nil || existing.uuid != dataType.uuid {
+                redeclaredSchemas.append((name, dataType))
+            }
+        } else {
             schemaOrder.append(name)
             schemas[name] = dataType
         }
@@ -981,6 +1029,7 @@ private struct OpenApiYamlRenderContext {
         if schemas[name] == nil {
             schemaOrder.append(name)
             schemas[name] = .object(typeName: name, properties: [])
+            placeholderNames.insert(name)
         }
     }
 
