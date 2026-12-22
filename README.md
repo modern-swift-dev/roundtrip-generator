@@ -86,7 +86,7 @@ To regenerate and exercise only the Express/Zod backend compatibility sample:
 
 ```sh
 (cd samples && swift run --package-path cli cli --backend-only)
-npm install --prefix samples/typescript-backend --ignore-scripts --package-lock=false
+npm ci --prefix samples/typescript-backend --ignore-scripts
 npm run --prefix samples/typescript-backend build
 node samples/typescript-backend/test.mjs
 ```

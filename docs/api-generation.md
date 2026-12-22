@@ -868,7 +868,7 @@ swift test
 ROUNDTRIP_BACKEND_RUNTIME_TEST=1 swift test --filter TypeScriptBackendGeneratorTests
 swift build --package-path samples/cli
 (cd samples && swift run --package-path cli cli --backend-only)
-npm install --prefix samples/typescript-backend --ignore-scripts --package-lock=false
+npm ci --prefix samples/typescript-backend --ignore-scripts
 npm run --prefix samples/typescript-backend build
 node samples/typescript-backend/test.mjs
 ```
@@ -879,7 +879,7 @@ The repository's executable backend sample is generated with:
 
 ```sh
 (cd samples && swift run --package-path cli cli --backend-only)
-npm install --prefix samples/typescript-backend --ignore-scripts --package-lock=false
+npm ci --prefix samples/typescript-backend --ignore-scripts
 npm run --prefix samples/typescript-backend build
 node samples/typescript-backend/test.mjs
 ```

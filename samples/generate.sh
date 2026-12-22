@@ -9,12 +9,13 @@ cd "$script_dir"
 "$script_dir/cli/.build/release/cli"
 
 # compile the generated TypeScript sample: the v2 client and, on its runtime, the catalog's v1 client
-npm install --prefix "$script_dir/typescript" --ignore-scripts --package-lock=false
+# (after a change to the generated package.json: npm install --package-lock-only --prefix samples/typescript)
+npm ci --prefix "$script_dir/typescript" --ignore-scripts
 npm run --prefix "$script_dir/typescript" build
 node --test "$script_dir/typescript/tests/runtime.test.mjs" "$script_dir/typescript/tests/message-channel.test.mjs"
 
 # compile and exercise the standalone TypeScript backend sample
-npm install --prefix "$script_dir/typescript-backend" --ignore-scripts --package-lock=false
+npm ci --prefix "$script_dir/typescript-backend" --ignore-scripts
 server_checksum_before=$(shasum "$script_dir/typescript-backend/src/server.ts")
 fixture_checksum_before=$(shasum "$script_dir/typescript-backend/src/compatibility-fixture.ts")
 test_checksum_before=$(shasum "$script_dir/typescript-backend/test.mjs")
