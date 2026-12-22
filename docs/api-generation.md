@@ -1392,6 +1392,10 @@ Server generators follow the same rule. Spring Boot removes stale files only ins
 
 Parts declared with `withRepeatedMultipartParts` were only documented as arrays: Vapor and Spring Boot kept one of them. The Vapor property of such a part is now `[GeneratedMultipartPart]`, and the Spring Boot request body of an operation with repeated parts is a `Map<String, List<GeneratedMultipartPart>>`. Operations without repeated parts keep their types. Vapor now also reads parts without a filename, which used to be missing, and reports the content type each part declares.
 
+### Every generator validates the contract the same way
+
+Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters or operations, path placeholders without a parameter, invalid statuses, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
+
 ### TypeScript clients keep the base URL's path
 
 The TypeScript client used to drop the path of `baseUrl`, unlike the other clients. It now appends operation paths to it. If your `baseUrl` has a path that the client was ignoring, remove it.

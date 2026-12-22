@@ -125,7 +125,8 @@ private func typeCatalog(_ declarations: [ApiTypeSchema]) -> [UUID: ApiTypeSchem
     Dictionary(declarations.compactMap { type in type.uuid.map { ($0, type) } }, uniquingKeysWith: { first, _ in first })
 }
 
-private extension ApiOperation {
+extension ApiOperation {
+    /// The data types its parameters, bodies and messages use.
     var rootDataTypes: [ApiTypeSchema] {
         [request.dataType].compactMap(\.self)
             + response.dataTypes

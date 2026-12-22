@@ -38,9 +38,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: #"enum State has duplicate raw values: ["active"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum State declares value active more than once")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(response: enumRawCollision.asRef, references: [enumRawCollision]),
             )
@@ -75,9 +73,7 @@ import Testing
             supportGarbage: true,
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: #"enum State has duplicate raw values: ["__garbage__"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum State declares the reserved __garbage__ value; pass supportGarbage: false to declare it")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(
                     response: enumGarbageRawCollision.asRef,
@@ -95,9 +91,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: "enum Score has duplicate raw values: [1]",
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum Score declares value 1 more than once")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(response: intEnumRawCollision.asRef, references: [intEnumRawCollision]),
             )
@@ -119,9 +113,7 @@ import Testing
         let nonFiniteDouble = ApiTypeSchema.object(typeName: "Measurement", properties: [
             .double("value", initialValue: .infinity)
         ])
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: "double initial value must be finite",
-        )) {
+        #expect(throws: ApiValidationError.failed("Double initial value must be finite")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(response: nonFiniteDouble.asRef, references: [nonFiniteDouble]),
             )
@@ -132,9 +124,7 @@ import Testing
             .string("trace-id", propertyName: "traceId"),
             .string("trace-id", propertyName: "alternateTraceId")
         ])
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: #"model Collision has duplicate raw property names: ["trace-id"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Model Collision declares JSON property trace-id more than once")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(response: rawNameCollision.asRef, references: [rawNameCollision]),
             )
@@ -152,9 +142,7 @@ import Testing
                 (objectTypeName: "Payload", objectTypeRawName: "payload", objectType: payload.asRef)
             ],
         )
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: #"dynamic object Envelope has self-encoded property names that collide with reserved names: ["kind"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Dynamic object Envelope encodes object type Payload in itself, but both declare JSON property kind")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(response: dynamic.asRef, references: [dynamic, payload]),
             )
@@ -201,9 +189,7 @@ import Testing
             imports: [],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: #"definition Users has duplicate request type names: ["AdminUsersGetUserRequest"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Admin.Users.GetUser is declared more than once")) {
             try KotlinSpringBootApiPackageGenerator(package: operationCollisionPackage).generatedFiles()
         }
 
@@ -254,7 +240,7 @@ import Testing
         #expect(application.contents.contains("runApplication<Class>(*args)"))
     }
 
-    @Test func `spring path placeholder validation only checks routable relative operations`() {
+    @Test func `spring path placeholders must match path parameters`() {
         let skippedInvalid = ApiOperation.get(
             name: "skipped",
             path: .absolute("https://api.example.com/items/{id}"),
@@ -282,7 +268,7 @@ import Testing
             imports: [],
         )
 
-        #expect(throws: Never.self) {
+        #expect(throws: (any Error).self) {
             try KotlinSpringBootApiPackageGenerator(package: skippedPackage).generatedFiles()
         }
 
@@ -293,10 +279,7 @@ import Testing
             parameters: [.path("item_id", .string())],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: pathMismatch.name,
-            reason: "has path parameters that do not match url placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Fetch has path parameters that do not match the placeholders of /items/{id}")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: ApiPackage(
                     name: "Test",
@@ -324,10 +307,7 @@ import Testing
             parameters: [.path("id", .string()).optional],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: optionalPath.name,
-            reason: "has optional path parameters",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Optional has optional path parameter id")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: ApiPackage(
                     name: "Test",
@@ -355,10 +335,7 @@ import Testing
             parameters: [.path("id", .string())],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: malformedPath.name,
-            reason: "has malformed path placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Malformed has path parameters that do not match the placeholders of /items/{id")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: ApiPackage(
                     name: "Test",
@@ -386,10 +363,7 @@ import Testing
             parameters: [.path("id", .string())],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: queryPlaceholder.name,
-            reason: "has path parameters that do not match url placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation QueryPlaceholder has path parameters that do not match the placeholders of /items?filter={id}")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [queryPlaceholder]),
             )
@@ -403,10 +377,7 @@ import Testing
             parameters: [.path("id", .string())],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: fragmentPlaceholder.name,
-            reason: "has path parameters that do not match url placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation FragmentPlaceholder has path parameters that do not match the placeholders of /items#{id}")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [fragmentPlaceholder]),
             )
@@ -440,10 +411,7 @@ import Testing
             acceptableStatuses: [],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: emptyStatuses.name,
-            reason: "must have at least one acceptable status",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Ping must have at least one acceptable status")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [emptyStatuses]),
             )
@@ -459,10 +427,7 @@ import Testing
                 acceptableStatuses: [statusCode],
             )
 
-            #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-                operationName: operation.name,
-                reason: "has invalid acceptable status \(statusCode)",
-            )) {
+            #expect(throws: ApiValidationError.self) {
                 try KotlinSpringBootApiPackageGenerator(
                     package: springValidationPackage(operations: [operation]),
                 )
@@ -541,10 +506,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: duplicateProperty.name,
-            reason: "has duplicate parameter property names",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Search declares parameter traceId more than once")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [duplicateProperty]),
             )
@@ -580,10 +542,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: duplicateWireHeader.name,
-            reason: "has duplicate parameter wire names",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Trace declares header parameter x-trace more than once")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [duplicateWireHeader]),
             )
@@ -600,10 +559,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: cookieConflict.name,
-            reason: "cannot combine Cookie header parameters with cookie parameters",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Cookies cannot combine a Cookie header parameter with cookie parameters")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [cookieConflict]),
             )
@@ -619,10 +575,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: invalidEnumType.name,
-            reason: "has invalid enum parameter type",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation InvalidEnumType has query parameter status whose type is not the enum it declares")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [invalidEnumType]),
             )
@@ -645,10 +598,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: invalidEnumDefault.name,
-            reason: "has invalid enum parameter default value",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation InvalidEnumDefault has query parameter status whose default missing is not a value of its enum")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [invalidEnumDefault], references: [status]),
             )
@@ -683,10 +633,7 @@ import Testing
             multiParts: [],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: emptyParts.name,
-            reason: "has no multipart part names",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Upload has no multipart part names, or an empty one")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: multipartValidationPackage(operation: emptyParts),
             )
@@ -700,10 +647,7 @@ import Testing
             multiParts: [""],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: emptyPartName.name,
-            reason: "has empty multipart part names",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Upload has no multipart part names, or an empty one")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: multipartValidationPackage(operation: emptyPartName),
             )

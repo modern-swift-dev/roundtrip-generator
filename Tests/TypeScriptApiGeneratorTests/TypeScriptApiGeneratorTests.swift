@@ -324,7 +324,7 @@ import Testing
             ApiOperation.get(name: "read_user", path: .relative("/two"), security: .unsecured)
         ]
 
-        #expect(throws: TypeScriptGeneratorError.invalidPackage(reason: "definition Users has duplicate request type names")) {
+        #expect(throws: ApiValidationError.failed("Operation Admin.Users.ReadUser is declared more than once")) {
             try TypeScriptApiPackageGenerator(package: testPackage(operations: operations, references: [])).generatedFiles()
         }
     }

@@ -7,8 +7,6 @@ public enum KotlinAndroidGeneratorError: Error, LocalizedError, Equatable {
     case invalidModuleName(String)
     case invalidPackage(reason: String)
     case unresolvedExternalType(String)
-    case emptyAcceptableStatuses(operationName: String)
-    case invalidAcceptableStatus(operationName: String, statusCode: Int)
     case invalidOperation(operationName: String, reason: String)
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
     case runtimeOutsideBasePackage(runtimePackage: String)
@@ -25,10 +23,6 @@ public enum KotlinAndroidGeneratorError: Error, LocalizedError, Equatable {
                 "Invalid KotlinAndroid package: \(reason)"
             case let .unresolvedExternalType(value):
                 "Missing KotlinAndroid type mapping for external type: \(value)"
-            case let .emptyAcceptableStatuses(operationName):
-                "KotlinAndroid operation \(operationName) must accept at least one HTTP status"
-            case let .invalidAcceptableStatus(operationName, statusCode):
-                "KotlinAndroid operation \(operationName) has invalid HTTP status \(statusCode)"
             case let .invalidOperation(operationName, reason):
                 "KotlinAndroid operation \(operationName) \(reason)"
             case let .typedResponseWithBodylessStatus(operationName, statusCode):
@@ -164,8 +158,7 @@ public struct KotlinAndroidApiPackageGenerator {
     }
 
     private func validate() throws {
-        try package.validateEventStreams()
-        try package.validateMessageChannels()
+        try package.validateContract()
         guard options.basePackage.isValidKotlinAndroidPackage else {
             throw KotlinAndroidGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -188,12 +181,6 @@ public struct KotlinAndroidApiPackageGenerator {
         }
         for operation in allOperations() {
             try validate(operation: operation)
-            guard !operation.acceptableStatuses.isEmpty else {
-                throw KotlinAndroidGeneratorError.emptyAcceptableStatuses(operationName: operation.name)
-            }
-            if let statusCode = operation.clientAcceptableStatuses.first(where: { !(100 ... 599).contains($0) }) {
-                throw KotlinAndroidGeneratorError.invalidAcceptableStatus(operationName: operation.name, statusCode: statusCode)
-            }
             if case .json(nil) = operation.response {
                 throw KotlinAndroidGeneratorError.invalidOperation(
                     operationName: operation.name,
@@ -296,17 +283,11 @@ public struct KotlinAndroidApiPackageGenerator {
                     properties.map(\.propertyName.kotlinPropertyName),
                     reason: "model \(typeName) has duplicate property names",
                 )
-                try validateUnique(
-                    properties.map(\.rawName),
-                    reason: "model \(typeName) has duplicate raw property names",
-                )
                 try fields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
 
             case let .stringEnum(typeName, values, _, _, supportGarbage):
                 let caseNames = values.map(\.name.kotlinEnumCaseName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
-                let rawValues = values.map(\.rawName) + (supportGarbage ? ["__garbage__"] : [])
-                try validateUnique(rawValues, reason: "enum \(typeName) has duplicate raw values")
 
             case let .intEnum(typeName, values, _, _):
                 let caseNames = values.map { value in
@@ -316,49 +297,20 @@ public struct KotlinAndroidApiPackageGenerator {
                     return value.rawValue.description.kotlinEnumCaseName
                 }
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
-                try validateUnique(values.map(\.rawValue), reason: "enum \(typeName) has duplicate raw values")
-
-            case let .double(value):
-                guard value?.isFinite != false else {
-                    throw KotlinAndroidGeneratorError.invalidPackage(reason: "double initial value must be finite")
-                }
 
             case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties):
                 let typeNames = objectTypes.map(\.objectTypeName.kotlinTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
-                let rawTypeNames = objectTypes.map(\.objectTypeRawName) + (supportGarbage ? ["__garbage__"] : [])
-                try validateUnique(rawTypeNames, reason: "dynamic object \(typeName) has duplicate subtype raw names")
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinPropertyName)
                 try validateUnique(payloadFields, reason: "dynamic object \(typeName) has duplicate payload property names")
                 let reservedRawNames = [objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName]
-                try validateUnique(reservedRawNames, reason: "dynamic object \(typeName) has duplicate reserved raw property names")
-                let extraRawNames = extraProperties.map(\.rawName)
-                try validateUnique(extraRawNames, reason: "dynamic object \(typeName) has duplicate extra raw property names")
-                let reservedExtraRawNames = Set(extraRawNames).intersection(reservedRawNames)
-                guard reservedExtraRawNames.isEmpty else {
-                    throw KotlinAndroidGeneratorError.invalidPackage(
-                        reason: "dynamic object \(typeName) has extra raw property names that collide with reserved names: \(reservedExtraRawNames.sorted())",
-                    )
-                }
                 let reservedPropertyNames = Set(reservedRawNames.map(\.kotlinPropertyName))
                 let reservedExtraPropertyNames = Set(extraProperties.map(\.propertyName.kotlinPropertyName)).intersection(reservedPropertyNames)
                 guard reservedExtraPropertyNames.isEmpty else {
                     throw KotlinAndroidGeneratorError.invalidPackage(
                         reason: "dynamic object \(typeName) has extra property names that collide with reserved names: \(reservedExtraPropertyNames.sorted())",
                     )
-                }
-                if objectDataPropertyName == "__self__" {
-                    let reservedNames = Set([objectTypePropertyName] + extraRawNames)
-                    for objectType in objectTypes {
-                        let rawNames = objectRawNames(in: objectType.objectType)
-                        let collisions = Set(rawNames).intersection(reservedNames)
-                        guard collisions.isEmpty else {
-                            throw KotlinAndroidGeneratorError.invalidPackage(
-                                reason: "dynamic object \(typeName) has self-encoded property names that collide with reserved names: \(collisions.sorted())",
-                            )
-                        }
-                    }
                 }
                 try objectTypes.forEach { try validateGeneratedDataType($0.objectType, visitedTypeIDs: &visitedTypeIDs) }
                 try extraFields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
@@ -382,17 +334,6 @@ public struct KotlinAndroidApiPackageGenerator {
 
     private func validateGeneratedFilePaths(_ files: [KotlinAndroidGeneratedTextFile]) throws {
         try validateUnique(files.map(\.relativePath), reason: "has duplicate generated file paths")
-    }
-
-    private func objectRawNames(in dataType: ApiTypeSchema) -> [String] {
-        switch dataType {
-            case let .object(_, properties, _, _, _, _):
-                properties.map(\.rawName)
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(objectRawNames(in:)) ?? []
-            default:
-                []
-        }
     }
 
     private func validateUnique(_ values: [some Comparable & Hashable], reason: String) throws {
@@ -421,16 +362,6 @@ public struct KotlinAndroidApiPackageGenerator {
             throw invalidOperation(operation, "has duplicate parameter property names")
         }
 
-        let wireNames = parameters.map { parameter in
-            let wireName = parameter.location == .header
-                ? parameter.rawName.lowercased()
-                : parameter.rawName
-            return "\(parameter.location.rawValue):\(wireName)"
-        }
-        guard Set(wireNames).count == wireNames.count else {
-            throw invalidOperation(operation, "has duplicate parameter wire names")
-        }
-
         let generatedNameCollisions = Set(propertyNames).intersection(kotlinGeneratedRequestMemberNames(operation: operation))
         guard generatedNameCollisions.isEmpty else {
             throw invalidOperation(
@@ -439,16 +370,9 @@ public struct KotlinAndroidApiPackageGenerator {
             )
         }
 
-        if parameters.contains(where: { $0.location == .cookie }),
-           parameters.contains(where: { $0.location == .header && $0.rawName.caseInsensitiveCompare("Cookie") == .orderedSame }) {
-            throw invalidOperation(operation, "cannot combine Cookie header parameters with cookie parameters")
-        }
-
-        try parameters.forEach { try validate(parameter: $0, operation: operation) }
         try validateEventNames(operation)
         try validateChannelMessageNames(operation)
         try validateMultipartParts(operation)
-        try validatePath(operation: operation, parameters: parameters)
     }
 
     /// Event classes are nested in the operation's `Event` interface, beside its companion object, so a class
@@ -490,146 +414,9 @@ public struct KotlinAndroidApiPackageGenerator {
         }
     }
 
-    private func validate(parameter: ApiParameter, operation: ApiOperation) throws {
-        switch parameter.dataType {
-            case let .stringEnumArray(type, _):
-                if parameter.location == .path {
-                    throw invalidOperation(operation, "has enum array path parameter")
-                }
-                guard validateStringEnum(type: type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            case let .stringEnumValue(type, _):
-                guard validateStringEnum(type: type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            case let .intEnumArray(type, _):
-                if parameter.location == .path {
-                    throw invalidOperation(operation, "has enum array path parameter")
-                }
-                guard validateIntEnum(type: type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            case let .intEnumValue(type, _):
-                guard validateIntEnum(type: type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            default:
-                break
-        }
-
-        guard validateEnumDefault(parameter.dataType) else {
-            throw invalidOperation(operation, "has invalid enum parameter default")
-        }
-    }
-
-    private func validateStringEnum(type: ApiTypeSchema) -> Bool {
-        switch type {
-            case .stringEnum:
-                true
-            case let .reference(typeName, _, _, _, dataType):
-                options.mapping(for: typeName) != nil || (dataType.map(validateStringEnum(type:)) ?? true)
-            default:
-                false
-        }
-    }
-
-    private func validateIntEnum(type: ApiTypeSchema) -> Bool {
-        switch type {
-            case .intEnum:
-                true
-            case let .reference(typeName, _, _, _, dataType):
-                options.mapping(for: typeName) != nil || (dataType.map(validateIntEnum(type:)) ?? true)
-            default:
-                false
-        }
-    }
-
-    private func validateEnumDefault(_ dataType: ApiParameter.DataType) -> Bool {
-        switch dataType {
-            case let .stringEnumValue(type, value):
-                guard let value else {
-                    return true
-                }
-                if hasMappedType(type) {
-                    return true
-                }
-                return stringEnumRawNames(type: type)?.contains(value) ?? false
-            case let .stringEnumArray(type, values):
-                guard let values else {
-                    return true
-                }
-                if hasMappedType(type) {
-                    return true
-                }
-                guard let rawNames = stringEnumRawNames(type: type) else {
-                    return false
-                }
-                return values.allSatisfy(rawNames.contains)
-            case let .intEnumValue(type, value):
-                guard let value else {
-                    return true
-                }
-                if hasMappedType(type) {
-                    return true
-                }
-                return intEnumRawValues(type: type)?.contains(value) ?? false
-            case let .intEnumArray(type, values):
-                guard let values else {
-                    return true
-                }
-                if hasMappedType(type) {
-                    return true
-                }
-                guard let rawValues = intEnumRawValues(type: type) else {
-                    return false
-                }
-                return values.allSatisfy(rawValues.contains)
-            default:
-                return true
-        }
-    }
-
-    private func hasMappedType(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case let .reference(typeName, _, _, _, dataType):
-                options.mapping(for: typeName) != nil || dataType.map(hasMappedType) == true
-            default:
-                dataType.typeName.map { options.mapping(for: $0) != nil } ?? false
-        }
-    }
-
-    private func stringEnumRawNames(type: ApiTypeSchema) -> Set<String>? {
-        switch type {
-            case let .stringEnum(_, values, _, _, _):
-                Set(values.map(\.rawName))
-            case let .reference(_, _, _, _, dataType):
-                dataType.flatMap { stringEnumRawNames(type: $0) }
-            default:
-                nil
-        }
-    }
-
-    private func intEnumRawValues(type: ApiTypeSchema) -> Set<Int>? {
-        switch type {
-            case let .intEnum(_, values, _, _):
-                Set(values.map(\.rawValue))
-            case let .reference(_, _, _, _, dataType):
-                dataType.flatMap { intEnumRawValues(type: $0) }
-            default:
-                nil
-        }
-    }
-
     private func validateMultipartParts(_ operation: ApiOperation) throws {
         guard case let .multiPart(parts) = operation.request else {
             return
-        }
-        guard !parts.isEmpty else {
-            throw invalidOperation(operation, "has no multipart part names")
-        }
-        guard !parts.contains(where: \.isEmpty) else {
-            throw invalidOperation(operation, "has empty multipart part names")
         }
         let setterNames = parts.map { "with\($0.capitalCased)" }
         guard Set(setterNames).count == setterNames.count else {
@@ -666,136 +453,6 @@ public struct KotlinAndroidApiPackageGenerator {
             names.formUnion(parts.map { "with\($0.capitalCased)" })
         }
         return names
-    }
-
-    private func validatePath(operation: ApiOperation, parameters: [ApiParameter]) throws {
-        switch operation.path {
-            case let .relative(path):
-                try validatePathPlaceholders(
-                    path: path,
-                    operation: operation,
-                    parameters: parameters,
-                    allowedRange: pathComponentRange(inRelativePath: path),
-                )
-                let replacedPath = pathReplacingParameters(path: path, parameters: parameters)
-                let effectivePath = replacedPath.starts(with: "/") ? replacedPath : "/\(replacedPath)"
-                guard URL(string: "https://localhost.com\(effectivePath)") != nil else {
-                    throw invalidOperation(operation, "has invalid relative url: \(path)")
-                }
-            case let .absolute(path):
-                try validatePathPlaceholders(
-                    path: path,
-                    operation: operation,
-                    parameters: parameters,
-                    allowedRange: pathComponentRange(inAbsolutePath: path),
-                )
-                let replacedPath = pathReplacingParameters(path: path, parameters: parameters)
-                guard let url = URL(string: replacedPath),
-                      url.scheme?.isEmpty == false,
-                      url.host?.isEmpty == false else {
-                    throw invalidOperation(operation, "has invalid absolute url: \(path)")
-                }
-            case .runtime:
-                guard parameters.allSatisfy({ $0.location != .path }) else {
-                    throw invalidOperation(operation, "uses runtime url with path parameters")
-                }
-        }
-    }
-
-    private func pathReplacingParameters(path: String, parameters: [ApiParameter]) -> String {
-        parameters.filter { $0.location == .path }.reduce(path) { partialPath, parameter in
-            partialPath.replacingOccurrences(of: "{\(parameter.rawName)}", with: "value")
-        }
-    }
-
-    private func validatePathPlaceholders(
-        path: String,
-        operation: ApiOperation,
-        parameters: [ApiParameter],
-        allowedRange: Range<String.Index>,
-    ) throws {
-        let placeholders = try pathPlaceholders(in: path, operation: operation)
-        guard placeholders.allSatisfy({
-            allowedRange.lowerBound <= $0.range.lowerBound && $0.range.upperBound <= allowedRange.upperBound
-        }) else {
-            throw invalidOperation(operation, "has path parameters that do not match url placeholders")
-        }
-        let pathParameters = parameters.filter { $0.location == .path }
-        guard pathParameters.allSatisfy(\.isRequired) else {
-            throw invalidOperation(operation, "has optional path parameters")
-        }
-
-        let pathParameterNames = pathParameters.map(\.rawName)
-        let placeholderNames = placeholders.map(\.name)
-        guard Set(placeholderNames) == Set(pathParameterNames),
-              placeholderNames.count == Set(placeholderNames).count,
-              pathParameterNames.count == Set(pathParameterNames).count else {
-            throw invalidOperation(operation, "has path parameters that do not match url placeholders")
-        }
-    }
-
-    private func pathPlaceholders(in path: String, operation: ApiOperation) throws -> [(name: String, range: Range<String.Index>)] {
-        var placeholders: [(name: String, range: Range<String.Index>)] = []
-        var current: String?
-        var startIndex: String.Index?
-
-        for index in path.indices {
-            let character = path[index]
-            if character == "{" {
-                guard current == nil else {
-                    throw invalidOperation(operation, "has malformed path placeholders")
-                }
-                current = ""
-                startIndex = index
-            } else if character == "}" {
-                guard let value = current, !value.isEmpty, let placeholderStartIndex = startIndex else {
-                    throw invalidOperation(operation, "has malformed path placeholders")
-                }
-                placeholders.append((value, placeholderStartIndex ..< path.index(after: index)))
-                current = nil
-                startIndex = nil
-            } else if current != nil {
-                current?.append(character)
-            }
-        }
-
-        if current != nil {
-            throw invalidOperation(operation, "has malformed path placeholders")
-        }
-
-        return placeholders
-    }
-
-    private func pathComponentRange(inRelativePath path: String) -> Range<String.Index> {
-        path.startIndex ..< firstPathBoundary(in: path, from: path.startIndex)
-    }
-
-    private func pathComponentRange(inAbsolutePath path: String) -> Range<String.Index> {
-        guard let schemeRange = path.range(of: "://") else {
-            return path.startIndex ..< path.startIndex
-        }
-        let authorityStart = schemeRange.upperBound
-        let delimiters: [(index: String.Index, startsPath: Bool)] = [
-            path[authorityStart...].firstIndex(of: "/").map { (index: $0, startsPath: true) },
-            path[authorityStart...].firstIndex(of: "?").map { (index: $0, startsPath: false) },
-            path[authorityStart...].firstIndex(of: "#").map { (index: $0, startsPath: false) }
-        ]
-        .compactMap(\.self)
-        .sorted { $0.index < $1.index }
-
-        guard let firstDelimiter = delimiters.first else {
-            return path.endIndex ..< path.endIndex
-        }
-        guard firstDelimiter.startsPath else {
-            return firstDelimiter.index ..< firstDelimiter.index
-        }
-        return firstDelimiter.index ..< firstPathBoundary(in: path, from: firstDelimiter.index)
-    }
-
-    private func firstPathBoundary(in path: String, from start: String.Index) -> String.Index {
-        [path[start...].firstIndex(of: "?"), path[start...].firstIndex(of: "#")]
-            .compactMap(\.self)
-            .min() ?? path.endIndex
     }
 
     private func invalidOperation(_ operation: ApiOperation, _ reason: String) -> KotlinAndroidGeneratorError {

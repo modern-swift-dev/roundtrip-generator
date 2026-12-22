@@ -1730,10 +1730,7 @@ import Testing
             multiParts: [],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: operation.name,
-            reason: "has no multipart part names",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Upload has no multipart part names, or an empty one")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [operation], references: [])).generatedFiles()
         }
     }
@@ -2071,9 +2068,7 @@ import Testing
             ApiOperation.get(name: "get_user", path: .relative("/two"), security: .unsecured)
         ]
 
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: #"definition Users has duplicate operation type names: ["GetUserOperation"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Admin.Users.GetUser is declared more than once")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: operationCollision, references: [])).generatedFiles()
         }
 
@@ -2082,9 +2077,7 @@ import Testing
             .string("user_id", propertyName: "user_id")
         ])
 
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: #"model Collision has duplicate property names: ["userId"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Model Collision declares property userId more than once")) {
             try KotlinApiPackageGenerator(package: testPackage(response: fieldCollision.asRef, references: [fieldCollision])).generatedFiles()
         }
 
@@ -2110,9 +2103,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: #"enum State has duplicate raw values: ["active"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum State declares value active more than once")) {
             try KotlinApiPackageGenerator(package: testPackage(response: enumRawCollision.asRef, references: [enumRawCollision])).generatedFiles()
         }
 
@@ -2138,9 +2129,7 @@ import Testing
             supportGarbage: true,
         )
 
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: #"enum State has duplicate raw values: ["__garbage__"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum State declares the reserved __garbage__ value; pass supportGarbage: false to declare it")) {
             try KotlinApiPackageGenerator(package: testPackage(response: enumGarbageRawCollision.asRef, references: [enumGarbageRawCollision])).generatedFiles()
         }
 
@@ -2152,9 +2141,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: "enum Score has duplicate raw values: [1]",
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum Score declares value 1 more than once")) {
             try KotlinApiPackageGenerator(package: testPackage(response: intEnumRawCollision.asRef, references: [intEnumRawCollision])).generatedFiles()
         }
     }
@@ -2173,9 +2160,7 @@ import Testing
         let nonFiniteDouble = ApiTypeSchema.object(typeName: "Measurement", properties: [
             .double("value", initialValue: .infinity)
         ])
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: "double initial value must be finite",
-        )) {
+        #expect(throws: ApiValidationError.failed("Double initial value must be finite")) {
             try KotlinApiPackageGenerator(package: testPackage(response: nonFiniteDouble.asRef, references: [nonFiniteDouble])).generatedFiles()
         }
 
@@ -2183,9 +2168,7 @@ import Testing
             .string("trace-id", propertyName: "traceId"),
             .string("trace-id", propertyName: "alternateTraceId")
         ])
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: #"model Collision has duplicate raw property names: ["trace-id"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Model Collision declares JSON property trace-id more than once")) {
             try KotlinApiPackageGenerator(package: testPackage(response: rawNameCollision.asRef, references: [rawNameCollision])).generatedFiles()
         }
 
@@ -2200,9 +2183,7 @@ import Testing
                 (objectTypeName: "Payload", objectTypeRawName: "payload", objectType: payload.asRef)
             ],
         )
-        #expect(throws: KotlinGeneratorError.invalidPackage(
-            reason: #"dynamic object Envelope has self-encoded property names that collide with reserved names: ["kind"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Dynamic object Envelope encodes object type Payload in itself, but both declare JSON property kind")) {
             try KotlinApiPackageGenerator(package: testPackage(response: dynamic.asRef, references: [dynamic, payload])).generatedFiles()
         }
 
@@ -2277,7 +2258,7 @@ import Testing
             acceptableStatuses: [],
         )
 
-        #expect(throws: KotlinGeneratorError.emptyAcceptableStatuses(operationName: emptyStatuses.name)) {
+        #expect(throws: ApiValidationError.failed("Operation Ping must have at least one acceptable status")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [emptyStatuses], references: [])).generatedFiles()
         }
 
@@ -2290,7 +2271,7 @@ import Testing
                 acceptableStatuses: [statusCode],
             )
 
-            #expect(throws: KotlinGeneratorError.invalidAcceptableStatus(operationName: operation.name, statusCode: statusCode)) {
+            #expect(throws: ApiValidationError.self) {
                 try KotlinApiPackageGenerator(package: testPackage(operations: [operation], references: [])).generatedFiles()
             }
         }
@@ -2325,10 +2306,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: cookieConflict.name,
-            reason: "cannot combine Cookie header parameters with cookie parameters",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Search cannot combine a Cookie header parameter with cookie parameters")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [cookieConflict], references: [])).generatedFiles()
         }
 
@@ -2342,10 +2320,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: caseInsensitiveHeaderConflict.name,
-            reason: "has duplicate parameter wire names",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Trace declares header parameter x-trace more than once")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [caseInsensitiveHeaderConflict], references: [])).generatedFiles()
         }
 
@@ -2377,10 +2352,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: pathMismatch.name,
-            reason: "has path parameters that do not match url placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Fetch has path parameters that do not match the placeholders of /users/{id}")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [pathMismatch], references: [])).generatedFiles()
         }
 
@@ -2393,10 +2365,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: runtimePathParameter.name,
-            reason: "uses runtime url with path parameters",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation Follow cannot use path parameters with a runtime url")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [runtimePathParameter], references: [])).generatedFiles()
         }
 
@@ -2407,10 +2376,7 @@ import Testing
             parameters: [.path("filter", .string())],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: relativeQueryPlaceholder.name,
-            reason: "has path parameters that do not match url placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation RelativeQuery has path parameters that do not match the placeholders of /users?filter={filter}")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [relativeQueryPlaceholder], references: [])).generatedFiles()
         }
 
@@ -2421,10 +2387,7 @@ import Testing
             parameters: [.path("tenant", .string())],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: absoluteHostPlaceholder.name,
-            reason: "has path parameters that do not match url placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation AbsoluteHost has path parameters that do not match the placeholders of https://{tenant}.example.com/users")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [absoluteHostPlaceholder], references: [])).generatedFiles()
         }
 
@@ -2435,10 +2398,7 @@ import Testing
             parameters: [.path("filter", .string())],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: absoluteQueryPlaceholder.name,
-            reason: "has path parameters that do not match url placeholders",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation AbsoluteQuery has path parameters that do not match the placeholders of https://api.example.com/users?filter={filter}")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [absoluteQueryPlaceholder], references: [])).generatedFiles()
         }
 
@@ -2451,10 +2411,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: invalidEnumType.name,
-            reason: "has invalid enum parameter type",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation InvalidEnum has query parameter visibility whose type is not the enum it declares")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [invalidEnumType], references: [])).generatedFiles()
         }
 
@@ -2471,10 +2428,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: invalidEnumDefault.name,
-            reason: "has invalid enum parameter default",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation InvalidEnumDefault has query parameter visibility whose default private is not a value of its enum")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [invalidEnumDefault], references: [visibility])).generatedFiles()
         }
 
@@ -2487,10 +2441,7 @@ import Testing
             ],
         )
 
-        #expect(throws: KotlinGeneratorError.invalidOperation(
-            operationName: enumArrayPath.name,
-            reason: "has enum array path parameter",
-        )) {
+        #expect(throws: ApiValidationError.failed("Operation EnumArrayPath cannot use an enum array as path parameter visibility")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [enumArrayPath], references: [visibility])).generatedFiles()
         }
     }

@@ -10,18 +10,6 @@ extension ApiRequestBody {
                     try ApiTypeSchemaValidator(dataType: type).validate()
                 }
             case let .multiPart(parts):
-                guard !parts.isEmpty else {
-                    throw ApiValidationError.failed("List of multi-part cannot be empty")
-                }
-
-                guard parts.allSatisfy({ !$0.isEmpty }) else {
-                    throw ApiValidationError.failed("List of multi-part cannot contain empty names")
-                }
-
-                guard Set(parts).count == parts.count else {
-                    throw ApiValidationError.failed("List of of multi-part cannot contain duplicates")
-                }
-
                 let setterNames = parts.map(\.capitalCased)
                 guard Set(setterNames).count == setterNames.count else {
                     throw ApiValidationError.failed("List of of multi-part cannot contain duplicate generated setters")

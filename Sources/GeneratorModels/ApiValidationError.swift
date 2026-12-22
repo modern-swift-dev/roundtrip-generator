@@ -1,6 +1,6 @@
 import Foundation
 
-public enum ApiValidationError: LocalizedError, Sendable {
+public enum ApiValidationError: LocalizedError, Equatable, Sendable {
     case failed(String)
 
     var localizedDescription: String {

@@ -38,8 +38,7 @@ public struct OpenApiYamlPackageGenerator {
     private func render() throws -> String {
         try contract.requireResolvedMajors()
         try contract.validateInternalReferences()
-        try package.validateEventStreams()
-        try package.validateMessageChannels()
+        try package.validateContract()
         try validateUniqueMethodAndPath()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)

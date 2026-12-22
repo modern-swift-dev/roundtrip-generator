@@ -5,8 +5,8 @@ import GeneratorModels
 struct ApiTypeSchemaValidator {
     let dataType: ApiTypeSchema
 
-    /// Valide the data-type, ensuring property uniqueness, and validate it's sub-type
-    /// when applicable
+    /// Validates the names of the Swift types and cases generated for the data type and its sub-types.
+    /// `ApiPackage.validateContract()` already checked the declaration itself.
     func validate() throws {
         var seen = Set<UUID>()
         try validate(seen: &seen)
@@ -29,16 +29,6 @@ struct ApiTypeSchemaValidator {
 
         switch dataType {
             case let .object(typeName, properties, _, _, _, _):
-                let propertyNames = properties.map(\.propertyName)
-                if Set(propertyNames).count != propertyNames.count {
-                    throw ApiValidationError.failed("Object Type named \(typeName) has property duplication: \(propertyNames)")
-                }
-
-                let rawNames = properties.map(\.rawName)
-                if Set(rawNames).count != rawNames.count {
-                    throw ApiValidationError.failed("Object Type named \(typeName) has property duplication: \(rawNames)")
-                }
-
                 let customTypes = properties.map(\.dataType).filter(Self.declaresSwiftType)
                 if customTypes.hasDuplicates {
                     throw ApiValidationError.failed("Object Type named \(typeName) has type duplication: \(customTypes.map { ApiTypeSchemaGenerator(dataType: $0).swiftTypeDeclaration })")
@@ -58,68 +48,29 @@ struct ApiTypeSchemaValidator {
                 for type in types {
                     try Self(dataType: type).validate(seen: &seen)
                 }
-            case let .stringEnum(typeName, values, initialValue, _, supportGarbage):
-                guard !values.isEmpty else {
-                    throw ApiValidationError.failed("Enum Type named \(typeName) has no values")
-                }
-
+            case let .stringEnum(typeName, values, _, _, supportGarbage):
                 if Set(values.map(\.name.swiftEnumValueDeclaration)).count != values.count {
                     throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
                 }
 
-                if Set(values.map(\.rawName)).count != values.count {
-                    throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
-                }
-
-                if supportGarbage,
-                   values.map(\.name.swiftEnumValueDeclaration).contains("garbage") || values.map(\.rawName).contains("__garbage__") {
+                if supportGarbage, values.map(\.name.swiftEnumValueDeclaration).contains("garbage") {
                     throw ApiValidationError.failed(
-                        "Enum Type named \(typeName) declares the reserved garbage case or __garbage__ value; pass supportGarbage: false to declare it",
+                        "Enum Type named \(typeName) declares the reserved garbage case; pass supportGarbage: false to declare it",
                     )
                 }
-
-                if let initialValue, !values.map(\.name).contains(initialValue) {
-                    throw ApiValidationError.failed("Enum Type named \(typeName) initial value is not valid")
-                }
-            case let .intEnum(typeName, values, initialValue, _):
-                guard !values.isEmpty else {
-                    throw ApiValidationError.failed("Enum Type named \(typeName) has no values")
-                }
-
+            case let .intEnum(typeName, values, _, _):
                 if Set(values.map { SwiftIntEnum.intEnumCaseName($0) }).count != values.count {
                     throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
                 }
-
-                if Set(values.map(\.1)).count != values.count {
-                    throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
-                }
-
-                if let initialValue, !values.map(\.1).contains(initialValue) {
-                    throw ApiValidationError.failed("Enum Type named \(typeName) initial value is not valid")
-                }
-            case let .double(value):
-                if let value, !value.isFinite {
-                    throw ApiValidationError.failed("Double initial value must be finite")
-                }
             case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties):
-                guard !objectTypes.isEmpty else {
-                    throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has no object types")
-                }
-
                 let objectTypeNames = objectTypes.map(\.objectTypeName.swiftEnumValueDeclaration)
                 if Set(objectTypeNames).count != objectTypeNames.count {
                     throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has object type duplication")
                 }
 
-                let objectTypeRawNames = objectTypes.map(\.objectTypeRawName)
-                if Set(objectTypeRawNames).count != objectTypeRawNames.count {
-                    throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has object type duplication")
-                }
-
-                if supportGarbage,
-                   objectTypeNames.contains("garbage") || objectTypeRawNames.contains("__garbage__") {
+                if supportGarbage, objectTypeNames.contains("garbage") {
                     throw ApiValidationError.failed(
-                        "Dynamic Object Type named \(typeName) declares the reserved garbage variant or __garbage__ value; pass supportGarbage: false to declare it",
+                        "Dynamic Object Type named \(typeName) declares the reserved garbage variant; pass supportGarbage: false to declare it",
                     )
                 }
 
@@ -133,35 +84,12 @@ struct ApiTypeSchemaValidator {
                 }
 
                 let extraPropertyNames = extraProperties.map(\.propertyName)
-                if Set(extraPropertyNames).count != extraPropertyNames.count {
-                    throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has extra property duplication: \(extraPropertyNames)")
-                }
-
                 let reservedRawNames = objectDataPropertyName == "__self__"
                     ? [objectTypePropertyName]
                     : [objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName]
-                if Set(reservedRawNames).count != reservedRawNames.count {
-                    throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has reserved property duplication: \(reservedRawNames)")
-                }
-
-                let extraRawNames = extraProperties.map(\.rawName)
-                if Set(extraRawNames).count != extraRawNames.count || extraRawNames.contains(where: { reservedRawNames.contains($0) }) {
-                    throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has extra property duplication: \(extraRawNames)")
-                }
-
                 let reservedPropertyNames = reservedRawNames.map(\.swiftPropertyName)
                 if extraPropertyNames.contains(where: { reservedPropertyNames.contains($0) }) {
                     throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has extra property duplication: \(extraPropertyNames)")
-                }
-
-                if objectDataPropertyName == "__self__" {
-                    let reservedNames = Set([objectTypePropertyName] + extraRawNames)
-                    for objectType in objectTypes {
-                        let rawNames = Self.objectRawNames(in: objectType.objectType)
-                        if rawNames.contains(where: { reservedNames.contains($0) }) {
-                            throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has self-encoded property duplication: \(rawNames)")
-                        }
-                    }
                 }
 
                 for objectType in objectTypes {
@@ -173,17 +101,6 @@ struct ApiTypeSchemaValidator {
                 }
             default:
                 break
-        }
-    }
-
-    private static func objectRawNames(in dataType: ApiTypeSchema) -> [String] {
-        switch dataType {
-            case let .object(_, properties, _, _, _, _):
-                properties.map(\.rawName)
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(objectRawNames(in:)) ?? []
-            default:
-                []
         }
     }
 

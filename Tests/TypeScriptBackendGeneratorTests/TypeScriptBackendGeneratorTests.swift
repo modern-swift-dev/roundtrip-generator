@@ -305,7 +305,7 @@ struct TypeScriptBackendGeneratorTests {
                 response: nil,
             )
 
-            #expect(throws: TypeScriptBackendGeneratorError.invalidPackage(reason: "operation Upload has invalid multipart part names")) {
+            #expect(throws: ApiValidationError.self) {
                 try TypeScriptBackendApiPackageGenerator(package: testPackage(operation: operation)).generatedFiles()
             }
         }
@@ -377,7 +377,7 @@ struct TypeScriptBackendGeneratorTests {
             parameters: [.query("state", .stringEnumValue(type: state.asRef, defaultValue: "unknown"))],
         )
 
-        #expect(throws: TypeScriptBackendGeneratorError.invalidPackage(reason: "operation Inspect has an invalid enum parameter default")) {
+        #expect(throws: ApiValidationError.failed("Operation Inspect has query parameter state whose default unknown is not a value of its enum")) {
             try TypeScriptBackendApiPackageGenerator(
                 package: testPackage(operation: operation, references: [state]),
             ).generatedFiles()

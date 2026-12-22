@@ -100,12 +100,6 @@ public extension ApiPackage {
     }
 }
 
-private extension ApiPackage {
-    var operationsIncludingReferencedModules: [ApiOperation] {
-        (referencedModules + modules).flatMap(\.definitions).flatMap(\.operations)
-    }
-}
-
 private extension ApiOperation {
     var messageChannelViolation: ApiMessageChannelViolation? {
         let overrides = successResponses.map { ($0.status, $0.response) } + publicErrors.map { ($0.status, $0.response) }
@@ -158,19 +152,5 @@ private extension [ApiChannelMessage] {
             return .duplicatePropertyName(direction, name)
         }
         return nil
-    }
-}
-
-private extension [String] {
-    func firstDuplicate(by key: (String) -> String) -> String? {
-        var seen: Set<String> = []
-        return first { !seen.insert(key($0)).inserted }
-    }
-}
-
-private extension String {
-    /// The name with case and punctuation removed, so names that targets would generate identically compare equal.
-    var namingKey: String {
-        String(lowercased().filter { $0.isLetter || $0.isNumber })
     }
 }

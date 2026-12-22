@@ -22,8 +22,7 @@ public struct TypeScriptApiPackageGenerator {
 
     public func generatedFiles() throws -> [TypeScriptGeneratedTextFile] {
         try package.requireResolvedMajors()
-        try package.validateEventStreams()
-        try package.validateMessageChannels()
+        try package.validateContract()
         let rootDataTypes = rootDataTypes()
         let dataTypes = allGeneratedDataTypes(from: rootDataTypes)
         try validate(dataTypes: dataTypes, rootDataTypes: rootDataTypes)
@@ -203,6 +202,9 @@ public struct TypeScriptApiPackageGenerator {
             return typeName.tsTypeName
         }
         try validateUnique(typeNames, reason: "has duplicate generated type names")
+        for case let .object(typeName, properties, _, _, _, _) in dataTypes {
+            try validateUnique(properties.map(\.propertyName.tsPropertyName), reason: "model \(typeName) has duplicate property names")
+        }
         try validateGeneratedNames()
 
         for typeName in unresolvedExternalTypeNames(in: rootDataTypes) {
@@ -210,12 +212,6 @@ public struct TypeScriptApiPackageGenerator {
         }
 
         for operation in allOperations() {
-            guard !operation.acceptableStatuses.isEmpty else {
-                throw TypeScriptGeneratorError.emptyAcceptableStatuses(operationName: operation.name)
-            }
-            if let invalid = operation.acceptableStatuses.first(where: { !(100 ... 599).contains($0) }) {
-                throw TypeScriptGeneratorError.invalidAcceptableStatus(operationName: operation.name, statusCode: invalid)
-            }
             if operation.response.dataType != nil,
                let bodyless = operation.acceptableStatuses.first(where: \.isHttpBodylessStatus) {
                 throw TypeScriptGeneratorError.typedResponseWithBodylessStatus(operationName: operation.name, statusCode: bodyless)

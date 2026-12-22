@@ -146,8 +146,7 @@ public struct KotlinSpringBootApiPackageGenerator {
     }
 
     private func validate() throws {
-        try package.validateEventStreams()
-        try package.validateMessageChannels()
+        try package.validateContract()
         guard options.basePackage.isValidKotlinSpringBootPackage else {
             throw KotlinSpringBootGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -264,17 +263,11 @@ public struct KotlinSpringBootApiPackageGenerator {
                     properties.map(\.propertyName.kotlinSpringBootPropertyName),
                     reason: "model \(typeName) has duplicate property names",
                 )
-                try validateUnique(
-                    properties.map(\.rawName),
-                    reason: "model \(typeName) has duplicate raw property names",
-                )
                 try fields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
 
             case let .stringEnum(typeName, values, _, _, supportGarbage):
                 let caseNames = values.map(\.name.kotlinSpringBootEnumCaseName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
-                let rawValues = values.map(\.rawName) + (supportGarbage ? ["__garbage__"] : [])
-                try validateUnique(rawValues, reason: "enum \(typeName) has duplicate raw values")
 
             case let .intEnum(typeName, values, _, _):
                 let caseNames = values.map { value in
@@ -284,51 +277,22 @@ public struct KotlinSpringBootApiPackageGenerator {
                     return value.rawValue.description.kotlinSpringBootEnumCaseName
                 }
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
-                try validateUnique(values.map(\.rawValue), reason: "enum \(typeName) has duplicate raw values")
-
-            case let .double(value):
-                guard value?.isFinite != false else {
-                    throw KotlinSpringBootGeneratorError.invalidPackage(reason: "double initial value must be finite")
-                }
 
             case let .dynamicObject(
             typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties,
         ):
                 let typeNames = objectTypes.map(\.objectTypeName.kotlinSpringBootTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
-                let rawTypeNames = objectTypes.map(\.objectTypeRawName) + (supportGarbage ? ["__garbage__"] : [])
-                try validateUnique(rawTypeNames, reason: "dynamic object \(typeName) has duplicate subtype raw names")
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinSpringBootPropertyName)
                 try validateUnique(payloadFields, reason: "dynamic object \(typeName) has duplicate payload property names")
                 let reservedRawNames = [objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName]
-                try validateUnique(reservedRawNames, reason: "dynamic object \(typeName) has duplicate reserved raw property names")
-                let extraRawNames = extraProperties.map(\.rawName)
-                try validateUnique(extraRawNames, reason: "dynamic object \(typeName) has duplicate extra raw property names")
-                let reservedExtraRawNames = Set(extraRawNames).intersection(reservedRawNames)
-                guard reservedExtraRawNames.isEmpty else {
-                    throw KotlinSpringBootGeneratorError.invalidPackage(
-                        reason: "dynamic object \(typeName) has extra raw property names that collide with reserved names: \(reservedExtraRawNames.sorted())",
-                    )
-                }
                 let reservedPropertyNames = Set(reservedRawNames.map(\.kotlinSpringBootPropertyName))
                 let reservedExtraPropertyNames = Set(extraProperties.map(\.propertyName.kotlinSpringBootPropertyName)).intersection(reservedPropertyNames)
                 guard reservedExtraPropertyNames.isEmpty else {
                     throw KotlinSpringBootGeneratorError.invalidPackage(
                         reason: "dynamic object \(typeName) has extra property names that collide with reserved names: \(reservedExtraPropertyNames.sorted())",
                     )
-                }
-                if objectDataPropertyName == "__self__" {
-                    let reservedNames = Set([objectTypePropertyName] + extraRawNames)
-                    for objectType in objectTypes {
-                        let rawNames = objectRawNames(in: objectType.objectType)
-                        let collisions = Set(rawNames).intersection(reservedNames)
-                        guard collisions.isEmpty else {
-                            throw KotlinSpringBootGeneratorError.invalidPackage(
-                                reason: "dynamic object \(typeName) has self-encoded property names that collide with reserved names: \(collisions.sorted())",
-                            )
-                        }
-                    }
                 }
                 try objectTypes.forEach { try validateGeneratedDataType($0.objectType, visitedTypeIDs: &visitedTypeIDs) }
                 try extraFields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
@@ -352,17 +316,6 @@ public struct KotlinSpringBootApiPackageGenerator {
 
     private func validateGeneratedFilePaths(_ files: [KotlinSpringBootGeneratedTextFile]) throws {
         try validateUnique(files.map(\.relativePath), reason: "has duplicate generated file paths")
-    }
-
-    private func objectRawNames(in dataType: ApiTypeSchema) -> [String] {
-        switch dataType {
-            case let .object(_, properties, _, _, _, _):
-                properties.map(\.rawName)
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(objectRawNames(in:)) ?? []
-            default:
-                []
-        }
     }
 
     private func validateUnique(_ values: [some Comparable & Hashable], reason: String) throws {
@@ -393,7 +346,6 @@ public struct KotlinSpringBootApiPackageGenerator {
         guard case let .relative(path) = operation.path else {
             return
         }
-        try validatePathPlaceholders(path: path, operation: operation, parameters: operation.expandedParameters)
         try validateNoSpringWildcardPathComponents(path: path, operation: operation)
     }
 
@@ -410,199 +362,12 @@ public struct KotlinSpringBootApiPackageGenerator {
                 "has parameter names that collide with generated controller parameters: \(controllerParameterCollisions.sorted())",
             )
         }
-
-        let wireNames = parameters.map { parameter in
-            let wireName =
-                parameter.location == .header
-                    ? parameter.rawName.lowercased()
-                    : parameter.rawName
-            return "\(parameter.location.rawValue):\(wireName)"
-        }
-        guard Set(wireNames).count == wireNames.count else {
-            throw invalidOperation(operation, "has duplicate parameter wire names")
-        }
-
-        if parameters.contains(where: { $0.location == .cookie }),
-           parameters.contains(where: {
-               $0.location == .header && $0.rawName.caseInsensitiveCompare("Cookie") == .orderedSame
-           }) {
-            throw invalidOperation(operation, "cannot combine Cookie header parameters with cookie parameters")
-        }
-
-        for parameter in parameters {
-            try validate(parameter: parameter, operation: operation)
-        }
-    }
-
-    private func validate(parameter: ApiParameter, operation: ApiOperation) throws {
-        switch parameter.dataType {
-            case let .stringEnumArray(type, _):
-                guard parameter.location != .path else {
-                    throw invalidOperation(operation, "has enum array path parameters")
-                }
-                guard isValidStringEnumType(type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            case let .stringEnumValue(type, _):
-                guard isValidStringEnumType(type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            case let .intEnumArray(type, _):
-                guard parameter.location != .path else {
-                    throw invalidOperation(operation, "has enum array path parameters")
-                }
-                guard isValidIntEnumType(type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            case let .intEnumValue(type, _):
-                guard isValidIntEnumType(type) else {
-                    throw invalidOperation(operation, "has invalid enum parameter type")
-                }
-            default:
-                return
-        }
-
-        try validateEnumDefaults(parameter.dataType, operation: operation)
-    }
-
-    private func isValidStringEnumType(_ type: ApiTypeSchema) -> Bool {
-        switch type {
-            case .stringEnum:
-                true
-            case let .reference(typeName, _, _, _, dataType):
-                if let dataType {
-                    isValidStringEnumType(dataType)
-                } else if let knownType = knownSpringBootDataTypesByName[typeName] {
-                    isValidStringEnumType(knownType)
-                } else {
-                    true
-                }
-            default:
-                false
-        }
-    }
-
-    private func isValidIntEnumType(_ type: ApiTypeSchema) -> Bool {
-        switch type {
-            case .intEnum:
-                true
-            case let .reference(typeName, _, _, _, dataType):
-                if let dataType {
-                    isValidIntEnumType(dataType)
-                } else if let knownType = knownSpringBootDataTypesByName[typeName] {
-                    isValidIntEnumType(knownType)
-                } else {
-                    true
-                }
-            default:
-                false
-        }
-    }
-
-    private func validateEnumDefaults(
-        _ parameterType: ApiParameter.DataType,
-        operation: ApiOperation,
-    ) throws {
-        switch parameterType {
-            case let .stringEnumValue(type, defaultValue):
-                guard let defaultValue else {
-                    return
-                }
-                guard let rawNames = stringEnumRawNames(type),
-                      rawNames.contains(defaultValue) else {
-                    if isMappedExternalType(type) {
-                        return
-                    }
-                    throw invalidOperation(operation, "has invalid enum parameter default value")
-                }
-            case let .stringEnumArray(type, defaultValues):
-                guard let defaultValues else {
-                    return
-                }
-                guard let rawNames = stringEnumRawNames(type) else {
-                    if isMappedExternalType(type) {
-                        return
-                    }
-                    throw invalidOperation(operation, "has invalid enum parameter default value")
-                }
-                guard defaultValues.allSatisfy(rawNames.contains) else {
-                    throw invalidOperation(operation, "has invalid enum parameter default value")
-                }
-            case let .intEnumValue(type, defaultValue):
-                guard let defaultValue else {
-                    return
-                }
-                guard let rawValues = intEnumRawValues(type),
-                      rawValues.contains(defaultValue) else {
-                    if isMappedExternalType(type) {
-                        return
-                    }
-                    throw invalidOperation(operation, "has invalid enum parameter default value")
-                }
-            case let .intEnumArray(type, defaultValues):
-                guard let defaultValues else {
-                    return
-                }
-                guard let rawValues = intEnumRawValues(type) else {
-                    if isMappedExternalType(type) {
-                        return
-                    }
-                    throw invalidOperation(operation, "has invalid enum parameter default value")
-                }
-                guard defaultValues.allSatisfy(rawValues.contains) else {
-                    throw invalidOperation(operation, "has invalid enum parameter default value")
-                }
-            default:
-                return
-        }
-    }
-
-    private func stringEnumRawNames(_ type: ApiTypeSchema) -> Set<String>? {
-        switch type {
-            case let .stringEnum(_, values, _, _, _):
-                return Set(values.map(\.rawName))
-            case let .reference(typeName, _, _, _, dataType):
-                if let dataType {
-                    return stringEnumRawNames(dataType)
-                }
-                return knownSpringBootDataTypesByName[typeName].flatMap(stringEnumRawNames)
-            default:
-                return nil
-        }
-    }
-
-    private func intEnumRawValues(_ type: ApiTypeSchema) -> Set<Int>? {
-        switch type {
-            case let .intEnum(_, values, _, _):
-                return Set(values.map(\.rawValue))
-            case let .reference(typeName, _, _, _, dataType):
-                if let dataType {
-                    return intEnumRawValues(dataType)
-                }
-                return knownSpringBootDataTypesByName[typeName].flatMap(intEnumRawValues)
-            default:
-                return nil
-        }
-    }
-
-    private func isMappedExternalType(_ type: ApiTypeSchema) -> Bool {
-        guard let typeName = type.typeName else {
-            return false
-        }
-        return options.mapping(for: typeName) != nil
     }
 
     private func validateAcceptableStatuses(_ operation: ApiOperation) throws {
-        guard !operation.acceptableStatuses.isEmpty else {
-            throw invalidOperation(operation, "must have at least one acceptable status")
-        }
 
         if case .json(nil) = operation.response {
             throw invalidOperation(operation, "has a typed response without a data type")
-        }
-
-        if let statusCode = operation.acceptableStatuses.first(where: { !(100 ... 599).contains($0) }) {
-            throw invalidOperation(operation, "has invalid acceptable status \(statusCode)")
         }
 
         if operation.response.dataType != nil {
@@ -684,15 +449,6 @@ public struct KotlinSpringBootApiPackageGenerator {
         guard case let .multiPart(parts) = operation.request else {
             return
         }
-        guard !parts.isEmpty else {
-            throw invalidOperation(operation, "has no multipart part names")
-        }
-        guard !parts.contains(where: \.isEmpty) else {
-            throw invalidOperation(operation, "has empty multipart part names")
-        }
-        guard Set(parts).count == parts.count else {
-            throw invalidOperation(operation, "has duplicate multipart part names")
-        }
         let parameterNames = parts.map(\.kotlinSpringBootPropertyName)
         guard Set(parameterNames).count == parameterNames.count else {
             throw invalidOperation(operation, "has multipart part names that generate duplicate parameters")
@@ -726,74 +482,12 @@ public struct KotlinSpringBootApiPackageGenerator {
         operation.response.eventStream?.resumable == true ? ["servletRequest", "lastEventId"] : ["servletRequest"]
     }
 
-    private func validatePathPlaceholders(
-        path: String,
-        operation: ApiOperation,
-        parameters: [ApiParameter],
-    ) throws {
-        let placeholders = try pathPlaceholders(in: path, operation: operation)
-        let allowedRange = pathComponentRange(inRelativePath: path)
-        guard placeholders.allSatisfy({
-            allowedRange.lowerBound <= $0.range.lowerBound && $0.range.upperBound <= allowedRange.upperBound
-        }) else {
-            throw invalidOperation(operation, "has path parameters that do not match url placeholders")
-        }
-
-        let pathParameters = parameters.filter { $0.location == .path }
-        guard pathParameters.allSatisfy(\.isRequired) else {
-            throw invalidOperation(operation, "has optional path parameters")
-        }
-
-        let pathParameterNames = pathParameters.map(\.rawName)
-        let placeholderNames = placeholders.map(\.name)
-        guard Set(placeholderNames) == Set(pathParameterNames),
-              placeholderNames.count == Set(placeholderNames).count,
-              pathParameterNames.count == Set(pathParameterNames).count else {
-            throw invalidOperation(operation, "has path parameters that do not match url placeholders")
-        }
-    }
-
     private func validateNoSpringWildcardPathComponents(path: String, operation: ApiOperation) throws {
         let pathComponent = path[pathComponentRange(inRelativePath: path)]
         let components = pathComponent.split(separator: "/").map(String.init)
         guard !components.contains("*"), !components.contains("**") else {
             throw invalidOperation(operation, "has Spring wildcard path components")
         }
-    }
-
-    private func pathPlaceholders(
-        in path: String,
-        operation: ApiOperation,
-    ) throws -> [(name: String, range: Range<String.Index>)] {
-        var placeholders: [(name: String, range: Range<String.Index>)] = []
-        var current: String?
-        var startIndex: String.Index?
-
-        for index in path.indices {
-            let character = path[index]
-            if character == "{" {
-                guard current == nil else {
-                    throw invalidOperation(operation, "has malformed path placeholders")
-                }
-                current = ""
-                startIndex = index
-            } else if character == "}" {
-                guard let value = current, !value.isEmpty, let placeholderStartIndex = startIndex else {
-                    throw invalidOperation(operation, "has malformed path placeholders")
-                }
-                placeholders.append((value, placeholderStartIndex ..< path.index(after: index)))
-                current = nil
-                startIndex = nil
-            } else if current != nil {
-                current?.append(character)
-            }
-        }
-
-        if current != nil {
-            throw invalidOperation(operation, "has malformed path placeholders")
-        }
-
-        return placeholders
     }
 
     private func pathComponentRange(inRelativePath path: String) -> Range<String.Index> {

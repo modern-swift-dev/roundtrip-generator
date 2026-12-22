@@ -9,8 +9,6 @@ enum TypeScriptGeneratorError: Error, LocalizedError, Equatable {
     case invalidSourceDirectory(String)
     case invalidPackage(reason: String)
     case unresolvedExternalType(String)
-    case emptyAcceptableStatuses(operationName: String)
-    case invalidAcceptableStatus(operationName: String, statusCode: Int)
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
     /// Two generated files export the same names, which the index re-exports ambiguously.
     case ambiguousExports(names: [String], files: [String])
@@ -26,10 +24,6 @@ enum TypeScriptGeneratorError: Error, LocalizedError, Equatable {
                 "Invalid TypeScript package: \(reason)"
             case let .unresolvedExternalType(value):
                 "Missing TypeScript type mapping for external type: \(value)"
-            case let .emptyAcceptableStatuses(operationName):
-                "TypeScript operation \(operationName) must accept at least one HTTP status"
-            case let .invalidAcceptableStatus(operationName, statusCode):
-                "TypeScript operation \(operationName) has invalid HTTP status \(statusCode)"
             case let .typedResponseWithBodylessStatus(operationName, statusCode):
                 "TypeScript operation \(operationName) has a typed response but accepts bodyless HTTP status \(statusCode)"
             case let .runtimeOutsideSourceDirectory(runtimeModule):

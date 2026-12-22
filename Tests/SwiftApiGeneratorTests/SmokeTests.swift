@@ -4,6 +4,19 @@ import GeneratorModels
 @testable import SwiftApiGenerator
 import Testing
 
+/// Runs the shared contract validation and the Swift one on a single data type.
+private func validate(dataType: ApiTypeSchema) throws {
+    try ApiPackage(name: "Test", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [], references: [dataType]).validateContract()
+    try ApiTypeSchemaValidator(dataType: dataType).validate()
+}
+
+/// Runs the shared contract validation and the Swift one on a single operation.
+private func validate(operation: ApiOperation) throws {
+    let module = ApiModule(name: "Test", definitions: [ApiService(name: "Test", operations: [operation])])
+    try ApiPackage(name: "Test", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [module]).validateContract()
+    try ApiOperationValidator(operation: operation).validate()
+}
+
 @Suite(.serialized) struct SmokeTests {
     @Test func `builder composes block text`() {
         let block = Block {
@@ -204,10 +217,10 @@ import Testing
 
     @Test func `empty enums fail validation`() throws {
         #expect(throws: ApiValidationError.self) {
-            try ApiTypeSchemaValidator(dataType: .stringEnum(typeName: "EmptyString", values: [])).validate()
+            try validate(dataType: .stringEnum(typeName: "EmptyString", values: []))
         }
         #expect(throws: ApiValidationError.self) {
-            try ApiTypeSchemaValidator(dataType: .intEnum(typeName: "EmptyInt", values: [])).validate()
+            try validate(dataType: .intEnum(typeName: "EmptyInt", values: []))
         }
     }
 
@@ -215,23 +228,21 @@ import Testing
         let reserved = ApiTypeSchema.stringEnum(typeName: "State", values: [(name: "garbage", rawName: "garbage")])
 
         let error = #expect(throws: ApiValidationError.self) {
-            try ApiTypeSchemaValidator(dataType: reserved).validate()
+            try validate(dataType: reserved)
         }
         #expect(
             error?.localizedDescription
-                == "Enum Type named State declares the reserved garbage case or __garbage__ value; pass supportGarbage: false to declare it",
+                == "Enum Type named State declares the reserved garbage case; pass supportGarbage: false to declare it",
         )
-        try ApiTypeSchemaValidator(
-            dataType: .stringEnum(typeName: "State", values: [(name: "garbage", rawName: "garbage")], supportGarbage: false),
-        ).validate()
+        try validate(dataType: .stringEnum(typeName: "State", values: [(name: "garbage", rawName: "garbage")], supportGarbage: false))
     }
 
     @Test func `non finite double defaults fail validation`() throws {
         #expect(throws: ApiValidationError.self) {
-            try ApiTypeSchemaValidator(dataType: .double(.infinity)).validate()
+            try validate(dataType: .double(.infinity))
         }
         #expect(throws: ApiValidationError.self) {
-            try ApiTypeSchemaValidator(dataType: .double(.nan)).validate()
+            try validate(dataType: .double(.nan))
         }
     }
 
@@ -641,17 +652,13 @@ import Testing
         let unresolvedStringRef = ApiTypeSchema.reference(typeName: "Status")
         let unresolvedIntRef = ApiTypeSchema.reference(typeName: "Rank")
 
-        #expect(throws: (any Error).self) {
-            try ApiParameter.query(
-                "status",
-                .stringEnumValue(type: unresolvedStringRef, defaultValue: "active"),
-            ).validate()
-        }
-        #expect(throws: (any Error).self) {
-            try ApiParameter.query(
-                "rank",
-                .intEnumArray(type: unresolvedIntRef, defaultValues: [1]),
-            ).validate()
+        for parameter in [
+            ApiParameter.query("status", .stringEnumValue(type: unresolvedStringRef, defaultValue: "active")),
+            ApiParameter.query("rank", .intEnumArray(type: unresolvedIntRef, defaultValues: [1]))
+        ] {
+            #expect(throws: (any Error).self) {
+                try validate(operation: .get(name: "list", path: .relative("/items"), parameters: [parameter]))
+            }
         }
     }
 
@@ -682,14 +689,14 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: invalidEnum.asRef).validate()
+            try validate(dataType: invalidEnum.asRef)
         }
     }
 
     @Test func `data type validator allows empty objects without fatal error`() throws {
         let emptyObject = ApiTypeSchema.object(typeName: "Empty", properties: [])
 
-        try ApiTypeSchemaValidator(dataType: emptyObject).validate()
+        try validate(dataType: emptyObject)
     }
 
     @Test func `data type generator allows empty objects without fatal error`() {
@@ -745,7 +752,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: dynamicObject).validate()
+            try validate(dataType: dynamicObject)
         }
     }
 
@@ -759,7 +766,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: status).validate()
+            try validate(dataType: status)
         }
     }
 
@@ -773,7 +780,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: status).validate()
+            try validate(dataType: status)
         }
     }
 
@@ -791,7 +798,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: dynamicObject).validate()
+            try validate(dataType: dynamicObject)
         }
     }
 
@@ -808,7 +815,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: dynamicObject).validate()
+            try validate(dataType: dynamicObject)
         }
     }
 
@@ -848,7 +855,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: dynamicObject).validate()
+            try validate(dataType: dynamicObject)
         }
     }
 
@@ -865,7 +872,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: dynamicObject).validate()
+            try validate(dataType: dynamicObject)
         }
     }
 
@@ -881,7 +888,7 @@ import Testing
             ],
         )
 
-        try ApiTypeSchemaValidator(dataType: dynamicObject).validate()
+        try validate(dataType: dynamicObject)
     }
 
     @Test func `dynamic object validator allows self encoded extra data key names`() throws {
@@ -900,7 +907,7 @@ import Testing
             ],
         )
 
-        try ApiTypeSchemaValidator(dataType: dynamicObject).validate()
+        try validate(dataType: dynamicObject)
     }
 
     @Test func `swift syntax init output`() {
@@ -1088,7 +1095,7 @@ import Testing
         .withSuccessResponse(status: 302, response: .none, requiredHeaders: ["Location"])
         .withClientOnlyAcceptableStatuses([200])
 
-        try ApiOperationValidator(operation: operation).validate()
+        try validate(operation: operation)
         let output = ApiOperationGenerator(operation: operation).swiftExecuteMethodAsyncAwait().toString()
         #expect(output.contains("validStatusCode: [302, 200]"))
     }
@@ -1123,7 +1130,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -1138,7 +1145,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -1166,7 +1173,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -1179,7 +1186,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -1199,10 +1206,10 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: buildRequestOperation).validate()
+            try validate(operation: buildRequestOperation)
         }
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: multipartSetterOperation).validate()
+            try validate(operation: multipartSetterOperation)
         }
     }
 
@@ -1218,7 +1225,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -1234,7 +1241,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -1346,7 +1353,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2142,7 +2149,7 @@ import Testing
         ])
 
         #expect(throws: (any Error).self) {
-            try ApiTypeSchemaValidator(dataType: parent).validate()
+            try validate(dataType: parent)
         }
     }
 
@@ -2791,7 +2798,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2803,7 +2810,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2815,7 +2822,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2827,7 +2834,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2839,7 +2846,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2851,7 +2858,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2863,7 +2870,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2875,7 +2882,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2887,7 +2894,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
@@ -2902,7 +2909,7 @@ import Testing
         )
 
         #expect(throws: (any Error).self) {
-            try ApiOperationValidator(operation: operation).validate()
+            try validate(operation: operation)
         }
     }
 
