@@ -52,7 +52,7 @@ let package = Package(
         .macOS(.v15)
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.6.0"))
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.7.0"))
     ],
     targets: [
         .executableTarget(

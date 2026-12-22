@@ -22,7 +22,7 @@ Read the [published documentation](https://modern-swift-dev.github.io/docs/round
 Use Swift 6.2 or later on macOS 15 or later, or on Linux, for the included generator executable. Both platforms generate identical output, and CI builds, tests and regenerates the samples on Linux, then builds and tests the generated Swift client sample there. The package depends on SwiftSyntax 603.0.2 or later within the 603.x release series. Add this package to your executable's `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.6.0"))
+.package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.7.0"))
 ```
 
 Minor releases before 1.0 can contain breaking changes; the tutorial's [migration notes](docs/api-generation.md#migration-notes) describe them. Add the products you need to the executable target:
