@@ -690,6 +690,8 @@ struct SwiftVaporRuntimeEmitter {
                 try FunctionDeclSyntax(
                     """
                     /// Runs on the event loop as soon as the socket opens, before it reads any message.
+                    /// The first close code wins, so each handler closes the socket before it ends the client messages:
+                    /// ending them can finish the server messages, whose writer closes the socket too.
                     private static func serve(
                         _ socket: WebSocket,
                         serverMessages: AsyncThrowingStream<ServerMessage, any Error>,
@@ -699,26 +701,26 @@ struct SwiftVaporRuntimeEmitter {
                         socket.pingInterval = .nanoseconds(Int64(configuration.pingInterval * 1_000_000_000))
                         socket.onText { socket, frame in
                             guard frame.utf8.count <= configuration.maxMessageSize else {
-                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1009))
                                 socket.close(code: .messageTooLarge, promise: nil)
+                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1009))
                                 return
                             }
                             let message: ClientMessage?
                             do {
                                 message = try ClientMessage(generatedChannelFrame: frame)
                             } catch {
-                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1007))
                                 socket.close(code: .dataInconsistentWithMessage, promise: nil)
+                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1007))
                                 return
                             }
                             if let message, case .dropped = continuation.yield(message) {
-                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1008))
                                 socket.close(code: .policyViolation, promise: nil)
+                                continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1008))
                             }
                         }
                         socket.onBinary { socket, _ in
-                            continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1003))
                             socket.close(code: .unacceptableData, promise: nil)
+                            continuation.finish(throwing: GeneratedMessageChannelClosed(code: 1003))
                         }
                         let writer = Task {
                             do {
