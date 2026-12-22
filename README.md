@@ -108,3 +108,7 @@ swift test --package-path samples/swift-client-tests
 ```
 
 The Gradle builds require JDK 25 (the Spring Boot sample uses a JDK 25 toolchain). The Android client build also requires Android SDK 37 (`ANDROID_HOME` or `local.properties`). Run `./samples/generate.sh` to also compile TypeScript and validate OpenAPI; it regenerates the sample files and HTML documentation.
+
+## License
+
+Roundtrip Generator is available under the MIT license. See [LICENSE](LICENSE).
