@@ -17,6 +17,7 @@ public enum HttpMethod: String, Sendable {
     /// The Http Method `DELETE`
     case delete
 
+    /// The method as written in an HTTP request, such as `POST`.
     public var httpMethod: String {
         rawValue.uppercased()
     }

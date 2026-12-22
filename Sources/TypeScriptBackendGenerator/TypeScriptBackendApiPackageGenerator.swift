@@ -2,16 +2,29 @@ import Foundation
 import GeneratorBuilder
 import GeneratorModels
 
+/// Generates TypeScript server code, built on Express and Zod, for an `ApiPackage`.
+///
+/// The sources are `runtime.ts`, `models.ts`, `routes.ts` and `index.ts`. Backend-only operations are included. Operations
+/// with absolute or runtime paths get no route.
 public struct TypeScriptBackendApiPackageGenerator {
+    /// The package being generated, with each API major's operations in their own module copies.
     public let package: ApiPackage
+    /// The generator options.
     public let options: TypeScriptBackendGeneratorOptions
 
-    /// Serves every API major side by side, each under its own path prefix; see ``ApiPackage/allMajors(pathPrefix:)``.
+    /// Serves every API major side by side, each under its own path prefix; see `ApiPackage.allMajors(pathPrefix:)`.
     public init(package: ApiPackage, options: TypeScriptBackendGeneratorOptions = .init()) {
         self.package = package.allMajors()
         self.options = options
     }
 
+    /// Generates the files and writes them under the package's `targetDirUrl`.
+    ///
+    /// With ``TypeScriptBackendGeneratedFileOverwritePolicy/replaceManagedFiles``, it then deletes generated files directly in
+    /// the source directory that this run didn't produce. Subdirectories are left alone, so they can hold a generated client.
+    ///
+    /// - Throws: Whatever ``generatedFiles()`` throws, ``TypeScriptBackendGeneratedTextFileError`` or a file system error.
+    ///   Files are written one at a time, so a failure can leave some of them written.
     public func write() throws {
         let files = try generatedFiles()
         let targetDirectory = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL
@@ -29,6 +42,11 @@ public struct TypeScriptBackendApiPackageGenerator {
         }
     }
 
+    /// Validates the package and returns the files without writing anything.
+    ///
+    /// - Returns: The files, with paths relative to the output directory.
+    /// - Throws: ``TypeScriptBackendGeneratorError``, or `ApiValidationError` if the package breaks a rule shared by all
+    ///   targets.
     public func generatedFiles() throws -> [TypeScriptBackendGeneratedTextFile] {
         try validate()
         let types = generatedDataTypes()

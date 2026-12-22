@@ -2,14 +2,26 @@ import Foundation
 import GeneratorBuilder
 import GeneratorModels
 
+/// Why ``KotlinSpringBootApiPackageGenerator`` can't generate a package.
+///
+/// Problems that apply to every target are reported as `ApiValidationError` instead.
 public enum KotlinSpringBootGeneratorError: Error, LocalizedError, Equatable {
+    /// The base package isn't a dot-separated list of identifiers.
     case invalidBasePackage(String)
+    /// The application name of a standalone project isn't an identifier.
     case invalidApplicationName(String)
+    /// The Gradle project name of a standalone project is empty or contains `/`, `:` or `..`.
     case invalidProjectName(String)
+    /// The API package would produce code that can't compile, such as duplicate names or paths, or a shared reference that
+    /// isn't a model. The reason says which.
     case invalidPackage(reason: String)
+    /// An external or generic type has no entry in ``KotlinSpringBootGeneratorOptions/typeMappings``.
     case unresolvedExternalType(String)
+    /// An operation can't be generated, for example because of a parameter name collision, a Spring wildcard in its path, or a
+    /// response body that no acceptable status can carry.
     case invalidOperation(operationName: String, reason: String)
 
+    /// A message describing the problem.
     public var errorDescription: String? {
         switch self {
             case let .invalidBasePackage(value):
@@ -28,8 +40,15 @@ public enum KotlinSpringBootGeneratorError: Error, LocalizedError, Equatable {
     }
 }
 
+/// Generates Kotlin Spring Boot server code for an `ApiPackage`.
+///
+/// The output has model files, a request type, service interface and controller for each API definition, event and message
+/// types for streaming operations and, depending on the options, the runtime, the application class and a Gradle project.
+/// Backend-only operations are included. Operations with absolute or runtime paths get no route.
 public struct KotlinSpringBootApiPackageGenerator {
+    /// The package being generated, with each API major's operations in their own module copies.
     public let package: ApiPackage
+    /// The generator options.
     public let options: KotlinSpringBootGeneratorOptions
 
     // The package and options are immutable; build lookup tables once, not per reference.
@@ -37,7 +56,7 @@ public struct KotlinSpringBootApiPackageGenerator {
     private var declaredTypePackagesByName: [String: String] = [:]
     private var knownSpringBootDataTypesByName: [String: ApiTypeSchema] = [:]
 
-    /// Serves every API major side by side, each under its own path prefix; see ``ApiPackage/allMajors(pathPrefix:)``.
+    /// Serves every API major side by side, each under its own path prefix; see `ApiPackage.allMajors(pathPrefix:)`.
     public init(package: ApiPackage, options: KotlinSpringBootGeneratorOptions = .init()) {
         self.package = package.allMajors()
         self.options = options
@@ -46,6 +65,13 @@ public struct KotlinSpringBootApiPackageGenerator {
         knownSpringBootDataTypesByName = makeKnownSpringBootDataTypesByName()
     }
 
+    /// Generates the files and writes them under the package's `targetDirUrl`.
+    ///
+    /// With ``KotlinSpringBootGeneratedFileOverwritePolicy/replaceManagedFiles``, it then deletes generated `.kt` files in the
+    /// base package directory and its subdirectories that this run didn't produce.
+    ///
+    /// - Throws: Whatever ``generatedFiles()`` throws, ``KotlinSpringBootGeneratedTextFileError`` or a file system error. Files
+    ///   are written one at a time, so a failure can leave some of them written.
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
@@ -62,6 +88,12 @@ public struct KotlinSpringBootApiPackageGenerator {
         }
     }
 
+    /// Validates the package and returns the files without writing anything.
+    ///
+    /// No model files are written for types that referenced modules or common references supply.
+    ///
+    /// - Returns: The files, with paths relative to the output directory.
+    /// - Throws: ``KotlinSpringBootGeneratorError``, or `ApiValidationError` if the package breaks a rule shared by all targets.
     public func generatedFiles() throws -> [KotlinSpringBootGeneratedTextFile] {
         try validate()
 

@@ -1,11 +1,17 @@
 import Foundation
 import KotlinSupport
 
+/// A repository entry in a `repositories` block.
 public enum KotlinGradleRepository: Sendable, Equatable {
+    /// `gradlePluginPortal()`
     case gradlePluginPortal
+    /// `mavenCentral()`
     case mavenCentral
+    /// `google()`
     case google
+    /// A Maven repository at a URL: `maven(url = uri("…"))`. The URL is escaped.
     case maven(url: String)
+    /// A Kotlin DSL statement written verbatim.
     case custom(String)
 
     func render() -> String {
@@ -24,9 +30,13 @@ public enum KotlinGradleRepository: Sendable, Equatable {
     }
 }
 
+/// Gradle's `RepositoriesMode`, which decides between repositories declared in the settings script and in build scripts.
 public enum KotlinGradleRepositoriesMode: Sendable, Equatable {
+    /// `FAIL_ON_PROJECT_REPOS`: the build fails if a project declares repositories.
     case failOnProjectRepos
+    /// `PREFER_SETTINGS`: repositories declared by projects are ignored.
     case preferSettings
+    /// `PREFER_PROJECT`: repositories declared by a project replace those in the settings.
     case preferProject
 
     var expression: String {
@@ -41,14 +51,19 @@ public enum KotlinGradleRepositoriesMode: Sendable, Equatable {
     }
 }
 
+/// A plugin line in a `plugins` block.
 public enum KotlinGradlePlugin: Sendable, Equatable {
+    /// A Kotlin plugin, written as `kotlin("module")`. A `nil` `version` or `apply` leaves that clause out.
     case kotlin(module: String, version: String?, apply: Bool?)
+    /// A plugin by ID, written as `id("…")`. A `nil` `version` or `apply` leaves that clause out.
     case id(String, version: String?, apply: Bool?)
 
+    /// The Kotlin JVM plugin, `kotlin("jvm")`.
     public static func kotlinJvm(version: String? = nil, apply: Bool? = nil) -> KotlinGradlePlugin {
         .kotlin(module: "jvm", version: version, apply: apply)
     }
 
+    /// The `org.jlleitschuh.gradle.ktlint` plugin.
     public static func ktlint(version: String? = nil, apply: Bool? = nil) -> KotlinGradlePlugin {
         .id("org.jlleitschuh.gradle.ktlint", version: version, apply: apply)
     }
@@ -80,19 +95,26 @@ public enum KotlinGradlePlugin: Sendable, Equatable {
     }
 }
 
+/// A line in a `dependencies` block, such as `implementation("group:artifact:version")`.
 public struct KotlinGradleDependency: Sendable, Equatable {
+    /// The Gradle configuration, such as `implementation`. It is written verbatim.
     public let configuration: String
+    /// The dependency notation. It is written as an escaped string literal, so it can't be a version catalog accessor or a
+    /// `platform(…)` call.
     public let notation: String
 
+    /// Creates a dependency in any configuration.
     public init(configuration: String, notation: String) {
         self.configuration = configuration
         self.notation = notation
     }
 
+    /// An `implementation` dependency.
     public static func implementation(_ notation: String) -> KotlinGradleDependency {
         KotlinGradleDependency(configuration: "implementation", notation: notation)
     }
 
+    /// A `testImplementation` dependency.
     public static func testImplementation(_ notation: String) -> KotlinGradleDependency {
         KotlinGradleDependency(configuration: "testImplementation", notation: notation)
     }
@@ -102,10 +124,14 @@ public struct KotlinGradleDependency: Sendable, Equatable {
     }
 }
 
+/// An entry of `gradle.properties`.
 public struct KotlinGradleProperty: Sendable, Equatable {
+    /// The property name.
     public let key: String
+    /// The property value.
     public let value: String
 
+    /// Creates a property. The key and value are written as `key=value` without escaping.
     public init(_ key: String, _ value: String) {
         self.key = key
         self.value = value
@@ -116,12 +142,19 @@ public struct KotlinGradleProperty: Sendable, Equatable {
     }
 }
 
+/// Renders a `settings.gradle.kts` file.
 public struct KotlinGradleSettingsEmitter: Sendable, Equatable {
+    /// The `rootProject.name`.
     public let projectName: String
+    /// The repositories in `pluginManagement`. An empty list leaves the block out.
     public let pluginRepositories: [KotlinGradleRepository]
+    /// The repositories in `dependencyResolutionManagement`. An empty list leaves the block out, including the repositories mode.
     public let dependencyRepositories: [KotlinGradleRepository]
+    /// The mode set in `dependencyResolutionManagement`.
     public let repositoriesMode: KotlinGradleRepositoriesMode
 
+    /// Creates the settings. By default plugins come from the Plugin Portal, Maven Central and Google, dependencies come from
+    /// Maven Central, and projects may not declare repositories.
     public init(
         projectName: String,
         pluginRepositories: [KotlinGradleRepository] = [.gradlePluginPortal, .mavenCentral, .google],
@@ -134,6 +167,7 @@ public struct KotlinGradleSettingsEmitter: Sendable, Equatable {
         self.repositoriesMode = repositoriesMode
     }
 
+    /// Returns the script, without the generated-code comment.
     public func render() -> String {
         [
             pluginManagementBlock(),
@@ -144,6 +178,7 @@ public struct KotlinGradleSettingsEmitter: Sendable, Equatable {
         .joined(separator: "\n\n") + "\n"
     }
 
+    /// Returns `settings.gradle.kts` with the generated-code comment.
     public func file() -> KotlinGeneratedTextFile {
         KotlinGeneratedTextFile(
             relativePath: "settings.gradle.kts",
@@ -181,16 +216,30 @@ public struct KotlinGradleSettingsEmitter: Sendable, Equatable {
     }
 }
 
+/// Renders a `build.gradle.kts` file.
+///
+/// The blocks appear in this order: plugins, group and version, repositories, JVM toolchain, dependencies, ktlint, then
+/// ``extraBlocks``. Empty blocks are left out.
 public struct KotlinGradleBuildFileEmitter: Sendable, Equatable {
+    /// The lines of the `plugins` block.
     public let plugins: [KotlinGradlePlugin]
+    /// The `group`, or `nil` to leave it out.
     public let group: String?
+    /// The `version`, or `nil` to leave it out.
     public let version: String?
+    /// The lines of the `repositories` block.
     public let repositories: [KotlinGradleRepository]
+    /// The JDK version in `kotlin { jvmToolchain(…) }`, or `nil` to leave the block out.
     public let jvmToolchain: Int?
+    /// The lines of the `dependencies` block.
     public let dependencies: [KotlinGradleDependency]
+    /// The ktlint version set in a `ktlint` block, or `nil` to leave the block out. The block needs the ktlint plugin in
+    /// ``plugins``.
     public let ktlintVersion: String?
+    /// Kotlin DSL blocks appended verbatim, after trimming surrounding whitespace.
     public let extraBlocks: [String]
 
+    /// Creates a build script description. By default it resolves from Maven Central with JDK 21.
     public init(
         plugins: [KotlinGradlePlugin],
         group: String? = nil,
@@ -211,6 +260,7 @@ public struct KotlinGradleBuildFileEmitter: Sendable, Equatable {
         self.extraBlocks = extraBlocks
     }
 
+    /// Returns the script, without the generated-code comment.
     public func render() -> String {
         (
             [
@@ -226,6 +276,7 @@ public struct KotlinGradleBuildFileEmitter: Sendable, Equatable {
         .joined(separator: "\n\n") + "\n"
     }
 
+    /// Returns `build.gradle.kts` with the generated-code comment.
     public func file() -> KotlinGeneratedTextFile {
         KotlinGeneratedTextFile(
             relativePath: "build.gradle.kts",
@@ -305,9 +356,12 @@ public struct KotlinGradleBuildFileEmitter: Sendable, Equatable {
     }
 }
 
+/// Renders a `gradle.properties` file.
 public struct KotlinGradlePropertiesEmitter: Sendable, Equatable {
+    /// The properties, in the order they are written.
     public let properties: [KotlinGradleProperty]
 
+    /// Creates the properties. The defaults set the Gradle daemon's JVM arguments and the official Kotlin code style.
     public init(
         properties: [KotlinGradleProperty] = [
             KotlinGradleProperty("org.gradle.jvmargs", "-Xmx2g -Dfile.encoding=UTF-8"),
@@ -317,10 +371,12 @@ public struct KotlinGradlePropertiesEmitter: Sendable, Equatable {
         self.properties = properties
     }
 
+    /// Returns one `key=value` line per property, without the generated-code comment.
     public func render() -> String {
         properties.map { $0.render() }.joined(separator: "\n") + "\n"
     }
 
+    /// Returns `gradle.properties` with the generated-code comment.
     public func file() -> KotlinGeneratedTextFile {
         KotlinGeneratedTextFile(
             relativePath: "gradle.properties",
@@ -329,12 +385,24 @@ public struct KotlinGradlePropertiesEmitter: Sendable, Equatable {
     }
 }
 
+/// The files of a single-project Gradle build: settings, build script, properties and optionally `.editorconfig`.
+///
+/// ``KotlinApiPackageGenerator`` doesn't use it. Its standalone layout writes its own multiplatform project.
 public struct KotlinGradleProjectEmitter: Sendable, Equatable {
+    /// Renders `settings.gradle.kts`.
     public let settings: KotlinGradleSettingsEmitter
+    /// Renders `build.gradle.kts`.
     public let buildFile: KotlinGradleBuildFileEmitter
+    /// Renders `gradle.properties`.
     public let gradleProperties: KotlinGradlePropertiesEmitter
+    /// Renders `.editorconfig`, or `nil` to leave the file out.
     public let editorConfig: KotlinEditorConfigEmitter?
 
+    /// Describes a Kotlin JVM project with the ktlint plugin.
+    ///
+    /// The defaults also declare Maven Central in the build script, while the settings fail the build on project
+    /// repositories. To get a build that Gradle accepts, use ``init(settings:buildFile:gradleProperties:editorConfig:)`` and
+    /// pass a build script with no repositories.
     public init(
         projectName: String,
         kotlinPluginVersion: String,
@@ -362,6 +430,7 @@ public struct KotlinGradleProjectEmitter: Sendable, Equatable {
         self.editorConfig = editorConfig
     }
 
+    /// Creates a project from the emitters of its files.
     public init(
         settings: KotlinGradleSettingsEmitter,
         buildFile: KotlinGradleBuildFileEmitter,
@@ -374,6 +443,7 @@ public struct KotlinGradleProjectEmitter: Sendable, Equatable {
         self.editorConfig = editorConfig
     }
 
+    /// Returns the project files.
     public func files() -> [KotlinGeneratedTextFile] {
         var files = [
             settings.file(),
@@ -388,6 +458,9 @@ public struct KotlinGradleProjectEmitter: Sendable, Equatable {
         return files
     }
 
+    /// Writes the files under a directory, replacing existing generated files.
+    ///
+    /// - Throws: ``KotlinGeneratedTextFileError``, or a file system error.
     public func write(to directoryURL: URL) throws {
         for file in files() {
             try file.write(to: directoryURL)

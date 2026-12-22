@@ -5,11 +5,19 @@ import SwiftApiGenerator
 import SwiftSyntax
 import SwiftSyntaxBuilder
 
+/// An error for options or imports that the Vapor generator cannot accept.
 public enum SwiftVaporGeneratorError: Error, LocalizedError, Equatable {
+    /// A standalone project's app name is empty, contains `..`, or has a character other than a letter,
+    /// number, `-`, `_` or `.`.
     case invalidAppName(String)
+    /// The module name is not a valid Swift identifier or is a keyword, or it is `Run` while a standalone
+    /// project also generates a `Run` target.
     case invalidModuleName(String)
+    /// The package imports a framework that exists only on Apple platforms, such as `UIKit`, so the
+    /// server could not build on Linux.
     case unsupportedAppleFrameworkImport(String)
 
+    /// A message naming the rejected value.
     public var errorDescription: String? {
         switch self {
             case let .invalidAppName(value):
@@ -22,16 +30,31 @@ public enum SwiftVaporGeneratorError: Error, LocalizedError, Equatable {
     }
 }
 
+/// Renders the routes, controllers, service protocols and models of a Vapor server.
+///
+/// Only operations with a relative path get a route. Backend-only operations are included.
 public struct SwiftVaporApiPackageGenerator {
+    /// The package to generate, with every API major already under its own path prefix.
     public let package: ApiPackage
+    /// The layout and naming of the generated server.
     public let options: SwiftVaporGeneratorOptions
 
-    /// Serves every API major side by side, each under its own path prefix; see ``ApiPackage/allMajors(pathPrefix:)``.
+    /// Serves every API major side by side, each under its own path prefix; see `ApiPackage.allMajors(pathPrefix:)`.
     public init(package: ApiPackage, options: SwiftVaporGeneratorOptions = .init()) {
         self.package = package.allMajors()
         self.options = options
     }
 
+    /// Generates the files and writes them to the package's `targetDirUrl`.
+    ///
+    /// With ``SwiftVaporGeneratedFileOverwritePolicy/replaceManagedFiles``, generated files are replaced
+    /// and Swift files generated earlier but no longer produced are removed from the module's sources.
+    /// A generated `Package.swift` or `Dockerfile` is never removed.
+    ///
+    /// Files are written one at a time, so a failure can leave some of them written.
+    ///
+    /// - Throws: ``SwiftVaporGeneratedTextFileError`` for a file that cannot be written, or any error of
+    ///   ``generatedFiles()``.
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
@@ -42,6 +65,10 @@ public struct SwiftVaporApiPackageGenerator {
         }
     }
 
+    /// Validates the package and renders every file without writing anything.
+    ///
+    /// - Throws: ``SwiftVaporGeneratorError``, or an `ApiValidationError`, `ApiEventStreamError` or
+    ///   `ApiMessageChannelError` for a description the server cannot be generated from.
     public func generatedFiles() throws -> [SwiftVaporGeneratedTextFile] {
         try validate()
 

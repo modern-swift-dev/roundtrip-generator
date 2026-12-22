@@ -4,12 +4,19 @@ import KotlinSupport
 /// Emits an Android-only library project. Android Gradle plugin supplies Kotlin support;
 /// the Kotlin Gradle dependency keeps that compiler aligned with the serialization plugin.
 public struct KotlinAndroidGradleProjectEmitter: Sendable, Equatable {
+    /// The options whose Gradle settings, base package and Koin choice fill in the project files.
     public let options: KotlinAndroidGeneratorOptions
 
+    /// Creates an emitter.
     public init(options: KotlinAndroidGeneratorOptions = .init()) {
         self.options = options
     }
 
+    /// Returns the files of the Android library project, without any Kotlin sources.
+    ///
+    /// These are the settings and build scripts, the version catalog, `gradle.properties`, the wrapper properties,
+    /// `.editorconfig` and the manifest, which requests the `INTERNET` permission. The wrapper's JAR and scripts aren't
+    /// included. The project files are returned whatever ``KotlinAndroidGeneratorOptions/layout`` says.
     public func generatedFiles() -> [KotlinAndroidGeneratedTextFile] {
         let gradle = options.gradle
         return [

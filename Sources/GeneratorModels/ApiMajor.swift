@@ -14,10 +14,14 @@ public struct ApiMajor: Hashable, Comparable, Sendable {
         self.number = number
     }
 
+    /// The first major, `v1`.
     public static let v1 = ApiMajor(1)
+    /// The second major, `v2`.
     public static let v2 = ApiMajor(2)
+    /// The third major, `v3`.
     public static let v3 = ApiMajor(3)
 
+    /// Orders majors by number.
     public static func < (lhs: ApiMajor, rhs: ApiMajor) -> Bool {
         lhs.number < rhs.number
     }

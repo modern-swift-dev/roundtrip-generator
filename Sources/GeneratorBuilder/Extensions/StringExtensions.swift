@@ -1,19 +1,26 @@
 import Foundation
 
 public extension String {
+    /// The string with its first character uppercased and the rest unchanged.
     var uppercasingFirst: String {
         prefix(1).uppercased() + dropFirst()
     }
 
+    /// The string with its first character lowercased and the rest unchanged.
     var lowercasingFirst: String {
         prefix(1).lowercased() + dropFirst()
     }
 
+    /// Returns `true` if the string ends with `value`. Unlike `hasSuffix(_:)`, an empty `value` returns `false`.
     func endingWith(_ value: String) -> Bool {
         let range = range(of: value, options: .backwards)
         return range?.upperBound == endIndex
     }
 
+    /// The camel-case form of the string: split at every non-alphanumeric character, then joined.
+    ///
+    /// The first part has its first character lowercased and each later part has it uppercased, so `user_id`
+    /// becomes `userId`. A leading separator makes the first part empty, so `_id` becomes `Id`.
     var camelized: String {
         guard !isEmpty else {
             return ""
@@ -25,6 +32,8 @@ public extension String {
         return ([first] + rest).joined(separator: "")
     }
 
+    /// The Pascal-case form of the string: split at every non-alphanumeric character, each part's first
+    /// character uppercased, then joined. `user_id` becomes `UserId`.
     var capitalCased: String {
         guard !isEmpty else {
             return ""
@@ -37,6 +46,9 @@ public extension String {
         return ([first] + rest).joined(separator: "")
     }
 
+    /// Indents every line by four spaces per level, including empty lines. A trailing newline is dropped.
+    ///
+    /// - Parameter nbTab: The number of indentation levels.
     func prepad(_ nbTab: UInt = 1) -> String {
         var prefix = ""
         for _ in 0 ..< nbTab {
@@ -74,6 +86,9 @@ public extension String {
         "typealias", "unowned", "var", "weak", "where", "while"
     ]
 
+    /// The string wrapped in backticks if it is a Swift keyword, `_value` if it is empty, and unchanged otherwise.
+    ///
+    /// Characters that are invalid in an identifier are not replaced.
     var swiftIdentifier: String {
         if isEmpty {
             return "_value"
@@ -91,6 +106,8 @@ public extension String {
         return self
     }
 
+    /// The string as a Swift property name: ``camelized``, prefixed with `_` if it starts with a digit,
+    /// then escaped as by ``swiftIdentifier``.
     var swiftPropertyName: String {
         camelized.swiftIdentifierWithValidLeadingCharacter.swiftIdentifier
     }
@@ -100,10 +117,13 @@ public extension String {
         camelized.swiftIdentifierWithValidLeadingCharacter.swiftIdentifier
     }
 
+    /// The string as a Swift type name: ``capitalCased``, prefixed with `_` if it starts with a digit,
+    /// then escaped as by ``swiftIdentifier``.
     var swiftTypeName: String {
         capitalCased.swiftIdentifierWithValidLeadingCharacter.swiftIdentifier
     }
 
+    /// The string as a quoted and escaped Swift string literal.
     var swiftStringLiteral: String {
         debugDescription
     }

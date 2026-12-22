@@ -2,12 +2,15 @@ import Foundation
 
 /// A flattened list of child nodes, mostly used as an internal builder structure.
 public struct NodeList: Node {
+    /// The child nodes, rendered in order.
     public var children: [any Node]
 
+    /// Creates a list, splicing in the children of any ``NodeList`` among `children`.
     public init(_ children: [any Node]) {
         self.children = children.flatten()
     }
 
+    /// Renders the children one after another, with no separator.
     public func toString() -> String {
         var result = ""
         for child in children {
@@ -16,6 +19,7 @@ public struct NodeList: Node {
         return result
     }
 
+    /// Returns this list.
     public func asNode() -> any Node {
         self
     }
@@ -23,6 +27,7 @@ public struct NodeList: Node {
 
 /// Flattens nested ``NodeList`` values inside node arrays.
 public extension [Node] {
+    /// Replaces each ``NodeList`` in the array with its children. Only one level is expanded.
     func flatten() -> [any Node] {
         var result: [any Node] = []
         result.reserveCapacity(count)
@@ -39,16 +44,20 @@ public extension [Node] {
 
 /// A node that renders a literal string.
 public struct TextNode: Node {
+    /// The text rendered as is.
     public var text: String
 
+    /// Creates a node that renders `text`.
     public init(value text: String) {
         self.text = text
     }
 
+    /// Returns ``text``.
     public func toString() -> String {
         text
     }
 
+    /// Returns this node.
     public func asNode() -> any Node {
         self
     }
@@ -56,10 +65,12 @@ public struct TextNode: Node {
 
 /// Allows string literals to be used as nodes.
 extension String: Node {
+    /// Returns the string itself.
     public func toString() -> String {
         self
     }
 
+    /// Wraps the string in a ``TextNode``.
     public func asNode() -> any Node {
         TextNode(value: self)
     }
@@ -75,6 +86,8 @@ public struct Block: Node {
         content = nodeBuilder()
     }
 
+    /// Renders the children on separate lines. A ``NewLine`` child becomes a blank line, and a block that
+    /// holds only a ``NewLine`` renders as an empty string.
     public func toString() -> String {
         var result = ""
         if let list = content as? NodeList {
@@ -137,12 +150,15 @@ public struct Indentation: Node {
 
 /// A node that joins child nodes with a single space.
 public struct Line: Node {
+    /// The content to join on one line.
     public let content: any Node
 
+    /// Creates a line with a ``NodeBuilder`` closure.
     public init(@NodeBuilder _ nodeBuilder: () -> any Node) {
         content = nodeBuilder()
     }
 
+    /// Renders the children separated by single spaces.
     public func toString() -> String {
         var text = ""
         if let list = content as? NodeList {
@@ -157,12 +173,15 @@ public struct Line: Node {
 
 /// A node that joins child nodes without a separator.
 public struct Concat: Node {
+    /// The content to concatenate.
     public let content: any Node
 
+    /// Creates a concatenation with a ``NodeBuilder`` closure.
     public init(@NodeBuilder _ nodeBuilder: () -> any Node) {
         content = nodeBuilder()
     }
 
+    /// Renders the children one after another, with no separator.
     public func toString() -> String {
         var text = ""
         if let list = content as? NodeList {
@@ -177,8 +196,10 @@ public struct Concat: Node {
 
 /// An empty node that creates a blank line inside a ``Block``.
 public struct NewLine: Node {
+    /// Creates the node.
     public init() {}
 
+    /// Returns a single newline character.
     public func toString() -> String {
         "\n"
     }

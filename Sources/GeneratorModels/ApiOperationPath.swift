@@ -13,6 +13,7 @@ public enum ApiOperationPath: Sendable {
     /// A URL supplied at runtime rather than generated from a fixed path.
     case runtime
 
+    /// Whether the path is ``runtime``.
     public var isRuntime: Bool {
         switch self {
             case .runtime:

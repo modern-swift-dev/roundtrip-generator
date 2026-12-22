@@ -56,6 +56,7 @@ public enum ApiResponseBody: Sendable {
         }
     }
 
+    /// The declared type of a ``json(_:)`` body, and `nil` for the other cases. See ``dataTypes`` for every schema.
     public var dataType: ApiTypeSchema? {
         switch self {
             case let .json(type):
@@ -80,6 +81,8 @@ public enum ApiResponseBody: Sendable {
         }
     }
 
+    /// The media type to expect: the declared one for ``binary(mimeType:)``, `application/json`,
+    /// `text/event-stream`, or `*/*` for ``none`` and ``messageChannel(_:)``.
     public var mimeType: String {
         switch self {
             case let .binary(mimeType):

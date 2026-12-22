@@ -6,34 +6,42 @@ import Foundation
 /// closures. Each closure accepts only its declared element type.
 @resultBuilder
 public enum ApiCollectionBuilder<Element> {
+    /// Adds one element.
     public static func buildExpression(_ expression: Element) -> [Element] {
         [expression]
     }
 
+    /// Splices in an existing array of elements.
     public static func buildExpression(_ expression: [Element]) -> [Element] {
         expression
     }
 
+    /// Concatenates the statements of a closure in declaration order.
     public static func buildBlock(_ components: [Element]...) -> [Element] {
         components.flatMap(\.self)
     }
 
+    /// Supports `if` without `else`. A branch that is not taken adds nothing.
     public static func buildOptional(_ component: [Element]?) -> [Element] {
         component ?? []
     }
 
+    /// Supports the first branch of `if`-`else` and `switch`.
     public static func buildEither(first component: [Element]) -> [Element] {
         component
     }
 
+    /// Supports the second branch of `if`-`else` and `switch`.
     public static func buildEither(second component: [Element]) -> [Element] {
         component
     }
 
+    /// Supports `for` loops, keeping iteration order.
     public static func buildArray(_ components: [[Element]]) -> [Element] {
         components.flatMap(\.self)
     }
 
+    /// Supports `if #available`.
     public static func buildLimitedAvailability(_ component: [Element]) -> [Element] {
         component
     }

@@ -81,18 +81,22 @@ public struct ApiPackage: Sendable {
 }
 
 public extension ApiOperation {
+    /// A namespace for your own reusable operations, declared as static members in an extension.
     class predefined {}
 }
 
 public extension ApiTypeSchema {
+    /// A namespace for your own shared data types, declared as static members in an extension.
     class predefined {}
 }
 
 public extension ApiModelProperty {
+    /// A namespace for your own reusable model properties, declared as static members in an extension.
     class predefined {}
 }
 
 public extension ApiParameter {
+    /// A namespace for reusable parameters. Add your own as static members in an extension.
     class predefined {
         /// Required `Authorization` HTTP header for secured API calls.
         public static let apiKey: ApiParameter = .header("Authorization", .string(""), propertyName: "apiKey")

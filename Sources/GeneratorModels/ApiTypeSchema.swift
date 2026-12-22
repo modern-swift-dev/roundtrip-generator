@@ -305,6 +305,10 @@ public indirect enum ApiTypeSchema: Sendable {
 
 // swiftlint:disable cyclomatic_complexity
 extension ApiTypeSchema: Hashable, Equatable {
+    /// Compares two types structurally, including their UUIDs.
+    ///
+    /// Two declarations with the same content are unequal when each got its own default UUID. Property
+    /// constraints are not compared.
     public static func == (lhs: ApiTypeSchema, rhs: ApiTypeSchema) -> Bool {
         switch (lhs, rhs) {
             case (.uuid, .uuid),
@@ -390,6 +394,7 @@ extension ApiTypeSchema: Hashable, Equatable {
         }
     }
 
+    /// Hashes the same parts that `==` compares.
     public func hash(into hasher: inout Hasher) {
         switch self {
             case .uuid:
@@ -544,6 +549,7 @@ extension ApiTypeSchema: Hashable, Equatable {
 // MARK: Validation
 
 public extension ApiTypeSchema {
+    /// The identity of a declared object, enum or dynamic object. `nil` for every other case, references included.
     var uuid: UUID? {
         switch self {
             case let .object(_, _, _, _, _, uuid):
@@ -559,6 +565,7 @@ public extension ApiTypeSchema {
         }
     }
 
+    /// The imports declared on an object, dynamic object or reference. Empty for every other case.
     var imports: [ApiImport] {
         switch self {
             case let .object(_, _, _, imports, _, _):
@@ -572,6 +579,7 @@ public extension ApiTypeSchema {
         }
     }
 
+    /// The UUID of the declaration a reference points to, or `nil` when this is not a reference.
     var referenceUUID: UUID? {
         switch self {
             case let .reference(_, _, _, uuid, _):
@@ -787,8 +795,11 @@ public extension ApiTypeSchema {
 public extension ApiTypeSchema {
     /// A sugar-syntax way to _extend_ an existing `ApiTypeSchema` with more properties. Prepending new properties before the existing type properties.
     ///
-    /// - parameter properties: The new properties
+    /// - parameter newProperties: The new properties
+    /// - parameter newImports: Imports added to the object's own. They are ignored when this type is an array or
+    ///   dictionary of objects.
     /// - returns: A new type instance with the prepended properties
+    /// - throws: ``ApiValidationError`` when there is no object to extend
     ///
     /// Please beware, the name of the data-type is not changed, you need to change it using the `renaming(to:)` method for that.
     ///
@@ -824,8 +835,11 @@ public extension ApiTypeSchema {
 
     /// A sugar-syntax way to _extend_ an existing `ApiTypeSchema` with more properties. appending new properties after the existing type properties.
     ///
-    /// - parameter properties: The new properties
+    /// - parameter newProperties: The new properties
+    /// - parameter newImports: Imports added to the object's own. They are ignored when this type is an array or
+    ///   dictionary of objects.
     /// - returns: A new type instance with the appended properties
+    /// - throws: ``ApiValidationError`` when there is no object to extend
     ///
     /// Please beware, the name of the data-type is not changed, you need to change it using the `renaming(to:)` method for that.
     ///
@@ -895,7 +909,7 @@ public extension ApiTypeSchema {
 
     /// A sugar-syntax way to remove properties from an existing object `ApiTypeSchema`.
     ///
-    /// - parameter properties: The raw or Swift property names to remove.
+    /// - parameter names: The raw or Swift property names to remove.
     /// - returns: A new type instance with matching properties removed.
     ///
     /// Please beware, the name of the data-type is not changed, you need to change it using the `renaming(to:)` method for that.
@@ -950,7 +964,7 @@ public extension ApiTypeSchema {
 
     /// A sugar-syntax way to _extend_ an existing `ApiTypeSchema` with new protocols.
     ///
-    /// - parameter protocols: The new protocols
+    /// - parameter newProtocols: The new protocols
     /// - returns: A new type instance with the new protocols appended.
     ///
     /// Please beware, the name of the data-type is not changed, you need to change it using the `renaming(to:)` method for that.
@@ -982,7 +996,7 @@ public extension ApiTypeSchema {
     /// A sugar-syntax way to rename an existing `ApiTypeSchema` with a new name, mostly
     /// useful when extending an existing `ApiTypeSchema` with new properties and/or protocols.
     ///
-    /// - parameter to: The new name
+    /// - parameter newName: The new name
     /// - returns: A new type instance with the new name.
     ///
     /// Example:
@@ -1029,6 +1043,7 @@ public extension ApiTypeSchema {
         }
     }
 
+    /// Whether this is an object that lists the `Equatable` protocol or has an equatable property.
     var isEquatable: Bool {
         switch self {
             case let .object(_, properties, protocols, _, _, _):
@@ -1039,6 +1054,7 @@ public extension ApiTypeSchema {
         }
     }
 
+    /// This type wrapped in a `PatchableValue` generic reference, as used by patch request models.
     var asPatchable: ApiTypeSchema {
         .genericReference(typeName: "PatchableValue", genericTypes: [self])
     }

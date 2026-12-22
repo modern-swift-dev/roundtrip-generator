@@ -2,7 +2,9 @@ import Foundation
 
 /// A rendered Swift source file, relative to the output directory.
 public struct SwiftGeneratedTextFile: Sendable, Equatable {
+    /// The path of the file inside the output directory, with `/` separators.
     public let relativePath: String
+    /// The source code of the file.
     public let contents: String
 }
 

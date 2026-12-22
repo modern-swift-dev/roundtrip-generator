@@ -2,15 +2,29 @@ import Foundation
 import GeneratorBuilder
 import GeneratorModels
 
+/// Generates a TypeScript client, built on `fetch`, for an `ApiPackage`.
+///
+/// The sources are `runtime.ts`, `models.ts`, `operations.ts` and `index.ts`, plus `tanstack-query.ts` for the TanStack
+/// Query flavor.
 public struct TypeScriptApiPackageGenerator {
+    /// The package being generated, without its backend-only operations and the models only they use.
     public let package: ApiPackage
+    /// The generator options.
     public let options: TypeScriptGeneratorOptions
 
+    /// Creates a generator. Backend-only operations are removed from `package`.
     public init(package: ApiPackage, options: TypeScriptGeneratorOptions = .init()) {
         self.package = package.clientAudiencePackage
         self.options = options
     }
 
+    /// Generates the files and writes them under the package's `targetDirUrl`.
+    ///
+    /// With ``TypeScriptGeneratedFileOverwritePolicy/replaceManagedFiles``, it then deletes generated files directly in the
+    /// source directory that this run didn't produce. Subdirectories are left alone, so they can hold other clients.
+    ///
+    /// - Throws: Whatever ``generatedFiles()`` throws, ``TypeScriptGeneratedTextFileError`` or a file system error. Files are
+    ///   written one at a time, so a failure can leave some of them written.
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
@@ -27,6 +41,11 @@ public struct TypeScriptApiPackageGenerator {
         }
     }
 
+    /// Validates the package and returns the files without writing anything.
+    ///
+    /// - Returns: The files, with paths relative to the output directory.
+    /// - Throws: An error describing why the package or options can't be generated, such as colliding names, an unmapped
+    ///   external type, or a package that still has operations that belong to API majors.
     public func generatedFiles() throws -> [TypeScriptGeneratedTextFile] {
         try package.requireResolvedMajors()
         try package.validateContract()

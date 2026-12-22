@@ -1,17 +1,26 @@
 import Foundation
 import GeneratorBuilder
 
-/// A property for a ``ApiTypeSchema/object(typeName:properties:protocols:isValueType:uuid:)``
+/// A validation rule on the wire value of an ``ApiModelProperty``.
 public enum ApiModelPropertyConstraint: Sendable {
+    /// The value on the wire must equal this Boolean. The OpenAPI and TypeScript backend targets apply it.
     case booleanLiteral(Bool)
 }
 
+/// Whether a property may be left out of the JSON, and whether it may be `null`.
 public enum ApiModelPropertyPresence: Sendable, Hashable {
+    /// The property must be present.
     case required
+    /// The property may be omitted or `null`.
     case optionalNullable
+    /// The property may be omitted, but an explicit `null` is invalid.
     case optionalNonNullable
 }
 
+/// One property of an object data type, with its wire name, generated name and type.
+///
+/// The static helpers such as ``string(_:propertyName:initialValue:required:equatable:hashable:)`` derive
+/// ``propertyName`` from the wire name.
 public struct ApiModelProperty: Sendable {
     /// The raw name, for the coding key
     public var rawName: String
@@ -25,6 +34,9 @@ public struct ApiModelProperty: Sendable {
     /// Whether the wire property is required, omittable, and/or nullable.
     public var presence: ApiModelPropertyPresence = .required
 
+    /// Whether ``presence`` is ``ApiModelPropertyPresence/required``.
+    ///
+    /// Setting `false` makes the property ``ApiModelPropertyPresence/optionalNullable``.
     public var required: Bool {
         get { presence == .required }
         set { presence = newValue ? .required : .optionalNullable }
@@ -42,6 +54,17 @@ public struct ApiModelProperty: Sendable {
     /// Optional wire-level validation that does not alter the generated client property type.
     public var constraint: ApiModelPropertyConstraint?
 
+    /// Creates a property. Both names are used as given.
+    ///
+    /// - Parameters:
+    ///   - rawName: The name in the JSON payload.
+    ///   - propertyName: The name in generated code.
+    ///   - dataType: The type of the value.
+    ///   - required: `false` makes the property optional and nullable. Use ``omittable`` to reject `null`.
+    ///   - equatable: Whether the property takes part in the generated `Equatable` conformance.
+    ///   - hashable: Whether the property takes part in the generated `Hashable` conformance.
+    ///   - publishedAsField: Whether generated models declare the property. See ``unpublished``.
+    ///   - constraint: An extra rule on the wire value.
     public init(
         rawName: String,
         propertyName: String,
@@ -66,10 +89,12 @@ public struct ApiModelProperty: Sendable {
 // MARK: - Comparable
 
 extension ApiModelProperty: Comparable {
+    /// Orders properties by wire name.
     public static func < (lhs: ApiModelProperty, rhs: ApiModelProperty) -> Bool {
         lhs.rawName < rhs.rawName
     }
 
+    /// Returns `true` when the wire names match. The data type and every other field are ignored.
     public static func == (lhs: ApiModelProperty, rhs: ApiModelProperty) -> Bool {
         lhs.rawName == rhs.rawName
     }
@@ -134,6 +159,16 @@ public extension ApiModelProperty {
         )
     }
 
+    /// Creates a Boolean property whose value on the wire is fixed to `value`.
+    ///
+    /// The property's initial value is `value` and its ``constraint`` is
+    /// ``ApiModelPropertyConstraint/booleanLiteral(_:)``.
+    ///
+    /// - Parameters:
+    ///   - named: The name in the JSON payload.
+    ///   - propertyName: The name in generated code. Defaults to `named`.
+    ///   - value: The only accepted value.
+    ///   - required: `false` makes the property optional and nullable.
     static func boolLiteral(
         _ named: String,
         propertyName: String? = nil,
@@ -377,7 +412,7 @@ public extension ApiModelProperty {
     /// Create a `Swift.Array` property
     /// - parameter named: The `raw` name of the property
     /// - parameter propertyName: A swift-friendly name for property
-    /// - parameter of: ``ApiTypeSchema`` for the array
+    /// - parameter type: The ``ApiTypeSchema`` of the array elements
     /// - parameter required: Boolean that dictates if this property is required or optional
     /// - parameter equatable: Boolean that dictates if this property is part of the `Equatable` protocol
     /// - parameter hashable: Boolean that dictates if this property is part of the `Hashable` protocol
@@ -388,7 +423,7 @@ public extension ApiModelProperty {
     /// Create a `Swift.Array` of ``ApiTypeSchema`` reference
     /// - parameter named: The `raw` name of the property
     /// - parameter propertyName: A swift-friendly name for property
-    /// - parameter of: ``ApiTypeSchema`` for the array
+    /// - parameter type: The ``ApiTypeSchema`` of the array elements
     /// - parameter required: Boolean that dictates if this property is required or optional
     /// - parameter equatable: Boolean that dictates if this property is part of the `Equatable` protocol
     /// - parameter hashable: Boolean that dictates if this property is part of the `Hashable` protocol
@@ -421,6 +456,7 @@ public extension ApiModelProperty {
     /// - parameter propertyName: A swift-friendly name for property
     /// - parameter valueType: ``ApiTypeSchema`` for the dictionary
     /// - parameter required: Boolean that dictates if this property is required or optional
+    /// - parameter valueOptional: Whether the dictionary's values are optional, as in `[String: String?]`. Defaults to `false`
     /// - parameter equatable: Boolean that dictates if this property is part of the `Equatable` protocol
     /// - parameter hashable: Boolean that dictates if this property is part of the `Hashable` protocol
     static func keyedByString(

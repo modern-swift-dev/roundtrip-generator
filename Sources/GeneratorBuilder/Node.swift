@@ -2,6 +2,7 @@ import Foundation
 
 /// A type that can be converted into a ``Node``.
 public protocol NodeConvertible {
+    /// Returns the node that represents this value.
     func asNode() -> any Node
 }
 
@@ -30,11 +31,13 @@ public extension Node {
 
 /// A node whose content is declared with a ``NodeBuilder`` body.
 public protocol BodyNode: Node {
+    /// The node that renders this value.
     @NodeBuilder var body: any Node { get }
 }
 
 /// Default rendering for body-backed nodes.
 public extension BodyNode {
+    /// Renders ``body``.
     func toString() -> String {
         body.toString()
     }
@@ -42,6 +45,7 @@ public extension BodyNode {
 
 /// Allows arrays of nodes to be used as node-builder output.
 extension Array: NodeConvertible where Element: Node {
+    /// Wraps the elements in a ``NodeList``.
     public func asNode() -> any Node {
         NodeList(self)
     }

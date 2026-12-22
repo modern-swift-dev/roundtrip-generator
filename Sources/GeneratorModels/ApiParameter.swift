@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 
+/// A value an operation sends in its path, query string, headers or cookies.
 public struct ApiParameter: Sendable {
     /// The location of a parameter
     public enum Location: String, Sendable {
@@ -357,10 +358,12 @@ public extension ApiParameter {
 // MARK: - Comparable
 
 extension ApiParameter: Comparable {
+    /// Orders parameters by wire name.
     public static func < (lhs: ApiParameter, rhs: ApiParameter) -> Bool {
         lhs.rawName < rhs.rawName
     }
 
+    /// Returns `true` when the wire names match. The location and type are ignored.
     public static func == (lhs: ApiParameter, rhs: ApiParameter) -> Bool {
         lhs.rawName == rhs.rawName
     }

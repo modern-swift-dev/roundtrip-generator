@@ -3,17 +3,32 @@ import GeneratorBuilder
 import GeneratorModels
 import KotlinSupport
 
+/// Why ``KotlinApiPackageGenerator`` can't generate a package.
+///
+/// Problems that apply to every target are reported as `ApiValidationError` instead.
 public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
+    /// The base package isn't a dot-separated list of identifiers.
     case invalidBasePackage(String)
+    /// The Gradle module name has characters other than letters, numbers, `_` and `-`, or starts with `-`. Only standalone
+    /// projects are checked.
     case invalidModuleName(String)
+    /// The API package or the options would produce code that can't compile, such as duplicate names or paths, or a shared
+    /// reference that isn't a model. The reason says which.
     case invalidPackage(reason: String)
+    /// An external or generic type has no entry in ``KotlinGeneratorOptions/typeMappings``.
     case unresolvedExternalType(String)
+    /// An operation can't be generated, for example because a parameter or event name collides with a generated member.
     case invalidOperation(operationName: String, reason: String)
+    /// An operation decodes a response body but accepts a status that has none (1xx, 204, 205 or 304).
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
+    /// ``KotlinGeneratorOptions/generateRuntime`` is `true` while the runtime package differs from the base package.
     case runtimeOutsideBasePackage(runtimePackage: String)
+    /// The iOS framework name of a standalone project isn't an ASCII identifier.
     case invalidIosFrameworkName(String)
+    /// ``KotlinGeneratorOptions/objCNamePrefix`` isn't an ASCII identifier.
     case invalidObjCNamePrefix(String)
 
+    /// A message describing the problem.
     public var errorDescription: String? {
         switch self {
             case let .invalidBasePackage(value):
@@ -38,19 +53,34 @@ public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
     }
 }
 
+/// Generates a Kotlin Multiplatform client, built on Ktor, for an `ApiPackage`.
+///
+/// The output has a model file per data type, a service per API definition, a type per operation and, depending on the
+/// options, the runtime, the Koin module and a Gradle project.
 public struct KotlinApiPackageGenerator {
+    /// The package being generated, without its backend-only operations and the models only they use.
     public let package: ApiPackage
+    /// The generator options.
     public let options: KotlinGeneratorOptions
 
     /// The package and options are immutable; build lookup tables once, not per reference.
     private var declaredTypePackagesByID: [UUID: String] = [:]
 
+    /// Creates a generator. Backend-only operations are removed from `package`.
     public init(package: ApiPackage, options: KotlinGeneratorOptions = .init()) {
         self.package = package.clientAudiencePackage
         self.options = options
         declaredTypePackagesByID = makeDeclaredTypePackagesByID()
     }
 
+    /// Generates the files and writes them under the package's `targetDirUrl`.
+    ///
+    /// With ``KotlinGeneratedFileOverwritePolicy/replaceManagedFiles``, it then deletes generated `.kt` files in the base
+    /// package directory and its subdirectories that this run didn't produce. Don't nest the base package of another client
+    /// inside this one.
+    ///
+    /// - Throws: Whatever ``generatedFiles()`` throws, ``KotlinGeneratedTextFileError`` or a file system error. Files are
+    ///   written one at a time, so a failure can leave some of them written.
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
@@ -67,6 +97,11 @@ public struct KotlinApiPackageGenerator {
         }
     }
 
+    /// Validates the package and returns the files without writing anything.
+    ///
+    /// - Returns: The files, with paths relative to the output directory.
+    /// - Throws: ``KotlinGeneratorError``, or `ApiValidationError` if the package breaks a rule shared by all targets or still
+    ///   has operations that belong to API majors.
     public func generatedFiles() throws -> [KotlinGeneratedTextFile] {
         try package.requireResolvedMajors()
         try validate()

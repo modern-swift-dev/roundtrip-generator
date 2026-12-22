@@ -28,6 +28,7 @@ public enum ApiEventStreamError: Error, LocalizedError, Sendable, Equatable {
     /// The declaration breaks a model rule, whatever the generation target.
     case invalid(operationName: String, violation: ApiEventStreamViolation)
 
+    /// A message naming the operation and the broken rule.
     public var errorDescription: String? {
         switch self {
             case let .invalid(operationName, violation):

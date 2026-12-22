@@ -1,5 +1,6 @@
 import Foundation
 
+/// A group of ``ApiService`` values that generators name and organize together.
 public struct ApiModule: Sendable {
     /// The name of the module
     ///
@@ -20,6 +21,12 @@ public struct ApiModule: Sendable {
     /// Server and client targets generate it as usual. Set with ``internal()``.
     public private(set) var isInternal = false
 
+    /// Creates a module.
+    ///
+    /// - Parameters:
+    ///   - name: The module name, used in directory and type names.
+    ///   - definitions: The services of the module.
+    ///   - references: Data types shared by the module's services.
     public init(name: String, definitions: [ApiService], references: [ApiTypeSchema] = []) {
         self.name = name
         self.definitions = definitions

@@ -3,15 +3,28 @@ import GeneratorBuilder
 import GeneratorModels
 import KotlinSupport
 
+/// Why ``KotlinAndroidApiPackageGenerator`` can't generate a package.
+///
+/// Problems that apply to every target are reported as `ApiValidationError` instead.
 public enum KotlinAndroidGeneratorError: Error, LocalizedError, Equatable {
+    /// The base package isn't a dot-separated list of identifiers.
     case invalidBasePackage(String)
+    /// The Gradle module name has characters other than letters, numbers, `_` and `-`, or starts with `-`. Only standalone
+    /// projects are checked.
     case invalidModuleName(String)
+    /// The API package or the options would produce code that can't compile, such as duplicate names or paths, or an invalid
+    /// Android namespace. The reason says which.
     case invalidPackage(reason: String)
+    /// An external or generic type has no entry in ``KotlinAndroidGeneratorOptions/typeMappings``.
     case unresolvedExternalType(String)
+    /// An operation can't be generated, for example because a parameter or event name collides with a generated member.
     case invalidOperation(operationName: String, reason: String)
+    /// An operation decodes a response body but accepts a status that has none (1xx, 204, 205 or 304).
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
+    /// ``KotlinAndroidGeneratorOptions/generateRuntime`` is `true` while the runtime package differs from the base package.
     case runtimeOutsideBasePackage(runtimePackage: String)
 
+    /// A message describing the problem.
     public var errorDescription: String? {
         switch self {
             case let .invalidBasePackage(value):
@@ -32,19 +45,34 @@ public enum KotlinAndroidGeneratorError: Error, LocalizedError, Equatable {
     }
 }
 
+/// Generates an Android client, built on OkHttp and Retrofit, for an `ApiPackage`.
+///
+/// The output has a model file per data type, a service per API definition, a type per operation and, depending on the
+/// options, the runtime, the Koin module, mocks and a Gradle project.
 public struct KotlinAndroidApiPackageGenerator {
+    /// The package being generated, without its backend-only operations and the models only they use.
     public let package: ApiPackage
+    /// The generator options.
     public let options: KotlinAndroidGeneratorOptions
 
     /// The package and options are immutable; build lookup tables once, not per reference.
     private var declaredTypePackagesByID: [UUID: String] = [:]
 
+    /// Creates a generator. Backend-only operations are removed from `package`.
     public init(package: ApiPackage, options: KotlinAndroidGeneratorOptions = .init()) {
         self.package = package.clientAudiencePackage
         self.options = options
         declaredTypePackagesByID = makeDeclaredTypePackagesByID()
     }
 
+    /// Generates the files and writes them under the package's `targetDirUrl`.
+    ///
+    /// With ``KotlinAndroidGeneratedFileOverwritePolicy/replaceManagedFiles``, it then deletes generated `.kt` files in the
+    /// base package directory and its subdirectories that this run didn't produce. Don't nest the base package of another
+    /// client inside this one.
+    ///
+    /// - Throws: Whatever ``generatedFiles()`` throws, ``KotlinAndroidGeneratedTextFileError`` or a file system error. Files
+    ///   are written one at a time, so a failure can leave some of them written.
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
@@ -61,6 +89,13 @@ public struct KotlinAndroidApiPackageGenerator {
         }
     }
 
+    /// Validates the package and returns the files without writing anything.
+    ///
+    /// No model files are written for types that referenced modules or common references supply.
+    ///
+    /// - Returns: The files, with paths relative to the output directory.
+    /// - Throws: ``KotlinAndroidGeneratorError``, or `ApiValidationError` if the package breaks a rule shared by all targets or
+    ///   still has operations that belong to API majors.
     public func generatedFiles() throws -> [KotlinAndroidGeneratedTextFile] {
         try package.requireResolvedMajors()
         try validate()
