@@ -682,7 +682,7 @@ let client = KtorRestClient(
 let products = CatalogProductsApiService(client: client)
 ```
 
-A closure that never calls `complete` leaves the request waiting until it is cancelled. The repository sample's `samples/kotlin/swift/ApiUsage.swift` is type-checked against the sample's iOS framework in CI, with warnings as errors.
+A closure that never calls `complete` leaves the request waiting until it is cancelled. The repository sample's `samples/kotlin/swift/ApiUsage.swift` type-checks against the sample's iOS framework, with warnings as errors.
 
 ### Event streams
 

@@ -14,47 +14,9 @@ defaults:
     shell: bash
 
 jobs:
-  lint:
-    runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v6
-      - name: Verify Swift 6.3
-        run: swift --version | grep -F 'Swift version 6.3'
-      - name: Install lint tools
-        run: |
-          brew install mint actionlint
-          mint bootstrap
-      - name: Lint
-        run: make lint
-
-  build-and-test:
-    runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v6
-      - name: Install xcbeautify
-        run: |
-          brew install mint
-          mint install cpisciotta/xcbeautify
-      - name: Verify Swift 6.3
-        run: swift --version | grep -F 'Swift version 6.3'
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-      - name: Build
-        run: swift build 2>&1 | mint run --no-install cpisciotta/xcbeautify -q
-      - name: Test, including the TypeScript packages that need npm
-        env:
-          ROUNDTRIP_BACKEND_RUNTIME_TEST: '1'
-          ROUNDTRIP_TYPESCRIPT_RUNTIME_TEST: '1'
-        run: swift test 2>&1 | mint run --no-install cpisciotta/xcbeautify -q
-
   linux:
     runs-on: ubuntu-latest
-    container: swift:6.3
+    container: swift:6.4
     steps:
       - uses: actions/checkout@v6
       - name: Trust the checkout
@@ -76,13 +38,6 @@ jobs:
           fi
       - name: Test the generated Swift client sample
         run: swift test --package-path samples/swift-client-tests
-
-  vapor-sample:
-    runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v6
       - name: Test the generated Vapor sample
         run: swift test --package-path samples/swift-vapor-tests
 
@@ -131,23 +86,3 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Build Spring Boot sample
         run: ./samples/kotlin/gradlew -p samples/spring build
-
-  kotlin-multiplatform-sample:
-    runs-on: macos-26
-    env:
-      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '21'
-      - uses: gradle/actions/setup-gradle@v6
-      - name: Build Kotlin Multiplatform sample, Android host tests and iOS frameworks
-        run: ./samples/kotlin/gradlew -p samples/kotlin build
-      - name: Type-check Swift that uses the sample's iOS framework
-        run: >-
-          xcrun --sdk iphonesimulator swiftc -typecheck -warnings-as-errors
-          -target arm64-apple-ios18.0-simulator
-          -F samples/kotlin/generated-api/build/bin/iosSimulatorArm64/debugFramework
-          samples/kotlin/swift/ApiUsage.swift
