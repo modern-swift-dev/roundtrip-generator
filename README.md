@@ -22,17 +22,17 @@ Read the [published documentation](https://modern-swift-dev.github.io/docs/round
 Use Swift 6.2 or later on macOS 15 or later, or on Linux, for the included generator executable. Both platforms generate identical output, and CI builds, tests and regenerates the samples on Linux, then builds and tests the generated Swift client sample there. The package depends on SwiftSyntax 603.0.2 or later within the 603.x release series. Add this package to your executable's `Package.swift`:
 
 ```swift
-.package(path: "../roundtrip-generator")
+.package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.6.0"))
 ```
 
-Add the products you need to the executable target:
+Minor releases before 1.0 can contain breaking changes; the tutorial's [migration notes](docs/api-generation.md#migration-notes) describe them. Add the products you need to the executable target:
 
 ```swift
 .product(name: "GeneratorModels", package: "roundtrip-generator"),
 .product(name: "SwiftApiGenerator", package: "roundtrip-generator")
 ```
 
-Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all seven output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 2.0.0 or later; generated Vapor servers depend on Vapor.
+Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all eight output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 2.0.0 or later; generated Vapor servers depend on Vapor.
 
 A small schema can use typed builder closures and default imports:
 
@@ -62,7 +62,7 @@ try ApiPackageGenerator(package: package).write(outputPolicy: .replaceManagedFil
 
 Array initializers remain supported. Reuse a contract with `package.output(to:)`, inspect output with `generatedFiles()`, and add type mappings with `.mapping(...)`. Project generators provide `.standaloneProject(...)` and `.existingProject(...)` options. See the tutorial's [migration notes](docs/api-generation.md#migration-notes) for required URL properties and removal of field-selection helpers.
 
-The sample executable generates all seven formats. Run it from the `samples` directory because output paths are relative to the working directory:
+The sample executable generates all eight formats. Run it from the `samples` directory because output paths are relative to the working directory:
 
 ```sh
 (cd samples && swift run --package-path cli cli)

@@ -1,13 +1,13 @@
 ---
 title: "Roundtrip Generator documentation"
-description: "API generation tutorial and references for all nine Roundtrip Generator modules."
+description: "API generation tutorial and references for the Roundtrip Generator modules."
 ---
 
 # Documentation
 
 ## API generation tutorial
 
-[Describe an API and generate clients and servers](/docs/roundtrip-generator/documentation/api-generation/). The tutorial covers seven output formats, runtime dependencies, output policies, and migration notes.
+[Describe an API and generate clients and servers](/docs/roundtrip-generator/documentation/api-generation/). The tutorial covers eight output formats, runtime dependencies, output policies, and migration notes.
 
 ## API references
 

@@ -10,6 +10,7 @@ This tutorial explains how to describe one REST API model in Swift and generate 
 - `KotlinAndroidApiGenerator`: Android library using Retrofit, OkHttp, kotlinx.serialization, suspend services, and optional Koin bindings and mocks.
 - `KotlinSpringBootGenerator`: Kotlin Spring Boot server project with controllers, service interfaces, request models, runtime files, application entry point, and Gradle files.
 - `TypeScriptApiGenerator`: TypeScript client package, with optional TanStack Query helpers.
+- `TypeScriptBackendGenerator`: Express 5 and Zod 4 TypeScript backend routes.
 - `OpenApiYamlGenerator`: OpenAPI YAML file for documentation, contract review, and external tooling.
 - `GeneratorModels`: public API description model types shared by every generator.
 - `GeneratorBuilder`: small string/node builder primitives used internally by generators.
@@ -38,7 +39,7 @@ Generated output policy differs by generator:
 
 ## Add the Generator to a Swift Executable
 
-For local development, add this repository as a path dependency from your generator executable:
+Add this repository as a dependency of your generator executable:
 
 ```swift
 // api-generator/Package.swift
@@ -51,7 +52,7 @@ let package = Package(
         .macOS(.v15)
     ],
     dependencies: [
-        .package(path: "../roundtrip-generator")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.6.0"))
     ],
     targets: [
         .executableTarget(
@@ -68,7 +69,7 @@ let package = Package(
 )
 ```
 
-If you consume this package from Git, replace the path dependency with your repository URL and version, branch, or revision.
+To work against a local checkout, use `.package(path: "../roundtrip-generator")` instead.
 
 ## First API Definition
 
@@ -245,7 +246,7 @@ Passing `typeMappings:` to the initializer still replaces the entire mapping lis
 
 ## Preview Generated Output
 
-All seven generators expose `generatedFiles()` so you can inspect relative paths and contents before writing:
+All eight generators expose `generatedFiles()` so you can inspect relative paths and contents before writing:
 
 ```swift
 let generator = ApiPackageGenerator(package: package)
