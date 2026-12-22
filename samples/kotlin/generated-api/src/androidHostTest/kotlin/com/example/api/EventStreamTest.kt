@@ -182,12 +182,15 @@ class EventStreamTest {
         }
 
     @Test
-    fun aTransportAbortAfterTheFirstEventFailsTheFlow() =
+    fun aTransportAbortAfterTheFirstEventFailsTheFlow() {
+        val firstEventReceived = CompletableDeferred<Unit>()
         withServer({
             get("/showcase/events/notifications") {
                 call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
                     writeStringUtf8("event: heartbeat\ndata:\n\n")
                     flush()
+                    // Failing at once can drop the response before the client reads any of it.
+                    withTimeout(5.seconds) { firstEventReceived.await() }
                     error("server failure after the first event")
                 }
             }
@@ -196,12 +199,16 @@ class EventStreamTest {
 
             val failure =
                 runCatching {
-                    api.watchNotifications(WatchNotificationsOperation.Request()).collect { received += it.event }
+                    api.watchNotifications(WatchNotificationsOperation.Request()).collect {
+                        received += it.event
+                        firstEventReceived.complete(Unit)
+                    }
                 }.exceptionOrNull()
 
             assertTrue(failure != null && failure !is SerializationException, "expected a transport error, got $failure")
             assertEquals(listOf<WatchNotificationsOperation.Event>(WatchNotificationsOperation.Event.Heartbeat), received)
         }
+    }
 
     @Test
     fun eventsArriveIncrementallyBeforeTheServerSendsTheNextOne() {

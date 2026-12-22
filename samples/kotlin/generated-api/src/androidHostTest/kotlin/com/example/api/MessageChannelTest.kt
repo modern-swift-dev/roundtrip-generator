@@ -28,6 +28,7 @@ import io.ktor.websocket.readText
 import io.ktor.websocket.send
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -114,16 +115,16 @@ class MessageChannelTest {
 
     @Test
     fun closeSends1000AndEndsIteration() {
-        val serverClose = CompletableDeferred<CloseReason?>()
+        val serverClose = CompletableDeferred<Deferred<CloseReason?>>()
         withServer(chat = {
-            launch { serverClose.complete(closeReason.await()) }
+            serverClose.complete(closeReason)
             showcaseChat()
         }) { api, _ ->
             val channel = api.chat(ChatOperation.Request(roomId = "lobby"))
             channel.close()
 
             assertEquals(emptyList(), channel.incoming.toList())
-            assertEquals(1000.toShort(), serverClose.await()?.code)
+            assertEquals(1000.toShort(), serverClose.await().await()?.code)
             assertEquals(1000, assertFailsWith<MessageChannelClosedException> { channel.send(ChatOperation.ClientMessage.Typing) }.code)
         }
     }
@@ -233,14 +234,14 @@ class MessageChannelTest {
 
     @Test
     fun aFullBufferClosesWith1008AfterTheBufferedMessages() {
-        val serverClose = CompletableDeferred<CloseReason?>()
+        val serverClose = CompletableDeferred<Deferred<CloseReason?>>()
         withServer(chat = {
-            launch { serverClose.complete(closeReason.await()) }
+            serverClose.complete(closeReason)
             repeat(5) { send(typing("member$it")) }
             for (frame in incoming) Unit
         }, channelMessageBufferSize = 2) { api, _ ->
             val channel = api.chat(ChatOperation.Request(roomId = "lobby"))
-            assertEquals(1008.toShort(), serverClose.await()?.code)
+            assertEquals(1008.toShort(), serverClose.await().await()?.code)
 
             val received = mutableListOf<ChatOperation.ServerMessage>()
             val failure = assertFailsWith<MessageChannelClosedException> { channel.incoming.collect { received += it } }
@@ -345,9 +346,9 @@ class MessageChannelTest {
         maxChannelMessageSize: Int = 1_048_576,
         delivered: List<ChatOperation.ServerMessage> = emptyList(),
     ) {
-        val serverClose = CompletableDeferred<CloseReason?>()
+        val serverClose = CompletableDeferred<Deferred<CloseReason?>>()
         withServer(chat = {
-            launch { serverClose.complete(closeReason.await()) }
+            serverClose.complete(closeReason)
             frames.forEach { outgoing.send(it) }
             for (frame in incoming) Unit
         }, maxChannelMessageSize = maxChannelMessageSize) { api, _ ->
@@ -358,7 +359,7 @@ class MessageChannelTest {
 
             assertEquals(code, failure.code)
             assertEquals(delivered, received)
-            assertEquals(code.toShort(), serverClose.await()?.code)
+            assertEquals(code.toShort(), serverClose.await().await()?.code)
             assertEquals(code, assertFailsWith<MessageChannelClosedException> { channel.send(ChatOperation.ClientMessage.Typing) }.code)
         }
     }
