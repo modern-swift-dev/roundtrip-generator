@@ -1,4 +1,5 @@
 import Foundation
+@_exported import KotlinSupport
 
 public struct KotlinGeneratorOptions: Sendable, Equatable {
     public let layout: KotlinProjectLayout
@@ -72,27 +73,8 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     }
 
     public func mapping(for apiTypeName: String) -> KotlinTypeMapping? {
-        typeMappings.first { $0.apiTypeName == apiTypeName }
+        typeMappings.mapping(for: apiTypeName)
     }
-}
-
-public struct KotlinTypeMapping: Sendable, Equatable {
-    public let apiTypeName: String
-    public let kotlinType: String
-    public let imports: [String]
-
-    public init(apiTypeName: String, kotlinType: String, imports: [String] = []) {
-        self.apiTypeName = apiTypeName
-        self.kotlinType = kotlinType
-        self.imports = imports
-    }
-
-    public static let defaultMappings: [KotlinTypeMapping] = [
-        .init(apiTypeName: "DateInterval", kotlinType: "DateInterval"),
-        .init(apiTypeName: "LocalizedData", kotlinType: "LocalizedData"),
-        .init(apiTypeName: "PagedResults", kotlinType: "PagedResults"),
-        .init(apiTypeName: "PatchableValue", kotlinType: "PatchableValue")
-    ]
 }
 
 public struct KotlinGradleOptions: Sendable, Equatable {

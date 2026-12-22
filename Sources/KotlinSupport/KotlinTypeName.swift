@@ -1,15 +1,15 @@
 import Foundation
 
-struct KotlinTypeName: Hashable {
-    var declaration: String
-    var imports: Set<String>
+package struct KotlinTypeName: Hashable {
+    package var declaration: String
+    package var imports: Set<String>
 
-    init(_ declaration: String, imports: Set<String> = []) {
+    package init(_ declaration: String, imports: Set<String> = []) {
         self.declaration = declaration
         self.imports = imports
     }
 
-    var nullable: KotlinTypeName {
+    package var nullable: KotlinTypeName {
         if declaration.hasSuffix("?") {
             return self
         }

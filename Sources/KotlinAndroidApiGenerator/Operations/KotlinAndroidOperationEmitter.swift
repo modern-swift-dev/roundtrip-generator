@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 struct KotlinAndroidOperationEmitter {
     let operation: ApiOperation
@@ -14,7 +15,7 @@ struct KotlinAndroidOperationEmitter {
     func kotlinCode(packageName: String? = nil, imports: [String] = []) -> any Node {
         KotlinAndroidFileEmitter.renderNode(
             packageName: packageName,
-            imports: Array(Set(imports).union(operation.kotlinOperationImports(options: options))),
+            imports: Array(Set(imports).union(operation.kotlinOperationImports(mappings: options.typeMappings))),
             body: operationDeclaration(),
         )
     }
@@ -42,7 +43,7 @@ struct KotlinAndroidOperationEmitter {
     }
 
     func nextPageMethodDeclaration(includeDefaults: Bool = true) -> String {
-        let responseType = operation.response.dataType?.kotlinTypeDeclaration(options: options) ?? "Unit"
+        let responseType = operation.response.dataType?.kotlinTypeDeclaration(mappings: options.typeMappings) ?? "Unit"
         return methodSignature(
             name: "getNextPageFor\(operation.kotlinOperationTypeName)",
             parameters: ["currentPage: \(responseType)"] + serviceParameters(includeDefaults: includeDefaults, includeProgress: false),
@@ -167,8 +168,8 @@ struct KotlinAndroidOperationEmitter {
     /// The `ApiResponseType` that decodes a JSON body of `dataType`. A bare `ByteArray` is a base64 string in
     /// JSON, which the serializer kotlinx.serialization derives for `ByteArray` does not read.
     func responseTypeExpression(_ dataType: ApiTypeSchema, mimeType: String) -> String {
-        let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
-        let serializer = dataType.usesDirectKotlinAndroidByteArraySerializer ? "ByteArrayBase64Serializer" : "serializer()"
+        let typeDeclaration = dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
+        let serializer = dataType.usesDirectKotlinByteArraySerializer ? "ByteArrayBase64Serializer" : "serializer()"
         return "ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \(mimeType.kotlinStringLiteral), serializer = \(serializer))"
     }
 
@@ -228,7 +229,7 @@ struct KotlinAndroidOperationEmitter {
             return Block {
                 "data class \(event.kotlinTypeName)("
                 Indentation {
-                    "val data: \(dataType.kotlinTypeDeclaration(options: options)),"
+                    "val data: \(dataType.kotlinTypeDeclaration(mappings: options.typeMappings)),"
                 }
                 ") : Event"
             }
@@ -238,9 +239,9 @@ struct KotlinAndroidOperationEmitter {
             guard let dataType = event.dataType else {
                 return "ApiStreamEventType.Empty(\(event.rawName.kotlinStringLiteral), \(event.kotlinTypeName))," as any Node
             }
-            let serializer = dataType.usesDirectKotlinAndroidByteArraySerializer
+            let serializer = dataType.usesDirectKotlinByteArraySerializer
                 ? "ByteArrayBase64Serializer"
-                : "serializer<\(dataType.kotlinTypeDeclaration(options: options))>()"
+                : "serializer<\(dataType.kotlinTypeDeclaration(mappings: options.typeMappings))>()"
             return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), \(serializer)) { \(event.kotlinTypeName)(it) }," as any Node
         }
         return Block {
@@ -313,7 +314,7 @@ struct KotlinAndroidOperationEmitter {
         let isNullable = !parameter.isRequired || isGeneratedApiKeyParameter(parameter)
         let nullable = isNullable ? "?" : ""
         let defaultValue = requestDefaultValue(for: parameter)
-        return "val \(parameter.propertyName.kotlinPropertyName): \(parameter.dataType.kotlinOperationTypeDeclaration(options: options))\(nullable)\(defaultValue)"
+        return "val \(parameter.propertyName.kotlinPropertyName): \(parameter.dataType.kotlinOperationTypeDeclaration(mappings: options.typeMappings))\(nullable)\(defaultValue)"
     }
 
     private func requestDefaultValue(for parameter: ApiParameter) -> String {
@@ -321,9 +322,9 @@ struct KotlinAndroidOperationEmitter {
             return " = null"
         }
         if !parameter.isRequired {
-            return kotlinDefaultAssignment(parameter.dataType.kotlinOperationDefaultValue(options: options) ?? "null")
+            return kotlinDefaultAssignment(parameter.dataType.kotlinOperationDefaultValue(mappings: options.typeMappings) ?? "null")
         }
-        if let value = parameter.dataType.kotlinOperationDefaultValue(options: options) {
+        if let value = parameter.dataType.kotlinOperationDefaultValue(mappings: options.typeMappings) {
             return kotlinDefaultAssignment(value)
         }
         return ""
@@ -347,7 +348,7 @@ struct KotlinAndroidOperationEmitter {
             case .multiPart:
                 ["val body: MultipartBody = MultipartBody()"]
             case let .json(type):
-                type.map { ["val body: \($0.kotlinTypeDeclaration(options: options))"] } ?? []
+                type.map { ["val body: \($0.kotlinTypeDeclaration(mappings: options.typeMappings))"] } ?? []
         }
     }
 
@@ -617,7 +618,7 @@ struct KotlinAndroidOperationEmitter {
             return "values[\(key)] = \(value)"
         }
 
-        if parameter.dataType.isKotlinAndroidOperationCollection {
+        if parameter.dataType.isKotlinOperationCollection {
             let itemValue = parameter.dataType.kotlinOperationFormValueExpression("it")
             return Block {
                 "\(propertyName)?.takeIf { it.isNotEmpty() }?.let {"
@@ -928,7 +929,7 @@ private extension ApiRequestBody {
     func bodyTypeExpression(options: KotlinAndroidGeneratorOptions) -> String {
         switch self {
             case let .json(type?):
-                "apiBodySerializer<\(type.kotlinTypeDeclaration(options: options))>()"
+                "apiBodySerializer<\(type.kotlinTypeDeclaration(mappings: options.typeMappings))>()"
             case .none,
                  .binary,
                  .file,
@@ -946,16 +947,16 @@ private extension Int {
 }
 
 private extension ApiOperation {
-    func kotlinOperationImports(options: KotlinAndroidGeneratorOptions) -> Set<String> {
+    func kotlinOperationImports(mappings: [KotlinTypeMapping]) -> Set<String> {
         let parameterImports = expandedParameters
-            .map { $0.dataType.kotlinOperationImports(options: options) }
+            .map { $0.dataType.kotlinOperationImports(mappings: mappings) }
             .reduce(Set<String>()) { $0.union($1) }
-        let requestImports = request.dataType?.kotlinTypeImports(options: options) ?? []
+        let requestImports = request.dataType?.kotlinTypeImports(mappings: mappings) ?? []
         let responseImports = response.dataTypes
-            .map { $0.kotlinTypeImports(options: options) }
+            .map { $0.kotlinTypeImports(mappings: mappings) }
             .reduce(Set<String>()) { $0.union($1) }
         let streamImports: Set<String> = response.eventStream.map { stream in
-            stream.events.contains { $0.dataType.map { !$0.usesDirectKotlinAndroidByteArraySerializer } ?? false }
+            stream.events.contains { $0.dataType.map { !$0.usesDirectKotlinByteArraySerializer } ?? false }
                 ? ["kotlinx.serialization.serializer"] : []
         } ?? []
         return parameterImports

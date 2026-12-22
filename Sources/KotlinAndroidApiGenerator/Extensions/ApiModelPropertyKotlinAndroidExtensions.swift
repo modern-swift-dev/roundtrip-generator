@@ -1,25 +1,26 @@
 import Foundation
 import GeneratorModels
+import KotlinSupport
 
 extension ApiModelProperty {
-    var kotlinProperty: KotlinAndroidProperty {
+    var kotlinProperty: KotlinProperty {
         kotlinProperty(options: .init())
     }
 
-    func kotlinProperty(options: KotlinAndroidGeneratorOptions) -> KotlinAndroidProperty {
+    func kotlinProperty(options: KotlinAndroidGeneratorOptions) -> KotlinProperty {
         let name = propertyName.kotlinPropertyName
         let needsSerialName = rawName != propertyName
         let annotations = needsSerialName
             ? ["@SerialName(\(rawName.kotlinStringLiteral))"]
             : []
-        let patchableAnnotations = dataType.isKotlinAndroidPatchableValue
+        let patchableAnnotations = dataType.isKotlinPatchableValue
             ? ["@EncodeDefault(EncodeDefault.Mode.NEVER)"]
             : []
         // kotlinx omits values equal to their default; a required property must always reach the server.
-        let encodesDefault = required && !dataType.isKotlinAndroidPatchableValue
-            && dataType.kotlinDefaultValue(required: true, options: options) != nil
+        let encodesDefault = required && !dataType.isKotlinPatchableValue
+            && dataType.kotlinDefaultValue(required: true, mappings: options.typeMappings) != nil
         let requiredDefaultAnnotations = encodesDefault ? ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"] : []
-        let serializerAnnotations: [String] = if dataType.usesDirectKotlinAndroidByteArraySerializer {
+        let serializerAnnotations: [String] = if dataType.usesDirectKotlinByteArraySerializer {
             ["@Serializable(with = ByteArrayBase64Serializer::class)"]
         } else if let serializer = dataType.kotlinAndroidStrictIntegerSerializerName {
             ["@Serializable(with = \(serializer)::class)"]
@@ -30,15 +31,15 @@ extension ApiModelProperty {
         if let serializer = dataType.kotlinAndroidStrictIntegerSerializerName {
             imports.insert("\(options.runtimePackage).\(serializer)")
         }
-        if dataType.isKotlinAndroidPatchableValue || encodesDefault {
+        if dataType.isKotlinPatchableValue || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")
         }
 
-        return KotlinAndroidProperty(
+        return KotlinProperty(
             name: name,
-            typeName: KotlinAndroidTypeEmitter(dataType: dataType, options: options).typeName,
-            nullable: dataType.isKotlinAndroidPatchableValue ? false : !required,
-            defaultValue: dataType.kotlinDefaultValue(required: required, options: options),
+            typeName: KotlinTypeEmitter(dataType: dataType, mappings: options.typeMappings).typeName,
+            nullable: dataType.isKotlinPatchableValue ? false : !required,
+            defaultValue: dataType.kotlinDefaultValue(required: required, mappings: options.typeMappings),
             annotations: annotations + patchableAnnotations + requiredDefaultAnnotations + serializerAnnotations,
             additionalImports: imports,
         )

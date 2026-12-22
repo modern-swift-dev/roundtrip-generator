@@ -13,7 +13,7 @@ public struct KotlinEditorConfigProperty: Sendable, Equatable {
         self.value = value
     }
 
-    func render() -> String {
+    package func render() -> String {
         "\(key) = \(value)"
     }
 }
@@ -29,7 +29,7 @@ public struct KotlinKtlintRuleOverride: Sendable, Equatable {
         self.isEnabled = isEnabled
     }
 
-    var property: KotlinEditorConfigProperty {
+    package var property: KotlinEditorConfigProperty {
         KotlinEditorConfigProperty(
             "ktlint_\(ruleSet)_\(ruleName)",
             isEnabled ? "enabled" : "disabled",
@@ -46,7 +46,7 @@ public struct KotlinEditorConfigSection: Sendable, Equatable {
         self.properties = properties
     }
 
-    func render() -> String {
+    package func render() -> String {
         let propertyLines = properties.map { $0.render() }
         guard let pattern else {
             return propertyLines.joined(separator: "\n")
@@ -103,9 +103,5 @@ public struct KotlinEditorConfigEmitter: Sendable, Equatable {
             .map { $0.render() }
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n") + "\n"
-    }
-
-    public func file() -> KotlinGeneratedTextFile {
-        KotlinGeneratedTextFile(relativePath: ".editorconfig", contents: "# Generated code. Do not edit.\n\(render())")
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import GeneratorModels
+import KotlinSupport
 
 extension ApiModelProperty {
     var kotlinProperty: KotlinProperty {
@@ -17,7 +18,7 @@ extension ApiModelProperty {
             : []
         // kotlinx omits values equal to their default; a required property must always reach the server.
         let encodesDefault = required && !dataType.isKotlinPatchableValue
-            && dataType.kotlinDefaultValue(required: true, options: options) != nil
+            && dataType.kotlinDefaultValue(required: true, mappings: options.typeMappings) != nil
         let requiredDefaultAnnotations = encodesDefault ? ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"] : []
         let serializerAnnotations = dataType.usesDirectKotlinByteArraySerializer
             ? ["@Serializable(with = ByteArrayBase64Serializer::class)"]
@@ -29,9 +30,9 @@ extension ApiModelProperty {
 
         return KotlinProperty(
             name: name,
-            typeName: KotlinTypeEmitter(dataType: dataType, options: options).typeName,
+            typeName: KotlinTypeEmitter(dataType: dataType, mappings: options.typeMappings).typeName,
             nullable: dataType.isKotlinPatchableValue ? false : !required,
-            defaultValue: dataType.kotlinDefaultValue(required: required, options: options),
+            defaultValue: dataType.kotlinDefaultValue(required: required, mappings: options.typeMappings),
             annotations: annotations + patchableAnnotations + requiredDefaultAnnotations + serializerAnnotations,
             additionalImports: imports,
         )

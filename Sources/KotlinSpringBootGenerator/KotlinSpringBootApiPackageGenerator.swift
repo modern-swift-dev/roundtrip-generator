@@ -52,7 +52,13 @@ public struct KotlinSpringBootApiPackageGenerator {
             try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
-            try removeStaleManagedKotlinSources(keeping: Set(files.map(\.relativePath)))
+            // Only this server's base package: another generator may share the source root.
+            try GeneratedFiles.removeStale(
+                in: sourcePath(packageName: options.basePackage),
+                of: package.targetDirUrl,
+                keeping: files.map(\.relativePath),
+                where: { $0.hasSuffix(".kt") },
+            )
         }
     }
 
@@ -1024,38 +1030,6 @@ public struct KotlinSpringBootApiPackageGenerator {
 
     private var aggregateModules: [ApiModule] {
         package.referencedModules + package.modules
-    }
-
-    private func removeStaleManagedKotlinSources(keeping generatedRelativePaths: Set<String>) throws {
-        // Only this server's base package: another generator may share the source root.
-        let sourceRootURL = url(forRelativePath: sourcePath(packageName: options.basePackage), in: package.targetDirUrl)
-        guard let enumerator = FileManager.default.enumerator(
-            at: sourceRootURL,
-            includingPropertiesForKeys: [.isRegularFileKey],
-        ) else {
-            return
-        }
-
-        let basePath = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
-        for case let fileURL as URL in enumerator where fileURL.pathExtension == "kt" {
-            let filePath = fileURL.resolvingSymlinksInPath().standardizedFileURL.path
-            guard filePath.hasPrefix("\(basePath)/") else {
-                continue
-            }
-            let relativePath = String(filePath.dropFirst(basePath.count + 1))
-            guard !generatedRelativePaths.contains(relativePath),
-                  let contents = try? String(contentsOf: fileURL, encoding: .utf8),
-                  contents.hasPrefix(KotlinSpringBootGeneratedTextFile.managedHeader) else {
-                continue
-            }
-            try FileManager.default.removeItem(at: fileURL)
-        }
-    }
-
-    private func url(forRelativePath relativePath: String, in baseURL: URL) -> URL {
-        relativePath.split(separator: "/").reduce(baseURL) { partialURL, component in
-            partialURL.appendingPathComponent(String(component))
-        }
     }
 }
 

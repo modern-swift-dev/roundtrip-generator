@@ -1,14 +1,7 @@
 import Foundation
 import GeneratorModels
 
-extension [ApiTypeSchema] {
-    var hasDuplicateKotlinDeclarations: Bool {
-        let declarationNames = compactMap(\.declaredKotlinTypeDeclaration)
-        return Set(declarationNames).count != declarationNames.count
-    }
-}
-
-extension ApiTypeSchema {
+package extension ApiTypeSchema {
     var declaredKotlinTypeID: UUID? {
         switch self {
             case let .object(_, _, _, _, _, uuid),
@@ -23,45 +16,16 @@ extension ApiTypeSchema {
         }
     }
 
-    var declaredKotlinTypeDeclaration: String? {
-        switch self {
-            case .object,
-                 .stringEnum,
-                 .intEnum,
-                 .dynamicObject:
-                KotlinTypeEmitter(dataType: self).typeName.declaration
-            case let .array(type),
-                 let .keyedByString(type, _):
-                type.declaredKotlinTypeDeclaration
-            case let .reference(_, _, _, _, dataType):
-                dataType?.declaredKotlinTypeDeclaration ?? KotlinTypeEmitter(dataType: self).typeName.declaration
-            default:
-                nil
-        }
+    func kotlinTypeDeclaration(mappings: [KotlinTypeMapping]) -> String {
+        KotlinTypeEmitter(dataType: self, mappings: mappings).typeName.declaration
     }
 
-    var kotlinTypeDeclaration: String {
-        kotlinTypeDeclaration(options: .init())
+    func kotlinTypeImports(mappings: [KotlinTypeMapping]) -> Set<String> {
+        KotlinTypeEmitter(dataType: self, mappings: mappings).typeName.imports
     }
 
-    func kotlinTypeDeclaration(options: KotlinGeneratorOptions) -> String {
-        KotlinTypeEmitter(dataType: self, options: options).typeName.declaration
-    }
-
-    var kotlinTypeImports: Set<String> {
-        KotlinTypeEmitter(dataType: self, options: .init()).typeName.imports
-    }
-
-    func kotlinTypeImports(options: KotlinGeneratorOptions) -> Set<String> {
-        KotlinTypeEmitter(dataType: self, options: options).typeName.imports
-    }
-
-    func kotlinDefaultValue(required: Bool) -> String? {
-        kotlinDefaultValue(required: required, options: .init())
-    }
-
-    func kotlinDefaultValue(required: Bool, options: KotlinGeneratorOptions) -> String? {
-        KotlinTypeEmitter(dataType: self, options: options).defaultValue(required: required)
+    func kotlinDefaultValue(required: Bool, mappings: [KotlinTypeMapping]) -> String? {
+        KotlinTypeEmitter(dataType: self, mappings: mappings).defaultValue(required: required)
     }
 
     var isKotlinPatchableValue: Bool {

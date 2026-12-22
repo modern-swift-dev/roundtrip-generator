@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 // swiftlint:disable file_length
 struct KotlinApiMocksEmitter {
@@ -115,7 +116,7 @@ struct KotlinApiMocksEmitter {
     private func nextPageCallStorage(operation: ApiOperation) -> any Node {
         """
         data class \(nextPageName(operation: operation).kotlinTypeName)Call(
-            val currentPage: \(operation.response.dataType?.kotlinTypeDeclaration(options: options) ?? "Unit"),
+            val currentPage: \(operation.response.dataType?.kotlinTypeDeclaration(mappings: options.typeMappings) ?? "Unit"),
             val request: \(operation.kotlinOperationTypeName).Request,
         )
         val \(nextPageName(operation: operation))Calls = mutableListOf<\(nextPageName(operation: operation).kotlinTypeName)Call>()
@@ -125,7 +126,7 @@ struct KotlinApiMocksEmitter {
     private func nextPageHandlerStorage(operation: ApiOperation) -> any Node {
         """
         var \(nextPageName(operation: operation))Handler: suspend (
-            \(operation.response.dataType?.kotlinTypeDeclaration(options: options) ?? "Unit"),
+            \(operation.response.dataType?.kotlinTypeDeclaration(mappings: options.typeMappings) ?? "Unit"),
             \(operation.kotlinOperationTypeName).Request,
         ) -> \(returnType(operation: operation)) = { _, _ ->
             error("No mock handler for getNextPage")
@@ -231,7 +232,7 @@ struct KotlinApiMocksEmitter {
         guard let dataType = operation.response.dataType else {
             return "ApiResponse"
         }
-        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(options: options))>"
+        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(mappings: options.typeMappings))>"
     }
 
     private func nextPageName(operation: ApiOperation) -> String {
@@ -262,7 +263,7 @@ struct KotlinApiMocksEmitter {
                     }
                     imports.formUnion(runtimeImports(["ApiOperationResult", "ApiResponse"], currentPackage: currentPackage))
                     if let responseType = operation.response.dataType {
-                        imports.formUnion(responseType.kotlinTypeImports(options: options))
+                        imports.formUnion(responseType.kotlinTypeImports(mappings: options.typeMappings))
                         imports.formUnion(typeImports(for: responseType, currentPackage: currentPackage, module: module, definition: definition))
                     }
                 }

@@ -2,6 +2,7 @@ import Foundation
 import GeneratorBuilder
 import GeneratorModels
 @testable import KotlinApiGenerator
+import KotlinSupport
 import Testing
 
 @Suite(.serialized) struct KotlinApiGeneratorTests {

@@ -38,7 +38,7 @@ public struct SwiftVaporApiPackageGenerator {
             try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
-            try removeStaleManagedSwiftSources(keeping: Set(files.map(\.relativePath)))
+            try GeneratedFiles.removeStale(in: "Sources", of: package.targetDirUrl, keeping: files.map(\.relativePath), where: isVaporManagedSwiftSource)
         }
     }
 
@@ -509,44 +509,12 @@ public struct SwiftVaporApiPackageGenerator {
         }
     }
 
-    private func removeStaleManagedSwiftSources(keeping generatedRelativePaths: Set<String>) throws {
-        let sourceRootURL = url(forRelativePath: "Sources", in: package.targetDirUrl)
-        guard let enumerator = FileManager.default.enumerator(
-            at: sourceRootURL,
-            includingPropertiesForKeys: [.isRegularFileKey],
-        ) else {
-            return
-        }
-
-        let basePath = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
-        for case let fileURL as URL in enumerator where fileURL.pathExtension == "swift" {
-            let filePath = fileURL.resolvingSymlinksInPath().standardizedFileURL.path
-            guard filePath.hasPrefix("\(basePath)/") else {
-                continue
-            }
-            let relativePath = String(filePath.dropFirst(basePath.count + 1))
-            guard !generatedRelativePaths.contains(relativePath),
-                  isVaporManagedSwiftSource(relativePath),
-                  let contents = try? String(contentsOf: fileURL, encoding: .utf8),
-                  contents.hasPrefix(SwiftVaporGeneratedTextFile.managedHeader) else {
-                continue
-            }
-            try FileManager.default.removeItem(at: fileURL)
-        }
-    }
-
     /// Whether this server writes the file: another module of the package may hold another generated server.
     private func isVaporManagedSwiftSource(_ relativePath: String) -> Bool {
-        relativePath.hasPrefix("\(sourceRoot)/Generated/")
+        relativePath.hasPrefix("\(sourceRoot)/Generated/") && relativePath.hasSuffix(".swift")
             || relativePath == "\(sourceRoot)/routes.generated.swift"
             || options.layout == .standaloneProject
             && (relativePath == "\(sourceRoot)/configure.swift" || relativePath == "Sources/Run/main.swift")
-    }
-
-    private func url(forRelativePath relativePath: String, in baseURL: URL) -> URL {
-        relativePath.split(separator: "/").reduce(baseURL) { partialURL, component in
-            partialURL.appendingPathComponent(String(component))
-        }
     }
 
     private var sourceRoot: String {

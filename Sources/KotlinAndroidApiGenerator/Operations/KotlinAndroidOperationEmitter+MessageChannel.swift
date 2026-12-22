@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 extension KotlinAndroidOperationEmitter {
     /// The serializable `ClientMessage` and `ServerMessage` interfaces nested in the operation object, with one data
@@ -22,10 +23,10 @@ extension KotlinAndroidOperationEmitter {
                 if let dataType = message.dataType {
                     "data class \(message.kotlinTypeName)("
                     Indentation {
-                        if dataType.usesDirectKotlinAndroidByteArraySerializer {
+                        if dataType.usesDirectKotlinByteArraySerializer {
                             "@Serializable(with = ByteArrayBase64Serializer::class)"
                         }
-                        "val data: \(dataType.kotlinTypeDeclaration(options: options)),"
+                        "val data: \(dataType.kotlinTypeDeclaration(mappings: options.typeMappings)),"
                     }
                     ") : \(name)"
                 } else {

@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 // swiftlint:disable file_length
 struct KotlinAndroidApiMocksEmitter {
@@ -194,7 +195,7 @@ struct KotlinAndroidApiMocksEmitter {
     private func nextPageCallStorage(operation: ApiOperation) -> any Node {
         """
         data class \(nextPageName(operation: operation).kotlinTypeName)Call(
-            val currentPage: \(operation.response.dataType?.kotlinTypeDeclaration(options: options) ?? "Unit"),
+            val currentPage: \(operation.response.dataType?.kotlinTypeDeclaration(mappings: options.typeMappings) ?? "Unit"),
             val request: \(operation.kotlinOperationTypeName).Request,
         )
         val \(nextPageName(operation: operation))Calls = mutableListOf<\(nextPageName(operation: operation).kotlinTypeName)Call>()
@@ -204,7 +205,7 @@ struct KotlinAndroidApiMocksEmitter {
     private func nextPageHandlerStorage(operation: ApiOperation) -> any Node {
         """
         var \(nextPageName(operation: operation))Handler: suspend (
-            \(operation.response.dataType?.kotlinTypeDeclaration(options: options) ?? "Unit"),
+            \(operation.response.dataType?.kotlinTypeDeclaration(mappings: options.typeMappings) ?? "Unit"),
             \(operation.kotlinOperationTypeName).Request,
         ) -> \(operation.kotlinAndroidServiceReturnType(options: options)) = { _, _ ->
             error("No mock handler for getNextPage")
@@ -399,7 +400,7 @@ struct KotlinAndroidApiMocksEmitter {
                     }
                     var inputTypes: [ApiTypeSchema] = [operation.request.dataType].compactMap(\.self)
                     for parameter in operation.expandedParameters {
-                        imports.formUnion(parameter.dataType.kotlinOperationImports(options: scoped.options))
+                        imports.formUnion(parameter.dataType.kotlinOperationImports(mappings: scoped.options.typeMappings))
                         switch parameter.dataType {
                             case let .stringEnumValue(type, _),
                                  let .stringEnumArray(type, _),
@@ -410,12 +411,12 @@ struct KotlinAndroidApiMocksEmitter {
                         }
                     }
                     for inputType in inputTypes {
-                        imports.formUnion(inputType.kotlinTypeImports(options: scoped.options))
+                        imports.formUnion(inputType.kotlinTypeImports(mappings: scoped.options.typeMappings))
                         imports.formUnion(scoped.typeImports(for: inputType, currentPackage: currentPackage, module: module, definition: definition))
                     }
                     imports.formUnion(runtimeImports(["ApiUploadSource", "MultipartBody"], currentPackage: currentPackage))
                     if let responseType = operation.response.dataType {
-                        imports.formUnion(responseType.kotlinTypeImports(options: scoped.options))
+                        imports.formUnion(responseType.kotlinTypeImports(mappings: scoped.options.typeMappings))
                         imports.formUnion(scoped.typeImports(for: responseType, currentPackage: currentPackage, module: module, definition: definition))
                     }
                 }

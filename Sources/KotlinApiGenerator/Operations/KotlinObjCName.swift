@@ -1,4 +1,5 @@
 import Foundation
+import KotlinSupport
 
 /// The Swift and Objective-C names of generated top-level declarations. Kotlin/Native would export each under its
 /// simple name, and append underscores to the later of two declarations that share one, in declaration order.

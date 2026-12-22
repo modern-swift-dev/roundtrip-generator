@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 extension KotlinOperationEmitter {
     /// The sealed `Event` interface nested in the operation object, with one data class per event
@@ -13,7 +14,7 @@ extension KotlinOperationEmitter {
             return Block {
                 "data class \(event.kotlinTypeName)("
                 Indentation {
-                    "val data: \(dataType.kotlinTypeDeclaration(options: options)),"
+                    "val data: \(dataType.kotlinTypeDeclaration(mappings: options.typeMappings)),"
                 }
                 ") : Event"
             }

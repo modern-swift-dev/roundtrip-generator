@@ -1,19 +1,19 @@
 import Foundation
 import GeneratorBuilder
 
-struct KotlinAndroidDataClass: Node {
-    var name: String
-    var properties: [KotlinAndroidProperty]
-    var annotations: [String]
-    var interfaces: [String]
-    var nestedDeclarations: [String]
-    var isDataClass: Bool
-    var includeGeneratedComment: Bool
-    var additionalImports: Set<String>
+package struct KotlinDataClass: Node {
+    package var name: String
+    package var properties: [KotlinProperty]
+    package var annotations: [String]
+    package var interfaces: [String]
+    package var nestedDeclarations: [String]
+    package var isDataClass: Bool
+    package var includeGeneratedComment: Bool
+    package var additionalImports: Set<String>
 
-    init(
+    package init(
         name: String,
-        properties: [KotlinAndroidProperty],
+        properties: [KotlinProperty],
         annotations: [String] = [],
         interfaces: [String] = [],
         nestedDeclarations: [String] = [],
@@ -31,13 +31,13 @@ struct KotlinAndroidDataClass: Node {
         self.additionalImports = additionalImports
     }
 
-    var imports: Set<String> {
+    package var imports: Set<String> {
         properties.reduce(additionalImports) { imports, property in
             imports.union(property.imports)
         }
     }
 
-    func toString() -> String {
+    package func toString() -> String {
         var header: [any Node] = []
         if includeGeneratedComment {
             header.append("// Generated code. Modify at your own risk.")
@@ -95,7 +95,7 @@ struct KotlinAndroidDataClass: Node {
     }
 }
 
-private func kotlinEqualsFunction(className: String, properties: [KotlinAndroidProperty]) -> String {
+private func kotlinEqualsFunction(className: String, properties: [KotlinProperty]) -> String {
     Block {
         "override fun equals(other: Any?): Boolean {"
         Indentation {
@@ -118,7 +118,7 @@ private func kotlinEqualsFunction(className: String, properties: [KotlinAndroidP
     .toString()
 }
 
-private func kotlinHashCodeFunction(properties: [KotlinAndroidProperty]) -> String {
+private func kotlinHashCodeFunction(properties: [KotlinProperty]) -> String {
     guard let firstProperty = properties.first else {
         return "override fun hashCode(): Int = 0"
     }
@@ -137,12 +137,12 @@ private func kotlinHashCodeFunction(properties: [KotlinAndroidProperty]) -> Stri
     .toString()
 }
 
-struct KotlinAndroidEnumCase: Hashable {
-    var name: String
-    var arguments: [String]
-    var annotations: [String]
+package struct KotlinEnumCase: Hashable {
+    package var name: String
+    package var arguments: [String]
+    package var annotations: [String]
 
-    init(
+    package init(
         name: String,
         arguments: [String] = [],
         annotations: [String] = [],
@@ -152,7 +152,7 @@ struct KotlinAndroidEnumCase: Hashable {
         self.annotations = annotations
     }
 
-    var declaration: String {
+    package var declaration: String {
         let argumentDeclaration = arguments.isEmpty ? "" : "(\(arguments.joined(separator: ", ")))"
         let caseDeclaration = "\(name)\(argumentDeclaration)"
 
@@ -164,22 +164,22 @@ struct KotlinAndroidEnumCase: Hashable {
     }
 }
 
-struct KotlinAndroidEnumClass: Node {
-    var name: String
-    var cases: [KotlinAndroidEnumCase]
-    var rawValuePropertyName: String?
-    var rawValueType: KotlinAndroidTypeName?
-    var annotations: [String]
-    var interfaces: [String]
-    var functions: [String]
-    var includeGeneratedComment: Bool
-    var additionalImports: Set<String>
+package struct KotlinEnumClass: Node {
+    package var name: String
+    package var cases: [KotlinEnumCase]
+    package var rawValuePropertyName: String?
+    package var rawValueType: KotlinTypeName?
+    package var annotations: [String]
+    package var interfaces: [String]
+    package var functions: [String]
+    package var includeGeneratedComment: Bool
+    package var additionalImports: Set<String>
 
-    init(
+    package init(
         name: String,
-        cases: [KotlinAndroidEnumCase],
+        cases: [KotlinEnumCase],
         rawValuePropertyName: String? = nil,
-        rawValueType: KotlinAndroidTypeName? = nil,
+        rawValueType: KotlinTypeName? = nil,
         annotations: [String] = [],
         interfaces: [String] = [],
         functions: [String] = [],
@@ -197,11 +197,11 @@ struct KotlinAndroidEnumClass: Node {
         self.additionalImports = additionalImports
     }
 
-    var imports: Set<String> {
+    package var imports: Set<String> {
         additionalImports.union(rawValueType?.imports ?? [])
     }
 
-    func toString() -> String {
+    package func toString() -> String {
         var header: [any Node] = []
         if includeGeneratedComment {
             header.append("// Generated code. Modify at your own risk.")

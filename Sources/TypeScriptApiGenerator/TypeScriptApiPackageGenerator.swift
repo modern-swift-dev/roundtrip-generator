@@ -1,4 +1,5 @@
 import Foundation
+import GeneratorBuilder
 import GeneratorModels
 
 public struct TypeScriptApiPackageGenerator {
@@ -16,7 +17,13 @@ public struct TypeScriptApiPackageGenerator {
             try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
-            try removeStaleManagedTypeScriptSources(keeping: Set(files.map(\.relativePath)))
+            // The generated files are all directly in the source directory; a subdirectory may hold another client, such as another major's (`src/generated/v1`).
+            try GeneratedFiles.removeStale(
+                in: options.sourceDirectory,
+                of: package.targetDirUrl,
+                includingSubdirectories: false,
+                keeping: files.map(\.relativePath),
+            )
         }
     }
 
@@ -364,44 +371,6 @@ public struct TypeScriptApiPackageGenerator {
                     throw TypeScriptGeneratorError.invalidSourceDirectory(options.sourceDirectory)
                 }
             }
-        }
-    }
-
-    /// Removes generated files this client no longer writes. Its files are all directly in the source directory, so
-    /// subdirectories are left alone: one may hold another client, such as another major's (`src/generated/v1`).
-    private func removeStaleManagedTypeScriptSources(keeping relativePaths: Set<String>) throws {
-        let sourceURL = options.sourceDirectory
-            .split(separator: "/")
-            .map(String.init)
-            .reduce(package.targetDirUrl) { $0.appendingPathComponent($1, isDirectory: true) }
-        guard FileManager.default.fileExists(atPath: sourceURL.path) else {
-            return
-        }
-
-        let enumerator = FileManager.default.enumerator(
-            at: sourceURL,
-            includingPropertiesForKeys: [.isRegularFileKey],
-            options: [.skipsHiddenFiles, .skipsSubdirectoryDescendants],
-        )
-        let basePath = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
-        while let fileURL = enumerator?.nextObject() as? URL {
-            let values = try fileURL.resourceValues(forKeys: [.isRegularFileKey])
-            guard values.isRegularFile == true else {
-                continue
-            }
-            let filePath = fileURL.resolvingSymlinksInPath().standardizedFileURL.path
-            guard filePath.hasPrefix(basePath + "/") else {
-                continue
-            }
-            let relativePath = String(filePath.dropFirst(basePath.count + 1))
-            guard !relativePaths.contains(relativePath) else {
-                continue
-            }
-            let contents = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? ""
-            guard contents.hasPrefix(TypeScriptGeneratedTextFile.managedHeader) else {
-                continue
-            }
-            try FileManager.default.removeItem(at: fileURL)
         }
     }
 }

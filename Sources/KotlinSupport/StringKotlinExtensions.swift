@@ -1,7 +1,7 @@
 import Foundation
 import GeneratorBuilder
 
-extension String {
+package extension String {
     private static let kotlinHardKeywords: Set<String> = [
         "as", "break", "class", "continue", "do", "else", "false", "for",
         "fun", "if", "in", "interface", "is", "null", "object", "package",
@@ -30,6 +30,10 @@ extension String {
             return self
         }
         return "_\(self)"
+    }
+
+    var isKotlinHardKeyword: Bool {
+        Self.kotlinHardKeywords.contains(self)
     }
 
     var kotlinIdentifier: String {

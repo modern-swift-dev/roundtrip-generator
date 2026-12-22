@@ -1,16 +1,16 @@
 import Foundation
 
-struct KotlinProperty: Hashable {
-    var mutable: Bool
-    var name: String
-    var typeName: KotlinTypeName
-    var nullable: Bool
-    var defaultValue: String?
-    var annotations: [String]
-    var modifiers: [String]
-    var additionalImports: Set<String>
+package struct KotlinProperty: Hashable {
+    package var mutable: Bool
+    package var name: String
+    package var typeName: KotlinTypeName
+    package var nullable: Bool
+    package var defaultValue: String?
+    package var annotations: [String]
+    package var modifiers: [String]
+    package var additionalImports: Set<String>
 
-    init(
+    package init(
         mutable: Bool = false,
         name: String,
         typeName: KotlinTypeName,
@@ -30,11 +30,11 @@ struct KotlinProperty: Hashable {
         self.additionalImports = additionalImports
     }
 
-    var imports: Set<String> {
+    package var imports: Set<String> {
         typeName.imports.union(additionalImports)
     }
 
-    var declaration: String {
+    package var declaration: String {
         let keyword = mutable ? "var" : "val"
         let typeDeclaration = nullable ? typeName.nullable.declaration : typeName.declaration
         let defaultDeclaration = defaultValue.map { " = \($0)" } ?? ""
@@ -48,18 +48,18 @@ struct KotlinProperty: Hashable {
         return (annotations + [propertyDeclaration]).joined(separator: "\n")
     }
 
-    var isDirectByteArray: Bool {
+    package var isDirectByteArray: Bool {
         typeName.declaration == "ByteArray"
     }
 
-    var hashCodeExpression: String {
+    package var hashCodeExpression: String {
         if isDirectByteArray {
             return nullable ? "(\(name)?.contentHashCode() ?: 0)" : "\(name).contentHashCode()"
         }
         return nullable ? "(\(name)?.hashCode() ?: 0)" : "\(name).hashCode()"
     }
 
-    func byteArrayEqualityExpression(otherPrefix: String, otherValueName: String) -> String {
+    package func byteArrayEqualityExpression(otherPrefix: String, otherValueName: String) -> String {
         if !nullable {
             return "if (!\(name).contentEquals(\(otherPrefix).\(name))) return false"
         }

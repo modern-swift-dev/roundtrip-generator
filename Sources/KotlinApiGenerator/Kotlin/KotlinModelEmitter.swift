@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 struct KotlinModelEmitter {
     let dataType: ApiTypeSchema
@@ -220,7 +221,7 @@ struct KotlinModelEmitter {
                     : ""
                 let cases = objectTypes.map { objectType -> any Node in
                     let name = objectType.objectTypeName.kotlinTypeName
-                    let payloadType = KotlinTypeEmitter(dataType: objectType.objectType, options: options).typeName
+                    let payloadType = KotlinTypeEmitter(dataType: objectType.objectType, mappings: options.typeMappings).typeName
                     let payloadParam = KotlinProperty(
                         name: "payload",
                         typeName: payloadType,
@@ -555,7 +556,7 @@ struct KotlinModelEmitter {
                 let usesCustomSerializer = supportGarbage || objectDataPropertyName == "__self__" || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties
                 let payloadImports = objectTypes
-                    .map { KotlinTypeEmitter(dataType: $0.objectType, options: options).typeName.imports }
+                    .map { KotlinTypeEmitter(dataType: $0.objectType, mappings: options.typeMappings).typeName.imports }
                     .reduce(Set<String>()) { $0.union($1) }
                 let extraImports = extraFields
                     .map { $0.kotlinProperty(options: options).imports }
@@ -633,7 +634,7 @@ struct KotlinModelEmitter {
               let id = properties.first(where: { $0.propertyName.kotlinPropertyName == "id" }) else {
             return []
         }
-        var typeName = id.dataType.kotlinTypeDeclaration(options: options)
+        var typeName = id.dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
         if !id.required, !typeName.hasSuffix("?") {
             typeName += "?"
         }

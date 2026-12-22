@@ -1,5 +1,6 @@
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 extension ApiModule {
     var kotlinApiModuleTypeName: String {

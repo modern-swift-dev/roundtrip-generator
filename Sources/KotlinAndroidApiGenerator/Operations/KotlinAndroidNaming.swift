@@ -1,5 +1,6 @@
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 extension ApiModule {
     var kotlinApiModuleTypeName: String {
@@ -50,7 +51,7 @@ extension ApiOperation {
         guard let dataType = response.dataType else {
             return "ApiResponse"
         }
-        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(options: options))>"
+        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(mappings: options.typeMappings))>"
     }
 }
 

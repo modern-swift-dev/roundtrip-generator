@@ -74,11 +74,22 @@ let package = Package(
             path: "Sources/SwiftVaporGenerator",
             swiftSettings: swiftSettings,
         ),
+        // What the Kotlin Multiplatform and Android generators share.
+        .target(
+            name: "KotlinSupport",
+            dependencies: [
+                "GeneratorBuilder",
+                "GeneratorModels"
+            ],
+            path: "Sources/KotlinSupport",
+            swiftSettings: swiftSettings,
+        ),
         .target(
             name: "KotlinApiGenerator",
             dependencies: [
                 "GeneratorBuilder",
-                "GeneratorModels"
+                "GeneratorModels",
+                "KotlinSupport"
             ],
             path: "Sources/KotlinApiGenerator",
             swiftSettings: swiftSettings,
@@ -87,7 +98,8 @@ let package = Package(
             name: "KotlinAndroidApiGenerator",
             dependencies: [
                 "GeneratorBuilder",
-                "GeneratorModels"
+                "GeneratorModels",
+                "KotlinSupport"
             ],
             path: "Sources/KotlinAndroidApiGenerator",
             swiftSettings: swiftSettings,

@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
     case invalidBasePackage(String)
@@ -56,7 +57,13 @@ public struct KotlinApiPackageGenerator {
             try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.gradle.overwritePolicy)
         }
         if options.gradle.overwritePolicy == .replaceManagedFiles {
-            try removeStaleManagedKotlinSources(keeping: Set(files.map(\.relativePath)))
+            // Only this client's base package: another client, such as one per API major, may share the source root.
+            try GeneratedFiles.removeStale(
+                in: sourcePath(packageName: options.basePackage),
+                of: package.targetDirUrl,
+                keeping: files.map(\.relativePath),
+                where: { $0.hasSuffix(".kt") },
+            )
         }
     }
 
@@ -392,7 +399,7 @@ public struct KotlinApiPackageGenerator {
             return
         }
         let referencedNames = stream.events.compactMap(\.dataType).flatMap { dataType in
-            dataType.kotlinTypeDeclaration(options: options)
+            dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
                 .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
                 .map(String.init)
         }
@@ -411,7 +418,7 @@ public struct KotlinApiPackageGenerator {
         }
         let messages = channel.clientMessages + channel.serverMessages
         let referencedNames = messages.compactMap(\.dataType).flatMap { dataType in
-            dataType.kotlinTypeDeclaration(options: options)
+            dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
                 .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
                 .map(String.init)
         }
@@ -675,38 +682,6 @@ public struct KotlinApiPackageGenerator {
         "\(sourceRoot)/\(packageName.packagePath)"
     }
 
-    private func removeStaleManagedKotlinSources(keeping generatedRelativePaths: Set<String>) throws {
-        // Only this client's base package: another client, such as one per API major, may share the source root.
-        let sourceRootURL = url(forRelativePath: sourcePath(packageName: options.basePackage), in: package.targetDirUrl)
-        guard let enumerator = FileManager.default.enumerator(
-            at: sourceRootURL,
-            includingPropertiesForKeys: [.isRegularFileKey],
-        ) else {
-            return
-        }
-
-        let basePath = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
-        for case let fileURL as URL in enumerator where fileURL.pathExtension == "kt" {
-            let filePath = fileURL.resolvingSymlinksInPath().standardizedFileURL.path
-            guard filePath.hasPrefix("\(basePath)/") else {
-                continue
-            }
-            let relativePath = String(filePath.dropFirst(basePath.count + 1))
-            guard !generatedRelativePaths.contains(relativePath),
-                  let contents = try? String(contentsOf: fileURL, encoding: .utf8),
-                  contents.hasPrefix(KotlinGeneratedTextFile.managedHeader) else {
-                continue
-            }
-            try FileManager.default.removeItem(at: fileURL)
-        }
-    }
-
-    private func url(forRelativePath relativePath: String, in baseURL: URL) -> URL {
-        relativePath.split(separator: "/").reduce(baseURL) { partialURL, component in
-            partialURL.appendingPathComponent(String(component))
-        }
-    }
-
     private func packageName(module: ApiModule? = nil, definition: ApiService? = nil) -> String {
         var segments = [options.basePackage]
         if let module, !module.name.isEmpty {
@@ -764,7 +739,7 @@ public struct KotlinApiPackageGenerator {
         imports.formUnion(responseSerializerImports(decodedResponseTypes, currentPackage: currentPackage))
         for operation in definition.operations {
             if let responseType = operation.response.dataType {
-                imports.formUnion(responseType.kotlinTypeImports(options: options))
+                imports.formUnion(responseType.kotlinTypeImports(mappings: options.typeMappings))
                 imports.formUnion(localTypeImports(for: responseType, currentPackage: currentPackage))
             }
             if let stream = operation.response.eventStream {
@@ -809,11 +784,11 @@ public struct KotlinApiPackageGenerator {
                 break
         }
         for parameter in operation.expandedParameters {
-            imports.formUnion(parameter.dataType.kotlinOperationImports(options: options))
+            imports.formUnion(parameter.dataType.kotlinOperationImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: parameter.dataType, currentPackage: currentPackage))
         }
         if let requestType = operation.request.dataType {
-            imports.formUnion(requestType.kotlinTypeImports(options: options))
+            imports.formUnion(requestType.kotlinTypeImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: requestType, currentPackage: currentPackage))
         }
         if let stream = operation.response.eventStream {

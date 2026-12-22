@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 public enum KotlinAndroidGeneratorError: Error, LocalizedError, Equatable {
     case invalidBasePackage(String)
@@ -50,7 +51,13 @@ public struct KotlinAndroidApiPackageGenerator {
             try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.gradle.overwritePolicy)
         }
         if options.gradle.overwritePolicy == .replaceManagedFiles {
-            try removeStaleManagedKotlinAndroidSources(keeping: Set(files.map(\.relativePath)))
+            // Only this client's base package: another client, such as one per API major, may share the source root.
+            try GeneratedFiles.removeStale(
+                in: sourcePath(packageName: options.basePackage),
+                of: package.targetDirUrl,
+                keeping: files.map(\.relativePath),
+                where: { $0.hasSuffix(".kt") },
+            )
         }
     }
 
@@ -61,10 +68,10 @@ public struct KotlinAndroidApiPackageGenerator {
         var files = options.layout == .standaloneProject ? gradleFiles() : []
         var generatedModelIDs: Set<UUID> = []
         let excludedNestedTypeIDs = topLevelModelTypeIDs
-        let suppliedTypeIDs = Set((package.commonReferences + package.referencedModules.flatMap(\.allKotlinAndroidDataTypes)).compactMap(\.declaredKotlinAndroidTypeID))
+        let suppliedTypeIDs = Set((package.commonReferences + package.referencedModules.flatMap(\.allKotlinAndroidDataTypes)).compactMap(\.declaredKotlinTypeID))
 
         func appendModelFile(sourceBasePath: String, packageName: String, dataType: ApiTypeSchema) {
-            if let uuid = dataType.declaredKotlinAndroidTypeID,
+            if let uuid = dataType.declaredKotlinTypeID,
                suppliedTypeIDs.contains(uuid) || generatedModelIDs.contains(uuid) {
                 return
             }
@@ -76,7 +83,7 @@ public struct KotlinAndroidApiPackageGenerator {
             ) else {
                 return
             }
-            if let uuid = dataType.declaredKotlinAndroidTypeID {
+            if let uuid = dataType.declaredKotlinTypeID {
                 generatedModelIDs.insert(uuid)
             }
             files.append(file)
@@ -271,7 +278,7 @@ public struct KotlinAndroidApiPackageGenerator {
            options.mapping(for: typeName) != nil {
             return
         }
-        if let uuid = dataType.declaredKotlinAndroidTypeID,
+        if let uuid = dataType.declaredKotlinTypeID,
            !visitedTypeIDs.insert(uuid).inserted {
             return
         }
@@ -383,7 +390,7 @@ public struct KotlinAndroidApiPackageGenerator {
             return
         }
         let referencedNames = stream.events.compactMap(\.dataType).flatMap { dataType in
-            dataType.kotlinTypeDeclaration(options: options)
+            dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
                 .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
                 .map(String.init)
         }
@@ -403,7 +410,7 @@ public struct KotlinAndroidApiPackageGenerator {
         }
         let messages = channel.clientMessages + channel.serverMessages
         let referencedNames = messages.compactMap(\.dataType).flatMap { dataType in
-            dataType.kotlinTypeDeclaration(options: options)
+            dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
                 .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
                 .map(String.init)
         }
@@ -486,7 +493,7 @@ public struct KotlinAndroidApiPackageGenerator {
         if dataType.needsKotlinAndroidIdentifiableImport {
             imports.formUnion(runtimeImports(["Identifiable"], currentPackage: packageName))
         }
-        if dataType.needsKotlinAndroidByteArrayBase64SerializerImport {
+        if dataType.needsKotlinByteArrayBase64SerializerImport {
             imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: packageName))
         }
         let contents = KotlinAndroidFileEmitter.render(
@@ -513,42 +520,6 @@ public struct KotlinAndroidApiPackageGenerator {
 
     private func sourcePath(packageName: String) -> String {
         "\(sourceRoot)/\(packageName.packagePath)"
-    }
-
-    private func removeStaleManagedKotlinAndroidSources(keeping generatedRelativePaths: Set<String>) throws {
-        // Only this client's base package: another client, such as one per API major, may share the source root.
-        let sourceRootURL = url(forRelativePath: sourcePath(packageName: options.basePackage), in: package.targetDirUrl)
-        guard let enumerator = FileManager.default.enumerator(
-            at: sourceRootURL,
-            includingPropertiesForKeys: [.isRegularFileKey],
-        ) else {
-            return
-        }
-
-        let basePath = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
-        for case let fileURL as URL in enumerator where fileURL.pathExtension == "kt" {
-            let resolvedRoot = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL.path
-            guard fileURL.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(resolvedRoot + "/") else {
-                throw KotlinAndroidGeneratedTextFileError.invalidRelativePath(fileURL.path)
-            }
-            let filePath = fileURL.resolvingSymlinksInPath().standardizedFileURL.path
-            guard filePath.hasPrefix("\(basePath)/") else {
-                continue
-            }
-            let relativePath = String(filePath.dropFirst(basePath.count + 1))
-            guard !generatedRelativePaths.contains(relativePath),
-                  let contents = try? String(contentsOf: fileURL, encoding: .utf8),
-                  contents.hasPrefix(KotlinAndroidGeneratedTextFile.managedHeader) else {
-                continue
-            }
-            try FileManager.default.removeItem(at: fileURL)
-        }
-    }
-
-    private func url(forRelativePath relativePath: String, in baseURL: URL) -> URL {
-        relativePath.split(separator: "/").reduce(baseURL) { partialURL, component in
-            partialURL.appendingPathComponent(String(component))
-        }
     }
 
     private func packageName(module: ApiModule? = nil, definition: ApiService? = nil) -> String {
@@ -601,10 +572,10 @@ public struct KotlinAndroidApiPackageGenerator {
             imports.formUnion(runtimeImports(["ApiError", "ApiRequest", "ApiRequestConvertible", "ApiRequestPath"], currentPackage: currentPackage))
         }
         let decodedResponseTypes = definition.operations.filter { $0.response.eventStream == nil }.compactMap(\.response.dataType)
-        if decodedResponseTypes.contains(where: \.usesDirectKotlinAndroidByteArraySerializer) {
+        if decodedResponseTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
             imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
         }
-        if decodedResponseTypes.contains(where: { !$0.usesDirectKotlinAndroidByteArraySerializer }) {
+        if decodedResponseTypes.contains(where: { !$0.usesDirectKotlinByteArraySerializer }) {
             imports.insert("kotlinx.serialization.serializer")
         }
         if definition.operations.contains(where: { $0.response.eventStream != nil }) {
@@ -617,7 +588,7 @@ public struct KotlinAndroidApiPackageGenerator {
         for operation in definition.operations {
             imports.formUnion(operationImports(operation, currentPackage: currentPackage))
             if let responseType = operation.response.dataType {
-                imports.formUnion(responseType.kotlinTypeImports(options: options))
+                imports.formUnion(responseType.kotlinTypeImports(mappings: options.typeMappings))
                 imports.formUnion(localTypeImports(for: responseType, currentPackage: currentPackage))
             }
         }
@@ -648,11 +619,11 @@ public struct KotlinAndroidApiPackageGenerator {
                 break
         }
         for parameter in operation.expandedParameters {
-            imports.formUnion(parameter.dataType.kotlinOperationImports(options: options))
+            imports.formUnion(parameter.dataType.kotlinOperationImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: parameter.dataType, currentPackage: currentPackage))
         }
         if let requestType = operation.request.dataType {
-            imports.formUnion(requestType.kotlinTypeImports(options: options))
+            imports.formUnion(requestType.kotlinTypeImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: requestType, currentPackage: currentPackage))
         }
         return Array(imports)
@@ -663,11 +634,11 @@ public struct KotlinAndroidApiPackageGenerator {
             return []
         }
         var imports = runtimeImports(["ApiStreamEventType"], currentPackage: currentPackage)
-        if operation.response.dataTypes.contains(where: \.usesDirectKotlinAndroidByteArraySerializer) {
+        if operation.response.dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
             imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
         }
         for eventType in operation.response.dataTypes {
-            imports.formUnion(eventType.kotlinTypeImports(options: options))
+            imports.formUnion(eventType.kotlinTypeImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
         }
         return Array(imports)
@@ -678,11 +649,11 @@ public struct KotlinAndroidApiPackageGenerator {
             return []
         }
         var imports: Set = ["kotlinx.serialization.SerialName", "kotlinx.serialization.Serializable"]
-        if channel.dataTypes.contains(where: \.usesDirectKotlinAndroidByteArraySerializer) {
+        if channel.dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
             imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
         }
         for messageType in channel.dataTypes {
-            imports.formUnion(messageType.kotlinTypeImports(options: options))
+            imports.formUnion(messageType.kotlinTypeImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: messageType, currentPackage: currentPackage))
         }
         return Array(imports)
@@ -815,7 +786,7 @@ public struct KotlinAndroidApiPackageGenerator {
                    options.mapping(for: typeName) != nil {
                     continue
                 }
-                if let uuid = dataType.declaredKotlinAndroidTypeID {
+                if let uuid = dataType.declaredKotlinTypeID {
                     packages[uuid] = packages[uuid] ?? packageName
                 }
             }

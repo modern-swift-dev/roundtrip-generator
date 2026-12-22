@@ -1,4 +1,5 @@
 import Foundation
+import KotlinSupport
 
 /// Emits an Android-only library project. Android Gradle plugin supplies Kotlin support;
 /// the Kotlin Gradle dependency keeps that compiler aligned with the serialization plugin.

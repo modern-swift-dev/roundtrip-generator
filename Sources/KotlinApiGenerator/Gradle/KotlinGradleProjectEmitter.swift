@@ -1,4 +1,5 @@
 import Foundation
+import KotlinSupport
 
 public enum KotlinGradleRepository: Sendable, Equatable {
     case gradlePluginPortal

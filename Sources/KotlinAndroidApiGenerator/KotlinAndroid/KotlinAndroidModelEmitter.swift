@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 struct KotlinAndroidModelEmitter {
     let dataType: ApiTypeSchema
@@ -17,10 +18,10 @@ struct KotlinAndroidModelEmitter {
         switch dataType {
             case let .object(typeName, properties, protocols, _, isValueType, _):
                 let fields = properties.filter(\.publishedAsField)
-                let usesPatchableValue = fields.contains { $0.dataType.isKotlinAndroidPatchableValue }
+                let usesPatchableValue = fields.contains { $0.dataType.isKotlinPatchableValue }
                 let modelProperties = fields.map { field in
                     var property = field.kotlinProperty(options: options)
-                    property.mutable = field.dataType.isKotlinAndroidPatchableValue
+                    property.mutable = field.dataType.isKotlinPatchableValue
                     if protocols.contains("Identifiable"), field.propertyName.kotlinPropertyName == "id" {
                         property.modifiers = ["override"]
                     }
@@ -31,7 +32,7 @@ struct KotlinAndroidModelEmitter {
                     .flatMap { Self.nestedEmitters(for: $0.dataType, options: options, excludedTypeIDs: excludedNestedTypeIDs) }
                     .compactMap(\.declaration)
 
-                return KotlinAndroidDataClass(
+                return KotlinDataClass(
                     name: typeName.kotlinTypeName,
                     properties: modelProperties,
                     annotations: (usesPatchableValue ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable"],
@@ -45,7 +46,7 @@ struct KotlinAndroidModelEmitter {
 
             case let .stringEnum(typeName, values, _, _, supportGarbage):
                 var cases = values.map { value in
-                    KotlinAndroidEnumCase(
+                    KotlinEnumCase(
                         name: value.name.kotlinEnumCaseName,
                         arguments: [value.rawName.kotlinStringLiteral],
                         annotations: ["@SerialName(\(value.rawName.kotlinStringLiteral))"],
@@ -53,7 +54,7 @@ struct KotlinAndroidModelEmitter {
                 }
                 if supportGarbage {
                     cases.insert(
-                        KotlinAndroidEnumCase(
+                        KotlinEnumCase(
                             name: "Garbage",
                             arguments: ["__garbage__".kotlinStringLiteral],
                             annotations: ["@SerialName(\"__garbage__\")"],
@@ -115,11 +116,11 @@ struct KotlinAndroidModelEmitter {
                         : [],
                 )
 
-                return KotlinAndroidEnumClass(
+                return KotlinEnumClass(
                     name: typeName.kotlinTypeName,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
-                    rawValueType: KotlinAndroidTypeName("String"),
+                    rawValueType: KotlinTypeName("String"),
                     annotations: annotations,
                     interfaces: ["Identifiable<String>"],
                     functions: functions,
@@ -134,14 +135,14 @@ struct KotlinAndroidModelEmitter {
                     } else {
                         value.rawValue.description.kotlinEnumCaseName
                     }
-                    return KotlinAndroidEnumCase(name: name, arguments: [String(value.rawValue)])
+                    return KotlinEnumCase(name: name, arguments: [String(value.rawValue)])
                 }
 
-                return KotlinAndroidEnumClass(
+                return KotlinEnumClass(
                     name: typeName.kotlinTypeName,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
-                    rawValueType: KotlinAndroidTypeName("Int"),
+                    rawValueType: KotlinTypeName("Int"),
                     annotations: ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"],
                     interfaces: ["Identifiable<Int>"],
                     functions: [
@@ -202,8 +203,8 @@ struct KotlinAndroidModelEmitter {
                     : ""
                 let cases = objectTypes.map { objectType -> any Node in
                     let name = objectType.objectTypeName.kotlinTypeName
-                    let payloadType = KotlinAndroidTypeEmitter(dataType: objectType.objectType, options: options).typeName
-                    let payloadParam = KotlinAndroidProperty(
+                    let payloadType = KotlinTypeEmitter(dataType: objectType.objectType, mappings: options.typeMappings).typeName
+                    let payloadParam = KotlinProperty(
                         name: "payload",
                         typeName: payloadType,
                         annotations: ["@SerialName(\(objectDataPropertyName.kotlinStringLiteral))"],
@@ -212,7 +213,7 @@ struct KotlinAndroidModelEmitter {
                         property.kotlinProperty(options: options)
                     }
                     let params = extraParams + [payloadParam]
-                    return KotlinAndroidDataClass(
+                    return KotlinDataClass(
                         name: name,
                         properties: params,
                         annotations: [
@@ -443,7 +444,7 @@ struct KotlinAndroidModelEmitter {
     }
 
     private static func patchableDeclarations(properties: [ApiModelProperty]) -> [String] {
-        let patchableProperties = properties.filter(\.dataType.isKotlinAndroidPatchableValue)
+        let patchableProperties = properties.filter(\.dataType.isKotlinPatchableValue)
         guard !patchableProperties.isEmpty else {
             return []
         }
@@ -491,7 +492,7 @@ struct KotlinAndroidModelEmitter {
         switch dataType {
             case let .object(_, properties, _, _, _, _):
                 let fields = properties.filter(\.publishedAsField)
-                let usesPatchableValue = fields.contains { $0.dataType.isKotlinAndroidPatchableValue }
+                let usesPatchableValue = fields.contains { $0.dataType.isKotlinPatchableValue }
                 let propertyImports = fields
                     .map { $0.kotlinProperty(options: options).imports }
                     .reduce(Set<String>()) { $0.union($1) }
@@ -535,7 +536,7 @@ struct KotlinAndroidModelEmitter {
                 let usesCustomSerializer = supportGarbage || objectDataPropertyName == "__self__" || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties
                 let payloadImports = objectTypes
-                    .map { KotlinAndroidTypeEmitter(dataType: $0.objectType, options: options).typeName.imports }
+                    .map { KotlinTypeEmitter(dataType: $0.objectType, mappings: options.typeMappings).typeName.imports }
                     .reduce(Set<String>()) { $0.union($1) }
                 let extraImports = extraFields
                     .map { $0.kotlinProperty(options: options).imports }
@@ -584,7 +585,7 @@ struct KotlinAndroidModelEmitter {
            options.mapping(for: typeName) != nil {
             return []
         }
-        if let uuid = dataType.declaredKotlinAndroidTypeID,
+        if let uuid = dataType.declaredKotlinTypeID,
            excludedTypeIDs.contains(uuid) {
             return []
         }
@@ -612,7 +613,7 @@ struct KotlinAndroidModelEmitter {
               let id = properties.first(where: { $0.propertyName.kotlinPropertyName == "id" }) else {
             return []
         }
-        var typeName = id.dataType.kotlinTypeDeclaration(options: options)
+        var typeName = id.dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
         if !id.required, !typeName.hasSuffix("?") {
             typeName += "?"
         }

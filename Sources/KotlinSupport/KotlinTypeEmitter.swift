@@ -1,20 +1,20 @@
 import Foundation
 import GeneratorModels
 
-struct KotlinTypeEmitter {
-    let dataType: ApiTypeSchema
-    let options: KotlinGeneratorOptions
+package struct KotlinTypeEmitter {
+    package let dataType: ApiTypeSchema
+    package let mappings: [KotlinTypeMapping]
 
-    init(dataType: ApiTypeSchema, options: KotlinGeneratorOptions = .init()) {
+    package init(dataType: ApiTypeSchema, mappings: [KotlinTypeMapping]) {
         self.dataType = dataType
-        self.options = options
+        self.mappings = mappings
     }
 
-    var typeDeclaration: String {
+    package var typeDeclaration: String {
         typeName.declaration
     }
 
-    var typeName: KotlinTypeName {
+    package var typeName: KotlinTypeName {
         switch dataType {
             case .uuid:
                 return KotlinTypeName("String")
@@ -55,33 +55,33 @@ struct KotlinTypeEmitter {
             case .binary:
                 return KotlinTypeName("ByteArray")
             case let .keyedByString(type, isOptional):
-                let valueTypeName = Self(dataType: type, options: options).typeName
+                let valueTypeName = Self(dataType: type, mappings: mappings).typeName
                 let valueDeclaration = isOptional ? valueTypeName.nullable.declaration : valueTypeName.declaration
                 return KotlinTypeName("Map<String, \(valueDeclaration)>", imports: valueTypeName.imports)
             case let .stringEnum(typeName, _, _, _, _),
                  let .intEnum(typeName, _, _, _),
                  let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                if let mapping = options.mapping(for: typeName) {
+                if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
                 }
                 return KotlinTypeName(typeName.kotlinTypeReferenceName)
             case let .reference(typeName, strict, imports, _, dataType):
                 if let dataType {
-                    return Self(dataType: dataType, options: options).typeName
+                    return Self(dataType: dataType, mappings: mappings).typeName
                 }
-                if let mapping = options.mapping(for: typeName) {
+                if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
                 }
                 return KotlinTypeName(typeName.kotlinTypeReferenceName, imports: strict ? [] : Set(imports.map(\.name)))
             case let .array(type):
-                let itemTypeName = Self(dataType: type, options: options).typeName
+                let itemTypeName = Self(dataType: type, mappings: mappings).typeName
                 return KotlinTypeName("List<\(itemTypeName.declaration)>", imports: itemTypeName.imports)
             case let .genericReference(typeName, types):
-                let typeNames = types.map { Self(dataType: $0, options: options).typeName }
+                let typeNames = types.map { Self(dataType: $0, mappings: mappings).typeName }
                 let genericDeclaration = typeNames.map(\.declaration).joined(separator: ", ")
                 let imports = typeNames.reduce(Set<String>()) { $0.union($1.imports) }
-                if let mapping = options.mapping(for: typeName) {
+                if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName("\(mapping.kotlinType)<\(genericDeclaration)>", imports: imports.union(mapping.imports))
                 }
                 return KotlinTypeName("\(typeName.kotlinTypeReferenceName)<\(genericDeclaration)>", imports: imports)
@@ -89,10 +89,10 @@ struct KotlinTypeEmitter {
     }
 
     // swiftlint:disable:next cyclomatic_complexity
-    func defaultValue(required: Bool) -> String? {
+    package func defaultValue(required: Bool) -> String? {
         if dataType.isKotlinPatchableValue {
             let patchableTypeName =
-                dataType.typeName.flatMap { options.mapping(for: $0)?.kotlinType }
+                dataType.typeName.flatMap { mappings.mapping(for: $0)?.kotlinType }
                     ?? "PatchableValue"
             return "\(patchableTypeName).Unmodified"
         }
@@ -136,7 +136,7 @@ struct KotlinTypeEmitter {
             case let .bool(initialValue):
                 return String(describing: initialValue)
             case let .stringEnum(typeName, values, initialValue, _, _):
-                guard options.mapping(for: typeName) == nil else {
+                guard mappings.mapping(for: typeName) == nil else {
                     return nil
                 }
                 guard let initialValue,
@@ -145,7 +145,7 @@ struct KotlinTypeEmitter {
                 }
                 return "\(typeName.kotlinTypeReferenceName).\(selectedCase.name.kotlinEnumCaseName)"
             case let .intEnum(typeName, values, initialValue, _):
-                guard options.mapping(for: typeName) == nil else {
+                guard mappings.mapping(for: typeName) == nil else {
                     return nil
                 }
                 guard let initialValue,
@@ -157,10 +157,10 @@ struct KotlinTypeEmitter {
                     : selectedCase.rawValue.description.kotlinEnumCaseName
                 return caseName.map { "\(typeName.kotlinTypeReferenceName).\($0)" }
             case let .reference(typeName, _, _, _, dataType):
-                guard options.mapping(for: typeName) == nil else {
+                guard mappings.mapping(for: typeName) == nil else {
                     return nil
                 }
-                return dataType.flatMap { Self(dataType: $0, options: options).defaultValue(required: required) }
+                return dataType.flatMap { Self(dataType: $0, mappings: mappings).defaultValue(required: required) }
             default:
                 return nil
         }

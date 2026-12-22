@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 struct KotlinOperationEmitter {
     let operation: ApiOperation
@@ -12,7 +13,7 @@ struct KotlinOperationEmitter {
     }
 
     func kotlinCode(packageName: String? = nil, imports: [String] = [], objCName: KotlinObjCName? = nil) -> any Node {
-        let fileImports = Array(Set(imports).union(operation.kotlinOperationImports(options: options)))
+        let fileImports = Array(Set(imports).union(operation.kotlinOperationImports(mappings: options.typeMappings)))
         return KotlinFileEmitter.renderNode(
             packageName: packageName,
             imports: fileImports,
@@ -137,7 +138,7 @@ struct KotlinOperationEmitter {
         guard let dataType = operation.response.dataType else {
             return "ApiResponse"
         }
-        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(options: options))>"
+        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(mappings: options.typeMappings))>"
     }
 
     private var validStatusCodes: [Int] {
@@ -150,7 +151,7 @@ struct KotlinOperationEmitter {
     /// The `ApiResponseType` that decodes a JSON body of `dataType`. A bare `ByteArray` is a base64 string in
     /// JSON, which the serializer kotlinx.serialization derives for `ByteArray` does not read.
     func responseTypeExpression(_ dataType: ApiTypeSchema, mimeType: String) -> String {
-        let typeDeclaration = dataType.kotlinTypeDeclaration(options: options)
+        let typeDeclaration = dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
         let serializer = dataType.usesDirectKotlinByteArraySerializer ? "ByteArrayBase64Serializer" : "serializer()"
         return "ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \(mimeType.kotlinStringLiteral), serializer = \(serializer))"
     }
@@ -192,7 +193,7 @@ struct KotlinOperationEmitter {
     }
 
     private func nextPageMethodSignature() -> String {
-        let responseType = operation.response.dataType?.kotlinTypeDeclaration(options: options) ?? "Unit"
+        let responseType = operation.response.dataType?.kotlinTypeDeclaration(mappings: options.typeMappings) ?? "Unit"
         return "suspend fun getNextPage(currentPage: \(responseType), request: \(operation.kotlinOperationTypeName).Request): \(serviceReturnType)"
     }
 
@@ -255,7 +256,7 @@ struct KotlinOperationEmitter {
         let isNullable = !parameter.isRequired || isGeneratedApiKeyParameter(parameter)
         let nullable = isNullable ? "?" : ""
         let defaultValue = requestDefaultValue(for: parameter)
-        return "val \(parameter.propertyName.kotlinPropertyName): \(parameter.dataType.kotlinOperationTypeDeclaration(options: options))\(nullable)\(defaultValue)"
+        return "val \(parameter.propertyName.kotlinPropertyName): \(parameter.dataType.kotlinOperationTypeDeclaration(mappings: options.typeMappings))\(nullable)\(defaultValue)"
     }
 
     private func requestDefaultValue(for parameter: ApiParameter) -> String {
@@ -263,9 +264,9 @@ struct KotlinOperationEmitter {
             return " = null"
         }
         if !parameter.isRequired {
-            return kotlinDefaultAssignment(parameter.dataType.kotlinOperationDefaultValue(options: options) ?? "null")
+            return kotlinDefaultAssignment(parameter.dataType.kotlinOperationDefaultValue(mappings: options.typeMappings) ?? "null")
         }
-        if let value = parameter.dataType.kotlinOperationDefaultValue(options: options) {
+        if let value = parameter.dataType.kotlinOperationDefaultValue(mappings: options.typeMappings) {
             return kotlinDefaultAssignment(value)
         }
         return ""
@@ -298,7 +299,7 @@ struct KotlinOperationEmitter {
             case .multiPart:
                 ["val body: MultipartBody = MultipartBody()"]
             case let .json(type):
-                type.map { ["val body: \($0.kotlinTypeDeclaration(options: options))"] } ?? []
+                type.map { ["val body: \($0.kotlinTypeDeclaration(mappings: options.typeMappings))"] } ?? []
         }
     }
 
@@ -902,7 +903,7 @@ private extension ApiRequestBody {
     func bodyTypeExpression(options: KotlinGeneratorOptions) -> String {
         switch self {
             case let .json(type?):
-                "typeInfo<\(type.kotlinTypeDeclaration(options: options))>()"
+                "typeInfo<\(type.kotlinTypeDeclaration(mappings: options.typeMappings))>()"
             case .none,
                  .binary,
                  .file,
@@ -920,13 +921,13 @@ private extension Int {
 }
 
 private extension ApiOperation {
-    func kotlinOperationImports(options: KotlinGeneratorOptions) -> Set<String> {
+    func kotlinOperationImports(mappings: [KotlinTypeMapping]) -> Set<String> {
         let parameterImports = expandedParameters
-            .map { $0.dataType.kotlinOperationImports(options: options) }
+            .map { $0.dataType.kotlinOperationImports(mappings: mappings) }
             .reduce(Set<String>()) { $0.union($1) }
-        let requestImports = request.dataType?.kotlinTypeImports(options: options) ?? []
+        let requestImports = request.dataType?.kotlinTypeImports(mappings: mappings) ?? []
         let responseImports = response.dataTypes
-            .map { $0.kotlinTypeImports(options: options) }
+            .map { $0.kotlinTypeImports(mappings: mappings) }
             .reduce(Set<String>()) { $0.union($1) }
         return parameterImports
             .union(requestImports)

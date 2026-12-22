@@ -1,4 +1,5 @@
 import Foundation
+@_exported import KotlinSupport
 
 public struct KotlinAndroidGeneratorOptions: Sendable, Equatable {
     public let layout: KotlinAndroidProjectLayout
@@ -64,27 +65,8 @@ public struct KotlinAndroidGeneratorOptions: Sendable, Equatable {
     }
 
     public func mapping(for apiTypeName: String) -> KotlinAndroidTypeMapping? {
-        typeMappings.first { $0.apiTypeName == apiTypeName }
+        typeMappings.mapping(for: apiTypeName)
     }
-}
-
-public struct KotlinAndroidTypeMapping: Sendable, Equatable {
-    public let apiTypeName: String
-    public let kotlinType: String
-    public let imports: [String]
-
-    public init(apiTypeName: String, kotlinType: String, imports: [String] = []) {
-        self.apiTypeName = apiTypeName
-        self.kotlinType = kotlinType
-        self.imports = imports
-    }
-
-    public static let defaultMappings: [KotlinAndroidTypeMapping] = [
-        .init(apiTypeName: "DateInterval", kotlinType: "DateInterval"),
-        .init(apiTypeName: "LocalizedData", kotlinType: "LocalizedData"),
-        .init(apiTypeName: "PagedResults", kotlinType: "PagedResults"),
-        .init(apiTypeName: "PatchableValue", kotlinType: "PatchableValue")
-    ]
 }
 
 public struct KotlinAndroidGradleOptions: Sendable, Equatable {
@@ -176,3 +158,11 @@ public enum KotlinAndroidProjectLayout: Sendable, Equatable {
     case standaloneProject
     case existingProject
 }
+
+// The types the Kotlin Multiplatform and Android generators share.
+public typealias KotlinAndroidTypeMapping = KotlinTypeMapping
+public typealias KotlinAndroidKtlintCodeStyle = KotlinKtlintCodeStyle
+public typealias KotlinAndroidKtlintRuleOverride = KotlinKtlintRuleOverride
+public typealias KotlinAndroidEditorConfigProperty = KotlinEditorConfigProperty
+public typealias KotlinAndroidEditorConfigSection = KotlinEditorConfigSection
+public typealias KotlinAndroidEditorConfigEmitter = KotlinEditorConfigEmitter

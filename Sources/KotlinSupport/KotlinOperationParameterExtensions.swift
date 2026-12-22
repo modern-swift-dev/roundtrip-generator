@@ -2,13 +2,9 @@ import Foundation
 import GeneratorBuilder
 import GeneratorModels
 
-extension ApiParameter.DataType {
-    var kotlinOperationTypeDeclaration: String {
-        kotlinOperationTypeDeclaration(options: .init())
-    }
-
+package extension ApiParameter.DataType {
     // swiftlint:disable:next cyclomatic_complexity
-    func kotlinOperationTypeDeclaration(options: KotlinGeneratorOptions) -> String {
+    func kotlinOperationTypeDeclaration(mappings: [KotlinTypeMapping]) -> String {
         switch self {
             case .bool:
                 "Boolean"
@@ -51,13 +47,13 @@ extension ApiParameter.DataType {
             case .uint64Array:
                 "List<ULong>"
             case let .stringEnumValue(type, _):
-                type.kotlinTypeDeclaration(options: options)
+                type.kotlinTypeDeclaration(mappings: mappings)
             case let .stringEnumArray(type, _):
-                "List<\(type.kotlinTypeDeclaration(options: options))>"
+                "List<\(type.kotlinTypeDeclaration(mappings: mappings))>"
             case let .intEnumValue(type, _):
-                type.kotlinTypeDeclaration(options: options)
+                type.kotlinTypeDeclaration(mappings: mappings)
             case let .intEnumArray(type, _):
-                "List<\(type.kotlinTypeDeclaration(options: options))>"
+                "List<\(type.kotlinTypeDeclaration(mappings: mappings))>"
             case .dateTime:
                 "Instant"
             case .date:
@@ -67,11 +63,7 @@ extension ApiParameter.DataType {
         }
     }
 
-    var kotlinOperationDefaultValue: String? {
-        kotlinOperationDefaultValue(options: .init())
-    }
-
-    func kotlinOperationDefaultValue(options: KotlinGeneratorOptions) -> String? {
+    func kotlinOperationDefaultValue(mappings: [KotlinTypeMapping]) -> String? {
         switch self {
             case let .bool(value):
                 value.map { $0 ? "true" : "false" }
@@ -82,13 +74,13 @@ extension ApiParameter.DataType {
             case let .stringArray(value):
                 value.map { kotlinListLiteral($0.map(\.kotlinStringLiteral)) }
             case let .stringEnumValue(type, value):
-                value.map { "\(type.kotlinTypeDeclaration(options: options)).fromValue(\($0.kotlinStringLiteral))" }
+                value.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0.kotlinStringLiteral))" }
             case let .stringEnumArray(type, values):
-                values.map { kotlinListLiteral($0.map { "\(type.kotlinTypeDeclaration(options: options)).fromValue(\($0.kotlinStringLiteral))" }) }
+                values.map { kotlinListLiteral($0.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0.kotlinStringLiteral))" }) }
             case let .intEnumValue(type, value):
-                value.map { "\(type.kotlinTypeDeclaration(options: options)).fromValue(\($0))" }
+                value.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0))" }
             case let .intEnumArray(type, values):
-                values.map { kotlinListLiteral($0.map { "\(type.kotlinTypeDeclaration(options: options)).fromValue(\($0))" }) }
+                values.map { kotlinListLiteral($0.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0))" }) }
             case .dateTime,
                  .date,
                  .time:
@@ -152,17 +144,13 @@ extension ApiParameter.DataType {
         }
     }
 
-    var kotlinOperationImports: Set<String> {
-        kotlinOperationImports(options: .init())
-    }
-
-    func kotlinOperationImports(options: KotlinGeneratorOptions) -> Set<String> {
+    func kotlinOperationImports(mappings: [KotlinTypeMapping]) -> Set<String> {
         switch self {
             case let .stringEnumValue(type, _),
                  let .stringEnumArray(type, _),
                  let .intEnumValue(type, _),
                  let .intEnumArray(type, _):
-                type.kotlinTypeImports(options: options)
+                type.kotlinTypeImports(mappings: mappings)
             case .dateTime:
                 ["kotlin.time.Instant"]
             case .date:
