@@ -909,7 +909,11 @@ struct KotlinRuntimeEmitter {
                                         val count =
                                             withTimeoutOrNull(eventStreamIdleTimeout) { channel.readAvailable(buffer, 0, buffer.size) }
                                                 ?: throw SocketTimeoutException("Event stream received no data for $eventStreamIdleTimeout")
-                                        if (count == -1) break
+                                        if (count == -1) {
+                                            // A connection that failed between two reads also reads as -1, with its cause set.
+                                            channel.closedCause?.let { throw it }
+                                            break
+                                        }
                                         for (event in parser.parse(buffer, count)) {
                                             decodeEvent(event, dataDecoder)?.let { send(StreamMessage(it, event.id)) }
                                         }

@@ -211,6 +211,32 @@ class EventStreamTest {
     }
 
     @Test
+    fun aTransportAbortWhileTheCollectorIsBusyFailsTheFlow() {
+        val firstEventReceived = CompletableDeferred<Unit>()
+        withServer({
+            get("/showcase/events/notifications") {
+                call.respondBytesWriter(contentType = ContentType.Text.EventStream) {
+                    // The client reads both events at once and holds the second one until the collector is ready.
+                    writeEvent("event: heartbeat\ndata:\n\nevent: heartbeat\ndata:\n\n")
+                    withTimeout(5.seconds) { firstEventReceived.await() }
+                    error("server failure after the first event")
+                }
+            }
+        }) { api, _ ->
+            val failure =
+                runCatching {
+                    api.watchNotifications(WatchNotificationsOperation.Request()).collect {
+                        firstEventReceived.complete(Unit)
+                        // The connection fails before the client reads again.
+                        delay(500)
+                    }
+                }.exceptionOrNull()
+
+            assertTrue(failure != null, "expected a transport error, got a normal end")
+        }
+    }
+
+    @Test
     fun eventsArriveIncrementallyBeforeTheServerSendsTheNextOne() {
         val firstEventReceived = CompletableDeferred<Unit>()
         withServer({
