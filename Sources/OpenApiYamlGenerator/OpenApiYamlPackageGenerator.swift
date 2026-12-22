@@ -4,33 +4,53 @@ import GeneratorModels
 
 // swiftlint:disable cyclomatic_complexity
 
+/// Why ``OpenApiYamlPackageGenerator`` can't describe a package.
 public enum OpenApiYamlPackageGeneratorError: Error, Equatable {
+    /// Two operations have the same HTTP method and path. The value names both, such as `GET /users`.
     case duplicateMethodAndPath(String)
     /// Two different types would be the same component of `components/schemas`.
     case duplicateSchemaName(String)
 }
 
+/// Generates an OpenAPI 3.2.0 document in YAML for an `ApiPackage`.
+///
+/// Operations with absolute or runtime paths are left out of `paths`.
 public struct OpenApiYamlPackageGenerator {
     /// The package the document describes: the given package without its internal operations and modules.
     public let package: ApiPackage
+    /// The generator options.
     public let options: OpenApiYamlGeneratorOptions
     private let contract: ApiPackage
 
+    /// Creates a generator.
+    ///
     /// - parameter package: The contract to document. Its internal operations and modules are left out.
+    /// - parameter options: The document's title, version, servers and file name.
     public init(package: ApiPackage, options: OpenApiYamlGeneratorOptions = .init()) {
         self.package = package.documentedPackage
         self.options = options
         contract = package
     }
 
+    /// Generates the document and writes it under the package's `targetDirUrl`, replacing a previously generated one.
+    ///
+    /// - Throws: Whatever ``generatedFile()`` throws, ``OpenApiYamlGeneratedTextFileError`` or a file system error.
     public func write() throws {
         try generatedFile().write(to: package.targetDirUrl)
     }
 
+    /// Validates the package and returns the document without writing it.
+    ///
+    /// - Throws: ``OpenApiYamlPackageGeneratorError``, or `ApiValidationError` if the package breaks a rule shared by all
+    ///   targets, still has operations that belong to API majors, or has public operations or types that refer to types only an
+    ///   internal module declares.
     public func generatedFile() throws -> OpenApiYamlGeneratedTextFile {
         OpenApiYamlGeneratedTextFile(relativePath: options.fileName, contents: try render())
     }
 
+    /// Returns ``generatedFile()`` as an array, the same shape as the other generators' `generatedFiles()`.
+    ///
+    /// - Throws: Whatever ``generatedFile()`` throws.
     public func generatedFiles() throws -> [OpenApiYamlGeneratedTextFile] {
         [try generatedFile()]
     }

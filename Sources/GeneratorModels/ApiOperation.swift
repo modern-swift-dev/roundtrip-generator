@@ -4,12 +4,15 @@ import GeneratorBuilder
 /// A public, non-success response that is part of an operation's wire contract.
 ///
 /// Generated clients treat these statuses as failures while retaining their raw
-/// response for application-owned error handling. Generated server and OpenAPI
-/// targets validate and describe the declared body for the matching status.
+/// response for application-owned error handling. The TypeScript backend validates
+/// the declared body for the matching status, and the OpenAPI target describes it.
 public struct ApiPublicError: Sendable {
+    /// The HTTP status of the error.
     public let status: Int
+    /// The body returned with ``status``.
     public let response: ApiResponseBody
 
+    /// Creates a public error for one status.
     public init(status: Int, response: ApiResponseBody) {
         self.status = status
         self.response = response
@@ -18,10 +21,16 @@ public struct ApiPublicError: Sendable {
 
 /// A successful status whose body or required headers differ from the operation default.
 public struct ApiSuccessResponse: Sendable {
+    /// The status this override applies to. List it in the operation's ``ApiOperation/acceptableStatuses`` too.
     public let status: Int
+    /// The body returned with ``status``, in place of the operation's response. The TypeScript backend and
+    /// OpenAPI targets apply it.
     public let response: ApiResponseBody
+    /// Response header names that must accompany ``status``. The TypeScript backend checks them and the
+    /// OpenAPI document declares them.
     public let requiredHeaders: [String]
 
+    /// Creates an override for one successful status.
     public init(status: Int, response: ApiResponseBody, requiredHeaders: [String] = []) {
         self.status = status
         self.response = response
@@ -29,11 +38,18 @@ public struct ApiSuccessResponse: Sendable {
     }
 }
 
+/// Which generated code exposes an operation.
 public enum ApiOperationAudience: Sendable {
+    /// Every target, clients included. The default.
     case all
+    /// Server and OpenAPI targets only; client targets leave the operation out.
     case backendOnly
 }
 
+/// One HTTP operation: its method, path, inputs, outputs and accepted statuses.
+///
+/// Create one with a helper such as ``get(name:path:security:parameters:response:acceptableStatuses:publicErrors:extraImports:)``,
+/// then refine the copy with methods such as ``adding(_:)`` or ``backendOnly()``.
 public struct ApiOperation: Sendable {
     /// Controls whether client targets expose this operation.
     public internal(set) var audience: ApiOperationAudience
@@ -108,6 +124,10 @@ public struct ApiOperation: Sendable {
         return params
     }
 
+    /// Creates an operation from all of its parts.
+    ///
+    /// The static helpers such as `get` and `post` capitalize the name; this initializer uses it as given.
+    /// Each parameter sets the property of the same name.
     public init(
         name: String,
         method: HttpMethod,
@@ -290,6 +310,7 @@ public extension ApiOperation {
     /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
     /// - parameter response: The response `ApiTypeSchema` of the operation.
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func get(
         name: String,
@@ -324,6 +345,7 @@ public extension ApiOperation {
     /// - parameter request: The request `ApiTypeSchema` of the operation.
     /// - parameter response: The response `ApiTypeSchema` of the operation. Defaults to `nil`
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201, 204
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func post(
         name: String,
@@ -356,9 +378,10 @@ public extension ApiOperation {
     /// - parameter path: The request path of the operation. Ex: `.relative("/user")`
     /// - parameter security: The security level of the operation. Defaults to `secured`
     /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
-    /// - parameter request: The request type of the operation. Defaults to `none`
-    /// - parameter response: The response type of the operation. Defaults to `none`
+    /// - parameter requestType: The request body of the operation. Defaults to `none`
+    /// - parameter responseType: The response body of the operation. Defaults to `none`
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201, 204
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func post(
         name: String,
@@ -394,6 +417,7 @@ public extension ApiOperation {
     /// - parameter multiParts: The list of parts. Ex: `["file", "metadata"]`
     /// - parameter response: The response type of the operation. Defaults to nil
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201, 204
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func postMultipart(
         name: String,
@@ -429,6 +453,7 @@ public extension ApiOperation {
     /// - parameter request: The request type of the operation
     /// - parameter response: The response type of the operation. Defaults to nil
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func patch(
         name: String,
@@ -464,6 +489,7 @@ public extension ApiOperation {
     /// - parameter request: The request type of the operation
     /// - parameter response: The response type of the operation. Defaults to nil
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func put(
         name: String,
@@ -499,6 +525,7 @@ public extension ApiOperation {
     /// - parameter request: The optional request body data type.
     /// - parameter response: The response type of the operation. Defaults to nil
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 204, 205
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func delete(
         name: String,
@@ -537,6 +564,7 @@ public extension ApiOperation {
     /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
     /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func get(
         name: String,
@@ -571,6 +599,7 @@ public extension ApiOperation {
     /// - parameter request: The request `ApiTypeSchema` of the operation.
     /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func post(
         name: String,
@@ -606,6 +635,7 @@ public extension ApiOperation {
     /// - parameter request: The request `ApiTypeSchema` of the operation.
     /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func put(
         name: String,
@@ -641,6 +671,7 @@ public extension ApiOperation {
     /// - parameter request: The request `ApiTypeSchema` of the operation.
     /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func patch(
         name: String,
@@ -676,6 +707,7 @@ public extension ApiOperation {
     /// - parameter request: The optional request body data type.
     /// - parameter events: The stream events of the response. Ex: `.eventStream { ApiStreamEvent("delta", delta.asRef) }`
     /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200
+    /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func delete(
         name: String,

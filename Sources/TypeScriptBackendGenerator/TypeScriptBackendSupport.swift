@@ -2,18 +2,34 @@ import Foundation
 import GeneratorBuilder
 import GeneratorModels
 
+/// Why ``TypeScriptBackendApiPackageGenerator`` can't generate a package.
+///
+/// Problems that apply to every target are reported as `ApiValidationError` instead.
 public enum TypeScriptBackendGeneratorError: Error, LocalizedError, Equatable {
+    /// The package name of a standalone project isn't a valid lowercase npm name.
     case invalidPackageName(String)
+    /// The source directory isn't a plain relative path, or makes generated file paths collide.
     case invalidSourceDirectory(String)
+    /// The API package can't be generated, for example because of duplicate names, parameters or response statuses, or a
+    /// channel message that needs a schema binding. The reason says which.
     case invalidPackage(reason: String)
+    /// An operation needs an authentication integration. The generator doesn't currently throw this.
     case unsupportedSecurity(operationName: String)
+    /// An operation doesn't use a relative path. The generator doesn't currently throw this; it skips such operations.
     case unsupportedPath(operationName: String)
+    /// An operation's request body isn't supported. The generator doesn't currently throw this.
     case unsupportedRequest(operationName: String)
+    /// An operation's response body isn't supported. The generator doesn't currently throw this.
     case unsupportedResponse(operationName: String)
+    /// A data type isn't supported. The generator doesn't currently throw this.
     case unsupportedDataType(String)
+    /// An external type has no schema. The generator doesn't currently throw this; the generated code asks for a schema binding
+    /// when it registers the routes.
     case unresolvedExternalType(String)
+    /// Two different types have the same generated TypeScript name.
     case typeNameCollision(generatedName: String, firstType: String, secondType: String)
 
+    /// A message describing the problem.
     public var errorDescription: String? {
         switch self {
             case let .invalidPackageName(value):

@@ -22,6 +22,7 @@ public enum ApiRequestBody: Sendable {
     /// - parameter dataType: The ApiTypeSchema.
     case json(ApiTypeSchema?)
 
+    /// The type of the body: the declared type for ``json(_:)``, a URL for ``file``, and `nil` for the other cases.
     public var dataType: ApiTypeSchema? {
         switch self {
             case let .json(type):
@@ -33,6 +34,7 @@ public enum ApiRequestBody: Sendable {
         }
     }
 
+    /// The `Content-Type` of a ``binary(mimeType:)`` or ``json(_:)`` body, and `nil` for the other cases.
     public var mimeType: String? {
         switch self {
             case let .binary(mimeType):

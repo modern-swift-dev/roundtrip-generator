@@ -33,6 +33,11 @@ public struct ApiEventStream: Sendable {
     /// The declared stream events, in declaration order.
     public let events: [ApiStreamEvent]
 
+    /// Creates an event stream.
+    ///
+    /// - Parameters:
+    ///   - resumable: Whether generated code exposes the SSE last event ID. Defaults to `false`.
+    ///   - events: The stream events. Validation requires at least one.
     public init(resumable: Bool = false, events: [ApiStreamEvent]) {
         self.resumable = resumable
         self.events = events

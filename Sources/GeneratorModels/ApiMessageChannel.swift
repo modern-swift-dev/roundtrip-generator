@@ -33,6 +33,7 @@ public struct ApiMessageChannel: Sendable {
     /// The messages the server may send, in declaration order.
     public let serverMessages: [ApiChannelMessage]
 
+    /// Creates a message channel. Validation requires at least one message in each direction.
     public init(clientMessages: [ApiChannelMessage], serverMessages: [ApiChannelMessage]) {
         self.clientMessages = clientMessages
         self.serverMessages = serverMessages

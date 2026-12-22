@@ -4,7 +4,7 @@ Validate `GeneratorModels` descriptions and generate Swift REST client source fi
 
 ## Overview
 
-`SwiftApiGenerator` takes an ``GeneratorModels/ApiPackage`` and writes generated Swift files to the package's `targetDirUrl`.
+`SwiftApiGenerator` takes an `ApiPackage` and writes generated Swift files to the package's `targetDirUrl`.
 
 Use ``ApiGeneratorTool`` as the public entry point:
 

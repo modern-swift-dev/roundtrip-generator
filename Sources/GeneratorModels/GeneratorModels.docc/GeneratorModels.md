@@ -72,7 +72,7 @@ An operation can upgrade to a WebSocket message channel, where the client and th
 }
 ```
 
-Generators validate message channels with `validateMessageChannels()` and report broken rules as ``ApiMessageChannelError``. A generator that cannot generate message channels yet fails with ``ApiMessageChannelError/unsupported(operationName:target:)`` and writes nothing.
+Generators validate message channels with `validateMessageChannels()` and report broken rules as ``ApiMessageChannelError``.
 
 ## Topics
 

@@ -181,6 +181,19 @@ public struct ApiRestResource: Sendable {
     }
 
     // swiftlint:disable function_body_length
+    /// Returns this resource's own operations: one per entry of ``operationTypes``, in order, then
+    /// ``subOperations``.
+    ///
+    /// A sub-operation with a relative path moves under the resource's identifier path and inherits the
+    /// identifier parameter. An empty relative path becomes the lowercased operation name. Absolute and
+    /// runtime paths are kept and get only the parent parameters.
+    ///
+    /// A rebuilt sub-operation does not keep its audience, public errors, success response overrides or
+    /// multipart part settings.
+    ///
+    /// - Parameters:
+    ///   - parentPath: The path the resource is nested under, or an empty string.
+    ///   - parentPathParams: Parameters added to every operation, such as the parents' identifiers.
     public func generateOperations(parentPath: String, parentPathParams: [ApiParameter]) -> [ApiOperation] {
         var operations: [ApiOperation] = []
         for type in operationTypes {
@@ -307,6 +320,17 @@ public struct ApiRestResource: Sendable {
         return operations
     }
 
+    /// Returns a service for this resource, followed by those of its sub-resources, depth first.
+    ///
+    /// A sub-resource's service is named after its parents and itself, and its paths sit under the parent's
+    /// identifier. Each service registers the resource's four data types, its ``references`` and its
+    /// parents' references.
+    ///
+    /// - Parameters:
+    ///   - parentTypeName: The prefix of the service name.
+    ///   - parentPath: The path the resource is nested under.
+    ///   - parentPathParams: Parameters added to every operation.
+    ///   - parentReferences: Data types inherited from parent resources.
     public func generateDefinitions(parentTypeName: String = "", parentPath: String = "", parentPathParams: [ApiParameter] = [], parentReferences: [ApiTypeSchema] = []) -> [ApiService] {
         var definitions: [ApiService] = []
         let operations: [ApiOperation] = generateOperations(

@@ -1,13 +1,20 @@
 import Foundation
 import GeneratorModels
 
+/// Checks that an API package can be generated as a Swift client, without writing anything.
 public struct ApiPackageValidator {
+    /// The package to check.
     public let package: ApiPackage
 
+    /// Creates a validator for `package`, which is checked as given: backend-only operations are not removed.
     public init(package: ApiPackage) {
         self.package = package
     }
 
+    /// Checks the target-independent contract rules, then the Swift ones: unique type and module names,
+    /// references that resolve to a registered type, and unique operation and request member names.
+    ///
+    /// - Throws: `ApiValidationError`, `ApiEventStreamError` or `ApiMessageChannelError` for the first rule broken.
     public func validate() throws {
         try package.validateContract()
         // Validate Data-Type Unicity

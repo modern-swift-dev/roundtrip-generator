@@ -2,9 +2,15 @@ import Foundation
 import GeneratorBuilder
 import GeneratorModels
 
+/// Renders the Swift REST client of an API package.
+///
+/// The client never includes operations marked backend-only. A package with API majors must first be
+/// resolved, for example with `package.major(.v1)`.
 public struct ApiPackageGenerator {
+    /// The package to generate, with backend-only operations already removed.
     public let package: ApiPackage
 
+    /// Creates a generator for the client-facing part of `package`.
     public init(package: ApiPackage) {
         self.package = package.clientAudiencePackage
     }
@@ -30,6 +36,16 @@ public struct ApiPackageGenerator {
         }
     }
 
+    /// Generates the sources and writes them to the package's `targetDirUrl`.
+    ///
+    /// The new content is assembled in a staging directory next to the destination and then moved into
+    /// place, so a failure leaves the previous output as it was.
+    ///
+    /// - Parameter outputPolicy: What to do with files already in the destination. The default,
+    ///   ``SwiftOutputPolicy/replaceDirectory``, deletes everything there, handwritten files included.
+    /// - Throws: `ApiValidationError` or another error from ``generatedFiles()`` or the file system. It is
+    ///   also thrown when the destination is not a file URL, when a generated path already exists, and, for
+    ///   policies that keep files, when the destination or a path inside it is a symbolic link.
     public func write(outputPolicy: SwiftOutputPolicy = .replaceDirectory) throws {
         guard package.targetDirUrl.isFileURL else {
             throw ApiValidationError.failed("Output directory must be a file URL: \(package.targetDirUrl)")

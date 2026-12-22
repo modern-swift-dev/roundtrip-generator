@@ -52,6 +52,7 @@ public enum ApiMessageChannelError: Error, LocalizedError, Sendable, Equatable {
     /// The declaration breaks a model rule, whatever the generation target.
     case invalid(operationName: String, violation: ApiMessageChannelViolation)
 
+    /// A message naming the operation and the problem.
     public var errorDescription: String? {
         switch self {
             case let .invalid(operationName, violation):
