@@ -5,7 +5,7 @@ import com.example.api.GeneratedResponse
 import com.example.api.ProductCategory
 import com.example.api.v2catalog.products.models.Money
 import com.example.api.v2catalog.products.models.Product
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -16,7 +16,7 @@ interface V2CatalogProductsService {
     suspend fun `get`(request: V2CatalogProductsGetRequest): GeneratedResponse<Product>
 }
 
-@ConditionalOnMissingBean(V2CatalogProductsService::class)
+@Fallback
 @Service
 class NotImplementedV2CatalogProductsService : V2CatalogProductsService {
     override suspend fun listCategories(request: V2CatalogProductsListCategoriesRequest): GeneratedResponse<List<ProductCategory>> =

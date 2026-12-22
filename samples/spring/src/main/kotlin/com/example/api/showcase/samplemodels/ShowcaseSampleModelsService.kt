@@ -11,7 +11,7 @@ import com.example.api.showcase.shared.EmailNotification
 import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -22,7 +22,7 @@ interface ShowcaseSampleModelsService {
     suspend fun createNotification(request: ShowcaseSampleModelsCreateNotificationRequest): GeneratedResponse<NotificationEnvelope>
 }
 
-@ConditionalOnMissingBean(ShowcaseSampleModelsService::class)
+@Fallback
 @Service
 class NotImplementedShowcaseSampleModelsService : ShowcaseSampleModelsService {
     override suspend fun getMatrix(request: ShowcaseSampleModelsGetMatrixRequest): GeneratedResponse<PrimitiveMatrix> =

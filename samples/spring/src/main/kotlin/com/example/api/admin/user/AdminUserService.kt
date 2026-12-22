@@ -5,7 +5,7 @@ import com.example.api.GeneratedResponse
 import com.example.api.PagedResults
 import com.example.api.admin.user.models.IdUser
 import com.example.api.admin.user.models.IdentifiedUser
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -24,7 +24,7 @@ interface AdminUserService {
     suspend fun `get`(request: AdminUserGetRequest): GeneratedResponse<IdentifiedUser>
 }
 
-@ConditionalOnMissingBean(AdminUserService::class)
+@Fallback
 @Service
 class NotImplementedAdminUserService : AdminUserService {
     override suspend fun create(request: AdminUserCreateRequest): GeneratedResponse<IdUser> =

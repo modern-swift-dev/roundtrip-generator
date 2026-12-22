@@ -5,7 +5,7 @@ import com.example.api.GeneratedResponse
 import com.example.api.PagedResults
 import com.example.api.admin.role.models.IdRole
 import com.example.api.admin.role.models.IdentifiedRole
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -24,7 +24,7 @@ interface AdminRoleService {
     suspend fun `get`(request: AdminRoleGetRequest): GeneratedResponse<IdentifiedRole>
 }
 
-@ConditionalOnMissingBean(AdminRoleService::class)
+@Fallback
 @Service
 class NotImplementedAdminRoleService : AdminRoleService {
     override suspend fun create(request: AdminRoleCreateRequest): GeneratedResponse<IdRole> =

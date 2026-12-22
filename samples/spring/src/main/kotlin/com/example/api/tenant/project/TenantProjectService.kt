@@ -7,7 +7,7 @@ import com.example.api.NamedObject
 import com.example.api.tenant.project.models.IdProject
 import com.example.api.tenant.project.models.IdentifiedProject
 import com.example.api.tenant.shared.TenantStatus
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -26,7 +26,7 @@ interface TenantProjectService {
     suspend fun archive(request: TenantProjectArchiveRequest): GeneratedResponse<IdObject>
 }
 
-@ConditionalOnMissingBean(TenantProjectService::class)
+@Fallback
 @Service
 class NotImplementedTenantProjectService : TenantProjectService {
     override suspend fun create(request: TenantProjectCreateRequest): GeneratedResponse<IdProject> =

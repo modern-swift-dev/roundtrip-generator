@@ -5,7 +5,7 @@ import com.example.api.GeneratedResponse
 import com.example.api.PagedResults
 import com.example.api.admin.group.models.IdGroup
 import com.example.api.admin.group.models.IdentifiedGroup
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -24,7 +24,7 @@ interface AdminGroupService {
     suspend fun `get`(request: AdminGroupGetRequest): GeneratedResponse<IdentifiedGroup>
 }
 
-@ConditionalOnMissingBean(AdminGroupService::class)
+@Fallback
 @Service
 class NotImplementedAdminGroupService : AdminGroupService {
     override suspend fun create(request: AdminGroupCreateRequest): GeneratedResponse<IdGroup> =

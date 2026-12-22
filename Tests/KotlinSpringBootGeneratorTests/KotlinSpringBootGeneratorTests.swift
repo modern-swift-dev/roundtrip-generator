@@ -781,7 +781,7 @@ import Testing
         #expect(output.contains("interface Identifiable<out ID> {\n    val id: ID\n}"))
         #expect(output.contains("sealed class PatchableValue<out T>"))
         #expect(output.contains("interface AdminUsersService"))
-        #expect(output.contains("@ConditionalOnMissingBean(AdminUsersService::class)\n@Service\nclass NotImplementedAdminUsersService : AdminUsersService"))
+        #expect(output.contains("@Fallback\n@Service\nclass NotImplementedAdminUsersService : AdminUsersService"))
         #expect(!output.contains("@ConditionalOnMissingBean(GeneratedSecurityMiddleware::class)"))
         #expect(output.contains("*/\nclass AllowAllGeneratedSecurityMiddleware : GeneratedSecurityMiddleware"))
         #expect(output.contains("@RestController"))

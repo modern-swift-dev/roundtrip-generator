@@ -1230,7 +1230,7 @@ For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOption
 
 - Generate into a module or source root that is clearly owned by the generator.
 - Set `generateApplication: false` when your app already has its own `@SpringBootApplication`.
-- Implement generated service interfaces in hand-written code outside generated paths.
+- Implement generated service interfaces in hand-written code outside generated paths, as Spring beans. Until you do, a generated `NotImplemented…` `@Fallback` bean answers that service's operations with `501`.
 - Keep package names stable; generated imports are derived from `basePackage`.
 
 ### Spring Boot security

@@ -3,7 +3,7 @@ package com.example.api.showcase.transport
 
 import com.example.api.GeneratedResponse
 import com.example.api.showcase.transport.models.UploadReceipt
-import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean
+import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
@@ -18,7 +18,7 @@ interface ShowcaseTransportService {
     suspend fun deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest): GeneratedResponse<UploadReceipt>
 }
 
-@ConditionalOnMissingBean(ShowcaseTransportService::class)
+@Fallback
 @Service
 class NotImplementedShowcaseTransportService : ShowcaseTransportService {
     override suspend fun uploadMultipart(request: ShowcaseTransportUploadMultipartRequest): GeneratedResponse<UploadReceipt> =

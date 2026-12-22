@@ -307,7 +307,7 @@ struct KotlinSpringBootOperationEmitter {
         \(methods)
         }
 
-        @ConditionalOnMissingBean(\(serviceName)::class)
+        @Fallback
         @Service
         class NotImplemented\(serviceName) : \(serviceName) {
         \(notImplementedMethods)
@@ -1055,7 +1055,7 @@ struct KotlinSpringBootOperationEmitter {
     private func serviceImports() -> [String] {
         var imports: Set<String> = runtimeImports(["GeneratedResponse"])
         imports.formUnion([
-            "org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean",
+            "org.springframework.context.annotation.Fallback",
             "org.springframework.http.HttpStatus",
             "org.springframework.stereotype.Service",
             "org.springframework.web.server.ResponseStatusException"
