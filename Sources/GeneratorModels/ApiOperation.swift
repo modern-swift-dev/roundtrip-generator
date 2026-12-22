@@ -36,53 +36,53 @@ public enum ApiOperationAudience: Sendable {
 
 public struct ApiOperation: Sendable {
     /// Controls whether client targets expose this operation.
-    public private(set) var audience: ApiOperationAudience
+    public internal(set) var audience: ApiOperationAudience
 
     /// Whether the OpenAPI target leaves this operation out. Server and client targets generate it as usual.
-    public private(set) var isInternal: Bool
+    public internal(set) var isInternal: Bool
 
     /// The API majors serving this operation. Empty when the operation is unversioned.
     ///
     /// > Resolve majors with ``ApiPackage/major(_:pathPrefix:)`` or ``ApiPackage/allMajors(pathPrefix:)`` before generating code.
-    public let majors: Set<ApiMajor>
+    public internal(set) var majors: Set<ApiMajor>
 
     /// The name of the operation
     ///
     /// > This is used to derive the name of the method in Swift
-    public let name: String
+    public internal(set) var name: String
 
     /// The http method
-    public let method: HttpMethod
+    public internal(set) var method: HttpMethod
 
     /// The query path
-    public let path: ApiOperationPath
+    public internal(set) var path: ApiOperationPath
 
     /// The parameters
-    public let parameters: [ApiParameter]
+    public internal(set) var parameters: [ApiParameter]
 
     /// The request type
-    public let request: ApiRequestBody
+    public internal(set) var request: ApiRequestBody
 
     /// Multipart names a request may carry several times. Generated servers read them as lists.
-    public let repeatedMultipartParts: Set<String>
+    public internal(set) var repeatedMultipartParts: Set<String>
 
     /// Multipart names that may be omitted from a request. All others remain required.
-    public let optionalMultipartParts: Set<String>
+    public internal(set) var optionalMultipartParts: Set<String>
 
     /// Multipart names whose wire content is text rather than binary.
-    public let textMultipartParts: Set<String>
+    public internal(set) var textMultipartParts: Set<String>
 
     /// Maximum number of parts permitted for each repeated multipart name. Generated servers refuse more.
-    public let maxMultipartParts: [String: Int]
+    public internal(set) var maxMultipartParts: [String: Int]
 
     /// The response type
-    public let response: ApiResponseBody
+    public internal(set) var response: ApiResponseBody
 
     /// The acceptable status
-    public let acceptableStatuses: [Int]
+    public internal(set) var acceptableStatuses: [Int]
 
     /// Additional statuses accepted by clients after HTTP redirects, not declared endpoint responses.
-    public let clientOnlyAcceptableStatuses: [Int]
+    public internal(set) var clientOnlyAcceptableStatuses: [Int]
 
     /// Statuses accepted when a generated client observes the final HTTP response.
     public var clientAcceptableStatuses: [Int] {
@@ -90,16 +90,16 @@ public struct ApiOperation: Sendable {
     }
 
     /// Status-specific overrides for successful response bodies and required headers.
-    public let successResponses: [ApiSuccessResponse]
+    public internal(set) var successResponses: [ApiSuccessResponse]
 
     /// Public errors, each with its declared HTTP status and response body.
-    public let publicErrors: [ApiPublicError]
+    public internal(set) var publicErrors: [ApiPublicError]
 
     /// The extra imports for this operation
-    public let extraImports: [ApiImport]
+    public internal(set) var extraImports: [ApiImport]
 
     /// The security
-    public let security: ApiAuthorizationHeaderPolicy
+    public internal(set) var security: ApiAuthorizationHeaderPolicy
 
     /// The expanded parameters
     public var expandedParameters: [ApiParameter] {
@@ -152,29 +152,11 @@ public struct ApiOperation: Sendable {
 }
 
 extension ApiOperation {
-    /// Returns a copy with the given fields replaced and every other field kept.
-    func copy(path: ApiOperationPath? = nil, parameters: [ApiParameter]? = nil, majors: Set<ApiMajor>? = nil) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path ?? self.path,
-            security: security,
-            parameters: parameters ?? self.parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors ?? self.majors,
-        )
+    /// Returns a copy with one field replaced.
+    func with<Value>(_ field: WritableKeyPath<ApiOperation, Value>, _ value: Value) -> ApiOperation {
+        var copy = self
+        copy[keyPath: field] = value
+        return copy
     }
 }
 
@@ -183,18 +165,14 @@ extension ApiOperation {
 public extension ApiOperation {
     /// Retains this operation in backend and OpenAPI targets, excluding client targets.
     func backendOnly() -> ApiOperation {
-        var copy = self
-        copy.audience = .backendOnly
-        return copy
+        with(\.audience, .backendOnly)
     }
 
     /// Leaves this operation out of the OpenAPI document, keeping it in every server and client target.
     ///
     /// Schemas only internal operations use are left out too. Independent of ``backendOnly()``.
     func `internal`() -> ApiOperation {
-        var copy = self
-        copy.isInternal = true
-        return copy
+        with(\.isInternal, true)
     }
 
     /// A utility method allowing to get a copy of an existing operation with appended array of `ApiParameter`
@@ -203,27 +181,7 @@ public extension ApiOperation {
     ///
     /// > Note this is useful for operation extension
     func adding(_ parameters: [ApiParameter]) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: self.parameters + parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.parameters, self.parameters + parameters)
     }
 
     /// A utility method allowing to get a copy of an existing operation with a new request `ApiTypeSchema`
@@ -247,27 +205,7 @@ public extension ApiOperation {
                 request
         }
 
-        return .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: adaptedRequest,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        return with(\.request, adaptedRequest)
     }
 
     /// A utility method allowing to get a copy of an existing operation with a new response `ApiTypeSchema`
@@ -291,27 +229,7 @@ public extension ApiOperation {
                 response
         }
 
-        return .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: adaptedResponse,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        return with(\.response, adaptedResponse)
     }
 
     /// A utility method allowing to get a copy of an existing operation with a new name
@@ -320,204 +238,44 @@ public extension ApiOperation {
     ///
     /// > Note this is useful for operation extension
     func renaming(to newName: String) -> ApiOperation {
-        .init(
-            name: newName,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.name, newName)
     }
 
     /// Returns a copy of this operation with appended extra imports.
     /// - parameter extras: Imports to append to the operation.
     /// - returns: The copied operation.
     func withExtraImports(_ extras: [ApiImport]) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports + extras,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.extraImports, extraImports + extras)
     }
 
     /// Returns a copy with a status-specific successful response contract.
     func withSuccessResponse(status: Int, response: ApiResponseBody, requiredHeaders: [String] = []) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: self.response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses + [.init(status: status, response: response, requiredHeaders: requiredHeaders)],
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.successResponses, successResponses + [.init(status: status, response: response, requiredHeaders: requiredHeaders)])
     }
 
     /// Marks declared multipart names that may occur more than once on the wire.
     func withRepeatedMultipartParts(_ names: Set<String>) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: names,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.repeatedMultipartParts, names)
     }
 
     /// Marks declared multipart names that may be omitted from a request.
     func withOptionalMultipartParts(_ names: Set<String>) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: names,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.optionalMultipartParts, names)
     }
 
     /// Marks declared multipart names whose wire content is text rather than binary.
     func withTextMultipartParts(_ names: Set<String>) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: names,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.textMultipartParts, names)
     }
 
     /// Sets maximum counts for repeated multipart names.
     func withMaxMultipartParts(_ maximums: [String: Int]) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maximums,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: clientOnlyAcceptableStatuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.maxMultipartParts, maximums)
     }
 
     /// Accepts additional client-observed statuses without declaring endpoint responses.
     func withClientOnlyAcceptableStatuses(_ statuses: [Int]) -> ApiOperation {
-        .init(
-            name: name,
-            method: method,
-            path: path,
-            security: security,
-            parameters: parameters,
-            request: request,
-            repeatedMultipartParts: repeatedMultipartParts,
-            optionalMultipartParts: optionalMultipartParts,
-            textMultipartParts: textMultipartParts,
-            maxMultipartParts: maxMultipartParts,
-            response: response,
-            acceptableStatuses: acceptableStatuses,
-            clientOnlyAcceptableStatuses: statuses,
-            successResponses: successResponses,
-            publicErrors: publicErrors,
-            extraImports: extraImports,
-            audience: audience,
-            isInternal: isInternal,
-            majors: majors,
-        )
+        with(\.clientOnlyAcceptableStatuses, statuses)
     }
 }
 

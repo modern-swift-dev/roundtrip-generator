@@ -36,6 +36,6 @@ public extension ApiOperation {
         let otherParameters = parameters.filter {
             !($0.location == .header && $0.rawName.caseInsensitiveCompare(parameter.rawName) == .orderedSame)
         }
-        return copy(parameters: otherParameters + [parameter])
+        return with(\.parameters, otherParameters + [parameter])
     }
 }

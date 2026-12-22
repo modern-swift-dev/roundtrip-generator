@@ -30,7 +30,7 @@ public extension ApiOperation {
     /// An operation changed incompatibly declares one operation per major instead.
     /// Marking an operation again replaces its majors.
     func versioned(_ majors: ApiMajor...) -> ApiOperation {
-        copy(majors: Set(majors))
+        with(\.majors, Set(majors))
     }
 }
 
@@ -177,6 +177,6 @@ private extension ApiOperation {
                  .runtime:
                 path
         }
-        return copy(path: resolvedPath, majors: [])
+        return with(\.path, resolvedPath).with(\.majors, [])
     }
 }
