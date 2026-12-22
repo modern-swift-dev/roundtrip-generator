@@ -41,9 +41,15 @@ jobs:
           mint install cpisciotta/xcbeautify
       - name: Verify Swift 6.3
         run: swift --version | grep -F 'Swift version 6.3'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
       - name: Build
         run: swift build 2>&1 | mint run --no-install cpisciotta/xcbeautify -q
-      - name: Test
+      - name: Test, including the TypeScript packages that need npm
+        env:
+          ROUNDTRIP_BACKEND_RUNTIME_TEST: '1'
+          ROUNDTRIP_TYPESCRIPT_RUNTIME_TEST: '1'
         run: swift test 2>&1 | mint run --no-install cpisciotta/xcbeautify -q
 
   linux:
@@ -70,6 +76,49 @@ jobs:
           fi
       - name: Test the generated Swift client sample
         run: swift test --package-path samples/swift-client-tests
+
+  vapor-sample:
+    runs-on: macos-26
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v6
+      - name: Test the generated Vapor sample
+        run: swift test --package-path samples/swift-vapor-tests
+
+  typescript-samples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: Build and test the TypeScript client sample
+        run: |
+          npm ci --prefix samples/typescript --ignore-scripts
+          npm run --prefix samples/typescript build
+          node --test samples/typescript/tests/*.test.mjs
+      - name: Build and test the TypeScript backend sample
+        run: |
+          npm ci --prefix samples/typescript-backend --ignore-scripts
+          npm run --prefix samples/typescript-backend build
+          node samples/typescript-backend/test.mjs
+      - name: Test the client against the backend
+        run: node --test samples/typescript-e2e/*.test.mjs
+      - name: Lint the OpenAPI samples
+        run: npx --yes @redocly/cli@2.87.0 lint --extends minimal samples/openapi/*/openapi.yaml
+
+  android-sample:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build Android sample
+        run: ./samples/kotlin/gradlew -p samples/android build
 
   spring-sample:
     runs-on: ubuntu-latest
