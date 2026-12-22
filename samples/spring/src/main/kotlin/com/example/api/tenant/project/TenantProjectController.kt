@@ -2,10 +2,11 @@
 package com.example.api.tenant.project
 
 import com.example.api.GeneratedResponseEntityEncoder
+import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
 import com.example.api.IdObject
 import com.example.api.NamedObject
+import com.example.api.authorize
 import com.example.api.tenant.project.models.IdProject
 import com.example.api.tenant.project.models.IdentifiedProject
 import com.example.api.tenant.project.models.Project
@@ -124,6 +125,7 @@ class TenantProjectController(
         return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
     }
 
+    @GeneratedSecuredOperation("Tenant.Project.Archive")
     @PostMapping("/project/{project_id}/archive", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun archive(
         servletRequest: HttpServletRequest,
@@ -133,8 +135,7 @@ class TenantProjectController(
         @RequestHeader("Idempotency-Key") idempotencyKey: String,
         @RequestHeader("Authorization", required = false) apiKey: String?,
     ): ResponseEntity<IdObject> {
-        val securityRequest = GeneratedSecurityRequest(servletRequest, "Tenant.Project.Archive")
-        security.requireAuthorization(securityRequest)
+        security.authorize(servletRequest, "Tenant.Project.Archive")
         val serviceRequest =
             TenantProjectArchiveRequest(
                 tenantId = tenantId,

@@ -8,6 +8,7 @@ struct KotlinSpringBootRuntimeEmitter {
                 packageName: packageName,
                 imports: [
                     "jakarta.servlet.http.HttpServletRequest",
+                    "jakarta.servlet.http.HttpServletResponse",
                     "java.nio.charset.StandardCharsets",
                     "java.time.Duration",
                     "kotlinx.coroutines.CancellationException",
@@ -20,6 +21,8 @@ struct KotlinSpringBootRuntimeEmitter {
                     "kotlinx.coroutines.flow.Flow",
                     "kotlinx.coroutines.flow.map",
                     "kotlinx.coroutines.launch",
+                    "kotlinx.coroutines.runBlocking",
+                    "org.springframework.beans.factory.ObjectProvider",
                     "org.springframework.beans.factory.annotation.Value",
                     "org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter",
                     "org.springframework.web.servlet.mvc.method.annotation.SseEmitter",
@@ -49,7 +52,10 @@ struct KotlinSpringBootRuntimeEmitter {
                     "org.springframework.http.converter.HttpMessageConverters",
                     "org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter",
                     "org.springframework.stereotype.Component",
+                    "org.springframework.web.method.HandlerMethod",
                     "org.springframework.web.server.ResponseStatusException",
+                    "org.springframework.web.servlet.HandlerInterceptor",
+                    "org.springframework.web.servlet.config.annotation.InterceptorRegistry",
                     "org.springframework.web.servlet.config.annotation.WebMvcConfigurer"
                 ],
                 body: """
@@ -404,6 +410,56 @@ struct KotlinSpringBootRuntimeEmitter {
                     suspend fun requireAuthorization(request: GeneratedSecurityRequest)
 
                     suspend fun authorizeOptional(request: GeneratedSecurityRequest)
+                }
+
+                /** Names the operation of a controller method that runs the security middleware. */
+                @Target(AnnotationTarget.FUNCTION)
+                annotation class GeneratedSecuredOperation(
+                    val operationId: String,
+                    val optional: Boolean = false,
+                )
+
+                /**
+                 * Runs the security middleware before Spring binds the parameters and body of a request, so a request the
+                 * middleware rejects gets its response even when it is malformed. Blocks the request thread until the
+                 * middleware returns.
+                 */
+                @Component
+                class GeneratedSecurityInterceptor(
+                    private val security: ObjectProvider<GeneratedSecurityMiddleware>,
+                ) : HandlerInterceptor, WebMvcConfigurer {
+                    override fun addInterceptors(registry: InterceptorRegistry) {
+                        registry.addInterceptor(this)
+                    }
+
+                    override fun preHandle(
+                        request: HttpServletRequest,
+                        response: HttpServletResponse,
+                        handler: Any,
+                    ): Boolean {
+                        val operation = (handler as? HandlerMethod)?.getMethodAnnotation(GeneratedSecuredOperation::class.java)
+                        if (operation != null) {
+                            runBlocking { security.getObject().authorize(request, operation.operationId, operation.optional) }
+                        }
+                        return true
+                    }
+                }
+
+                private const val AUTHORIZED_OPERATION = "generated.security.authorized-operation"
+
+                /**
+                 * Runs the middleware for an operation, once per request: the controller calls it again in case the application
+                 * does not register [GeneratedSecurityInterceptor], and Spring dispatches an asynchronous request twice.
+                 */
+                suspend fun GeneratedSecurityMiddleware.authorize(
+                    request: HttpServletRequest,
+                    operationId: String,
+                    optional: Boolean = false,
+                ) {
+                    if (request.getAttribute(AUTHORIZED_OPERATION) == operationId) return
+                    val securityRequest = GeneratedSecurityRequest(request, operationId)
+                    if (optional) authorizeOptional(securityRequest) else requireAuthorization(securityRequest)
+                    request.setAttribute(AUTHORIZED_OPERATION, operationId)
                 }
 
                 /** Accepts every request. Never a bean by default: declare it as one to turn security off. */

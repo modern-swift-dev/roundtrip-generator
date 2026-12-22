@@ -17,7 +17,8 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 
-// The security middleware, not Spring's parameter binding, answers a request without credentials.
+// The security middleware, not Spring's parameter binding, answers a request without credentials, even in an
+// application that does not register GeneratedSecurityInterceptor.
 @SpringBootTest(classes = [MissingAuthorizationHttpTest.App::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class MissingAuthorizationHttpTest {
     @Value("\${local.server.port}")

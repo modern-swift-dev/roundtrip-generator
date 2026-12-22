@@ -924,9 +924,9 @@ import Testing
             ),
         )
         #expect(!output.contains("AdminUsersExportYamlRequest"))
-        #expect(output.contains("security.requireAuthorization(securityRequest)"))
-        #expect(output.contains("security.authorizeOptional(securityRequest)"))
-        let authRange = try #require(controller.contents.range(of: "security.requireAuthorization(securityRequest)"))
+        #expect(output.contains("optional = true)\n    @"))
+        #expect(output.contains("    @GeneratedSecuredOperation(\"Admin.Users.Get\")\n    @GetMapping("))
+        let authRange = try #require(controller.contents.range(of: "security.authorize(servletRequest, \"Admin.Users.Get\")"))
         let serviceRequestRange = try #require(controller.contents.range(of: "AdminUsersGetRequest("))
         #expect(authRange.lowerBound < serviceRequestRange.lowerBound)
         #expect(!output.contains("GeneratedResponseEntityEncoder.yaml(serviceResponse)"))

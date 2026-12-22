@@ -5,7 +5,7 @@ import com.example.api.GeneratedHandshakeRequest
 import com.example.api.GeneratedMessageChannels
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
+import com.example.api.authorize
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.coroutines.flow.Flow
 import org.springframework.http.MediaType
@@ -39,8 +39,7 @@ class ShowcaseWebSocketsController(
         servletRequest: GeneratedHandshakeRequest,
         incoming: Flow<ShowcaseWebSocketsChatClientMessage>,
     ): Flow<ShowcaseWebSocketsChatServerMessage> {
-        val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.WebSockets.Chat")
-        security.requireAuthorization(securityRequest)
+        security.authorize(servletRequest, "Showcase.WebSockets.Chat")
         val serviceRequest =
             ShowcaseWebSocketsChatRequest(
                 roomId = servletRequest.pathVariable("room_id"),

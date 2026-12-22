@@ -2,11 +2,12 @@
 package com.example.api.tenant.projecttask
 
 import com.example.api.GeneratedResponseEntityEncoder
+import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
 import com.example.api.IdObject
 import com.example.api.PagedResults
 import com.example.api.PatchableValue
+import com.example.api.authorize
 import com.example.api.tenant.projecttask.models.CompleteTaskRequest
 import com.example.api.tenant.projecttask.models.IdTask
 import com.example.api.tenant.projecttask.models.IdentifiedTask
@@ -111,6 +112,7 @@ class TenantProjectTaskController(
         return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
     }
 
+    @GeneratedSecuredOperation("Tenant.ProjectTask.Complete", optional = true)
     @PatchMapping(
         "/project/{project_id}/task/{task_id}/complete",
         consumes = [MediaType.APPLICATION_JSON_VALUE],
@@ -125,8 +127,7 @@ class TenantProjectTaskController(
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
         @RequestBody body: CompleteTaskRequest,
     ): ResponseEntity<IdObject> {
-        val securityRequest = GeneratedSecurityRequest(servletRequest, "Tenant.ProjectTask.Complete")
-        security.authorizeOptional(securityRequest)
+        security.authorize(servletRequest, "Tenant.ProjectTask.Complete", optional = true)
         val serviceRequest =
             TenantProjectTaskCompleteRequest(
                 tenantId = tenantId,

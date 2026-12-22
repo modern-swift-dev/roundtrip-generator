@@ -166,8 +166,7 @@ struct KotlinSpringBootMessageChannelTests {
                 servletRequest: GeneratedHandshakeRequest,
                 incoming: Flow<LiveRoomsChatClientMessage>,
             ): Flow<LiveRoomsChatServerMessage> {
-                val securityRequest = GeneratedSecurityRequest(servletRequest, "Live.Rooms.Chat")
-                security.requireAuthorization(securityRequest)
+                security.authorize(servletRequest, "Live.Rooms.Chat")
                 val serviceRequest =
                     LiveRoomsChatRequest(
                         roomId = servletRequest.pathVariable("room_id"),

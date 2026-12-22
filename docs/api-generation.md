@@ -1246,7 +1246,11 @@ class TokenSecurity : GeneratedSecurityMiddleware {
 }
 ```
 
-Without an `Authorization` header, your middleware chooses the response. If it accepts the request anyway, the controller answers `400`, because the service request needs the header. Spring binds every other parameter and the body before the controller runs, so a request that also misses a required parameter or has a malformed body gets its `400` before the middleware sees it. To reject unauthenticated requests before that, use a servlet filter such as Spring Security.
+Without an `Authorization` header, your middleware chooses the response. If it accepts the request anyway, the controller answers `400`, because the service request needs the header.
+
+The generated `GeneratedSecurityInterceptor` runs the middleware before Spring binds the parameters and body, so a client without valid credentials cannot tell a malformed request from a valid one. It blocks the request thread until the middleware returns. Component scanning registers it. An application that does not have it, such as one that imports the controllers one by one, is still protected: the controller then runs the middleware itself, after binding.
+
+Two answers still come before the middleware. A request that matches no route gets Spring's `404`, `405`, `406` or `415`. A multipart body is parsed first, unless you set `spring.servlet.multipart.resolve-lazily=true`, which also avoids storing the uploads of rejected requests.
 
 `AllowAllGeneratedSecurityMiddleware` accepts every request. Declare it as a bean yourself only when something in front of the application, such as Spring Security, already authenticates requests, or in tests.
 
@@ -1378,6 +1382,12 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 ### Vapor and Spring Boot servers require a security middleware
 
 Generated Vapor servers used to accept every request to `.secured` and `.optional` operations until a `GeneratedSecurityMiddleware` was supplied, and Spring Boot servers declared an accept-all fallback bean. A package with such operations now refuses to start without a middleware, like the TypeScript backend: the Vapor `routes` functions have no default for `security`, `configure` throws `MissingSecurityMiddlewareError`, and Spring Boot has no fallback bean. Pass or declare your middleware, or `AllowAllGeneratedSecurityMiddleware` to accept every request. Spring Boot controllers whose operations are all unsecured no longer take a `security` constructor argument. See [Vapor security](#vapor-security) and [Spring Boot security](#spring-boot-security).
+
+The Spring Boot middleware now runs before Spring binds the request, so an unauthenticated request with a missing parameter or a malformed body gets the middleware's response instead of `400`.
+
+### Spring Boot starts without every service
+
+The generated `NotImplemented…` services were meant to answer `501` until you implement them, but removed themselves in applications that use component scanning, which then failed to start. They now work, so a service you forget to implement no longer stops the application from starting.
 
 ### API majors
 

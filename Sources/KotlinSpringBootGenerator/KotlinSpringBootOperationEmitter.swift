@@ -386,7 +386,7 @@ struct KotlinSpringBootOperationEmitter {
             "        servletRequest: GeneratedHandshakeRequest,"
             "        incoming: Flow<\(clientMessageTypeName(operation))>,"
             "    ): Flow<\(serverMessageTypeName(operation))> {"
-            securityLine(operation)
+            securityArguments(operation).map { "        security.authorize(servletRequest, \($0))" } ?? ""
             handshakeServiceRequestDeclaration(operation)
             "        return service.\(operation.kotlinSpringBootMethodName)(serviceRequest, incoming)"
             "    }"
@@ -516,17 +516,18 @@ struct KotlinSpringBootOperationEmitter {
             return messageChannelHandshakeDeclaration(operation)
         }
 
-        let annotation = routeAnnotation(operation: operation, path: path)
         let parameters = controllerParameters(operation)
         let parameterDeclaration = controllerParameterDeclaration(parameters)
         let serviceRequest = serviceRequestDeclaration(operation)
-        let securityLine = securityLine(operation)
+        let securityArguments = securityArguments(operation)
+        let annotations = (securityArguments.map { "@GeneratedSecuredOperation(\($0))\n" } ?? "")
+            + routeAnnotation(operation: operation, path: path)
         let responseLine = responseEncodeLine(operation)
 
         return Block {
-            annotation.prepad(1)
+            annotations.prepad(1)
             "    suspend fun \(operation.kotlinSpringBootMethodName)\(parameterDeclaration): \(controllerReturnType(operation)) {"
-            securityLine
+            securityArguments.map { "        security.authorize(servletRequest, \($0))" } ?? ""
             serviceRequest
             "        val serviceResponse = service.\(operation.kotlinSpringBootMethodName)(serviceRequest)"
             "        return \(responseLine)"
@@ -897,20 +898,16 @@ struct KotlinSpringBootOperationEmitter {
         }
     }
 
-    private func securityLine(_ operation: ApiOperation) -> String {
-        switch operation.security {
+    /// The operation id and policy that the interceptor and the controller hand to the security middleware.
+    private func securityArguments(_ operation: ApiOperation) -> String? {
+        let operationID = operationID(operation).kotlinSpringBootStringLiteral
+        return switch operation.security {
             case .secured:
-                """
-                        val securityRequest = GeneratedSecurityRequest(servletRequest, \(operationID(operation).kotlinSpringBootStringLiteral))
-                        security.requireAuthorization(securityRequest)
-                """
+                operationID
             case .optional:
-                """
-                        val securityRequest = GeneratedSecurityRequest(servletRequest, \(operationID(operation).kotlinSpringBootStringLiteral))
-                        security.authorizeOptional(securityRequest)
-                """
+                "\(operationID), optional = true"
             case .unsecured:
-                ""
+                nil
         }
     }
 
@@ -1094,7 +1091,10 @@ struct KotlinSpringBootOperationEmitter {
     private func controllerImports() -> [String] {
         var imports: Set<String> = runtimeImports(["GeneratedResponseEntityEncoder"])
         if requiresSecurity {
-            imports.formUnion(runtimeImports(["GeneratedSecurityMiddleware", "GeneratedSecurityRequest"]))
+            imports.formUnion(runtimeImports(["GeneratedSecurityMiddleware", "authorize"]))
+        }
+        if routableOperations.contains(where: { $0.security != .unsecured && $0.response.messageChannel == nil }) {
+            imports.formUnion(runtimeImports(["GeneratedSecuredOperation"]))
         }
         imports.formUnion([
             "jakarta.servlet.http.HttpServletRequest",

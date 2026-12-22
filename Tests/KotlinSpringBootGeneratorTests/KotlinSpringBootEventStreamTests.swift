@@ -126,7 +126,7 @@ struct KotlinSpringBootEventStreamTests {
         #expect(controller.contains(
             "return eventStreams.messages(serviceResponse, validStatusCodes = setOf(200))",
         ))
-        let security = try #require(controller.range(of: "security.requireAuthorization(securityRequest)"))
+        let security = try #require(controller.range(of: "security.authorize(servletRequest, "))
         let call = try #require(controller.range(of: "service.watch(serviceRequest)"))
         #expect(security.lowerBound < call.lowerBound)
     }

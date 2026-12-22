@@ -4,9 +4,10 @@ package com.example.api.showcase.samplemodels
 import com.example.api.AuditStamp
 import com.example.api.DateInterval
 import com.example.api.GeneratedResponseEntityEncoder
+import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.GeneratedSecurityRequest
 import com.example.api.NamedObject
+import com.example.api.authorize
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
 import com.example.api.showcase.shared.EmailNotification
@@ -43,6 +44,7 @@ class ShowcaseSampleModelsController(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, exception.message, exception)
         }
 
+    @GeneratedSecuredOperation("Showcase.SampleModels.GetMatrix", optional = true)
     @GetMapping("/showcase/matrix/{matrix_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun getMatrix(
         servletRequest: HttpServletRequest,
@@ -54,8 +56,7 @@ class ShowcaseSampleModelsController(
         @CookieValue("sample_session", required = false) sampleSession: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
     ): ResponseEntity<PrimitiveMatrix> {
-        val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.SampleModels.GetMatrix")
-        security.authorizeOptional(securityRequest)
+        security.authorize(servletRequest, "Showcase.SampleModels.GetMatrix", optional = true)
         val serviceRequest =
             ShowcaseSampleModelsGetMatrixRequest(
                 matrixId = matrixId,
@@ -70,6 +71,7 @@ class ShowcaseSampleModelsController(
         return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
     }
 
+    @GeneratedSecuredOperation("Showcase.SampleModels.CreateNotification")
     @PostMapping("/showcase/notifications", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun createNotification(
         servletRequest: HttpServletRequest,
@@ -77,8 +79,7 @@ class ShowcaseSampleModelsController(
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: NotificationEnvelope,
     ): ResponseEntity<NotificationEnvelope> {
-        val securityRequest = GeneratedSecurityRequest(servletRequest, "Showcase.SampleModels.CreateNotification")
-        security.requireAuthorization(securityRequest)
+        security.authorize(servletRequest, "Showcase.SampleModels.CreateNotification")
         val serviceRequest =
             ShowcaseSampleModelsCreateNotificationRequest(
                 idempotencyKey = idempotencyKey,

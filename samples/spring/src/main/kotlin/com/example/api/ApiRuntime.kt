@@ -2,6 +2,7 @@
 package com.example.api
 
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import jakarta.servlet.http.Part
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -13,6 +14,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -26,6 +28,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.SmartLifecycle
 import org.springframework.context.annotation.Configuration
@@ -37,7 +40,10 @@ import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageConverters
 import org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter
 import org.springframework.stereotype.Component
+import org.springframework.web.method.HandlerMethod
 import org.springframework.web.server.ResponseStatusException
+import org.springframework.web.servlet.HandlerInterceptor
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
@@ -397,6 +403,56 @@ interface GeneratedSecurityMiddleware {
     suspend fun requireAuthorization(request: GeneratedSecurityRequest)
 
     suspend fun authorizeOptional(request: GeneratedSecurityRequest)
+}
+
+/** Names the operation of a controller method that runs the security middleware. */
+@Target(AnnotationTarget.FUNCTION)
+annotation class GeneratedSecuredOperation(
+    val operationId: String,
+    val optional: Boolean = false,
+)
+
+/**
+ * Runs the security middleware before Spring binds the parameters and body of a request, so a request the
+ * middleware rejects gets its response even when it is malformed. Blocks the request thread until the
+ * middleware returns.
+ */
+@Component
+class GeneratedSecurityInterceptor(
+    private val security: ObjectProvider<GeneratedSecurityMiddleware>,
+) : HandlerInterceptor, WebMvcConfigurer {
+    override fun addInterceptors(registry: InterceptorRegistry) {
+        registry.addInterceptor(this)
+    }
+
+    override fun preHandle(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        handler: Any,
+    ): Boolean {
+        val operation = (handler as? HandlerMethod)?.getMethodAnnotation(GeneratedSecuredOperation::class.java)
+        if (operation != null) {
+            runBlocking { security.getObject().authorize(request, operation.operationId, operation.optional) }
+        }
+        return true
+    }
+}
+
+private const val AUTHORIZED_OPERATION = "generated.security.authorized-operation"
+
+/**
+ * Runs the middleware for an operation, once per request: the controller calls it again in case the application
+ * does not register [GeneratedSecurityInterceptor], and Spring dispatches an asynchronous request twice.
+ */
+suspend fun GeneratedSecurityMiddleware.authorize(
+    request: HttpServletRequest,
+    operationId: String,
+    optional: Boolean = false,
+) {
+    if (request.getAttribute(AUTHORIZED_OPERATION) == operationId) return
+    val securityRequest = GeneratedSecurityRequest(request, operationId)
+    if (optional) authorizeOptional(securityRequest) else requireAuthorization(securityRequest)
+    request.setAttribute(AUTHORIZED_OPERATION, operationId)
 }
 
 /** Accepts every request. Never a bean by default: declare it as one to turn security off. */
