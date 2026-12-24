@@ -298,7 +298,7 @@ public struct SwiftVaporApiPackageGenerator {
                 let package = Package(
                     name: \(literal: options.appName),
                     platforms: [
-                        .macOS(.v10_15)
+                        .macOS(.v12)
                     ],
                     products: [
                         .library(name: \(literal: options.moduleName), targets: [\(literal: options.moduleName)])\(raw: executableProduct)

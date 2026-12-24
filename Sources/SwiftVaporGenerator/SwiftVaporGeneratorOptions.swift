@@ -44,7 +44,7 @@ public struct SwiftVaporGeneratorOptions: Sendable, Equatable {
     public init(
         appName: String = "GeneratedApi",
         moduleName: String = "App",
-        swiftToolsVersion: String = "6.0",
+        swiftToolsVersion: String = "6.4",
         vaporVersion: String = "4.122.4",
         additionalPackageDependencies: [String] = [],
         additionalTargetDependencies: [String] = [],

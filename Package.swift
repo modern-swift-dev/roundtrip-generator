@@ -1,4 +1,4 @@
-// swift-tools-version:6.2
+// swift-tools-version: 6.4
 import PackageDescription
 
 let testSwiftSettings: [SwiftSetting] = [
@@ -33,7 +33,7 @@ let package = Package(
         .library(name: "GeneratorBuilder", targets: ["GeneratorBuilder"])
     ],
     dependencies: [
-        .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "603.0.2"),
+        .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
         .package(url: "https://github.com/swiftlang/swift-docc-plugin", exact: "1.5.0")
     ],
     targets: [

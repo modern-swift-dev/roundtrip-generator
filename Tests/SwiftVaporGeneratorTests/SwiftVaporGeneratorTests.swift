@@ -9,7 +9,7 @@ import Testing
 
         #expect(options.appName == "GeneratedApi")
         #expect(options.moduleName == "App")
-        #expect(options.swiftToolsVersion == "6.0")
+        #expect(options.swiftToolsVersion == "6.4")
         #expect(options.vaporVersion == "4.122.4")
         #expect(options.additionalPackageDependencies.isEmpty)
         #expect(options.additionalTargetDependencies.isEmpty)
@@ -36,11 +36,11 @@ import Testing
         #expect(paths.contains("Sources/App/Generated/Models/AdminUsersUser.generated.swift"))
 
         #expect(output.contains(".package(url: \"https://github.com/vapor/vapor.git\", from: \"4.122.4\")"))
-        #expect(output.contains("FROM swift:6.0 AS build"))
+        #expect(output.contains("FROM swift:6.4 AS build"))
         #expect(output.contains("RUN swift build -c release"))
         #expect(output.contains("COPY --from=build /build/.build/release/Run ./Run"))
         #expect(output.contains("CMD [\"serve\", \"--hostname\", \"0.0.0.0\"]"))
-        #expect(output.contains(".macOS(.v10_15)"))
+        #expect(output.contains(".macOS(.v12)"))
         #expect(!output.contains(".macOS(.v15)"))
         #expect(output.contains("import Foundation"))
         #expect(output.contains("<Data>"))

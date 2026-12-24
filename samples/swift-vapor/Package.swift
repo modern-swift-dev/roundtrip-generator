@@ -1,11 +1,11 @@
-// swift-tools-version:6.0
+// swift-tools-version:6.4
 // Generated code. Do not edit.
 import PackageDescription
 
 let package = Package(
     name: "GeneratedApi",
     platforms: [
-        .macOS(.v10_15)
+        .macOS(.v12)
     ],
     products: [
         .library(name: "App", targets: ["App"]),
