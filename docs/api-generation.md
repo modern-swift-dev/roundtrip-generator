@@ -43,7 +43,7 @@ Add this repository as a dependency of your generator executable:
 
 ```swift
 // api-generator/Package.swift
-// swift-tools-version:6.2
+// swift-tools-version:6.4
 import PackageDescription
 
 let package = Package(
@@ -52,7 +52,7 @@ let package = Package(
         .macOS(.v15)
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.7.1"))
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.8.0"))
     ],
     targets: [
         .executableTarget(
@@ -521,7 +521,7 @@ Minimal consuming package shape:
 
 ```swift
 // GeneratedApi/Package.swift
-// swift-tools-version:6.0
+// swift-tools-version:6.4
 import PackageDescription
 
 let package = Package(

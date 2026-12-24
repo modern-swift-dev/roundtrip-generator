@@ -1,5 +1,5 @@
 {
-  "originHash" : "618159f1cc0bd4276dc750ec997d7524668f86ed9373f2c5c6775df05fed1579",
+  "originHash" : "f7c1d471b29c5336d81872c3194433126b5e6c64c448a470d0cee3ba8662024f",
   "pins" : [
     {
       "identity" : "async-http-client",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/modern-swift-dev/roundtrip-swift.git",
       "state" : {
-        "revision" : "7aae3e9c3c395420cb845c7c8ad9ca1300f17ab3",
-        "version" : "2.0.0"
+        "revision" : "f63dbf908d720dcfbdbb622c194627af3fb78e5a",
+        "version" : "2.1.0"
       }
     },
     {
@@ -195,8 +195,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-nio-extras.git",
       "state" : {
-        "revision" : "ecd5c62e799b2a9e1d23c23b20c74f826cc7dcd8",
-        "version" : "1.35.5"
+        "revision" : "726ea3956915dc9fb46061b38142e00123ab5f9c",
+        "version" : "1.35.6"
       }
     },
     {
