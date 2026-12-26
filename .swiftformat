@@ -1,4 +1,4 @@
---exclude .build,Examples/.build,**/*.generated.swift
+--exclude .build,Examples/.build,**/*.generated.swift,samples/swift-vapor/Sources/App/configure.swift
 --swiftversion 6.4
 --allman false
 --commas always

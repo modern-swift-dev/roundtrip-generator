@@ -4,7 +4,7 @@ import Vapor
 public func configure(
     _ app: Application,
     services: GeneratedApiServices = .notImplemented,
-    security: any GeneratedSecurityMiddleware? = nil
+    security: (any GeneratedSecurityMiddleware)? = nil
 ) async throws {
     guard let security else {
         throw MissingSecurityMiddlewareError()
