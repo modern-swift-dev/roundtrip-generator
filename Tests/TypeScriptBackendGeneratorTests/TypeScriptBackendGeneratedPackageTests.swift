@@ -5,7 +5,7 @@ import Testing
 
 struct TypeScriptBackendGeneratedPackageTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedModelsDistinguishOmissionFromExplicitNull() throws {
+    func `generated models distinguish omission from explicit null`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let update = ApiTypeSchema.object(typeName: "UpdateFields", properties: [
@@ -52,7 +52,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedModelsReuseOneWireSchemaPerType() throws {
+    func `generated models reuse one wire schema per type`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let address = ApiTypeSchema.object(typeName: "Address", properties: [.string("street_name", propertyName: "streetName")])
@@ -95,7 +95,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackageCompilesAndServesItsRoute() throws {
+    func `generated package compiles and serves its route`() throws {
         let dumpPath = ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_DUMP_PATH"]
         let root = dumpPath.map(URL.init(fileURLWithPath:)) ?? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer {
@@ -302,7 +302,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackageServesRootGenericBodies() throws {
+    func `generated package serves root generic bodies`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let address = ApiTypeSchema.object(typeName: "Address", properties: [.string("street_name", propertyName: "streetName")])
@@ -330,7 +330,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackageServesDeclaredPublicErrors() throws {
+    func `generated package serves declared public errors`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let success = ApiTypeSchema.object(typeName: "Success", properties: [.string("value")])
@@ -360,7 +360,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackagePreservesRawAndBodylessTransport() throws {
+    func `generated package preserves raw and bodyless transport`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let upload = ApiOperation.post(
@@ -419,7 +419,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackageIntegratesAuthenticationContextAndApplicationErrors() throws {
+    func `generated package integrates authentication context and application errors`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("value")])
@@ -479,7 +479,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackageServesStructuredAndRawMultipartRequests() throws {
+    func `generated package serves structured and raw multipart requests`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let result = ApiTypeSchema.object(
@@ -536,7 +536,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackageServesCompleteNumericAndRootBodyMatrix() throws {
+    func `generated package serves complete numeric and root body matrix`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let matrix = ApiTypeSchema.object(
@@ -621,7 +621,7 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedPackageBindsRouteParametersOverHTTP() throws {
+    func `generated package binds route parameters over HTTP`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let observed = ApiTypeSchema.object(
@@ -2212,7 +2212,7 @@ struct TypeScriptBackendGeneratedPackageTests {
 
 extension TypeScriptBackendGeneratedPackageTests {
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
-    func generatedErrorBoundaryAndOperationMiddleware() throws {
+    func `generated error boundary and operation middleware`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("value")])

@@ -4,7 +4,7 @@ import SwiftApiGenerator
 import Testing
 
 struct AudienceTests {
-    @Test func excludesBackendOperationAndExclusiveModels() throws {
+    @Test func `excludes backend operation and exclusive models`() throws {
         let secret = ApiTypeSchema.object(typeName: "SecretPayload", properties: [.string("secret")])
         let publicType = ApiTypeSchema.object(typeName: "VisiblePayload", properties: [.string("value")])
         let operations = [
@@ -21,7 +21,7 @@ struct AudienceTests {
         #expect(!output.contains("/hidden"))
     }
 
-    @Test func generatesInternalOperationsAndModules() throws {
+    @Test func `generates internal operations and modules`() throws {
         let probe = ApiTypeSchema.object(typeName: "ProbeResult", properties: [.string("value")])
         let fixture = ApiTypeSchema.object(typeName: "TestFixture", properties: [.string("seed")])
         let package = ApiPackage(name: "Audience", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [

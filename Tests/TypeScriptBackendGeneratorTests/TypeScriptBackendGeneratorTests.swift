@@ -4,7 +4,7 @@ import Testing
 @testable import TypeScriptBackendGenerator
 
 struct TypeScriptBackendGeneratorTests {
-    @Test func generatedBackendExposesStrictStandalonePackage() throws {
+    @Test func `generated backend exposes strict standalone package`() throws {
         let user = ApiTypeSchema.object(
             typeName: "User",
             properties: [
@@ -115,7 +115,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(models.contains("\"success\": z.literal(false)"))
     }
 
-    @Test func existingProjectGenerationLeavesHostBootstrapAndPackageFilesAlone() throws {
+    @Test func `existing project generation leaves host bootstrap and package files alone`() throws {
         let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
         let operation = ApiOperation.post(
             name: "create",
@@ -139,7 +139,7 @@ struct TypeScriptBackendGeneratorTests {
         ])
     }
 
-    @Test func generatedBackendSupportsRawAndBodylessOperations() throws {
+    @Test func `generated backend supports raw and bodyless operations`() throws {
         let upload = ApiOperation.post(
             name: "upload",
             path: .relative("/upload"),
@@ -248,7 +248,7 @@ struct TypeScriptBackendGeneratorTests {
         }
     }
 
-    @Test func generatedBackendExposesApplicationOwnedMultipartAdapters() throws {
+    @Test func `generated backend exposes application owned multipart adapters`() throws {
         let receipt = ApiTypeSchema.object(typeName: "Receipt", properties: [.string("id")])
         let operation = ApiOperation.postMultipart(
             name: "upload",
@@ -277,7 +277,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("readonly parts: ReadonlyMap<string, readonly Part[]>"))
     }
 
-    @Test func generatedBackendRequiresOnlyNonoptionalMultipartParts() throws {
+    @Test func `generated backend requires only nonoptional multipart parts`() throws {
         let operation = ApiOperation.postMultipart(
             name: "feedback",
             path: .relative("/feedback"),
@@ -295,7 +295,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(!routes.contains("generatedRequiredMultipartPart(multipartParts, \"files\")"))
     }
 
-    @Test func generatedBackendRejectsInvalidMultipartPartNames() {
+    @Test func `generated backend rejects invalid multipart part names`() {
         for parts in [[], [""], ["file", "file"]] {
             let operation = ApiOperation.postMultipart(
                 name: "upload",
@@ -311,7 +311,7 @@ struct TypeScriptBackendGeneratorTests {
         }
     }
 
-    @Test func generatedBackendExcludesAbsoluteAndRuntimeOperationPaths() throws {
+    @Test func `generated backend excludes absolute and runtime operation paths`() throws {
         let operations = [
             ApiOperation.get(name: "absoluteReceiptImage", path: .absolute("https://example.com/receipt.png"), security: .unsecured),
             ApiOperation.get(name: "runtimeReceiptImage", path: .runtime, security: .unsecured)
@@ -324,7 +324,7 @@ struct TypeScriptBackendGeneratorTests {
         }
     }
 
-    @Test func generatedBackendBindsTypedRouteParameters() throws {
+    @Test func `generated backend binds typed route parameters`() throws {
         let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("message")])
         let state = ApiTypeSchema.stringEnum(
             typeName: "State",
@@ -365,7 +365,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("decodeState"))
     }
 
-    @Test func generatedBackendRejectsInvalidParameterEnumDefaults() {
+    @Test func `generated backend rejects invalid parameter enum defaults`() {
         let state = ApiTypeSchema.stringEnum(
             typeName: "State",
             values: [(name: "ready", rawName: "ready")],
@@ -384,7 +384,7 @@ struct TypeScriptBackendGeneratorTests {
         }
     }
 
-    @Test func generatedBackendExposesApplicationSchemaBindings() throws {
+    @Test func `generated backend exposes application schema bindings`() throws {
         let external = ApiTypeSchema.reference(typeName: "ExternalUser", strict: false)
         let envelope = ApiTypeSchema.object(
             typeName: "Envelope",
@@ -425,7 +425,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("bindings?: Bindings"))
     }
 
-    @Test func generatedBackendUsesLosslessNumbersForIntegerBoundaries() throws {
+    @Test func `generated backend uses lossless numbers for integer boundaries`() throws {
         let record = ApiTypeSchema.object(
             typeName: "Record",
             properties: [
@@ -479,7 +479,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(packageJSON.contains(#""lossless-json": "^4.3.4""#))
     }
 
-    @Test func generatedBackendValidatesRootNumericBodies() throws {
+    @Test func `generated backend validates root numeric bodies`() throws {
         let operation = ApiOperation.post(
             name: "echo",
             path: .relative("/numbers"),
@@ -498,7 +498,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains(".parse(parseJsonBody(request.body)) as bigint"))
     }
 
-    @Test func generatedBackendUsesMappedScalarCodecs() throws {
+    @Test func `generated backend uses mapped scalar codecs`() throws {
         let record = ApiTypeSchema.object(
             typeName: "MappedRecord",
             properties: [
@@ -542,7 +542,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(runtime.contains("uint8ArrayToBase64"))
     }
 
-    @Test func generatedBackendSupportsNestedCollectionsAndSharedReferences() throws {
+    @Test func `generated backend supports nested collections and shared references`() throws {
         let address = ApiTypeSchema.object(
             typeName: "Address",
             properties: [
@@ -582,7 +582,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(models.components(separatedBy: "export interface Address").count == 2)
     }
 
-    @Test func generatedBackendImportsCodecsForRootCollections() throws {
+    @Test func `generated backend imports codecs for root collections`() throws {
         let address = ApiTypeSchema.object(
             typeName: "Address",
             properties: [.string("street_name", propertyName: "streetName")],
@@ -642,7 +642,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(patchRoutes.contains("\n    decodeValidatedAddress,"))
     }
 
-    @Test func generatedBackendRejectsNormalizedTypeNameCollisions() {
+    @Test func `generated backend rejects normalized type name collisions`() {
         let upper = ApiTypeSchema.object(typeName: "Foo", properties: [])
         let lower = ApiTypeSchema.object(typeName: "foo", properties: [])
         let operation = ApiOperation.post(
@@ -659,7 +659,7 @@ struct TypeScriptBackendGeneratorTests {
         }
     }
 
-    @Test func generatedBackendReusesReferencesAcrossOwnershipScopes() throws {
+    @Test func `generated backend reuses references across ownership scopes`() throws {
         let address = ApiTypeSchema.object(typeName: "Address", properties: [.string("street")])
         let profile = ApiTypeSchema.object(
             typeName: "Profile",
@@ -699,7 +699,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(models.components(separatedBy: "export interface User").count == 2)
     }
 
-    @Test func generatedBackendIgnoresUnpublishedExternalFields() throws {
+    @Test func `generated backend ignores unpublished external fields`() throws {
         let record = ApiTypeSchema.object(
             typeName: "Record",
             properties: [
@@ -727,7 +727,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(!models.contains("privateValue"))
     }
 
-    @Test func generatedBackendPreservesEnumWireValuesAndPrecision() throws {
+    @Test func `generated backend preserves enum wire values and precision`() throws {
         let state = ApiTypeSchema.stringEnum(
             typeName: "State",
             values: [
@@ -771,7 +771,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(!models.contains("supportGarbage"))
     }
 
-    @Test func generatedBackendSupportsDynamicObjectVariants() throws {
+    @Test func `generated backend supports dynamic object variants`() throws {
         let message = ApiTypeSchema.object(
             typeName: "MessagePayload",
             properties: [.string("message_text", propertyName: "messageText")],
@@ -814,7 +814,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(!models.contains("__garbage__"))
     }
 
-    @Test func generatedBackendPreservesPatchStates() throws {
+    @Test func `generated backend preserves patch states`() throws {
         let profile = ApiTypeSchema.object(
             typeName: "Profile",
             properties: [.string("display_name", propertyName: "displayName")],
@@ -1043,7 +1043,7 @@ struct TypeScriptBackendGeneratorTests {
         return violations
     }
 
-    @Test func generatedBackendExposesSecurityPoliciesTypedContextAndApplicationErrors() throws {
+    @Test func `generated backend exposes security policies typed context and application errors`() throws {
         let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
         let operations = [
             ApiOperation.get(name: "secured", path: .relative("/secured"), security: .secured, response: user.asRef),
@@ -1084,7 +1084,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(runtime.contains("readonly phase: \"input\" | \"output\""))
     }
 
-    @Test func backendRegenerationRemovesOnlyStaleManagedSources() throws {
+    @Test func `backend regeneration removes only stale managed sources`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
@@ -1125,7 +1125,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(try String(contentsOf: generatedRoot.appendingPathComponent("handwritten.ts"), encoding: .utf8) == "handwritten")
     }
 
-    @Test func backendWriteRefusesUserOwnedGeneratedFiles() throws {
+    @Test func `backend write refuses user owned generated files`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
@@ -1155,7 +1155,7 @@ struct TypeScriptBackendGeneratorTests {
         }
     }
 
-    @Test func backendWriteRejectsGeneratedLeafSymlinkEscape() throws {
+    @Test func `backend write rejects generated leaf symlink escape`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         let outside = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer {
@@ -1192,7 +1192,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(try String(contentsOf: outsideFile, encoding: .utf8) == "outside")
     }
 
-    @Test func backendNeverOverwritePolicyRefusesExistingManagedFiles() throws {
+    @Test func `backend never overwrite policy refuses existing managed files`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
@@ -1220,7 +1220,7 @@ struct TypeScriptBackendGeneratorTests {
         }
     }
 
-    @Test func backendRejectsDestinationPathCollisions() {
+    @Test func `backend rejects destination path collisions`() {
         let user = ApiTypeSchema.object(typeName: "User", properties: [])
         let operation = ApiOperation.post(
             name: "create",
@@ -1258,7 +1258,7 @@ struct TypeScriptBackendGeneratorTests {
 }
 
 extension TypeScriptBackendGeneratorTests {
-    @Test func backendAudienceRemainsMountedAndTyped() throws {
+    @Test func `backend audience remains mounted and typed`() throws {
         let secret = ApiTypeSchema.object(typeName: "SecretPayload", properties: [.string("value")])
         let operation = ApiOperation.get(name: "hidden", path: .relative("/hidden"), security: .unsecured, response: secret.asRef).backendOnly()
         let files = try TypeScriptBackendApiPackageGenerator(package: testPackage(operation: operation, references: [secret])).generatedFiles()

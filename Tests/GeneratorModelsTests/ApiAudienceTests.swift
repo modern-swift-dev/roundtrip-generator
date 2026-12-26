@@ -3,7 +3,7 @@ import GeneratorModels
 import Testing
 
 struct ApiAudienceTests {
-    @Test func copiesPreserveBackendAudience() {
+    @Test func `copies preserve backend audience`() {
         let operation = ApiOperation.get(name: "private", path: .relative("/private"), security: .unsecured).backendOnly()
         let copies = [
             operation.adding([]), operation.adaptingRequest { $0 }, operation.adaptingResponse { $0 },
@@ -17,7 +17,7 @@ struct ApiAudienceTests {
         #expect(ApiOperation.get(name: "public", path: .relative("/public"), security: .unsecured).audience == .all)
     }
 
-    @Test func copiesPreserveInternalMark() {
+    @Test func `copies preserve internal mark`() {
         let operation = ApiOperation.get(name: "probe", path: .relative("/probe"), security: .unsecured).internal()
         let stream = ApiOperation.get(
             name: "watch",
@@ -48,7 +48,7 @@ struct ApiAudienceTests {
         #expect(!ApiOperation.get(name: "public", path: .relative("/public"), security: .unsecured).isInternal)
     }
 
-    @Test func internalModuleMarksEveryOperation() {
+    @Test func `internal module marks every operation`() {
         let operation = ApiOperation.get(name: "probe", path: .relative("/probe"), security: .unsecured)
         let module = ApiModule(name: "Probes", definitions: [ApiService(name: "Health", operations: [operation, operation.renaming(to: "deep")])])
 
@@ -60,7 +60,7 @@ struct ApiAudienceTests {
         #expect(unmarked.isEmpty)
     }
 
-    @Test func clientProjectionRemovesOnlyExclusiveDependencies() {
+    @Test func `client projection removes only exclusive dependencies`() {
         let shared = ApiTypeSchema.object(typeName: "Shared", properties: [.string("name")])
         let privateLeaf = ApiTypeSchema.object(typeName: "PrivateLeaf", properties: [.string("secret")])
         let privateBody = ApiTypeSchema.object(typeName: "PrivateBody", properties: [.ref("leaf", of: privateLeaf), .ref("shared", of: shared)])
@@ -89,7 +89,7 @@ struct ApiAudienceTests {
         #expect(projected.references.compactMap(\.uuid) == [shared, standalone, standaloneLeaf].compactMap(\.uuid))
     }
 
-    @Test func backendOnlyServicesDoNotLeakSharedDeclarationsOrEmptyAPIs() {
+    @Test func `backend only services do not leak shared declarations or empty APIs`() {
         let shared = ApiTypeSchema.object(typeName: "Shared", properties: [.string("name")])
         let unused = ApiTypeSchema.object(typeName: "UnusedBackend", properties: [.string("name")])
         let visible = ApiOperation.get(name: "visible", path: .relative("/visible"), security: .unsecured, response: shared.asRef)

@@ -4,7 +4,7 @@ import KotlinApiGenerator
 import Testing
 
 struct AudienceTests {
-    @Test func excludesBackendOperationAndExclusiveModels() throws {
+    @Test func `excludes backend operation and exclusive models`() throws {
         let secret = ApiTypeSchema.object(typeName: "SecretPayload", properties: [.string("secret")])
         let publicType = ApiTypeSchema.object(typeName: "VisiblePayload", properties: [.string("value")])
         let operations = [
