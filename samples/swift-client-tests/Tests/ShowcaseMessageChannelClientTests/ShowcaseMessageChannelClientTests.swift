@@ -1,11 +1,11 @@
 import Api
-#if canImport(Combine)
-    import Combine
-#endif
 import Foundation
 import RoundTrip
 import RoundTripREST
 import Testing
+#if canImport(Combine)
+    import Combine
+#endif
 
 /// Exercises the generated message channel client of the Swift client sample over a real WebSocket.
 @Suite(.timeLimit(.minutes(1))) struct ShowcaseMessageChannelClientTests {
@@ -303,7 +303,7 @@ private func jsonObject(_ text: String) throws -> NSDictionary {
 
 private func makeClient(_ server: MessageChannelTestServer, apiKey: String = "sample") -> RestClient {
     #if canImport(Combine)
-        return RestClient(
+        RestClient(
             baseURLProvider: FixedBaseURL(baseURL: server.baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),
@@ -311,7 +311,7 @@ private func makeClient(_ server: MessageChannelTestServer, apiKey: String = "sa
             errorSubject: PassthroughSubject(),
         )
     #else
-        return RestClient(
+        RestClient(
             baseURLProvider: FixedBaseURL(baseURL: server.baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),

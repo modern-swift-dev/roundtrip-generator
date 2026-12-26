@@ -404,20 +404,16 @@ struct KotlinSpringBootTypeEmitter {
             case let .bool(initialValue):
                 return String(describing: initialValue)
             case let .stringEnum(typeName, values, initialValue, _, _):
-                guard options.mapping(for: typeName) == nil else {
-                    return nil
-                }
-                guard let initialValue,
+                guard options.mapping(for: typeName) == nil,
+                      let initialValue,
                       let selectedCase = values.first(where: { $0.name == initialValue }) else {
                     return nil
                 }
                 return
                     "\(typeName.kotlinSpringBootTypeReferenceName).\(selectedCase.name.kotlinSpringBootEnumCaseName)"
             case let .intEnum(typeName, values, initialValue, _):
-                guard options.mapping(for: typeName) == nil else {
-                    return nil
-                }
-                guard let initialValue,
+                guard options.mapping(for: typeName) == nil,
+                      let initialValue,
                       let selectedCase = values.first(where: { $0.rawValue == initialValue }) else {
                     return nil
                 }
@@ -632,9 +628,9 @@ struct KotlinSpringBootModelEmitter {
                 .toString()
 
             case let .dynamicObject(
-            typeName, objectTypePropertyName, objectDataPropertyName,
-            alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties,
-        ):
+                typeName, objectTypePropertyName, objectDataPropertyName,
+                alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties,
+            ):
                 let selfEncoded = objectDataPropertyName == "__self__"
                 let usesCustomSerializer = supportGarbage || selfEncoded || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties
@@ -1039,9 +1035,9 @@ struct KotlinSpringBootModelEmitter {
                     "kotlinx.serialization.encoding.Encoder"
                 ]
             case let .dynamicObject(
-            _, _, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _,
-            extraProperties,
-        ):
+                _, _, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _,
+                extraProperties,
+            ):
                 let usesCustomSerializer = supportGarbage || objectDataPropertyName == "__self__" || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties
                 let payloadImports =

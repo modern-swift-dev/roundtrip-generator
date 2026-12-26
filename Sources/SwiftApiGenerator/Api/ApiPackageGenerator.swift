@@ -106,7 +106,7 @@ public struct ApiPackageGenerator {
 
     private static func sourceURLs(in directory: URL) throws -> [URL] {
         let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey]
-        var failure: (any Error)?
+        var failure: any Error?
         guard let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: keys, errorHandler: { _, error in
             failure = error
             return false

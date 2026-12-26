@@ -369,9 +369,9 @@ extension ApiTypeSchema: Hashable, Equatable {
                     lhsValueType == rhsValueType &&
                     lhsUUID == rhsUUID
             case let (
-            .dynamicObject(lhsName, lhsTypeProperty, lhsDataProperty, lhsAlternateDataProperty, lhsTypes, lhsGarbage, lhsImports, lhsUUID, lhsExtra),
-            .dynamicObject(rhsName, rhsTypeProperty, rhsDataProperty, rhsAlternateDataProperty, rhsTypes, rhsGarbage, rhsImports, rhsUUID, rhsExtra),
-        ):
+                .dynamicObject(lhsName, lhsTypeProperty, lhsDataProperty, lhsAlternateDataProperty, lhsTypes, lhsGarbage, lhsImports, lhsUUID, lhsExtra),
+                .dynamicObject(rhsName, rhsTypeProperty, rhsDataProperty, rhsAlternateDataProperty, rhsTypes, rhsGarbage, rhsImports, rhsUUID, rhsExtra),
+            ):
                 lhsName == rhsName &&
                     lhsTypeProperty == rhsTypeProperty &&
                     lhsDataProperty == rhsDataProperty &&
@@ -485,16 +485,16 @@ extension ApiTypeSchema: Hashable, Equatable {
                 hasher.combine(isValueType)
                 hasher.combine(uuid)
             case let .dynamicObject(
-            typeName,
-            objectTypePropertyName,
-            objectDataPropertyName,
-            alternateObjectDataPropertyName,
-            objectTypes,
-            supportGarbage,
-            imports,
-            uuid,
-            extraProperties,
-        ):
+                typeName,
+                objectTypePropertyName,
+                objectDataPropertyName,
+                alternateObjectDataPropertyName,
+                objectTypes,
+                supportGarbage,
+                imports,
+                uuid,
+                extraProperties,
+            ):
                 hasher.combine(24)
                 hasher.combine(typeName)
                 hasher.combine(objectTypePropertyName)
@@ -604,10 +604,7 @@ public extension ApiTypeSchema {
     ) -> [ApiTypeSchema] {
         switch self {
             case let .reference(_, strict, _, uuid, dataType):
-                guard strict else {
-                    return []
-                }
-                guard seenReferenceUUIDs.insert(uuid).inserted else {
+                guard strict, seenReferenceUUIDs.insert(uuid).inserted else {
                     return []
                 }
                 return [self] + (dataType?.referenceDataTypes(
@@ -1018,16 +1015,16 @@ public extension ApiTypeSchema {
             case let .genericReference(_, types):
                 .genericReference(typeName: newName, genericTypes: types)
             case let .dynamicObject(
-            _,
-            objectTypePropertyName,
-            objectDataPropertyName,
-            alternateObjectDataPropertyName,
-            objectTypes,
-            supportGarbage,
-            imports,
-            _,
-            extraProperties,
-        ):
+                _,
+                objectTypePropertyName,
+                objectDataPropertyName,
+                alternateObjectDataPropertyName,
+                objectTypes,
+                supportGarbage,
+                imports,
+                _,
+                extraProperties,
+            ):
                 .dynamicObject(
                     typeName: newName,
                     objectTypePropertyName: objectTypePropertyName,

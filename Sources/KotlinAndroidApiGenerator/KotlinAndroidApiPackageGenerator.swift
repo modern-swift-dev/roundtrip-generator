@@ -873,10 +873,7 @@ private extension String {
     var isValidKotlinAndroidPackage: Bool {
         let segments = split(separator: ".", omittingEmptySubsequences: false).map(String.init)
         return !segments.isEmpty && segments.allSatisfy { segment in
-            guard !segment.isKotlinHardKeyword else {
-                return false
-            }
-            guard let first = segment.first, first.isLetter || first == "_" else {
+            guard !segment.isKotlinHardKeyword, let first = segment.first, first.isLetter || first == "_" else {
                 return false
             }
             return segment.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }

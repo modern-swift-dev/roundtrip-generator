@@ -1,9 +1,9 @@
 import Api
 import Foundation
+import Testing
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
-import Testing
 
 /// Operations append their path to the path of the base URL, with and without path parameters.
 struct RequestURLTests {

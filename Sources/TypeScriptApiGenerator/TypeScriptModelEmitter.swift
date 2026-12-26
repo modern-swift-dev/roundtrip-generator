@@ -73,16 +73,16 @@ struct TypeScriptModelEmitter {
             case let .intEnum(typeName, values, _, _):
                 intEnumDeclaration(typeName: typeName, values: values)
             case let .dynamicObject(
-            typeName,
-            objectTypePropertyName,
-            objectDataPropertyName,
-            alternateObjectDataPropertyName,
-            objectTypes,
-            supportGarbage,
-            _,
-            _,
-            extraProperties,
-        ):
+                typeName,
+                objectTypePropertyName,
+                objectDataPropertyName,
+                alternateObjectDataPropertyName,
+                objectTypes,
+                supportGarbage,
+                _,
+                _,
+                extraProperties,
+            ):
                 dynamicObjectDeclaration(
                     typeName: typeName,
                     objectTypePropertyName: objectTypePropertyName,
@@ -331,16 +331,16 @@ struct TypeScriptModelEmitter {
                 name = typeName.tsTypeName
                 body = "\(destination.runtimePrefix)checkJsonObject(value, path, \(propertyChecks(properties)));"
             case let .dynamicObject(
-            typeName,
-            objectTypePropertyName,
-            objectDataPropertyName,
-            alternateObjectDataPropertyName,
-            objectTypes,
-            _,
-            _,
-            _,
-            extraProperties,
-        ) where options.mapping(for: typeName) == nil:
+                typeName,
+                objectTypePropertyName,
+                objectDataPropertyName,
+                alternateObjectDataPropertyName,
+                objectTypes,
+                _,
+                _,
+                _,
+                extraProperties,
+            ) where options.mapping(for: typeName) == nil:
                 name = typeName.tsTypeName
                 let payloadPath = objectDataPropertyName == "__self__" ? "path" : "path + \(".\(objectDataPropertyName)".tsStringLiteral)"
                 let payloadSource = objectDataPropertyName == "__self__"

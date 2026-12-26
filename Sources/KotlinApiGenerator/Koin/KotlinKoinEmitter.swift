@@ -57,7 +57,7 @@ struct KotlinKoinEmitter {
                 + ["errors = get<RestClient>().errors"],
         )
         .joined(separator: ", ")
-        let apiModulesBinding: (any Node)? = package.generateApiModules && !modulesWithDefinitions.isEmpty
+        let apiModulesBinding: any Node? = package.generateApiModules && !modulesWithDefinitions.isEmpty
             ? "single { ApiModules(\(apiModulesArgs)) }" as any Node
             : nil
 
@@ -121,7 +121,7 @@ struct KotlinKoinEmitter {
         restClientBinding: any Node,
         serviceBindings: [any Node],
         moduleBindings: [any Node],
-        apiModulesBinding: (any Node)?,
+        apiModulesBinding: any Node?,
     ) -> any Node {
         Block {
             "module {"

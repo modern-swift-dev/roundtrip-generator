@@ -109,10 +109,7 @@ public struct SwiftVaporApiPackageGenerator {
         guard options.layout == .existingProject || options.appName.isValidSwiftVaporPackageName else {
             throw SwiftVaporGeneratorError.invalidAppName(options.appName)
         }
-        guard options.moduleName.isValidSwiftVaporIdentifier else {
-            throw SwiftVaporGeneratorError.invalidModuleName(options.moduleName)
-        }
-        guard options.layout == .existingProject || !options.generateRunTarget || options.moduleName != "Run" else {
+        guard options.moduleName.isValidSwiftVaporIdentifier, options.layout == .existingProject || !options.generateRunTarget || options.moduleName != "Run" else {
             throw SwiftVaporGeneratorError.invalidModuleName(options.moduleName)
         }
         try validateResponseTypes()
@@ -670,10 +667,7 @@ private extension String {
     }
 
     var isValidSwiftVaporIdentifier: Bool {
-        guard self != "_" else {
-            return false
-        }
-        guard let first, first == "_" || first.isLetter else {
+        guard self != "_", let first, first == "_" || first.isLetter else {
             return false
         }
         return allSatisfy { $0 == "_" || $0.isLetter || $0.isNumber }

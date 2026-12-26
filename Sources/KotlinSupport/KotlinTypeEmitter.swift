@@ -136,19 +136,15 @@ package struct KotlinTypeEmitter {
             case let .bool(initialValue):
                 return String(describing: initialValue)
             case let .stringEnum(typeName, values, initialValue, _, _):
-                guard mappings.mapping(for: typeName) == nil else {
-                    return nil
-                }
-                guard let initialValue,
+                guard mappings.mapping(for: typeName) == nil,
+                      let initialValue,
                       let selectedCase = values.first(where: { $0.name == initialValue }) else {
                     return nil
                 }
                 return "\(typeName.kotlinTypeReferenceName).\(selectedCase.name.kotlinEnumCaseName)"
             case let .intEnum(typeName, values, initialValue, _):
-                guard mappings.mapping(for: typeName) == nil else {
-                    return nil
-                }
-                guard let initialValue,
+                guard mappings.mapping(for: typeName) == nil,
+                      let initialValue,
                       let selectedCase = values.first(where: { $0.rawValue == initialValue }) else {
                     return nil
                 }

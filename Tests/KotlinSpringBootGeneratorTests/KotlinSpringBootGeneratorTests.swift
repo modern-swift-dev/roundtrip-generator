@@ -1198,7 +1198,7 @@ import Testing
         #expect(output.contains("@GetMapping(\"/users\""))
     }
 
-    @Test func `spring generator does not validate skipped operation types`() throws {
+    @Test func `spring generator does not validate skipped operation types`() {
         let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
         let skippedPayload = ApiTypeSchema.object(
             typeName: "SkippedPayload",
@@ -2118,7 +2118,7 @@ import Testing
         #expect(!model.contents.contains("Visibility.Public"))
     }
 
-    @Test func `mapped object ignores internal external references`() throws {
+    @Test func `mapped object ignores internal external references`() {
         let mappedThing = ApiTypeSchema.object(
             typeName: "MappedThing",
             properties: [

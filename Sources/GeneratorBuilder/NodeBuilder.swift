@@ -17,7 +17,7 @@ import Foundation
     }
 
     /// Supports `if` without `else`. A branch that is not taken contributes an empty ``NodeList``.
-    public static func buildOptional(_ component: (any NodeConvertible)?) -> any Node {
+    public static func buildOptional(_ component: any NodeConvertible?) -> any Node {
         guard let component else {
             return NodeList([])
         }

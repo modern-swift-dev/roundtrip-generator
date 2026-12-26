@@ -94,7 +94,7 @@ public struct KotlinAndroidGradleProjectEmitter: Sendable, Equatable {
 
     private func versionCatalog() -> String {
         let gradle = options.gradle
-        /// Kotlin string literals are valid TOML basic strings except for escaped dollar signs.
+        // Kotlin string literals are valid TOML basic strings except for escaped dollar signs.
         func quoted(_ value: String) -> String {
             value.kotlinStringLiteral.replacingOccurrences(of: "\\$", with: "$")
         }

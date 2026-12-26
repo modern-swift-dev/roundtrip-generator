@@ -215,7 +215,7 @@ private func validate(operation: ApiOperation) throws {
         #expect(output?.contains("public struct Parent: Codable, Sendable") == false)
     }
 
-    @Test func `empty enums fail validation`() throws {
+    @Test func `empty enums fail validation`() {
         #expect(throws: ApiValidationError.self) {
             try validate(dataType: .stringEnum(typeName: "EmptyString", values: []))
         }
@@ -237,7 +237,7 @@ private func validate(operation: ApiOperation) throws {
         try validate(dataType: .stringEnum(typeName: "State", values: [(name: "garbage", rawName: "garbage")], supportGarbage: false))
     }
 
-    @Test func `non finite double defaults fail validation`() throws {
+    @Test func `non finite double defaults fail validation`() {
         #expect(throws: ApiValidationError.self) {
             try validate(dataType: .double(.infinity))
         }

@@ -184,16 +184,16 @@ struct KotlinAndroidModelEmitter {
                 .toString()
 
             case let .dynamicObject(
-            typeName,
-            objectTypePropertyName,
-            objectDataPropertyName,
-            alternateObjectDataPropertyName,
-            objectTypes,
-            supportGarbage,
-            _,
-            _,
-            extraProperties,
-        ):
+                typeName,
+                objectTypePropertyName,
+                objectDataPropertyName,
+                alternateObjectDataPropertyName,
+                objectTypes,
+                supportGarbage,
+                _,
+                _,
+                extraProperties,
+            ):
                 let selfEncoded = objectDataPropertyName == "__self__"
                 let usesCustomSerializer = supportGarbage || selfEncoded || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties

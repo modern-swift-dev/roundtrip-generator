@@ -25,8 +25,7 @@ struct KotlinSpringBootOperationEmitter {
     func requestFiles() -> [KotlinSpringBootGeneratedTextFile] {
         routableOperations.map { operation in
             KotlinSpringBootGeneratedTextFile(
-                relativePath:
-                "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(operation.kotlinSpringBootRequestTypeName(moduleName: module.name, definitionName: definition.name)).kt",
+                relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(operation.kotlinSpringBootRequestTypeName(moduleName: module.name, definitionName: definition.name)).kt",
                 contents: requestFileContents(operation),
             )
         }
@@ -36,8 +35,7 @@ struct KotlinSpringBootOperationEmitter {
         routableOperations.compactMap { operation in
             operation.response.eventStream.map { stream in
                 KotlinSpringBootGeneratedTextFile(
-                    relativePath:
-                    "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(eventTypeName(operation)).kt",
+                    relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(eventTypeName(operation)).kt",
                     contents: eventFileContents(operation, stream: stream),
                 )
             }
@@ -71,8 +69,7 @@ struct KotlinSpringBootOperationEmitter {
 
     func controllerFile() -> KotlinSpringBootGeneratedTextFile {
         KotlinSpringBootGeneratedTextFile(
-            relativePath:
-            "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(controllerName).kt",
+            relativePath: "src/main/kotlin/\(packageName.kotlinSpringBootPackagePath)/\(controllerName).kt",
             contents: controllerFileContents(),
         )
     }

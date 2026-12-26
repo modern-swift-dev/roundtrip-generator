@@ -77,7 +77,7 @@ extension ApiPackage {
                 return nil
             }
             let definitions = module.definitions.compactMap { definition -> ApiService? in
-                if !definition.operations.isEmpty && definition.operations.allSatisfy(isRemoved) {
+                if !definition.operations.isEmpty, definition.operations.allSatisfy(isRemoved) {
                     return nil
                 }
                 let visible = definition.operations.filter { !isRemoved($0) }

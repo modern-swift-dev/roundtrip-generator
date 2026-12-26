@@ -1,13 +1,13 @@
 import Api
 import ApiV1
-#if canImport(Combine)
-    import Combine
-#endif
 import Foundation
 import RoundTrip
 import RoundTripREST
 import Testing
 import Vapor
+#if canImport(Combine)
+    import Combine
+#endif
 
 /// One app carries a client per API major and uses the newest major the server serves.
 @Suite(.timeLimit(.minutes(1))) struct ApiMajorsClientTests {
@@ -103,7 +103,7 @@ private struct FixedApiKey: ApiKeyProvider {
 
 private func makeClient(baseURL: URL, apiKey: String?) -> RestClient {
     #if canImport(Combine)
-        return RestClient(
+        RestClient(
             baseURLProvider: FixedBaseURL(baseURL: baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),
@@ -111,7 +111,7 @@ private func makeClient(baseURL: URL, apiKey: String?) -> RestClient {
             errorSubject: PassthroughSubject(),
         )
     #else
-        return RestClient(
+        RestClient(
             baseURLProvider: FixedBaseURL(baseURL: baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),

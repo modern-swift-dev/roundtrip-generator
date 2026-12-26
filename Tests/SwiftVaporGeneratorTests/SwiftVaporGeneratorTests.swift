@@ -81,7 +81,7 @@ import Testing
         #expect(manifest.contents.contains(".product(name: \"ExternalKit\", package: \"ExternalKit\")"))
     }
 
-    @Test func `vapor generator rejects apple only imports`() throws {
+    @Test func `vapor generator rejects apple only imports`() {
         let operation = ApiOperation.get(
             name: "get",
             path: .relative("/widgets"),
@@ -1194,7 +1194,7 @@ import Testing
         #expect(garbageRange.lowerBound < extraDecodeRange.lowerBound)
     }
 
-    @Test func `invalid package names are rejected before manifest emission`() throws {
+    @Test func `invalid package names are rejected before manifest emission`() {
         #expect(throws: SwiftVaporGeneratorError.invalidAppName("Bad\"Name")) {
             try SwiftVaporApiPackageGenerator(
                 package: testPackage(),
@@ -1203,7 +1203,7 @@ import Testing
         }
     }
 
-    @Test func `invalid module names are rejected before manifest emission`() throws {
+    @Test func `invalid module names are rejected before manifest emission`() {
         #expect(throws: SwiftVaporGeneratorError.invalidModuleName("class")) {
             try SwiftVaporApiPackageGenerator(
                 package: testPackage(),

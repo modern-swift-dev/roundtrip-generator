@@ -1,12 +1,12 @@
 import Api
-#if canImport(Combine)
-    import Combine
-#endif
 import Foundation
 import RoundTrip
 import RoundTripREST
 import Testing
 import Vapor
+#if canImport(Combine)
+    import Combine
+#endif
 
 /// Archiving a project requires an `Idempotency-Key`; creating a notification accepts an optional one.
 @Suite(.timeLimit(.minutes(1))) struct IdempotencyKeyClientTests {
@@ -83,7 +83,7 @@ private struct FixedApiKey: ApiKeyProvider {
 
 private func makeClient(baseURL: URL, apiKey: String?) -> RestClient {
     #if canImport(Combine)
-        return RestClient(
+        RestClient(
             baseURLProvider: FixedBaseURL(baseURL: baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),
@@ -91,7 +91,7 @@ private func makeClient(baseURL: URL, apiKey: String?) -> RestClient {
             errorSubject: PassthroughSubject(),
         )
     #else
-        return RestClient(
+        RestClient(
             baseURLProvider: FixedBaseURL(baseURL: baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),

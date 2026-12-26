@@ -996,16 +996,16 @@ private extension ApiTypeSchema {
                     uuid: uuid,
                 )
             case let .dynamicObject(
-            typeName,
-            objectTypePropertyName,
-            objectDataPropertyName,
-            alternateObjectDataPropertyName,
-            objectTypes,
-            supportGarbage,
-            imports,
-            uuid,
-            extraProperties,
-        ):
+                typeName,
+                objectTypePropertyName,
+                objectDataPropertyName,
+                alternateObjectDataPropertyName,
+                objectTypes,
+                supportGarbage,
+                imports,
+                uuid,
+                extraProperties,
+            ):
                 return .dynamicObject(
                     typeName: typeName,
                     objectTypePropertyName: objectTypePropertyName,

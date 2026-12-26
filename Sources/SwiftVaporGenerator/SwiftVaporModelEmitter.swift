@@ -46,16 +46,16 @@ struct SwiftVaporModelEmitter {
             case let .intEnum(_, values, _, _):
                 DeclSyntax(intEnumDeclaration(name: registeredType.name, values: values))
             case let .dynamicObject(
-            _,
-            objectTypePropertyName,
-            objectDataPropertyName,
-            alternateObjectDataPropertyName,
-            objectTypes,
-            supportGarbage,
-            _,
-            _,
-            extraProperties,
-        ):
+                _,
+                objectTypePropertyName,
+                objectDataPropertyName,
+                alternateObjectDataPropertyName,
+                objectTypes,
+                supportGarbage,
+                _,
+                _,
+                extraProperties,
+            ):
                 DeclSyntax(dynamicObjectDeclaration(
                     name: registeredType.name,
                     objectTypePropertyName: objectTypePropertyName,

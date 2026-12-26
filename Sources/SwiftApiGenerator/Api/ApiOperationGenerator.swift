@@ -320,7 +320,7 @@ struct ApiOperationGenerator {
     }
 
     /// Generate the `Response` struct for the endpoint
-    private func generateResponse(parentClassName: String) -> (any Node)? {
+    private func generateResponse(parentClassName: String) -> any Node? {
         let declarations = generateResponseDeclarations(parentClassName: parentClassName)
         guard !declarations.isEmpty else {
             return nil

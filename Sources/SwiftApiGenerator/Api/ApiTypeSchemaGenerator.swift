@@ -95,7 +95,7 @@ struct ApiTypeSchemaGenerator {
     /// - parameter parentClassName: The parent class name if any.
     /// - parameter outputWithExtension: Output as an extension to the parent
     /// - returns The `NodeConvertible` representation
-    func getSwiftClass(parentClassName: String?, outputWithExtension: Bool) -> (any NodeConvertible)? {
+    func getSwiftClass(parentClassName: String?, outputWithExtension: Bool) -> any NodeConvertible? {
         getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: outputWithExtension)
             .map { SwiftSyntaxNode($0) }
     }

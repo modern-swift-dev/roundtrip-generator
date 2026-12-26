@@ -1223,7 +1223,7 @@ import Testing
         #expect(!model.contents.contains("Visibility.Public"))
     }
 
-    @Test func `generated kotlin mapped object ignores internal external references`() throws {
+    @Test func `generated kotlin mapped object ignores internal external references`() {
         let mappedThing = ApiTypeSchema.object(
             typeName: "MappedThing",
             properties: [

@@ -317,8 +317,8 @@ public struct KotlinSpringBootApiPackageGenerator {
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
 
             case let .dynamicObject(
-            typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties,
-        ):
+                typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties,
+            ):
                 let typeNames = objectTypes.map(\.objectTypeName.kotlinSpringBootTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
                 let extraFields = extraProperties
@@ -724,10 +724,8 @@ public struct KotlinSpringBootApiPackageGenerator {
             .union(
                 localTypeImports(for: dataType, currentPackage: packageName, excludingTypeName: typeName),
             )
-        if dataType.needsKotlinSpringBootIdentifiableImport {
-            if packageName != options.basePackage {
-                imports.insert("\(options.basePackage).Identifiable")
-            }
+        if dataType.needsKotlinSpringBootIdentifiableImport, packageName != options.basePackage {
+            imports.insert("\(options.basePackage).Identifiable")
         }
         let contents = KotlinSpringBootFileEmitter.render(
             packageName: packageName,
@@ -865,8 +863,8 @@ public struct KotlinSpringBootApiPackageGenerator {
                     excludingTypeName: excludingTypeName,
                 )
             case let .dynamicObject(
-            typeName, _, _, _, objectTypes, _, _, uuid, extraProperties,
-        ):
+                typeName, _, _, _, objectTypes, _, _, uuid, extraProperties,
+            ):
                 if options.mapping(for: typeName) != nil {
                     return mappedTypeImports(
                         apiTypeName: typeName, currentPackage: currentPackage,

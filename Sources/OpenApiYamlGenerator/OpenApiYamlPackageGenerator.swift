@@ -835,7 +835,7 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
-    private func renderIntegerParameter(_ value: (some FixedWidthInteger)?, format: String?, _ yaml: inout OpenApiYamlWriter) {
+    private func renderIntegerParameter(_ value: some FixedWidthInteger?, format: String?, _ yaml: inout OpenApiYamlWriter) {
         yaml.scalar("type", "integer")
         if let format {
             yaml.scalar("format", format)

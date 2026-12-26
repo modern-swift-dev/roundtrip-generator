@@ -304,7 +304,7 @@ func base64URL(_ text: String) -> String {
 /// Serves the showcase chat with `service`, the sample service by default, on a random port.
 func withChatServer(
     configuration: GeneratedMessageChannelConfiguration = GeneratedMessageChannelConfiguration(),
-    service: (any ShowcaseWebSocketsService)? = nil,
+    service: any ShowcaseWebSocketsService? = nil,
     configure: (Application) throws -> Void = { _ in },
     _ body: (ChatServer) async throws -> Void,
 ) async throws {
