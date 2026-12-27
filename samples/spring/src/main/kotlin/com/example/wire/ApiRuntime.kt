@@ -1,0 +1,546 @@
+// Generated code. Do not edit.
+package com.example.wire
+
+import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
+import jakarta.servlet.http.Part
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
+import org.springframework.beans.factory.ObjectProvider
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.context.SmartLifecycle
+import org.springframework.context.annotation.Configuration
+import org.springframework.http.HttpHeaders
+import org.springframework.http.HttpStatus
+import org.springframework.http.HttpStatusCode
+import org.springframework.http.MediaType
+import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageConverters
+import org.springframework.http.converter.HttpMessageNotReadableException
+import org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter
+import org.springframework.http.server.ServerHttpResponse
+import org.springframework.http.server.ServletServerHttpRequest
+import org.springframework.stereotype.Component
+import org.springframework.web.context.request.RequestAttributes
+import org.springframework.web.context.request.RequestContextHolder
+import org.springframework.web.method.HandlerMethod
+import org.springframework.web.server.ResponseStatusException
+import org.springframework.web.servlet.AsyncHandlerInterceptor
+import org.springframework.web.servlet.HandlerInterceptor
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
+import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyEmitter
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
+import java.nio.charset.StandardCharsets
+import java.time.Duration
+import java.util.concurrent.Executors
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
+
+object GeneratedJson {
+    val instance: Json =
+        Json {
+            ignoreUnknownKeys = true
+        }
+
+    /**
+     * Decodes the JSON body of an operation, answering `400 Bad Request` when it is malformed. Controllers do this
+     * instead of Spring's message converters, which do not treat text and binary data as JSON.
+     */
+    fun <T> decodeBody(
+        serializer: KSerializer<T>,
+        body: ByteArray,
+        request: HttpServletRequest,
+    ): T =
+        try {
+            instance.decodeFromString(serializer, body.decodeToString())
+        } catch (exception: Exception) {
+            throw HttpMessageNotReadableException(
+                "Invalid JSON body: ${exception.message}",
+                exception,
+                ServletServerHttpRequest(request),
+            )
+        }
+}
+
+/** Lets the application's own controllers read and write generated models; generated controllers do not need it. */
+@Configuration
+class GeneratedSerializationConfiguration : WebMvcConfigurer {
+    override fun configureMessageConverters(builder: HttpMessageConverters.ServerBuilder) {
+        builder.configureMessageConvertersList { converters ->
+            converters.add(0, KotlinSerializationJsonHttpMessageConverter(GeneratedJson.instance))
+        }
+    }
+}
+
+data class GeneratedResponse<T>(
+    val body: T? = null,
+    val status: HttpStatusCode = HttpStatus.OK,
+    val headers: HttpHeaders = HttpHeaders(),
+)
+
+object GeneratedResponseEntityEncoder {
+    private fun headersWithContentType(
+        headers: HttpHeaders,
+        mediaType: MediaType,
+    ): HttpHeaders = HttpHeaders.copyOf(headers).apply { contentType = mediaType }
+
+    // The service chooses the concrete type of a wildcard media type.
+    private fun concreteMediaType(
+        headers: HttpHeaders,
+        mediaType: MediaType,
+    ): MediaType {
+        if (mediaType.isConcrete) {
+            return mediaType
+        }
+        val contentType = headers.contentType
+        require(contentType != null && contentType.isConcrete && mediaType.includes(contentType)) {
+            "Expected a response Content-Type covered by $mediaType, got $contentType"
+        }
+        return contentType
+    }
+
+    private fun validateStatus(
+        response: GeneratedResponse<*>,
+        validStatusCodes: Set<Int>,
+    ) {
+        require(response.status.value() in validStatusCodes) {
+            "Unexpected response status ${response.status.value()}; expected one of $validStatusCodes"
+        }
+    }
+
+    private fun isBodyAllowed(status: HttpStatusCode): Boolean {
+        val code = status.value()
+        return code !in 100..199 && code != 204 && code != 205 && code != 304
+    }
+
+    fun empty(
+        response: GeneratedResponse<Unit>,
+        validStatusCodes: Set<Int>,
+    ): ResponseEntity<Unit> {
+        validateStatus(response, validStatusCodes)
+        return ResponseEntity
+            .status(response.status)
+            .headers(response.headers)
+            .build()
+    }
+
+    fun <T : Any> json(
+        response: GeneratedResponse<T>,
+        serializer: KSerializer<T>,
+        validStatusCodes: Set<Int>,
+    ): ResponseEntity<ByteArray> {
+        validateStatus(response, validStatusCodes)
+        if (!isBodyAllowed(response.status)) {
+            return ResponseEntity
+                .status(response.status)
+                .headers(response.headers)
+                .build()
+        }
+        val body = requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" }
+        return ResponseEntity
+            .status(response.status)
+            .headers(response.headers)
+            .body(GeneratedJson.instance.encodeToString(serializer, body).encodeToByteArray())
+    }
+
+    fun binary(
+        response: GeneratedResponse<ByteArray>,
+        mediaType: MediaType,
+        validStatusCodes: Set<Int>,
+    ): ResponseEntity<ByteArray> {
+        validateStatus(response, validStatusCodes)
+        if (!isBodyAllowed(response.status)) {
+            return ResponseEntity
+                .status(response.status)
+                .headers(response.headers)
+                .build()
+        }
+        return ResponseEntity
+            .status(response.status)
+            .headers(headersWithContentType(response.headers, concreteMediaType(response.headers, mediaType)))
+            .body(requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" })
+    }
+}
+
+/** One event of a generated event stream as it is written to SSE: its wire name and JSON `data:` payload, if any. */
+data class GeneratedWireEvent(
+    val name: String,
+    val data: JsonElement? = null,
+)
+
+/** An event of a generated event stream; each generated event type maps its events to their wire form. */
+interface GeneratedStreamEvent {
+    fun toWireEvent(json: Json): GeneratedWireEvent
+}
+
+/** An event of a resumable event stream, with the optional SSE `id` that clients resume from. */
+data class StreamMessage<out E>(
+    val event: E,
+    val id: String? = null,
+)
+
+/**
+ * Runs event streams and message channels, whose sends block while a client does not read. Each one blocks only its own
+ * virtual thread, so a slow client takes no thread from other connections or from the application's `Dispatchers.IO`.
+ */
+internal val generatedConnectionDispatcher = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
+
+/**
+ * Writes event streams to Spring MVC `SseEmitter`s.
+ *
+ * The emitter never times out (`SseEmitter(0L)`), so `spring.mvc.async.request-timeout` does not cut
+ * streams off. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval`
+ * (15 s by default), which also detects disconnected clients: the next failed write cancels the
+ * collection of the service's `Flow`. An event that fails to encode, or an error thrown by the `Flow`,
+ * aborts the connection. So does a write that makes no progress within the web server's own limit, which is
+ * `server.tomcat.connection-timeout` on Tomcat (60 s by default). Open streams end when the application stops,
+ * before graceful shutdown waits for in-flight requests.
+ */
+@Component
+class GeneratedEventStreamEncoder(
+    @Value("\${generated.event-streams.keep-alive-interval:15s}")
+    private val keepAliveInterval: Duration,
+) : SmartLifecycle, AsyncHandlerInterceptor, WebMvcConfigurer {
+    @Volatile
+    private var running = false
+
+    private val scope = CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
+
+    fun <E : GeneratedStreamEvent> events(
+        response: GeneratedResponse<Flow<E>>,
+        validStatusCodes: Set<Int>,
+    ): ResponseEntity<SseEmitter> =
+        messages(
+            GeneratedResponse(response.body?.map { StreamMessage(it) }, response.status, response.headers),
+            validStatusCodes,
+        )
+
+    fun <E : GeneratedStreamEvent> messages(
+        response: GeneratedResponse<Flow<StreamMessage<E>>>,
+        validStatusCodes: Set<Int>,
+    ): ResponseEntity<SseEmitter> {
+        require(response.status.value() in validStatusCodes) {
+            "Unexpected response status ${response.status.value()}; expected one of $validStatusCodes"
+        }
+        val messages = requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" }
+        val headers =
+            HttpHeaders.copyOf(response.headers).apply {
+                contentType = MediaType.TEXT_EVENT_STREAM
+                cacheControl = "no-cache"
+                set("X-Accel-Buffering", "no")
+            }
+        return ResponseEntity
+            .status(response.status)
+            .headers(headers)
+            .body(StreamEmitter(messages.map(::frame)))
+    }
+
+    override fun addInterceptors(registry: InterceptorRegistry) {
+        registry.addInterceptor(this)
+    }
+
+    override fun afterConcurrentHandlingStarted(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        handler: Any,
+    ) {
+        (request.getAttribute(OPENED_STREAM) as? StreamEmitter)?.start()
+    }
+
+    override fun start() {
+        running = true
+    }
+
+    override fun stop() {
+        running = false
+        scope.coroutineContext.cancelChildren()
+    }
+
+    override fun isRunning(): Boolean = running
+
+    private fun <E : GeneratedStreamEvent> frame(message: StreamMessage<E>): String {
+        val event = message.event.toWireEvent(GeneratedJson.instance)
+        return buildString {
+            append("event: ").append(event.name).append('\n')
+            message.id?.let { id ->
+                require(id.none { it == '\n' || it == '\r' || it == '\u0000' }) { "Invalid event id: $id" }
+                append("id: ").append(id).append('\n')
+            }
+            val data = event.data
+            if (data == null) {
+                append("data:\n")
+            } else {
+                append("data: ").append(data.toString()).append('\n')
+            }
+            append('\n')
+        }
+    }
+
+    /**
+     * Collects its frames only once Spring has finished opening the response: Spring writes what an `SseEmitter` was
+     * sent before that on the request thread, which a client that does not read would then hold.
+     */
+    private inner class StreamEmitter(
+        private val frames: Flow<String>,
+    ) : SseEmitter(0L) {
+        override fun extendResponse(outputMessage: ServerHttpResponse) {
+            super.extendResponse(outputMessage)
+            RequestContextHolder
+                .currentRequestAttributes()
+                .setAttribute(OPENED_STREAM, this, RequestAttributes.SCOPE_REQUEST)
+        }
+
+        fun start() {
+            val job =
+                scope.launch(start = CoroutineStart.LAZY) {
+                    val keepAlive =
+                        launch {
+                            while (true) {
+                                delay(keepAliveInterval.toMillis())
+                                sendFrame(": keep-alive\n\n")
+                            }
+                        }
+                    frames.collect { sendFrame(it) }
+                    keepAlive.cancel()
+                }
+            job.invokeOnCompletion { cause ->
+                if (cause == null || cause is CancellationException) {
+                    complete()
+                } else {
+                    completeWithError(cause)
+                }
+            }
+            onError { job.cancel() }
+            onCompletion { job.cancel() }
+            job.start()
+        }
+
+        private fun sendFrame(frame: String) {
+            send(setOf(ResponseBodyEmitter.DataWithMediaType(frame, textUtf8)))
+        }
+    }
+
+    private companion object {
+        const val OPENED_STREAM = "generated.event-streams.opened-stream"
+        val textUtf8 = MediaType("text", "plain", StandardCharsets.UTF_8)
+    }
+}
+
+data class GeneratedSecurityRequest(
+    val request: HttpServletRequest,
+    val operationId: String,
+)
+
+data class GeneratedMultipartPart(
+    val fileName: String? = null,
+    val contentType: String? = null,
+    val bytes: ByteArray,
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is GeneratedMultipartPart) return false
+        if (fileName != other.fileName) return false
+        if (contentType != other.contentType) return false
+        if (!bytes.contentEquals(other.bytes)) return false
+        return true
+    }
+
+    override fun hashCode(): Int {
+        var result = fileName?.hashCode() ?: 0
+        result = 31 * result + (contentType?.hashCode() ?: 0)
+        result = 31 * result + bytes.contentHashCode()
+        return result
+    }
+
+    companion object {
+        fun from(part: Part): GeneratedMultipartPart =
+            GeneratedMultipartPart(
+                fileName = part.submittedFileName,
+                contentType = part.contentType,
+                bytes = part.inputStream.use { it.readBytes() },
+            )
+
+        fun fromAll(
+            name: String,
+            parts: List<Part>?,
+            maximum: Int = Int.MAX_VALUE,
+        ): List<GeneratedMultipartPart> {
+            if (parts.orEmpty().size > maximum) {
+                throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Too many multipart parts: $name")
+            }
+            return parts.orEmpty().map(::from)
+        }
+    }
+}
+
+@Serializable
+data class PagedResults<T>(
+    val results: List<T>,
+    val next: String? = null,
+    val count: Int? = null,
+) {
+    val hasNext: Boolean get() = next != null && results.isNotEmpty()
+}
+
+@Serializable
+data class LocalizedData<T>(
+    val values: Map<String, T>,
+)
+
+@Serializable
+data class DateInterval(
+    val start: String,
+    val end: String,
+)
+
+@OptIn(ExperimentalEncodingApi::class)
+object ByteArrayBase64Serializer : KSerializer<ByteArray> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("ByteArrayBase64", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): ByteArray =
+        Base64.Default.decode(decoder.decodeString())
+
+    override fun serialize(encoder: Encoder, value: ByteArray) {
+        encoder.encodeString(Base64.Default.encode(value))
+    }
+}
+
+interface Identifiable<out ID> {
+    val id: ID
+}
+
+@Serializable(with = PatchableValueSerializer::class)
+sealed class PatchableValue<out T> {
+    data object Unmodified : PatchableValue<Nothing>()
+
+    data class Modified<T>(
+        val value: T?,
+    ) : PatchableValue<T>()
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+class PatchableValueSerializer<T>(
+    private val valueSerializer: KSerializer<T>,
+) : KSerializer<PatchableValue<T>> {
+    override val descriptor: SerialDescriptor = valueSerializer.descriptor
+
+    override fun deserialize(decoder: Decoder): PatchableValue<T> {
+        val jsonDecoder =
+            decoder as? JsonDecoder
+                ?: throw SerializationException("PatchableValue can only be decoded from JSON")
+        return if (jsonDecoder.decodeNotNullMark()) {
+            PatchableValue.Modified(jsonDecoder.decodeSerializableValue(valueSerializer))
+        } else {
+            jsonDecoder.decodeNull()
+            PatchableValue.Modified(null)
+        }
+    }
+
+    override fun serialize(
+        encoder: Encoder,
+        value: PatchableValue<T>,
+    ) {
+        val jsonEncoder =
+            encoder as? JsonEncoder
+                ?: throw SerializationException("PatchableValue can only be encoded to JSON")
+        when (value) {
+            PatchableValue.Unmodified -> jsonEncoder.encodeNull()
+            is PatchableValue.Modified -> {
+                val modifiedValue = value.value
+                if (modifiedValue == null) {
+                    jsonEncoder.encodeNull()
+                } else {
+                    jsonEncoder.encodeSerializableValue(valueSerializer, modifiedValue)
+                }
+            }
+        }
+    }
+}
+
+interface GeneratedSecurityMiddleware {
+    suspend fun requireAuthorization(request: GeneratedSecurityRequest)
+
+    suspend fun authorizeOptional(request: GeneratedSecurityRequest)
+}
+
+/** Names the operation of a controller method that runs the security middleware. */
+@Target(AnnotationTarget.FUNCTION)
+annotation class GeneratedSecuredOperation(
+    val operationId: String,
+    val optional: Boolean = false,
+)
+
+/**
+ * Runs the security middleware before Spring binds the parameters and body of a request, so a request the
+ * middleware rejects gets its response even when it is malformed. Blocks the request thread until the
+ * middleware returns.
+ */
+@Component
+class GeneratedSecurityInterceptor(
+    private val security: ObjectProvider<GeneratedSecurityMiddleware>,
+) : HandlerInterceptor, WebMvcConfigurer {
+    override fun addInterceptors(registry: InterceptorRegistry) {
+        registry.addInterceptor(this)
+    }
+
+    override fun preHandle(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+        handler: Any,
+    ): Boolean {
+        val operation = (handler as? HandlerMethod)?.getMethodAnnotation(GeneratedSecuredOperation::class.java)
+        if (operation != null) {
+            runBlocking { security.getObject().authorize(request, operation.operationId, operation.optional) }
+        }
+        return true
+    }
+}
+
+private const val AUTHORIZED_OPERATION = "generated.security.authorized-operation"
+
+/**
+ * Runs the middleware for an operation, once per request: the controller calls it again in case the application
+ * does not register [GeneratedSecurityInterceptor], and Spring dispatches an asynchronous request twice.
+ */
+suspend fun GeneratedSecurityMiddleware.authorize(
+    request: HttpServletRequest,
+    operationId: String,
+    optional: Boolean = false,
+) {
+    if (request.getAttribute(AUTHORIZED_OPERATION) == operationId) return
+    val securityRequest = GeneratedSecurityRequest(request, operationId)
+    if (optional) authorizeOptional(securityRequest) else requireAuthorization(securityRequest)
+    request.setAttribute(AUTHORIZED_OPERATION, operationId)
+}
+
+/** Accepts every request. Never a bean by default: declare it as one to turn security off. */
+class AllowAllGeneratedSecurityMiddleware : GeneratedSecurityMiddleware {
+    override suspend fun requireAuthorization(request: GeneratedSecurityRequest) = Unit
+
+    override suspend fun authorizeOptional(request: GeneratedSecurityRequest) = Unit
+}

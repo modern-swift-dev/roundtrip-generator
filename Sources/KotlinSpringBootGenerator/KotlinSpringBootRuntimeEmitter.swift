@@ -52,8 +52,10 @@ struct KotlinSpringBootRuntimeEmitter {
                     "org.springframework.http.MediaType",
                     "org.springframework.http.ResponseEntity",
                     "org.springframework.http.converter.HttpMessageConverters",
+                    "org.springframework.http.converter.HttpMessageNotReadableException",
                     "org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter",
                     "org.springframework.http.server.ServerHttpResponse",
+                    "org.springframework.http.server.ServletServerHttpRequest",
                     "org.springframework.stereotype.Component",
                     "org.springframework.web.context.request.RequestAttributes",
                     "org.springframework.web.context.request.RequestContextHolder",
@@ -70,8 +72,28 @@ struct KotlinSpringBootRuntimeEmitter {
                         Json {
                             ignoreUnknownKeys = true
                         }
+
+                    /**
+                     * Decodes the JSON body of an operation, answering `400 Bad Request` when it is malformed. Controllers do this
+                     * instead of Spring's message converters, which do not treat text and binary data as JSON.
+                     */
+                    fun <T> decodeBody(
+                        serializer: KSerializer<T>,
+                        body: ByteArray,
+                        request: HttpServletRequest,
+                    ): T =
+                        try {
+                            instance.decodeFromString(serializer, body.decodeToString())
+                        } catch (exception: Exception) {
+                            throw HttpMessageNotReadableException(
+                                "Invalid JSON body: ${exception.message}",
+                                exception,
+                                ServletServerHttpRequest(request),
+                            )
+                        }
                 }
 
+                /** Lets the application's own controllers read and write generated models; generated controllers do not need it. */
                 @Configuration
                 class GeneratedSerializationConfiguration : WebMvcConfigurer {
                     override fun configureMessageConverters(builder: HttpMessageConverters.ServerBuilder) {
@@ -135,8 +157,9 @@ struct KotlinSpringBootRuntimeEmitter {
 
                     fun <T : Any> json(
                         response: GeneratedResponse<T>,
+                        serializer: KSerializer<T>,
                         validStatusCodes: Set<Int>,
-                    ): ResponseEntity<T> {
+                    ): ResponseEntity<ByteArray> {
                         validateStatus(response, validStatusCodes)
                         if (!isBodyAllowed(response.status)) {
                             return ResponseEntity
@@ -144,10 +167,11 @@ struct KotlinSpringBootRuntimeEmitter {
                                 .headers(response.headers)
                                 .build()
                         }
+                        val body = requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" }
                         return ResponseEntity
                             .status(response.status)
                             .headers(response.headers)
-                            .body(requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" })
+                            .body(GeneratedJson.instance.encodeToString(serializer, body).encodeToByteArray())
                     }
 
                     fun binary(

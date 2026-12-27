@@ -3,6 +3,7 @@ package com.example.api.showcase.samplemodels
 
 import com.example.api.AuditStamp
 import com.example.api.DateInterval
+import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
@@ -15,6 +16,7 @@ import com.example.api.showcase.shared.NotificationEnvelope
 import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
 import jakarta.servlet.http.HttpServletRequest
+import kotlinx.serialization.serializer
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -55,7 +57,7 @@ class ShowcaseSampleModelsController(
         @RequestHeader("X-Trace-Id", required = false) traceId: String? = null,
         @CookieValue("sample_session", required = false) sampleSession: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
-    ): ResponseEntity<PrimitiveMatrix> {
+    ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Showcase.SampleModels.GetMatrix", optional = true)
         val serviceRequest =
             ShowcaseSampleModelsGetMatrixRequest(
@@ -68,7 +70,7 @@ class ShowcaseSampleModelsController(
                 apiKey = apiKey,
             )
         val serviceResponse = service.getMatrix(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PrimitiveMatrix>(), validStatusCodes = setOf(200))
     }
 
     @GeneratedSecuredOperation("Showcase.SampleModels.CreateNotification")
@@ -77,17 +79,17 @@ class ShowcaseSampleModelsController(
         servletRequest: HttpServletRequest,
         @RequestHeader("Idempotency-Key", required = false) idempotencyKey: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String?,
-        @RequestBody body: NotificationEnvelope,
-    ): ResponseEntity<NotificationEnvelope> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Showcase.SampleModels.CreateNotification")
         val serviceRequest =
             ShowcaseSampleModelsCreateNotificationRequest(
                 idempotencyKey = idempotencyKey,
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<NotificationEnvelope>(), body, servletRequest),
             )
         val serviceResponse = service.createNotification(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201, 202))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<NotificationEnvelope>(), validStatusCodes = setOf(200, 201, 202))
     }
 
     // Skipped followRuntimeUrl: runtime paths cannot be registered by a backend.

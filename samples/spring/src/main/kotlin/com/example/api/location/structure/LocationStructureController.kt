@@ -1,6 +1,7 @@
 // Generated code. Do not edit.
 package com.example.api.location.structure
 
+import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.PagedResults
 import com.example.api.PatchableValue
@@ -10,6 +11,7 @@ import com.example.api.location.structure.models.IdentifiedStructure
 import com.example.api.location.structure.models.PatchedStructure
 import com.example.api.location.structure.models.Structure
 import jakarta.servlet.http.HttpServletRequest
+import kotlinx.serialization.serializer
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -41,47 +43,47 @@ class LocationStructureController(
     @PostMapping("/structure", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun create(
         servletRequest: HttpServletRequest,
-        @RequestBody body: Structure,
-    ): ResponseEntity<IdStructure> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructureCreateRequest(
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<Structure>(), body, servletRequest),
             )
         val serviceResponse = service.create(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdStructure>(), validStatusCodes = setOf(200, 201))
     }
 
     @PutMapping("/structure/{structure_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun update(
         servletRequest: HttpServletRequest,
         @PathVariable("structure_id") structureId: Long,
-        @RequestBody body: Structure,
-    ): ResponseEntity<IdStructure> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructureUpdateRequest(
                 structureId = structureId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<Structure>(), body, servletRequest),
             )
         val serviceResponse = service.update(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdStructure>(), validStatusCodes = setOf(200))
     }
 
     @PatchMapping("/structure/{structure_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun patch(
         servletRequest: HttpServletRequest,
         @PathVariable("structure_id") structureId: Long,
-        @RequestBody body: PatchedStructure,
-    ): ResponseEntity<IdStructure> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructurePatchRequest(
                 structureId = structureId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<PatchedStructure>(), body, servletRequest),
             )
         val serviceResponse = service.patch(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdStructure>(), validStatusCodes = setOf(200))
     }
 
     @DeleteMapping("/structure/{structure_id}")
@@ -103,7 +105,7 @@ class LocationStructureController(
         servletRequest: HttpServletRequest,
         @RequestParam("text", required = false) text: String? = null,
         @RequestParam("type") type: List<String>,
-    ): ResponseEntity<PagedResults<IdentifiedStructure>> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructureListRequest(
@@ -111,20 +113,20 @@ class LocationStructureController(
                 type = type.map { this.badRequestOnParse { StructureType.fromValue(it) } },
             )
         val serviceResponse = service.list(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedStructure>>(), validStatusCodes = setOf(200))
     }
 
     @GetMapping("/structure/{structure_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun `get`(
         servletRequest: HttpServletRequest,
         @PathVariable("structure_id") structureId: Long,
-    ): ResponseEntity<IdentifiedStructure> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructureGetRequest(
                 structureId = structureId,
             )
         val serviceResponse = service.`get`(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedStructure>(), validStatusCodes = setOf(200))
     }
 }

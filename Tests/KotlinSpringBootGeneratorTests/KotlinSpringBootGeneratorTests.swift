@@ -491,7 +491,7 @@ import Testing
             let controller = try #require(files.first {
                 $0.relativePath == "src/main/kotlin/com/example/api/catalog/items/CatalogItemsController.kt"
             })
-            #expect(controller.contents.contains("GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 204))"))
+            #expect(controller.contents.contains("GeneratedResponseEntityEncoder.json(serviceResponse, serializer<User>(), validStatusCodes = setOf(200, 204))"))
         }
     }
 
@@ -910,7 +910,7 @@ import Testing
         )
         #expect(output.contains("visibility = visibility?.let { this.badRequestOnParse { Visibility.fromValue(it) } }"))
         #expect(output.contains("createdAt = createdAt?.let { this.badRequestOnParse { Instant.parse(it) } }"))
-        #expect(output.contains("@RequestBody body: User"))
+        #expect(output.contains("body = GeneratedJson.decodeBody(serializer<User>(), body, servletRequest)"))
         #expect(output.contains("@RequestBody(required = false) body: ByteArray = ByteArray(0)"))
         #expect(output.contains("import jakarta.servlet.http.Part"))
         #expect(output.contains("@RequestPart(\"file\", required = false) `file`: Part?"))

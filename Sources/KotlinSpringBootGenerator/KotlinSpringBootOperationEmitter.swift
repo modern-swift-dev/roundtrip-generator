@@ -603,12 +603,11 @@ struct KotlinSpringBootOperationEmitter {
         var parameters = ["servletRequest: HttpServletRequest"]
         parameters.append(contentsOf: operation.expandedParameters.map(controllerParameter))
         switch operation.request {
-            case let .json(type):
-                if let type {
-                    parameters.append(
-                        "@RequestBody body: \(type.kotlinSpringBootTypeName(options: options).declaration)",
-                    )
-                }
+            case .json(nil),
+                 .none:
+                break
+            case .json:
+                parameters.append("@RequestBody body: ByteArray")
             case .binary,
                  .file:
                 parameters.append("@RequestBody(required = false) body: ByteArray = ByteArray(0)")
@@ -620,8 +619,6 @@ struct KotlinSpringBootOperationEmitter {
                         return "@RequestPart(\(part.kotlinSpringBootStringLiteral), required = false) \(part.kotlinSpringBootPropertyName): \(type)"
                     },
                 )
-            case .none:
-                break
         }
         if operation.response.eventStream?.resumable == true {
             parameters.append("@RequestHeader(\"Last-Event-ID\", required = false) lastEventId: String? = null")
@@ -800,6 +797,9 @@ struct KotlinSpringBootOperationEmitter {
         operation: ApiOperation,
     ) -> String {
         let propertyName = item.property.name
+        if propertyName == "body", case let .json(type?) = operation.request {
+            return "GeneratedJson.decodeBody(\(type.kotlinSpringBootBodySerializer(options: options).expression), body, servletRequest)"
+        }
         guard propertyName == "body",
               case let .multiPart(parts) = operation.request else {
             return item.parameterType.map {
@@ -915,8 +915,8 @@ struct KotlinSpringBootOperationEmitter {
                 "GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = \(validStatusCodes))"
             case let .binary(mimeType):
                 "GeneratedResponseEntityEncoder.binary(serviceResponse, MediaType.parseMediaType(\(mimeType.kotlinSpringBootStringLiteral)), validStatusCodes = \(validStatusCodes))"
-            case .json:
-                "GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = \(validStatusCodes))"
+            case let .json(type):
+                "GeneratedResponseEntityEncoder.json(serviceResponse, \(type?.kotlinSpringBootBodySerializer(options: options).expression ?? "serializer<Unit>()"), validStatusCodes = \(validStatusCodes))"
             case let .eventStream(stream):
                 "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, validStatusCodes = \(validStatusCodes))"
             case .messageChannel:
@@ -949,10 +949,9 @@ struct KotlinSpringBootOperationEmitter {
         switch operation.response {
             case .none:
                 "ResponseEntity<Unit>"
-            case .binary:
+            case .binary,
+                 .json:
                 "ResponseEntity<ByteArray>"
-            case let .json(type):
-                "ResponseEntity<\(type.map { $0.kotlinSpringBootTypeName(options: options).declaration } ?? "Unit")>"
             case .eventStream:
                 "ResponseEntity<SseEmitter>"
             case .messageChannel:
@@ -1137,6 +1136,13 @@ struct KotlinSpringBootOperationEmitter {
             imports.insert("jakarta.servlet.http.Part")
         }
         for operation in routableOperations {
+            if case let .json(type?) = operation.request {
+                imports.formUnion(runtimeImports(["GeneratedJson"]))
+                imports.formUnion(type.kotlinSpringBootBodySerializer(options: options).imports)
+            }
+            if case let .json(type) = operation.response {
+                imports.formUnion(type?.kotlinSpringBootBodySerializer(options: options).imports ?? ["kotlinx.serialization.serializer"])
+            }
             imports.formUnion(importsProvider(operation.request.dataType, packageName))
             imports.formUnion(importsProvider(operation.response.dataType, packageName))
             imports.formUnion(

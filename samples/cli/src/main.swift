@@ -40,6 +40,7 @@ func main() {
         ).write()
         try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")).write()
         try KotlinSpringBootApiPackageGenerator(package: .globalSpring).write()
+        try KotlinSpringBootApiPackageGenerator(package: .springWire, options: .existingProject(basePackage: "com.example.wire")).write()
         try TypeScriptApiPackageGenerator(
             package: .globalTypeScript,
             options: TypeScriptGeneratorOptions(flavor: .tanStackQuery),

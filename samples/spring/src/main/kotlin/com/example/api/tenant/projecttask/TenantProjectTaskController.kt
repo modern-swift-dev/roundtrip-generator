@@ -1,6 +1,7 @@
 // Generated code. Do not edit.
 package com.example.api.tenant.projecttask
 
+import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
@@ -14,6 +15,7 @@ import com.example.api.tenant.projecttask.models.IdentifiedTask
 import com.example.api.tenant.projecttask.models.PatchedTask
 import com.example.api.tenant.projecttask.models.Task
 import jakarta.servlet.http.HttpServletRequest
+import kotlinx.serialization.serializer
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -39,17 +41,17 @@ class TenantProjectTaskController(
         servletRequest: HttpServletRequest,
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
-        @RequestBody body: Task,
-    ): ResponseEntity<IdTask> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectTaskCreateRequest(
                 tenantId = tenantId,
                 projectId = projectId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<Task>(), body, servletRequest),
             )
         val serviceResponse = service.create(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdTask>(), validStatusCodes = setOf(200, 201))
     }
 
     @PatchMapping(
@@ -62,18 +64,18 @@ class TenantProjectTaskController(
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
         @PathVariable("task_id") taskId: String,
-        @RequestBody body: PatchedTask,
-    ): ResponseEntity<IdTask> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectTaskPatchRequest(
                 tenantId = tenantId,
                 projectId = projectId,
                 taskId = taskId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<PatchedTask>(), body, servletRequest),
             )
         val serviceResponse = service.patch(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdTask>(), validStatusCodes = setOf(200))
     }
 
     @GetMapping("/project/{project_id}/task", produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -82,7 +84,7 @@ class TenantProjectTaskController(
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
         @RequestParam("done", required = false) done: Boolean? = null,
-    ): ResponseEntity<PagedResults<IdentifiedTask>> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectTaskListRequest(
@@ -91,7 +93,7 @@ class TenantProjectTaskController(
                 done = done,
             )
         val serviceResponse = service.list(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedTask>>(), validStatusCodes = setOf(200))
     }
 
     @GetMapping("/project/{project_id}/task/{task_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -100,7 +102,7 @@ class TenantProjectTaskController(
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
         @PathVariable("task_id") taskId: String,
-    ): ResponseEntity<IdentifiedTask> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectTaskGetRequest(
@@ -109,7 +111,7 @@ class TenantProjectTaskController(
                 taskId = taskId,
             )
         val serviceResponse = service.`get`(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedTask>(), validStatusCodes = setOf(200))
     }
 
     @GeneratedSecuredOperation("Tenant.ProjectTask.Complete", optional = true)
@@ -125,8 +127,8 @@ class TenantProjectTaskController(
         @PathVariable("task_id") taskId: String,
         @RequestParam("notify", required = false) notify: Boolean = true,
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
-        @RequestBody body: CompleteTaskRequest,
-    ): ResponseEntity<IdObject> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Tenant.ProjectTask.Complete", optional = true)
         val serviceRequest =
             TenantProjectTaskCompleteRequest(
@@ -135,9 +137,9 @@ class TenantProjectTaskController(
                 taskId = taskId,
                 notify = notify,
                 apiKey = apiKey,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<CompleteTaskRequest>(), body, servletRequest),
             )
         val serviceResponse = service.complete(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdObject>(), validStatusCodes = setOf(200))
     }
 }

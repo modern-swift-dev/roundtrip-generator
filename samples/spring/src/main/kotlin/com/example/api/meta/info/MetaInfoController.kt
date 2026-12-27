@@ -4,6 +4,7 @@ package com.example.api.meta.info
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.meta.shared.ApiMeta
 import jakarta.servlet.http.HttpServletRequest
+import kotlinx.serialization.serializer
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -24,10 +25,10 @@ class MetaInfoController(
     private val service: MetaInfoService,
 ) {
     @GetMapping("/api/meta", produces = [MediaType.APPLICATION_JSON_VALUE])
-    suspend fun `get`(servletRequest: HttpServletRequest): ResponseEntity<ApiMeta> {
+    suspend fun `get`(servletRequest: HttpServletRequest): ResponseEntity<ByteArray> {
 
         val serviceRequest = MetaInfoGetRequest()
         val serviceResponse = service.`get`(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<ApiMeta>(), validStatusCodes = setOf(200))
     }
 }

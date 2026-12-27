@@ -1169,6 +1169,36 @@ extension ApiTypeSchema {
         }
     }
 
+    /// The serializer of a JSON body of this type. `serializer<T>()` would write binary data in it as a list of numbers.
+    func kotlinSpringBootBodySerializer(options: KotlinSpringBootGeneratorOptions) -> (expression: String, imports: Set<String>) {
+        binaryKotlinSpringBootBodySerializer(basePackage: options.basePackage)
+            ?? ("serializer<\(kotlinSpringBootTypeName(options: options).declaration)>()", ["kotlinx.serialization.serializer"])
+    }
+
+    /// The serializer of binary data, or of lists and maps of it; nil for any other type.
+    private func binaryKotlinSpringBootBodySerializer(basePackage: String) -> (expression: String, imports: Set<String>)? {
+        switch self {
+            case .binary:
+                ("ByteArrayBase64Serializer", ["\(basePackage).ByteArrayBase64Serializer"])
+            case let .array(type):
+                type.binaryKotlinSpringBootBodySerializer(basePackage: basePackage).map { item in
+                    ("ListSerializer(\(item.expression))", item.imports.union(["kotlinx.serialization.builtins.ListSerializer"]))
+                }
+            case let .keyedByString(type, isOptional):
+                type.binaryKotlinSpringBootBodySerializer(basePackage: basePackage).map { value in
+                    var imports = value.imports.union(["kotlinx.serialization.builtins.MapSerializer", "kotlinx.serialization.serializer"])
+                    if isOptional {
+                        imports.insert("kotlinx.serialization.builtins.nullable")
+                    }
+                    return ("MapSerializer(serializer<String>(), \(value.expression)\(isOptional ? ".nullable" : ""))", imports)
+                }
+            case let .reference(_, _, _, _, dataType):
+                dataType?.binaryKotlinSpringBootBodySerializer(basePackage: basePackage)
+            default:
+                nil
+        }
+    }
+
     var declaredKotlinSpringBootTypeID: UUID? {
         switch self {
             case let .object(_, _, _, _, _, uuid),

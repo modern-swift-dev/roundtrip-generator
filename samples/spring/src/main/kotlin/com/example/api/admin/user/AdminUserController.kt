@@ -1,6 +1,7 @@
 // Generated code. Do not edit.
 package com.example.api.admin.user
 
+import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.PagedResults
 import com.example.api.PatchableValue
@@ -9,6 +10,7 @@ import com.example.api.admin.user.models.IdentifiedUser
 import com.example.api.admin.user.models.PatchedUser
 import com.example.api.admin.user.models.User
 import jakarta.servlet.http.HttpServletRequest
+import kotlinx.serialization.serializer
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -31,47 +33,47 @@ class AdminUserController(
     @PostMapping("/user", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun create(
         servletRequest: HttpServletRequest,
-        @RequestBody body: User,
-    ): ResponseEntity<IdUser> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminUserCreateRequest(
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<User>(), body, servletRequest),
             )
         val serviceResponse = service.create(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdUser>(), validStatusCodes = setOf(200, 201))
     }
 
     @PutMapping("/user/{user_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun update(
         servletRequest: HttpServletRequest,
         @PathVariable("user_id") userId: Long,
-        @RequestBody body: User,
-    ): ResponseEntity<IdUser> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminUserUpdateRequest(
                 userId = userId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<User>(), body, servletRequest),
             )
         val serviceResponse = service.update(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdUser>(), validStatusCodes = setOf(200))
     }
 
     @PatchMapping("/user/{user_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun patch(
         servletRequest: HttpServletRequest,
         @PathVariable("user_id") userId: Long,
-        @RequestBody body: PatchedUser,
-    ): ResponseEntity<IdUser> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminUserPatchRequest(
                 userId = userId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<PatchedUser>(), body, servletRequest),
             )
         val serviceResponse = service.patch(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdUser>(), validStatusCodes = setOf(200))
     }
 
     @DeleteMapping("/user/{user_id}")
@@ -92,27 +94,27 @@ class AdminUserController(
     suspend fun list(
         servletRequest: HttpServletRequest,
         @RequestParam("text", required = false) text: String? = null,
-    ): ResponseEntity<PagedResults<IdentifiedUser>> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminUserListRequest(
                 text = text,
             )
         val serviceResponse = service.list(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedUser>>(), validStatusCodes = setOf(200))
     }
 
     @GetMapping("/user/{user_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun `get`(
         servletRequest: HttpServletRequest,
         @PathVariable("user_id") userId: Long,
-    ): ResponseEntity<IdentifiedUser> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminUserGetRequest(
                 userId = userId,
             )
         val serviceResponse = service.`get`(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedUser>(), validStatusCodes = setOf(200))
     }
 }

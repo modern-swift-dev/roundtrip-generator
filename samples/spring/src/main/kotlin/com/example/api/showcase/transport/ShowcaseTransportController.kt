@@ -1,6 +1,7 @@
 // Generated code. Do not edit.
 package com.example.api.showcase.transport
 
+import com.example.api.GeneratedJson
 import com.example.api.GeneratedMultipartPart
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecuredOperation
@@ -10,6 +11,7 @@ import com.example.api.showcase.transport.models.DeleteReceiptRequest
 import com.example.api.showcase.transport.models.UploadReceipt
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.Part
+import kotlinx.serialization.serializer
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -41,7 +43,7 @@ class ShowcaseTransportController(
         @RequestPart("file", required = false) `file`: Part?,
         @RequestPart("metadata", required = false) metadata: Part?,
         @RequestPart("attachments", required = false) attachments: List<@JvmSuppressWildcards Part>?,
-    ): ResponseEntity<UploadReceipt> {
+    ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Showcase.Transport.UploadMultipart")
         val serviceRequest =
             ShowcaseTransportUploadMultipartRequest(
@@ -55,7 +57,7 @@ class ShowcaseTransportController(
                     ),
             )
         val serviceResponse = service.uploadMultipart(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 201))
     }
 
     @GeneratedSecuredOperation("Showcase.Transport.UploadFile")
@@ -64,7 +66,7 @@ class ShowcaseTransportController(
         servletRequest: HttpServletRequest,
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody(required = false) body: ByteArray = ByteArray(0),
-    ): ResponseEntity<UploadReceipt> {
+    ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Showcase.Transport.UploadFile")
         val serviceRequest =
             ShowcaseTransportUploadFileRequest(
@@ -72,7 +74,7 @@ class ShowcaseTransportController(
                 body = body,
             )
         val serviceResponse = service.uploadFile(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 201))
     }
 
     @GeneratedSecuredOperation("Showcase.Transport.UploadBinary")
@@ -99,15 +101,15 @@ class ShowcaseTransportController(
     suspend fun deleteWithBody(
         servletRequest: HttpServletRequest,
         @RequestHeader("Authorization", required = false) apiKey: String?,
-        @RequestBody body: DeleteReceiptRequest,
-    ): ResponseEntity<UploadReceipt> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Showcase.Transport.DeleteWithBody")
         val serviceRequest =
             ShowcaseTransportDeleteWithBodyRequest(
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<DeleteReceiptRequest>(), body, servletRequest),
             )
         val serviceResponse = service.deleteWithBody(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 202))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 202))
     }
 }

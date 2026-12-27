@@ -1,6 +1,7 @@
 // Generated code. Do not edit.
 package com.example.api.tenant.project
 
+import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
@@ -12,6 +13,7 @@ import com.example.api.tenant.project.models.IdentifiedProject
 import com.example.api.tenant.project.models.Project
 import com.example.api.tenant.shared.TenantStatus
 import jakarta.servlet.http.HttpServletRequest
+import kotlinx.serialization.serializer
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -45,16 +47,16 @@ class TenantProjectController(
     suspend fun create(
         servletRequest: HttpServletRequest,
         @RequestHeader("X-Tenant-Id") tenantId: String,
-        @RequestBody body: Project,
-    ): ResponseEntity<IdProject> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectCreateRequest(
                 tenantId = tenantId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<Project>(), body, servletRequest),
             )
         val serviceResponse = service.create(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 201))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdProject>(), validStatusCodes = setOf(200, 201))
     }
 
     @PutMapping("/project/{project_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -62,17 +64,17 @@ class TenantProjectController(
         servletRequest: HttpServletRequest,
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
-        @RequestBody body: Project,
-    ): ResponseEntity<IdProject> {
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectUpdateRequest(
                 tenantId = tenantId,
                 projectId = projectId,
-                body = body,
+                body = GeneratedJson.decodeBody(serializer<Project>(), body, servletRequest),
             )
         val serviceResponse = service.update(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdProject>(), validStatusCodes = setOf(200))
     }
 
     @DeleteMapping("/project/{project_id}")
@@ -97,7 +99,7 @@ class TenantProjectController(
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @RequestParam("status", required = false) status: List<String> = listOf("active"),
         @RequestParam("include_archived", required = false) includeArchived: Boolean = false,
-    ): ResponseEntity<List<IdentifiedProject>> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectListRequest(
@@ -106,7 +108,7 @@ class TenantProjectController(
                 includeArchived = includeArchived,
             )
         val serviceResponse = service.list(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<IdentifiedProject>>(), validStatusCodes = setOf(200))
     }
 
     @GetMapping("/project/{project_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -114,7 +116,7 @@ class TenantProjectController(
         servletRequest: HttpServletRequest,
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
-    ): ResponseEntity<IdentifiedProject> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectGetRequest(
@@ -122,7 +124,7 @@ class TenantProjectController(
                 projectId = projectId,
             )
         val serviceResponse = service.`get`(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedProject>(), validStatusCodes = setOf(200))
     }
 
     @GeneratedSecuredOperation("Tenant.Project.Archive")
@@ -134,7 +136,7 @@ class TenantProjectController(
         @RequestParam("cascade", required = false) cascade: Boolean = false,
         @RequestHeader("Idempotency-Key") idempotencyKey: String,
         @RequestHeader("Authorization", required = false) apiKey: String?,
-    ): ResponseEntity<IdObject> {
+    ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Tenant.Project.Archive")
         val serviceRequest =
             TenantProjectArchiveRequest(
@@ -145,6 +147,6 @@ class TenantProjectController(
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
             )
         val serviceResponse = service.archive(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200, 202))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdObject>(), validStatusCodes = setOf(200, 202))
     }
 }

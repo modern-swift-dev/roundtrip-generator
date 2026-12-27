@@ -1,0 +1,185 @@
+package com.example.wire
+
+import com.example.wire.wire.bodies.WireBodiesController
+import com.example.wire.wire.bodies.WireBodiesService
+import org.junit.jupiter.api.Assertions.assertArrayEquals
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.CsvSource
+import org.junit.jupiter.params.provider.MethodSource
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.SpringBootConfiguration
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
+import java.lang.reflect.InvocationHandler
+import java.lang.reflect.Proxy
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+import kotlin.reflect.full.memberProperties
+
+@SpringBootTest(classes = [JsonBodiesHttpTest.App::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class JsonBodiesHttpTest {
+    @Value("\${local.server.port}")
+    var port: Int = 0
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    @Import(WireBodiesController::class, GeneratedSerializationConfiguration::class)
+    class App {
+        /** Answers every operation with the body it received. */
+        @Bean
+        fun service(): WireBodiesService =
+            Proxy.newProxyInstance(
+                WireBodiesService::class.java.classLoader,
+                arrayOf(WireBodiesService::class.java),
+                InvocationHandler { _, _, arguments ->
+                    val request = arguments[0]
+                    received = request::class.memberProperties.single { it.name == "body" }.getter.call(request)
+                    failure?.let { throw it }
+                    GeneratedResponse(received)
+                },
+            ) as WireBodiesService
+    }
+
+    @BeforeEach
+    fun reset() {
+        received = null
+        failure = null
+    }
+
+    private fun post(
+        path: String,
+        body: String,
+    ): HttpResponse<String> =
+        HttpClient.newHttpClient().send(
+            HttpRequest
+                .newBuilder(URI("http://localhost:$port/wire/bodies/$path"))
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build(),
+            HttpResponse.BodyHandlers.ofString(),
+        )
+
+    private fun assertEchoes(
+        path: String,
+        body: String,
+    ) {
+        val response = post(path, body)
+        assertEquals("200 $body", "${response.statusCode()} ${response.body()}", path)
+        assertEquals("application/json", response.headers().firstValue("Content-Type").orElse(null), path)
+    }
+
+    @ParameterizedTest
+    @MethodSource("values")
+    fun aValueHasTheSameJsonAsABodyInAListInAMapAndAsAProperty(
+        name: String,
+        json: String,
+    ) {
+        assertEchoes("values", """{"$name":$json}""")
+        assertEchoes(name, json)
+        assertEchoes("$name/list", "[$json,$json]")
+        assertEchoes("$name/map", """{"a":$json}""")
+    }
+
+    @ParameterizedTest
+    @MethodSource("malformedValues")
+    fun aMalformedValueAnswers400(
+        name: String,
+        json: String,
+    ) {
+        for ((path, body) in listOf(
+            "values" to """{"$name":$json}""",
+            name to json,
+            "$name/list" to "[$json]",
+            "$name/map" to """{"a":$json}""",
+        )) {
+            assertEquals(400, post(path, body).statusCode(), "$path $body")
+            assertEquals(null, received, "$path $body reached the service")
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = ' ', quoteCharacter = '~', value = ["shape []", "shape {\"kind\":[\"circle\"]}", "values {", "string ~~", "int/list {}"])
+    fun aBodyOfAnotherShapeAnswers400(
+        path: String,
+        body: String,
+    ) {
+        assertEquals(400, post(path, body).statusCode())
+    }
+
+    @Test
+    fun aMapMayHoldNullsNextToBinaryData() = assertEchoes("binary/nullable-map", """{"a":"AQID","b":null}""")
+
+    @Test
+    fun theServiceReceivesTheValueRatherThanItsJson() {
+        post("string", "\"a\\\"b\"")
+        assertEquals("a\"b", received)
+
+        post("binary", "\"AQID\"")
+        assertArrayEquals(byteArrayOf(1, 2, 3), received as ByteArray)
+
+        post("uint/list", "[4294967295]")
+        assertEquals(listOf(UInt.MAX_VALUE), received)
+    }
+
+    @Test
+    fun anExceptionOfTheServiceStillAnswers500() {
+        failure = IllegalArgumentException("not the client's fault")
+
+        assertEquals(500, post("string", "\"abc\"").statusCode())
+        assertEquals("abc", received)
+    }
+
+    companion object {
+        @Volatile
+        private var received: Any? = null
+
+        @Volatile
+        private var failure: RuntimeException? = null
+
+        @JvmStatic
+        fun values(): List<Array<String>> =
+            listOf(
+                arrayOf("string", "\"abc\""),
+                arrayOf("string", "\"\""),
+                arrayOf("uuid", "\"0b0e4a5c-8f0f-4a55-9d53-6b7a3f1e2d4c\""),
+                arrayOf("url", "\"https://example.com/a?b=c\""),
+                arrayOf("binary", "\"AQID\""),
+                arrayOf("instant", "\"2024-01-02T03:04:05Z\""),
+                arrayOf("day", "\"2024-01-02\""),
+                arrayOf("time", "\"03:04:05\""),
+                arrayOf("int", "-5"),
+                arrayOf("double", "1.5"),
+                arrayOf("uint", "4294967295"),
+                arrayOf("uint64", "18446744073709551615"),
+                arrayOf("level", "2"),
+            )
+
+        @JvmStatic
+        fun malformedValues(): List<Array<String>> =
+            listOf(
+                arrayOf("string", "not json"),
+                arrayOf("string", "{}"),
+                arrayOf("uuid", "abc"),
+                arrayOf("url", "[]"),
+                arrayOf("binary", "\"***\""),
+                arrayOf("binary", "[1,2,3]"),
+                arrayOf("instant", "\"nope\""),
+                arrayOf("day", "\"2024-13-99\""),
+                arrayOf("time", "\"99:00\""),
+                arrayOf("int", "\"x\""),
+                arrayOf("int", "1.5"),
+                arrayOf("double", "{}"),
+                arrayOf("uint", "-1"),
+                arrayOf("uint", "4294967296"),
+                arrayOf("uint64", "18446744073709551616"),
+                arrayOf("level", "7"),
+            )
+    }
+}

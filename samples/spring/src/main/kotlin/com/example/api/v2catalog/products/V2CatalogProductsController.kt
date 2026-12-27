@@ -6,6 +6,7 @@ import com.example.api.ProductCategory
 import com.example.api.v2catalog.products.models.Money
 import com.example.api.v2catalog.products.models.Product
 import jakarta.servlet.http.HttpServletRequest
+import kotlinx.serialization.serializer
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -26,24 +27,24 @@ class V2CatalogProductsController(
     private val service: V2CatalogProductsService,
 ) {
     @GetMapping("/api/v2/categories", produces = [MediaType.APPLICATION_JSON_VALUE])
-    suspend fun listCategories(servletRequest: HttpServletRequest): ResponseEntity<List<ProductCategory>> {
+    suspend fun listCategories(servletRequest: HttpServletRequest): ResponseEntity<ByteArray> {
 
         val serviceRequest = V2CatalogProductsListCategoriesRequest()
         val serviceResponse = service.listCategories(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<ProductCategory>>(), validStatusCodes = setOf(200))
     }
 
     @GetMapping("/api/v2/products/{product_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun `get`(
         servletRequest: HttpServletRequest,
         @PathVariable("product_id") productId: String,
-    ): ResponseEntity<Product> {
+    ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             V2CatalogProductsGetRequest(
                 productId = productId,
             )
         val serviceResponse = service.`get`(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Product>(), validStatusCodes = setOf(200))
     }
 }

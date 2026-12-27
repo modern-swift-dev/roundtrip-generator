@@ -39,8 +39,10 @@ import org.springframework.http.HttpStatusCode
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.http.converter.HttpMessageConverters
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter
 import org.springframework.http.server.ServerHttpResponse
+import org.springframework.http.server.ServletServerHttpRequest
 import org.springframework.stereotype.Component
 import org.springframework.web.context.request.RequestAttributes
 import org.springframework.web.context.request.RequestContextHolder
@@ -63,8 +65,28 @@ object GeneratedJson {
         Json {
             ignoreUnknownKeys = true
         }
+
+    /**
+     * Decodes the JSON body of an operation, answering `400 Bad Request` when it is malformed. Controllers do this
+     * instead of Spring's message converters, which do not treat text and binary data as JSON.
+     */
+    fun <T> decodeBody(
+        serializer: KSerializer<T>,
+        body: ByteArray,
+        request: HttpServletRequest,
+    ): T =
+        try {
+            instance.decodeFromString(serializer, body.decodeToString())
+        } catch (exception: Exception) {
+            throw HttpMessageNotReadableException(
+                "Invalid JSON body: ${exception.message}",
+                exception,
+                ServletServerHttpRequest(request),
+            )
+        }
 }
 
+/** Lets the application's own controllers read and write generated models; generated controllers do not need it. */
 @Configuration
 class GeneratedSerializationConfiguration : WebMvcConfigurer {
     override fun configureMessageConverters(builder: HttpMessageConverters.ServerBuilder) {
@@ -128,8 +150,9 @@ object GeneratedResponseEntityEncoder {
 
     fun <T : Any> json(
         response: GeneratedResponse<T>,
+        serializer: KSerializer<T>,
         validStatusCodes: Set<Int>,
-    ): ResponseEntity<T> {
+    ): ResponseEntity<ByteArray> {
         validateStatus(response, validStatusCodes)
         if (!isBodyAllowed(response.status)) {
             return ResponseEntity
@@ -137,10 +160,11 @@ object GeneratedResponseEntityEncoder {
                 .headers(response.headers)
                 .build()
         }
+        val body = requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" }
         return ResponseEntity
             .status(response.status)
             .headers(response.headers)
-            .body(requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" })
+            .body(GeneratedJson.instance.encodeToString(serializer, body).encodeToByteArray())
     }
 
     fun binary(

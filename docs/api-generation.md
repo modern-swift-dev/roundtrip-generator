@@ -1271,6 +1271,14 @@ For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOption
 - Keep package names stable; generated imports are derived from `basePackage`.
 - Use JDK 25, as generated projects do. Event streams and message channels need virtual threads, which do not compile before JDK 21 and can still hold a platform thread while a send blocks before JDK 24.
 
+### Spring Boot JSON bodies
+
+Controllers read and write the bodies of `.json` operations with kotlinx.serialization themselves, not through Spring's message converters. So a whole body of any type, such as a string, binary data, or a list of dates, has the same JSON as a model property of that type, whatever converters the application configures.
+
+- A malformed body answers `400`. It throws Spring's `HttpMessageNotReadableException`, which your own `@ExceptionHandler` can handle. An exception of the service keeps its usual response, `500` unless you map it.
+- A type you map with `KotlinSpringBootTypeMapping` needs a kotlinx serializer when an operation uses it as a body, as it already does inside a model.
+- `GeneratedSerializationConfiguration` registers a converter for generated models. Generated controllers do not use it; it lets your own controllers read and return those models.
+
 ### Spring Boot security
 
 Controllers call `requireAuthorization` on your `GeneratedSecurityMiddleware` bean for `.secured` operations and `authorizeOptional` for `.optional` ones, before the service. Throw a `ResponseStatusException(HttpStatus.UNAUTHORIZED)` to reject a request. As soon as the package has such an operation, the application does not start until you declare that bean:
@@ -1408,7 +1416,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/swift-client-tests`: hand-written HTTP and WebSocket tests of the Swift client sample (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
-- `samples/spring`: Kotlin Spring Boot server project.
+- `samples/spring`: Kotlin Spring Boot server project. Its `com.example.wire` package is a second contract, `samples/cli/src/SpringWire.swift`, that only the tests serve: they send every kind of value to it and compare the raw HTTP exchange.
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
 - `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
@@ -1418,6 +1426,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Spring Boot controllers read and write JSON bodies themselves
+
+Generated Spring Boot controllers used to leave JSON bodies to Spring's message converters. A malformed date, time, integer enum or binary value got a `500`, and some whole bodies were not the JSON that the contract describes: strings, UUIDs, URLs and binary data, and dates and unsigned integers, also in lists and maps. After regenerating, malformed bodies get a `400` and every body has the JSON of the same type in a model. A client written for the old form, such as one that sends a bare string without quotes, has to send JSON. Controller methods now take and return `ByteArray` for these bodies, which only matters to code that calls a controller or wraps its body, such as a `RequestBodyAdvice`. See [Spring Boot JSON bodies](#spring-boot-json-bodies).
 
 ### Vapor security and services see the same headers and cookies
 
