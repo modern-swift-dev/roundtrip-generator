@@ -28,6 +28,7 @@ import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -159,6 +160,13 @@ class EventStreamTest {
             val request = server.takeRequest()
             assertEquals("/showcase/events/notifications?channel=ops", request.path)
             assertEquals("6", request.getHeader("Last-Event-ID"))
+        }
+
+    @Test fun anEmptyLastEventIdIsNotSent() =
+        runBlocking {
+            server.enqueue(eventStream(""))
+            service().watchNotifications(channel = "ops", lastEventId = "").toList()
+            assertNull(server.takeRequest().getHeader("Last-Event-ID"))
         }
 
     @Test fun streamStripsOneLeadingByteOrderMark() =

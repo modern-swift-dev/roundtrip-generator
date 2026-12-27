@@ -193,7 +193,6 @@ struct KotlinAndroidOperationEmitter {
             "override \(nextPageMethodDeclaration(includeDefaults: false)) {"
             Indentation {
                 requestConstruction()
-                "val next = currentPage.next ?: throw ApiError.InvalidUrl"
                 if operation.security != .unsecured {
                     "val adaptedRequest = \(adaptedRequestExpression)"
                 }
@@ -201,8 +200,8 @@ struct KotlinAndroidOperationEmitter {
                 Indentation {
                     "request = NextPageRequest("
                     Indentation {
-                        "next = next,"
-                        "headers = \(requestArgument).toApiRequest().headers,"
+                        "next = currentPage.next,"
+                        "request = \(requestArgument),"
                     }
                     "),"
                     "responseType = \(responseType),"
@@ -524,7 +523,7 @@ struct KotlinAndroidOperationEmitter {
     private func headersFunction() -> String {
         let headers = operation.expandedParameters.filter { $0.location == .header }
         let cookies = operation.expandedParameters.filter { $0.location == .cookie }
-        let lastEventId = isResumable ? ["lastEventId?.let { values[\"Last-Event-ID\"] = it }"] : []
+        let lastEventId = isResumable ? ["lastEventId?.takeIf { it.isNotEmpty() }?.let { values[\"Last-Event-ID\"] = it }"] : []
         return mapFunction(name: "headers", parameters: headers, additionalLines: cookieHeaderLines(cookies) + lastEventId)
     }
 
@@ -664,8 +663,8 @@ struct KotlinAndroidApiServiceEmitter {
         Block {
             "private data class NextPageRequest("
             Indentation {
-                "val next: String,"
-                "val headers: Map<String, String>,"
+                "val next: String?,"
+                "val request: ApiRequestConvertible,"
             }
             ") : ApiRequestConvertible {"
             Indentation {
@@ -674,8 +673,8 @@ struct KotlinAndroidApiServiceEmitter {
                     "ApiRequest("
                     Indentation {
                         "method = \"GET\","
-                        "path = ApiRequestPath.NextPage(next = next),"
-                        "headers = headers,"
+                        "path = ApiRequestPath.NextPage(next = next ?: throw ApiError.InvalidUrl),"
+                        "headers = request.toApiRequest().headers,"
                         "accept = \"application/json\","
                     }
                     ")"

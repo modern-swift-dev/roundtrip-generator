@@ -157,7 +157,11 @@ class RequestTargetTest {
             for (value in listOf("é", "日本", "a\r\nX-Other: b", "\u007f")) {
                 val failure =
                     runCatching {
-                        ShowcaseParametersApiService(client).echoValues(pathNumbers = listOf(1), count = 1, headerText = value)
+                        ShowcaseParametersApiService(client).echoValues(
+                            pathNumbers = listOf(1),
+                            count = 1,
+                            headerText = value,
+                        )
                     }.exceptionOrNull()
                 assertEquals(ApiError.InvalidHeaderValue("X-Text"), failure)
             }

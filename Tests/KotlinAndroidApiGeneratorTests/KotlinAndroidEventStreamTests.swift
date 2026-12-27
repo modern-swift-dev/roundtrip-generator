@@ -100,7 +100,7 @@ struct KotlinAndroidEventStreamTests {
         #expect(service.contains("import com.example.api.StreamMessage"))
         let operation = try generatedFile("/live/feed/WatchOperation.kt", watch: watch)
         #expect(operation.contains("val lastEventId: String? = null,"))
-        #expect(operation.contains("lastEventId?.let { values[\"Last-Event-ID\"] = it }"))
+        #expect(operation.contains("lastEventId?.takeIf { it.isNotEmpty() }?.let { values[\"Last-Event-ID\"] = it }"))
     }
 
     @Test func `mocks record stream calls and fail without a handler`() throws {

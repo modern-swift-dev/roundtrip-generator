@@ -41,6 +41,7 @@ import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -584,6 +585,9 @@ sealed class ApiError(message: String) : Exception(message) {
     /** The value of the header [name] is not printable ASCII, which servers would not all read as it was sent. */
     data class InvalidHeaderValue(val name: String) : ApiError("The value of the header $name is not printable ASCII")
 
+    /** The multipart body has no part [name], which the operation requires. */
+    data class MissingRequiredPart(val name: String) : ApiError("The required multipart part $name is missing")
+
     /** The server answered with a status the operation does not accept. [response] carries its headers and, when it could be read, its body. */
     data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
 }
@@ -630,11 +634,10 @@ data class MultipartBody(
     val parts: Map<String, Part> = emptyMap(),
     val additionalParts: List<Pair<String, Part>> = emptyList(),
 ) {
-    /** Returns this body, or throws an [IllegalArgumentException] naming the first of [names] it has no part for. */
+    /** Returns this body, or throws [ApiError.MissingRequiredPart] for the first of [names] it has no part for. */
     fun requireParts(vararg names: String): MultipartBody {
-        for (name in names) {
-            require(name in parts || additionalParts.any { it.first == name }) { "The required multipart part $name is missing" }
-        }
+        val missing = names.firstOrNull { name -> name !in parts && additionalParts.none { it.first == name } }
+        if (missing != null) throw ApiError.MissingRequiredPart(missing)
         return this
     }
 
@@ -786,7 +789,7 @@ class KtorRestClient(
     private val apiKeyProvider: ApiKeyProvider,
     private val bodyCodec: BodyCodec = JsonBodyCodec(),
     private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
-    private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
+    private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST),
     private val eventStreamIdleTimeout: Duration = 60.seconds,
     private val maxChannelMessageSize: Int = 1_048_576,
     private val channelMessageBufferSize: Int = 64,
@@ -814,19 +817,19 @@ class KtorRestClient(
 
     override suspend fun apiKey(): String? = apiKeyProvider.apiKey()?.takeIf { it.isNotBlank() }
 
-    override suspend fun requireApiKey(): String = apiKey() ?: throwError(ApiError.ApiKeyRequired)
+    override suspend fun requireApiKey(): String = apiKey() ?: publishingErrors { throw ApiError.ApiKeyRequired }
 
     override suspend fun execute(
         request: ApiRequestConvertible,
         validStatusCodes: Set<Int>,
-    ): ApiResponse = executeRaw(request.toApiRequest(), validStatusCodes)
+    ): ApiResponse = executeRaw(request, validStatusCodes)
 
     override suspend fun <T> execute(
         request: ApiRequestConvertible,
         responseType: ApiResponseType<T>,
         validStatusCodes: Set<Int>,
     ): ApiOperationResult<T> {
-        val response = executeRaw(request.toApiRequest(), validStatusCodes)
+        val response = executeRaw(request, validStatusCodes)
         return ApiOperationResult(bodyCodec.decode(response, responseType), response)
     }
 
@@ -834,7 +837,7 @@ class KtorRestClient(
         request: ApiRequestConvertible,
         progress: ApiProgress?,
         validStatusCodes: Set<Int>,
-    ): ApiResponse = executeRaw(request.toApiRequest(), validStatusCodes, progress)
+    ): ApiResponse = executeRaw(request, validStatusCodes, progress)
 
     override suspend fun <T> upload(
         request: ApiRequestConvertible,
@@ -850,7 +853,7 @@ class KtorRestClient(
         request: ApiRequestConvertible,
         progress: ApiProgress?,
         validStatusCodes: Set<Int>,
-    ): ApiResponse = executeRaw(request.toApiRequest(), validStatusCodes, progress)
+    ): ApiResponse = executeRaw(request, validStatusCodes, progress)
 
     override suspend fun <T> postMultipart(
         request: ApiRequestConvertible,
@@ -893,7 +896,7 @@ class KtorRestClient(
                             val statusCode = response.status.value
                             if (statusCode !in validStatusCodes) {
                                 val body = withTimeoutOrNull(eventStreamIdleTimeout) { response.bodyAsBytes() }
-                                throwError(ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body)))
+                                throw ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body))
                             }
                             val headers = response.headers.entries().associate { it.key to it.value }
                             val dataDecoder =
@@ -931,6 +934,7 @@ class KtorRestClient(
                         }
                 }
             } catch (failure: Throwable) {
+                if (failure is ApiError) errorFlow.emit(failure)
                 // Closing instead of throwing delivers the events sent before the failure first.
                 close(failure)
             }
@@ -941,67 +945,66 @@ class KtorRestClient(
         validStatusCodes: Set<Int>,
         clientMessageSerializer: KSerializer<C>,
         serverMessageSerializer: KSerializer<S>,
-    ): MessageChannel<C, S> {
-        val apiRequest = request.toApiRequest()
-        val opened = CompletableDeferred<MessageChannel<C, S>>()
-        // The connection outlives this call, so it runs in the client's scope until the channel ends.
-        val connection =
-            webSocketClient.launch {
-                try {
-                    webSocketClient
-                        .prepareRequest {
-                            configure(apiRequest)
-                            url.protocol = if (url.protocol.isSecure()) URLProtocol.WSS else URLProtocol.WS
-                            // An open channel has no idle timeout: servers ping it and engines answer.
-                            timeout {
-                                requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
-                                socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+    ): MessageChannel<C, S> =
+        publishingErrors {
+            val apiRequest = request.toApiRequest()
+            val opened = CompletableDeferred<MessageChannel<C, S>>()
+            // The connection outlives this call, so it runs in the client's scope until the channel ends.
+            val connection =
+                webSocketClient.launch {
+                    try {
+                        webSocketClient
+                            .prepareRequest {
+                                configure(apiRequest)
+                                url.protocol = if (url.protocol.isSecure()) URLProtocol.WSS else URLProtocol.WS
+                                // An open channel has no idle timeout: servers ping it and engines answer.
+                                timeout {
+                                    requestTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                                    socketTimeoutMillis = HttpTimeoutConfig.INFINITE_TIMEOUT_MS
+                                }
+                            }.execute { response ->
+                                val statusCode = response.status.value
+                                if (statusCode !in validStatusCodes) {
+                                    // Darwin keeps a refused handshake open until its response is cancelled.
+                                    response.cancel()
+                                    opened.completeExceptionally(ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body = null)))
+                                    return@execute
+                                }
+                                val channel =
+                                    KtorMessageChannel(
+                                        session = response.body<DefaultClientWebSocketSession>(),
+                                        clientMessageSerializer = clientMessageSerializer,
+                                        serverMessageSerializer = serverMessageSerializer,
+                                        maxMessageSize = maxChannelMessageSize,
+                                        bufferSize = channelMessageBufferSize,
+                                    )
+                                opened.complete(channel)
+                                channel.receiveUntilClosed()
                             }
-                        }.execute { response ->
-                            val statusCode = response.status.value
-                            if (statusCode !in validStatusCodes) {
-                                // Darwin keeps a refused handshake open until its response is cancelled.
-                                response.cancel()
-                                opened.completeExceptionally(ApiError.UnexpectedStatusCode(statusCode, response.toApiResponse(body = null)))
-                                return@execute
-                            }
-                            val channel =
-                                KtorMessageChannel(
-                                    session = response.body<DefaultClientWebSocketSession>(),
-                                    clientMessageSerializer = clientMessageSerializer,
-                                    serverMessageSerializer = serverMessageSerializer,
-                                    maxMessageSize = maxChannelMessageSize,
-                                    bufferSize = channelMessageBufferSize,
-                                )
-                            opened.complete(channel)
-                            channel.receiveUntilClosed()
-                        }
-                } catch (failure: Throwable) {
-                    opened.completeExceptionally(failure)
+                    } catch (failure: Throwable) {
+                        opened.completeExceptionally(failure)
+                    }
                 }
+            try {
+                opened.await()
+            } catch (failure: Throwable) {
+                connection.cancel()
+                throw failure
             }
-        return try {
-            opened.await()
-        } catch (error: ApiError) {
-            throwError(error)
-        } catch (failure: Throwable) {
-            connection.cancel()
-            throw failure
         }
-    }
 
     private suspend fun executeRaw(
-        apiRequest: ApiRequest,
+        request: ApiRequestConvertible,
         validStatusCodes: Set<Int>,
         progress: ApiProgress? = null,
-    ): ApiResponse {
-        val ktorResponse = httpClient.request { configure(apiRequest, progress) }
-        val response = ktorResponse.toApiResponse(ktorResponse.bodyAsBytes())
-        if (response.statusCode !in validStatusCodes) {
-            throwError(ApiError.UnexpectedStatusCode(response.statusCode, response))
+    ): ApiResponse =
+        publishingErrors {
+            val apiRequest = request.toApiRequest()
+            val ktorResponse = httpClient.request { configure(apiRequest, progress) }
+            val response = ktorResponse.toApiResponse(ktorResponse.bodyAsBytes())
+            if (response.statusCode !in validStatusCodes) throw ApiError.UnexpectedStatusCode(response.statusCode, response)
+            response
         }
-        return response
-    }
 
     private fun HttpResponse.toApiResponse(body: ByteArray?): ApiResponse =
         ApiResponse(
@@ -1029,7 +1032,7 @@ class KtorRestClient(
             url.parameters.append(name, value)
         }
         for ((name, value) in effectiveHeaders) {
-            if (!value.isHeaderValue()) throwError(ApiError.InvalidHeaderValue(name))
+            if (!value.isHeaderValue()) throw ApiError.InvalidHeaderValue(name)
             header(name, value)
         }
         if (effectiveHeaders.keys.none { it.equals("Accept", ignoreCase = true) }) {
@@ -1043,10 +1046,14 @@ class KtorRestClient(
         applyBody(apiRequest)
     }
 
-    private suspend fun throwError(error: ApiError): Nothing {
-        errorFlow.emit(error)
-        throw error
-    }
+    /** Runs a call and publishes the [ApiError] it fails with. */
+    private suspend fun <T> publishingErrors(call: suspend () -> T): T =
+        try {
+            call()
+        } catch (error: ApiError) {
+            errorFlow.emit(error)
+            throw error
+        }
 
     private suspend fun resolveUrl(path: ApiRequestPath): Url =
         when (path) {

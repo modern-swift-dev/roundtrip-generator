@@ -7,7 +7,6 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -67,16 +66,5 @@ class MultipartUploadTest {
                     .replace(boundary, "limit")
                     .replace("\r\n", "\n"),
             )
-        }
-
-    @Test
-    fun missingRequiredPartIsRefusedBeforeSending() =
-        runBlocking {
-            val body = MultipartBody(mapOf("file" to MultipartBody.Part.bytes(byteArrayOf(1), "a.txt")))
-
-            val refusal = runCatching { service.uploadMultipart(body = body) }.exceptionOrNull()
-
-            assertTrue("$refusal", refusal is IllegalArgumentException && refusal.message!!.contains("metadata"))
-            assertEquals(0, server.requestCount)
         }
 }

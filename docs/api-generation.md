@@ -328,7 +328,7 @@ upload
     .withMaxMultipartParts(["file": 5])
 ```
 
-Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. The Kotlin clients throw an `IllegalArgumentException` that names the missing part, and send a part's content type only when you give one. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
+Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. The Kotlin clients throw `ApiError.MissingRequiredPart`, which names the missing part, and send a part's content type only when you give one. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
 
 The media type of a `.binary(mimeType:)` body can be a wildcard, such as `image/*`:
 
@@ -709,6 +709,10 @@ The generated project builds for Android and for iOS: the `iosArm64` and `iosSim
 
 The standalone project also configures Android host tests (`withHostTest {}`) with kotlin-test, kotlinx-coroutines-test and a Ktor CIO server, so handwritten tests in `generated-api/src/androidHostTest/kotlin` can exercise the client over real HTTP. Generation never overwrites those files because they have no managed header.
 
+### Errors
+
+Every `ApiError` a call throws is also published once on the client's shared `errors` flow. These are the failures the generated runtime detects: a missing API key, an invalid path value or header value, a missing next page, a missing required part, and an unexpected status. `errors` keeps the latest 64 errors for a slow collector and drops older ones, so observing it never delays a call. Failures of the Ktor engine, of your providers and of the `BodyCodec` reach the caller as their own exceptions and are not published.
+
 ### Swift names
 
 Kotlin/Native exports each class under its simple name and appends underscores to later classes of the same name, in declaration order, so adding an operation could rename existing types in Swift. Generated declarations set their own Swift and Objective-C name with `@ObjCName`, prefixed by the module and service they are generated in:
@@ -800,7 +804,7 @@ val client = createRestClient(
 )
 ```
 
-Pass this client to the generated service implementation. Each service interface exposes suspend functions with named, typed parameters and request bodies, including schema defaults. Typed responses return `ApiOperationResult<T>`: `value` contains the decoded model, and `response` retains status, headers, MIME type, and body bytes. Binary and bodyless operations return `ApiResponse`. Calls enforce the operation's declared acceptable statuses, including explicitly accepted non-2xx responses; coroutine cancellation propagates to the caller. Observe the client's shared `errors` flow for API failures.
+Pass this client to the generated service implementation. Each service interface exposes suspend functions with named, typed parameters and request bodies, including schema defaults. Typed responses return `ApiOperationResult<T>`: `value` contains the decoded model, and `response` retains status, headers, MIME type, and body bytes. Binary and bodyless operations return `ApiResponse`. Calls enforce the operation's declared acceptable statuses, including explicitly accepted non-2xx responses; coroutine cancellation propagates to the caller. Every failed call throws an `ApiError`, which the client's shared `errors` flow also publishes once: `InvalidRequest`, `Transport` and `Decoding` carry the original exception as their `cause`, including one your providers throw. A message channel that fails after it opened throws from `send` and `incoming` only. `errors` keeps the latest 64 errors for a slow collector and drops older ones, so observing it never delays a call.
 
 Event-stream operations return a cold `Flow<XOperation.Event>`, where `Event` is a sealed interface with a data class per event that carries `data`, and a data object per event without data. Resumable operations take an optional `lastEventId`, sent as `Last-Event-ID`, and return `Flow<StreamMessage<Event>>` whose `id` is the last event ID received. Collecting the flow opens the connection; errors before the first event throw the usual `ApiError` from `collect`. The runtime parses the stream on `Dispatchers.IO` without an SSE library, skips undeclared event names, ends the flow with `ApiError.Decoding` for an undecodable payload and `ApiError.Transport` when the connection drops, ignores `retry:`, and never reconnects. Cancelling the collector cancels the OkHttp call. Stream calls use `eventStreamIdleTimeout` (default `60.seconds`) as their read timeout: a stream that receives no bytes for that long fails with `ApiError.Transport`. Keep-alive comments count as bytes, so a server must send one more often than the timeout. The call timeout stays disabled, so a healthy stream can stay open indefinitely. Pass `eventStreamIdleTimeout` to `createRestClient(...)` or `apiKoinModule(...)` to change it. It must be between one millisecond and `Int.MAX_VALUE` milliseconds (about 24.8 days), the range OkHttp accepts, or `Duration.INFINITE` to disable it; a value that rounds down to zero is rejected rather than silently disabling idle detection. A `RestClient` implementation that predates streams still compiles without overriding `stream`. Collecting one of its event-stream operations throws `UnsupportedOperationException`, because a buffered `execute` cannot deliver an open-ended stream.
 
@@ -1612,7 +1616,11 @@ The Kotlin Multiplatform client used to leave JSON request bodies to the `Conten
 
 ### Kotlin uploads are complete and well-formed
 
-The Kotlin Multiplatform client now writes one `Content-Disposition` with one name per part, so servers receive its uploads. Both Kotlin clients check required parts on every multipart operation, also when none is optional: declare a part you leave out with `withOptionalMultipartParts`. The Android client no longer labels a part without a content type as `application/octet-stream`; pass `contentType` if your server needs it.
+The Kotlin Multiplatform client now writes one `Content-Disposition` with one name per part, so servers receive its uploads. Both Kotlin clients check required parts on every multipart operation, also when none is optional, and throw `ApiError.MissingRequiredPart` for a missing one: declare a part you leave out with `withOptionalMultipartParts`. The Android client no longer labels a part without a content type as `application/octet-stream`; pass `contentType` if your server needs it.
+
+### Kotlin clients publish every `ApiError` without blocking calls
+
+A collector of a Kotlin client's `errors` flow that is slow or stuck no longer stops API calls: the flow keeps the latest 64 errors and drops older ones. Both clients now also publish an invalid path value and a missing next page. In the Android client, an exception from your `ApiKeyProvider` becomes an `ApiError` (`Transport` for an `IOException`, `InvalidRequest` otherwise), so catch that instead of the exception itself. `ApiError` gains `MissingRequiredPart`; a `when` over every `ApiError` must handle it.
 
 ### Kotlin Multiplatform status errors carry the response
 

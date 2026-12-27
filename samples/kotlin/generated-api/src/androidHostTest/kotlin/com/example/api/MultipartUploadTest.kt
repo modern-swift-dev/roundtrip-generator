@@ -18,7 +18,6 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
-import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
@@ -68,9 +67,9 @@ class MultipartUploadTest {
         withServer { client, bodies ->
             val request = UploadMultipartOperation.Request().withFile(MultipartBody.Part.bytes(byteArrayOf(1), "a.txt"))
 
-            val refusal = assertFailsWith<IllegalArgumentException> { ShowcaseTransportApiService(client).uploadMultipart(request) }
+            val refusal = assertFailsWith<ApiError.MissingRequiredPart> { ShowcaseTransportApiService(client).uploadMultipart(request) }
 
-            assertContains(refusal.message.orEmpty(), "metadata")
+            assertEquals("metadata", refusal.name)
             assertEquals(0, bodies.size)
         }
 

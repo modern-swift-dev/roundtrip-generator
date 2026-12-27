@@ -147,7 +147,7 @@ struct KotlinEventStreamTests {
                 val lastEventId: String? = null,
             ) : ApiRequestConvertible {
         """))
-        #expect(operation.contains(#"lastEventId?.let { values["Last-Event-ID"] = it }"#))
+        #expect(operation.contains(#"lastEventId?.takeIf { it.isNotEmpty() }?.let { values["Last-Event-ID"] = it }"#))
         #expect(service.contains("fun watch(request: WatchOperation.Request): Flow<StreamMessage<WatchOperation.Event>>"))
         #expect(service.contains("""
                         decodeEvent = WatchOperation::decodeEvent,
@@ -192,6 +192,7 @@ struct KotlinEventStreamTests {
         #expect(runtime.contains("decodeEvent(event, dataDecoder)?.let { send(StreamMessage(it, event.id)) }"))
         #expect(runtime.contains("""
                     } catch (failure: Throwable) {
+                        if (failure is ApiError) errorFlow.emit(failure)
                         // Closing instead of throwing delivers the events sent before the failure first.
                         close(failure)
                     }

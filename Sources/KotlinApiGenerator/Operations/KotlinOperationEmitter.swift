@@ -175,7 +175,6 @@ struct KotlinOperationEmitter {
         return Block {
             "override \(nextPageMethodSignature()) {"
             Indentation {
-                "val next = currentPage.next ?: throw ApiError.InvalidUrl"
                 if operation.security != .unsecured {
                     "val adaptedRequest = \(adaptedRequestExpression)"
                 }
@@ -183,8 +182,8 @@ struct KotlinOperationEmitter {
                 Indentation {
                     "request = NextPageRequest("
                     Indentation {
-                        "next = next,"
-                        "headers = \(requestArgument).toApiRequest().headers,"
+                        "next = currentPage.next,"
+                        "request = \(requestArgument),"
                     }
                     "),"
                     "responseType = \(responseType),"
@@ -473,7 +472,7 @@ struct KotlinOperationEmitter {
     private func headersFunction() -> String {
         let headers = operation.expandedParameters.filter { $0.location == .header }
         let cookies = operation.expandedParameters.filter { $0.location == .cookie }
-        let lastEventIdHeader = isResumableEventStream ? [#"lastEventId?.let { values["Last-Event-ID"] = it }"#] : []
+        let lastEventIdHeader = isResumableEventStream ? [#"lastEventId?.takeIf { it.isNotEmpty() }?.let { values["Last-Event-ID"] = it }"#] : []
         return mapFunction(name: "headers", parameters: headers, additionalLines: cookieHeaderLines(cookies) + lastEventIdHeader)
     }
 
@@ -623,8 +622,8 @@ struct KotlinApiServiceEmitter {
         Block {
             "private data class NextPageRequest("
             Indentation {
-                "val next: String,"
-                "val headers: Map<String, String>,"
+                "val next: String?,"
+                "val request: ApiRequestConvertible,"
             }
             ") : ApiRequestConvertible {"
             Indentation {
@@ -633,8 +632,8 @@ struct KotlinApiServiceEmitter {
                     "ApiRequest("
                     Indentation {
                         "method = \"GET\","
-                        "path = ApiRequestPath.NextPage(next = next),"
-                        "headers = headers,"
+                        "path = ApiRequestPath.NextPage(next = next ?: throw ApiError.InvalidUrl),"
+                        "headers = request.toApiRequest().headers,"
                         "accept = \"application/json\","
                     }
                     ")"

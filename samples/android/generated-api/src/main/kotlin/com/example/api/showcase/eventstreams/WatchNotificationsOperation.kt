@@ -39,7 +39,7 @@ object WatchNotificationsOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            lastEventId?.let { values["Last-Event-ID"] = it }
+            lastEventId?.takeIf { it.isNotEmpty() }?.let { values["Last-Event-ID"] = it }
             return values
         }
     }

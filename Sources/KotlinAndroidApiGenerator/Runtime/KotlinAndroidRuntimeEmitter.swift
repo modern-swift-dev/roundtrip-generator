@@ -14,6 +14,9 @@ struct KotlinAndroidRuntimeEmitter {
                 "java.util.concurrent.TimeUnit",
                 "kotlinx.coroutines.CancellationException",
                 "kotlinx.coroutines.CompletableDeferred",
+                "kotlinx.coroutines.CopyableThrowable",
+                "kotlinx.coroutines.ExperimentalCoroutinesApi",
+                "kotlinx.coroutines.channels.BufferOverflow",
                 "kotlinx.coroutines.channels.Channel",
                 "kotlinx.coroutines.CoroutineStart",
                 "kotlinx.coroutines.Dispatchers",
@@ -406,18 +409,35 @@ struct KotlinAndroidRuntimeEmitter {
             ): T
         }
 
-        sealed class ApiError(message: String, cause: Throwable? = null) : Exception(message, cause) {
+        @OptIn(ExperimentalCoroutinesApi::class)
+        sealed class ApiError(message: String, cause: Throwable? = null) :
+            Exception(message, cause?.uncopied()),
+            CopyableThrowable<ApiError> {
+            /** Keeps coroutine debugging, which unit tests run with, from wrapping this error in a copy of itself. */
+            final override fun createCopy(): ApiError? = null
+
             data object ApiKeyRequired : ApiError("API key is required")
             data object InvalidUrl : ApiError("Invalid URL")
             data object RequestEncodingFailed : ApiError("Request encoding failed")
 
             /** The value of the header [name] is not printable ASCII, which servers would not all read as it was sent. */
             data class InvalidHeaderValue(val name: String) : ApiError("The value of the header $name is not printable ASCII")
+
+            /** The multipart body has no part [name], which the operation requires. */
+            data class MissingRequiredPart(val name: String) : ApiError("The required multipart part $name is missing")
+
             class InvalidRequest(cause: Throwable) : ApiError("Invalid request", cause)
             class Transport(cause: Throwable) : ApiError("HTTP transport failed", cause)
             class Decoding(cause: Throwable) : ApiError("Response decoding failed", cause)
             data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
         }
+
+        /**
+         * The exception as it was thrown. Coroutine debugging, which unit tests run with, passes exceptions between
+         * coroutines as a copy of the same class, with its own frames, that is caused by the original.
+         */
+        private fun Throwable.uncopied(): Throwable =
+            cause?.takeIf { it.javaClass == javaClass && stackTrace.any { frame -> frame.className.startsWith("_COROUTINE.") } } ?: this
 
         /**
          * A message channel opened by an accepted WebSocket handshake: it sends client messages, delivers server
@@ -461,11 +481,10 @@ struct KotlinAndroidRuntimeEmitter {
             val parts: Map<String, Part> = emptyMap(),
             val additionalParts: List<Pair<String, Part>> = emptyList(),
         ) {
-            /** Returns this body, or throws an [IllegalArgumentException] naming the first of [names] it has no part for. */
+            /** Returns this body, or throws [ApiError.MissingRequiredPart] for the first of [names] it has no part for. */
             fun requireParts(vararg names: String): MultipartBody {
-                for (name in names) {
-                    require(name in parts || additionalParts.any { it.first == name }) { "The required multipart part $name is missing" }
-                }
+                val missing = names.firstOrNull { name -> name !in parts && additionalParts.none { it.first == name } }
+                if (missing != null) throw ApiError.MissingRequiredPart(missing)
                 return this
             }
 
@@ -674,7 +693,7 @@ struct KotlinAndroidRuntimeEmitter {
             private val apiKeyProvider: ApiKeyProvider = ApiKeyProvider { null },
             bodyCodec: BodyCodec? = null,
             private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
-            private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
+            private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST),
             private val json: Json = Json { ignoreUnknownKeys = true },
             eventStreamIdleTimeout: Duration = 60.seconds,
             private val maxChannelMessageSize: Int = 1_048_576,
@@ -714,21 +733,21 @@ struct KotlinAndroidRuntimeEmitter {
 
             override val errors: SharedFlow<ApiError> = errorFlow
 
-            override suspend fun apiKey(): String? = apiKeyProvider.apiKey()?.takeIf { it.isNotBlank() }
+            override suspend fun apiKey(): String? = guarded { apiKeyProvider.apiKey() }?.takeIf { it.isNotBlank() }
 
             override suspend fun requireApiKey(): String = apiKey() ?: throwError(ApiError.ApiKeyRequired)
 
             override suspend fun execute(
                 request: ApiRequestConvertible,
                 validStatusCodes: Set<Int>,
-            ): ApiResponse = executeRaw(request.toApiRequest(), validStatusCodes)
+            ): ApiResponse = executeRaw(request, validStatusCodes)
 
             override suspend fun <T> execute(
                 request: ApiRequestConvertible,
                 responseType: ApiResponseType<T>,
                 validStatusCodes: Set<Int>,
             ): ApiOperationResult<T> {
-                val response = executeRaw(request.toApiRequest(), validStatusCodes)
+                val response = executeRaw(request, validStatusCodes)
                 return ApiOperationResult(decode(response, responseType), response)
             }
 
@@ -736,7 +755,7 @@ struct KotlinAndroidRuntimeEmitter {
                 request: ApiRequestConvertible,
                 progress: ApiProgress?,
                 validStatusCodes: Set<Int>,
-            ): ApiResponse = executeRaw(request.toApiRequest(), validStatusCodes, progress)
+            ): ApiResponse = executeRaw(request, validStatusCodes, progress)
 
             override suspend fun <T> upload(
                 request: ApiRequestConvertible,
@@ -752,7 +771,7 @@ struct KotlinAndroidRuntimeEmitter {
                 request: ApiRequestConvertible,
                 progress: ApiProgress?,
                 validStatusCodes: Set<Int>,
-            ): ApiResponse = executeRaw(request.toApiRequest(), validStatusCodes, progress)
+            ): ApiResponse = executeRaw(request, validStatusCodes, progress)
 
             override suspend fun <T> postMultipart(
                 request: ApiRequestConvertible,
@@ -898,14 +917,14 @@ struct KotlinAndroidRuntimeEmitter {
                 }
 
             private suspend fun executeRaw(
-                apiRequest: ApiRequest,
+                request: ApiRequestConvertible,
                 validStatusCodes: Set<Int>,
                 progress: ApiProgress? = null,
             ): ApiResponse = withContext(Dispatchers.IO) {
                 val uploads = UploadStreams()
                 try {
                     guarded {
-                        val prepared = prepare(apiRequest, uploads, progress)
+                        val prepared = prepare(request.toApiRequest(), uploads, progress)
                         val target = prepared.url
                         val headers = prepared.headers
                         val body = prepared.body
@@ -1378,12 +1397,6 @@ struct KotlinAndroidRuntimeEmitter {
 
         /** Printable ASCII and tabs, which every server reads as they were sent. */
         private fun String.isHeaderValue(): Boolean = all { it == '\\t' || it in ' '..'~' }
-
-        private fun String.toMultipartHeaderValue(): String =
-            replace("\\\\", "\\\\\\\\")
-                .replace("\\"", "\\\\\\"")
-                .replace("\\r", "%0D")
-                .replace("\\n", "%0A")
         """
     }
 }

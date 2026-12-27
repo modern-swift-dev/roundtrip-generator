@@ -1471,11 +1471,11 @@ import Testing
                 .contains("@NativeCoroutines\n    suspend fun getNextPage(currentPage: PagedResults<String>, request: ListOperation.Request): ApiOperationResult<PagedResults<String>>"),
         )
         #expect(service.contents.contains("private data class NextPageRequest("))
-        #expect(service.contents.contains("path = ApiRequestPath.NextPage(next = next)"))
+        #expect(service.contents.contains("path = ApiRequestPath.NextPage(next = next ?: throw ApiError.InvalidUrl)"))
         #expect(service.contents.contains("accept = \"application/json\""))
-        #expect(service.contents.contains("val next = currentPage.next ?: throw ApiError.InvalidUrl"))
+        #expect(service.contents.contains("next = currentPage.next,"))
         #expect(service.contents.contains("val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())"))
-        #expect(service.contents.contains("headers = adaptedRequest.toApiRequest().headers"))
+        #expect(service.contents.contains("request = adaptedRequest,"))
         #expect(service.contents.contains("responseType = ApiResponseType<PagedResults<String>>(typeName = \"PagedResults<String>\", mimeType = \"application/json\", serializer = serializer())"))
         #expect(service.contents.contains("validStatusCodes = setOf(200, 206)"))
         #expect(!service.contents.contains("validStatusCodes = setOf(100"))
@@ -1771,7 +1771,7 @@ import Testing
         let runtime = KotlinRuntimeEmitter().kotlinCode(packageName: "com.example.api").toString()
 
         #expect(runtime.contains("import io.ktor.client.plugins.onUpload"))
-        #expect(runtime.components(separatedBy: "executeRaw(request.toApiRequest(), validStatusCodes, progress)").count - 1 == 2)
+        #expect(runtime.components(separatedBy: "executeRaw(request, validStatusCodes, progress)").count - 1 == 2)
         #expect(runtime.contains("progress?.let { uploadProgress ->"))
         #expect(runtime.contains("onUpload { bytesSent, totalBytes ->"))
         #expect(runtime.contains("uploadProgress.update(bytesSent, totalBytes)"))
@@ -1811,6 +1811,9 @@ import Testing
             /** The value of the header [name] is not printable ASCII, which servers would not all read as it was sent. */
             data class InvalidHeaderValue(val name: String) : ApiError("The value of the header $name is not printable ASCII")
 
+            /** The multipart body has no part [name], which the operation requires. */
+            data class MissingRequiredPart(val name: String) : ApiError("The required multipart part $name is missing")
+
             /** The server answered with a status the operation does not accept. [response] carries its headers and, when it could be read, its body. */
             data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
         }
@@ -1822,7 +1825,7 @@ import Testing
             private val apiKeyProvider: ApiKeyProvider,
             private val bodyCodec: BodyCodec = JsonBodyCodec(),
             private val defaultHttpHeaderProvider: DefaultHttpHeaderProvider = DefaultHttpHeaderProvider { emptyMap() },
-            private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64),
+            private val errorFlow: MutableSharedFlow<ApiError> = MutableSharedFlow(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST),
             private val eventStreamIdleTimeout: Duration = 60.seconds,
             private val maxChannelMessageSize: Int = 1_048_576,
             private val channelMessageBufferSize: Int = 64,
@@ -1852,13 +1855,16 @@ import Testing
         #expect(runtime.contains("for ((name, value) in effectiveHeaders)"))
         #expect(runtime.contains("if (effectiveHeaders.keys.none { it.equals(\"Accept\", ignoreCase = true) })"))
         #expect(runtime.contains("expectSuccess = false"))
-        #expect(runtime.contains("override suspend fun requireApiKey(): String = apiKey() ?: throwError(ApiError.ApiKeyRequired)"))
-        #expect(runtime.contains("throwError(ApiError.UnexpectedStatusCode(response.statusCode, response))"))
+        #expect(runtime.contains("override suspend fun requireApiKey(): String = apiKey() ?: publishingErrors { throw ApiError.ApiKeyRequired }"))
+        #expect(runtime.contains("throw ApiError.UnexpectedStatusCode(response.statusCode, response)"))
         #expect(runtime.contains("""
-            private suspend fun throwError(error: ApiError): Nothing {
-                errorFlow.emit(error)
-                throw error
-            }
+            private suspend fun <T> publishingErrors(call: suspend () -> T): T =
+                try {
+                    call()
+                } catch (error: ApiError) {
+                    errorFlow.emit(error)
+                    throw error
+                }
         """))
         #expect(runtime.contains("ktorResponse.toApiResponse(ktorResponse.bodyAsBytes())"))
         #expect(runtime.contains("mimeType = headers[\"Content-Type\"]"))

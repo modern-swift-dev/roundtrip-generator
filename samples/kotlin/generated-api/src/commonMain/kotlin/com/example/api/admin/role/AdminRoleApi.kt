@@ -39,14 +39,14 @@ interface AdminRoleApi {
 }
 
 private data class NextPageRequest(
-    val next: String,
-    val headers: Map<String, String>,
+    val next: String?,
+    val request: ApiRequestConvertible,
 ) : ApiRequestConvertible {
     override fun toApiRequest(): ApiRequest =
         ApiRequest(
             method = "GET",
-            path = ApiRequestPath.NextPage(next = next),
-            headers = headers,
+            path = ApiRequestPath.NextPage(next = next ?: throw ApiError.InvalidUrl),
+            headers = request.toApiRequest().headers,
             accept = "application/json",
         )
 }
@@ -102,11 +102,10 @@ class AdminRoleApiService(
     }
 
     override suspend fun getNextPage(currentPage: PagedResults<IdentifiedRole>, request: ListOperation.Request): ApiOperationResult<PagedResults<IdentifiedRole>> {
-        val next = currentPage.next ?: throw ApiError.InvalidUrl
         return client.execute(
             request = NextPageRequest(
-                next = next,
-                headers = request.toApiRequest().headers,
+                next = currentPage.next,
+                request = request,
             ),
             responseType = ApiResponseType<PagedResults<IdentifiedRole>>(typeName = "PagedResults<IdentifiedRole>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),

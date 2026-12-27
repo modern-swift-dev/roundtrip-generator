@@ -380,9 +380,10 @@ class EventStreamTest {
         }) { api, _ ->
             val resumed = api.watchNotifications(WatchNotificationsOperation.Request(lastEventId = "41")).toList()
             api.watchNotifications(WatchNotificationsOperation.Request()).toList()
+            api.watchNotifications(WatchNotificationsOperation.Request(lastEventId = "")).toList()
 
             assertNull(resumed.single().id)
-            assertEquals(listOf("41", null), lastEventIds)
+            assertEquals(listOf("41", null, null), lastEventIds)
         }
     }
 
