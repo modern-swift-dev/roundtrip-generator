@@ -11,7 +11,8 @@ let package = Package(
         .executable(name: "cli", targets: ["cli"])
     ],
     dependencies: [
-        .package(path: "../..")
+        // Named, because the default name is the checkout folder's.
+        .package(name: "roundtrip-generator", path: "../..")
     ],
     targets: [
         .executableTarget(

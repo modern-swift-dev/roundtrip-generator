@@ -30,8 +30,8 @@ public struct TypeScriptBackendGeneratorOptions: Sendable, Equatable {
     public let packageVersion: String
     /// The directory of the generated `runtime.ts`, `models.ts`, `routes.ts` and `index.ts`, relative to the output directory.
     ///
-    /// It can't be empty or contain a backslash or a `.`, `..` or empty component. The standalone `src/index.ts` and
-    /// `tsconfig.json` assume the default, `src/generated`.
+    /// It can't be empty or contain a backslash or a `.`, `..` or empty component. In a standalone project, it can't clash with
+    /// the project's own files either, so it can't be `src`.
     public let sourceDirectory: String
     /// What to do when a file the generator is about to write already exists.
     public let overwritePolicy: TypeScriptBackendGeneratedFileOverwritePolicy

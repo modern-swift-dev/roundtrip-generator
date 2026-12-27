@@ -232,6 +232,22 @@ let package = Package(
             ],
             path: "Tests/OpenApiYamlGeneratorTests",
             swiftSettings: testSwiftSettings,
+        ),
+        .testTarget(
+            name: "GuideExamplesTests",
+            dependencies: [
+                "GeneratorModels",
+                "SwiftApiGenerator",
+                "SwiftVaporGenerator",
+                "KotlinApiGenerator",
+                "KotlinAndroidApiGenerator",
+                "KotlinSpringBootGenerator",
+                "TypeScriptApiGenerator",
+                "TypeScriptBackendGenerator",
+                "OpenApiYamlGenerator"
+            ],
+            path: "Tests/GuideExamplesTests",
+            swiftSettings: testSwiftSettings,
         )
     ],
     swiftLanguageModes: [.v6],

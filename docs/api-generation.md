@@ -160,8 +160,8 @@ String enums tolerate unknown values by default (`supportGarbage: true`). Decodi
 Turn it off for an enum whose unknown values must be rejected:
 
 ```swift
-ApiTypeSchema.stringEnum(typeName: "UploadState", values: [(name: "queued", rawName: "queued")], supportGarbage: false)
-ApiModelProperty.stringEnum("state", values: ["queued", "stored"], supportGarbage: false)
+let uploadState = ApiTypeSchema.stringEnum(typeName: "UploadState", values: [(name: "queued", rawName: "queued")], supportGarbage: false)
+let state = ApiModelProperty.stringEnum("state", values: ["queued", "stored"], supportGarbage: false)
 ```
 
 The `garbage` case is reserved: an enum that tolerates unknown values cannot declare a case named `garbage` or a raw value `__garbage__`. The case exists for decoding; do not send it.
@@ -313,7 +313,8 @@ Use `extraImports` on an operation when only that generated operation needs an i
 Mark creates and once-only actions with `.idempotent()` so each request carries an `Idempotency-Key` header. The server keeps each key with its first response and answers a repeat with that stored response. A client generates the key once per user intent and sends the same key on every retry, including retries replayed from an offline queue.
 
 ```swift
-let archive = ApiOperation.post(name: "archive", path: .relative("/projects/{project_id}/archive"), request: nil)
+let projectId = ApiParameter.path("project_id", .int64())
+let archive = ApiOperation.post(name: "archive", path: .relative("/projects/{project_id}/archive"), parameters: [projectId], request: nil)
     .idempotent()          // the key is required
 
 let notify = ApiOperation.post(name: "notify", path: .relative("/notifications"), request: message.asRef)
@@ -381,7 +382,7 @@ let users = ApiRestResource(
 )
 ```
 
-The typed identifier configures both the model property and path parameter representation. UUID identifiers use UUID model properties and string path parameters. `metadataProperties` defaults to empty. `.readOnly` selects get and list; `.crud` retains the conventional six operations. For explicit list behavior, use `.list(pagination: .array)` or `.list(pagination: .pagedResults)`. `.retrievable` is the correctly spelled alias for the legacy `.retievable` case. Path overrides also apply when nesting resources; model names and generated type names stay independent of URL paths.
+The typed identifier configures both the model property and path parameter representation. UUID identifiers use UUID model properties and string path parameters. `metadataProperties` defaults to empty. `.readOnly` selects get and list; `.crud` retains the conventional six operations. For explicit list behavior, use `.list(pagination: .array)` or `.list(pagination: .pagedResults)`. To generate selected operations only, list them, such as `operationTypes: [.create, .retrieve]`. Path overrides also apply when nesting resources; model names and generated type names stay independent of URL paths.
 
 ## Generate Multiple Targets from One Model
 
@@ -511,7 +512,7 @@ Use the full initializer with `layout: .existingProject` when you need additiona
 
 For Kotlin Multiplatform and Android, point `targetDirUrl` at the existing module root. For Vapor, register the generated routes from your application's configuration. Existing-project mode does not delete earlier standalone scaffolding; remove any obsolete project files deliberately when migrating layouts.
 
-TypeScript standalone generation also supports custom directories such as `src/client` and `lib/client`, with matching package exports and compiler paths. The generator rejects paths that collide with its own files.
+Standalone TypeScript client and Express projects also support custom directories such as `src/client` and `lib/client`, with matching imports, package exports and compiler paths. The generators reject paths that collide with their own files.
 
 ## Swift Client Integration
 

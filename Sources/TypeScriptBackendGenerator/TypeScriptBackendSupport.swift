@@ -35,7 +35,7 @@ public enum TypeScriptBackendGeneratorError: Error, LocalizedError, Equatable {
             case let .invalidPackageName(value):
                 "Invalid TypeScript backend package name: \(value)"
             case let .invalidSourceDirectory(value):
-                "Invalid TypeScript backend source directory: \(value)"
+                "Invalid TypeScript backend source directory: \(value). Use a relative path, such as src/generated, that does not clash with the project's own files."
             case let .invalidPackage(reason):
                 "Invalid TypeScript backend package: \(reason)"
             case let .unsupportedSecurity(operationName):

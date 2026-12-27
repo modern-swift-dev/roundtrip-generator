@@ -196,6 +196,17 @@ public struct TypeScriptBackendApiPackageGenerator {
         allOperations().contains { $0.response.messageChannel != nil }
     }
 
+    private var sourcesAreUnderSrc: Bool {
+        options.sourceDirectory.hasPrefix("src/")
+    }
+
+    /// The path of a generated module, as `src/index.ts` and `src/app.ts` import it.
+    private func importPath(of module: String) -> String {
+        sourcesAreUnderSrc
+            ? "./\(options.sourceDirectory.dropFirst(4))/\(module).js"
+            : "../\(options.sourceDirectory)/\(module).js"
+    }
+
     private func packageJSON() -> String {
         let webSocketDependency = hasMessageChannels ? ",\n    \"ws\": \"^8.23.0\"" : ""
         let webSocketTypes = hasMessageChannels ? "\n    \"@types/ws\": \"^8.18.1\"," : ""
@@ -205,8 +216,8 @@ public struct TypeScriptBackendApiPackageGenerator {
           "name": \(options.packageName.backendStringLiteral),
           "version": \(options.packageVersion.backendStringLiteral),
           "type": "module",
-          "main": "./dist/index.js",
-          "types": "./dist/index.d.ts",
+          "main": \((sourcesAreUnderSrc ? "./dist/index.js" : "./dist/src/index.js").backendStringLiteral),
+          "types": \((sourcesAreUnderSrc ? "./dist/index.d.ts" : "./dist/src/index.d.ts").backendStringLiteral),
           "scripts": {
             "build": "tsc -p tsconfig.json"
           },
@@ -235,7 +246,7 @@ public struct TypeScriptBackendApiPackageGenerator {
             "moduleResolution": "NodeNext",
             "declaration": true,
             "outDir": "dist",
-            "rootDir": "src",
+            "rootDir": \((sourcesAreUnderSrc ? "src" : ".").backendStringLiteral),
             "strict": true,
             "esModuleInterop": true,
             "skipLibCheck": true
@@ -249,7 +260,7 @@ public struct TypeScriptBackendApiPackageGenerator {
         """
         // Generated code. Do not edit.
 
-        export * from "./generated/index.js";
+        export * from \(importPath(of: "index").backendStringLiteral);
         export * from "./app.js";
         """
     }
@@ -266,7 +277,7 @@ public struct TypeScriptBackendApiPackageGenerator {
             type GeneratedRequestIntegration,
             type GeneratedSchemaBindings,
             type GeneratedRouteOptions
-        } from "./generated/routes.js";
+        } from \(importPath(of: "routes").backendStringLiteral);
 
         export function createApp<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(
             handlers: GeneratedHandlers<Bindings, Integration, Multipart>,
@@ -300,7 +311,8 @@ public struct TypeScriptBackendApiPackageGenerator {
     private func validateGeneratedFilePaths(_ files: [TypeScriptBackendGeneratedTextFile]) throws {
         var paths: Set<String> = []
         for file in files {
-            let path = try file.validatedPathComponents().joined(separator: "/")
+            // `Src/index.ts` and `src/index.ts` are one file on the default macOS and Windows file systems.
+            let path = try file.validatedPathComponents().joined(separator: "/").lowercased()
             guard paths.insert(path).inserted else {
                 throw TypeScriptBackendGeneratorError.invalidSourceDirectory(options.sourceDirectory)
             }
