@@ -298,10 +298,9 @@ struct TypeScriptBackendOperationEmitter {
             requestParser()
         ]
         .compactMap(\.self)
-        .map { ", \($0)" }
-        .joined()
+        .joined(separator: ", ")
         return """
-            app.\(method)(\(path.backendStringLiteral)\(routeMiddleware), async (request: Request, response: Response, next: NextFunction) => {
+            app.\(method)(\(path.backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
             \(applicationRequestPreparation().prepad(4))
         \(inputDecodingSource())
 
@@ -316,7 +315,7 @@ struct TypeScriptBackendOperationEmitter {
                         next(new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "output", error));
                     }
                 } catch (error) {
-                    next(error);
+                    next(generatedThrownError(error));
                 }
             }, \(errorMiddlewareSource()));
         """
@@ -338,7 +337,7 @@ struct TypeScriptBackendOperationEmitter {
                 try {
                     input = (bindings?.\(handlerName)?.input ? bindings.\(handlerName).input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["\(handlerName)"], \(handlerRequestType())>;
                 } catch (error) {
-                    next(error instanceof z.ZodError ? new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "input", error) : error);
+                    next(error instanceof z.ZodError ? new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "input", error) : generatedThrownError(error));
                     return;
                 }
         """
@@ -422,7 +421,7 @@ struct TypeScriptBackendOperationEmitter {
         try {
             multipartParts = await \(multipartAdapterVariable).read(request, response);
         } catch (error) {
-            next(error);
+            next(generatedThrownError(error));
             return;
         }
         if (response.headersSent || response.writableEnded) {
@@ -582,7 +581,7 @@ struct TypeScriptBackendOperationEmitter {
                 try {
                     publicOutput = (bindings?.\(handlerName)?.output ? bindings.\(handlerName).output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["\(handlerName)"], \(responseType)>;
                 } catch (error) {
-                    next(error instanceof z.ZodError ? new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "output", error) : error);
+                    next(error instanceof z.ZodError ? new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "output", error) : generatedThrownError(error));
                     return;
                 }
                 const body = \(responseEncoder);
@@ -850,6 +849,16 @@ struct TypeScriptBackendOperationEmitter {
         }
     }
 
+    /// How specific each segment of the path is: a literal segment most, then the more literal characters it has around its parameters.
+    var pathSpecificity: [Int] {
+        guard case let .relative(path) = operation.path else {
+            return []
+        }
+        return path.split(separator: "/").map { segment in
+            segment.contains("{") ? segment.replacing(/\{[^}]*\}/, with: "").count : .max
+        }
+    }
+
     private func relativePath() -> String {
         guard case let .relative(path) = operation.path else {
             return "/"
@@ -964,10 +973,9 @@ extension TypeScriptBackendOperationEmitter {
             "...(options?.operationMiddleware?.\(handlerName) ?? [])",
             "generatedRequestContextMiddleware(options?.integration?.\(requestPolicy.rawValue))"
         ]
-        .map { ", \($0)" }
-        .joined()
+        .joined(separator: ", ")
         return """
-            app.get(\(relativePath().backendStringLiteral)\(routeMiddleware), async (request: Request, response: Response, next: NextFunction) => {
+            app.get(\(relativePath().backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
                 const upgrade = takeGeneratedUpgrade(request);
                 if (!upgrade) {
                     response.status(426).set("Upgrade", "websocket").end();
@@ -985,7 +993,7 @@ extension TypeScriptBackendOperationEmitter {
                         (message: \(serverMessageTypeName)) => stringifyJsonResponse(encode\(serverMessageTypeName)(message))
                     );
                 } catch (error) {
-                    next(error);
+                    next(generatedThrownError(error));
                 }
             }, \(errorMiddlewareSource()));
         """
@@ -1012,7 +1020,11 @@ struct TypeScriptBackendRoutesEmitter {
         let operationIds = operations.map(\.operationIdentifier.backendStringLiteral)
         let operationIdType = operationIds.isEmpty ? "never" : "\n    | " + operationIds.joined(separator: "\n    | ")
         let fields = operations.map { $0.handlerField() }.joined(separator: "\n")
-        let routes = operations.map { $0.registrationSource() }.joined(separator: "\n")
+        // Express serves a request with the first route that matches, so more specific routes come first.
+        let routes = operations
+            .sorted { $1.pathSpecificity.lexicographicallyPrecedes($0.pathSpecificity) }
+            .map { $0.registrationSource() }
+            .joined(separator: "\n")
         let importedDataTypes: [ApiTypeSchema] = operations.flatMap { operation in
             [operation.operation.request.dataType]
                 .compactMap(\.self)
@@ -1059,7 +1071,7 @@ struct TypeScriptBackendRoutesEmitter {
             }
             """
             : ""
-        let registrationPreamble = keepAliveResolution + messageChannelServerCreation
+        let registrationPreamble = keepAliveResolution + messageChannelServerCreation + "app.use(generatedPathNormalizer);\n"
         let generatedContent = [handlers, fields, registrationPreamble, routes, publicErrorBodyType, schemaDeclarations, messageChannelOption]
             .joined(separator: "\n")
         let imports = importedSymbols
@@ -1205,17 +1217,46 @@ struct TypeScriptBackendRoutesEmitter {
 
         function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {
             return async (request, response, next) => {
-                try {
-                    const context = policy ? await policy.context(request, response) : undefined;
-                    if (response.headersSent || response.writableEnded) {
-                        return;
-                    }
-                    generatedRequestContexts.set(request, context);
-                    next();
-                } catch (error) {
-                    next(error);
+                const context = policy ? await policy.context(request, response) : undefined;
+                if (response.headersSent || response.writableEnded) {
+                    return;
                 }
+                generatedRequestContexts.set(request, context);
+                next();
             };
+        }
+
+        /**
+         * The error to pass to `next` for a thrown value. Express continues with the request on an empty value, and skips the
+         * route on `"route"` and `"router"`, so those become an `Error` with the thrown value as its `cause`.
+         */
+        function generatedThrownError(error: unknown): unknown {
+            return !error || error === "route" || error === "router"
+                ? new Error("The request failed without an error", { cause: error })
+                : error;
+        }
+
+        /**
+         * Writes the percent-encoded characters of the path that need no encoding as themselves. Express matches literal segments
+         * against the path as sent, so `/users/%6De` would otherwise miss `/users/me` and be served by `/users/:id`.
+         */
+        const generatedPathNormalizer: RequestHandler = (request, _response, next) => {
+            request.url = request.url.replace(/^[^?]*/, (path) => path.replace(/%[2-7][0-9a-f]/gi, (encoded) => {
+                const character = decodeURIComponent(encoded);
+                return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded;
+            }));
+            next();
+        };
+
+        /** Makes everything `middleware` throws or rejects with end the request with an error. */
+        function generatedGuardedMiddleware(middleware: readonly RequestHandler[]): RequestHandler[] {
+            return middleware.map((handler) => async (request, response, next) => {
+                try {
+                    await handler(request, response, next);
+                } catch (error) {
+                    next(generatedThrownError(error));
+                }
+            });
         }
 
         function generatedRequestContext<Context>(request: Request): Context {

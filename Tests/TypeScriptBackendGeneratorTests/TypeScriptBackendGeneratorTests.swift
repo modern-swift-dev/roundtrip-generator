@@ -181,7 +181,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("options?.rawBodyParser ?? express.raw({ type: \"*/*\" })"))
         #expect(routes.contains("output.value instanceof Uint8Array"))
         #expect(routes.contains("output.headers[\"Content-Type\"] ?? output.headers[\"content-type\"]"))
-        #expect(routes.contains("app.get(\"/health\", ...(options?.integration?.unsecured?.middleware ?? [])"))
+        #expect(routes.contains("app.get(\"/health\", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? [])"))
         #expect(routes.contains("response.status(output.status).end()"))
     }
 

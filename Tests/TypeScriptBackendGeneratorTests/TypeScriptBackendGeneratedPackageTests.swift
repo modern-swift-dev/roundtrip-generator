@@ -2724,3 +2724,230 @@ extension TypeScriptBackendGeneratedPackageTests {
         """#
     }
 }
+
+extension TypeScriptBackendGeneratedPackageTests {
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package serves the most specific route whatever the declaration order`() throws {
+        let get = { (name: String, path: String, security: ApiAuthorizationHeaderPolicy, parameters: [String]) in
+            ApiOperation.get(
+                name: name,
+                path: .relative(path),
+                security: security,
+                parameters: parameters.map { .path($0, .string()) },
+                response: .string(),
+            )
+        }
+        let package = ApiPackage(name: "Ordering", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "Users", operations: [
+                get("any", "/{section}/{id}", .unsecured, ["section", "id"]),
+                get("byId", "/users/{id}", .unsecured, ["id"]),
+                get("posts", "/users/{id}/posts", .unsecured, ["id"]),
+                get("export", "/users/{id}.json", .unsecured, ["id"]),
+                get("archive", "/users/{id}.tar.json", .secured, ["id"]),
+                get("me", "/users/me", .secured, []),
+                get("myItem", "/users/me/{item}", .secured, ["item"])
+            ])])
+        ])
+        try runRuntimeTest(package: package, script: """
+        import assert from "node:assert/strict";
+        import express from "express";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+
+        const app = express();
+        const names = ["Any", "ById", "Posts", "Export", "Archive", "Me", "MyItem"];
+        let lastId;
+        const handlers = Object.fromEntries(names.map((name) => [`apiUsers${name}`, async (input) => {
+            lastId = input?.id;
+            return name;
+        }]));
+        registerGeneratedRoutes(app, handlers, undefined, {
+            integration: { secured: {
+                middleware: [(request, response, next) => request.get("authorization") === "Bearer ok" ? next() : response.status(401).json("refused")],
+                context: () => ({})
+            } }
+        });
+        const server = app.listen(0, "127.0.0.1");
+        await new Promise((resolve) => server.once("listening", resolve));
+        try {
+            const get = async (path, headers = {}) => {
+                const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { headers });
+                return [response.status, await response.json()];
+            };
+            const authorized = { authorization: "Bearer ok" };
+            for (const path of ["/users/me", "/users/%6de", "/%75sers/%6D%65?a=%6d", "/users/me/posts", "/users/a.tar.json", "/users/a%2Etar.json"]) {
+                assert.deepEqual(await get(path), [401, "refused"], path);
+            }
+            assert.deepEqual(await get("/users/me", authorized), [200, "Me"]);
+            assert.deepEqual(await get("/users/me/posts", authorized), [200, "MyItem"]);
+            assert.deepEqual(await get("/users/a.tar.json", authorized), [200, "Archive"]);
+            assert.deepEqual(await get("/users/a.json"), [200, "Export"]);
+            assert.deepEqual(await get("/users/42"), [200, "ById"]);
+            assert.deepEqual(await get("/users/m%2Fe"), [200, "ById"]);
+            assert.equal(lastId, "m/e");
+            assert.deepEqual(await get("/users/%6D%25%36%64%20%C3%A9%40"), [200, "ById"]);
+            assert.equal(lastId, "m%6d é@");
+            assert.deepEqual(await get("/users/42/posts"), [200, "Posts"]);
+            assert.deepEqual(await get("/teams/42"), [200, "Any"]);
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+        }
+        """)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package answers every rejection with an error`() throws {
+        let failure = ApiTypeSchema.object(typeName: "Failure", properties: [.string("code")])
+        let errors = [ApiPublicError(status: 409, response: .json(failure.asRef))]
+        let package = ApiPackage(name: "Rejections", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "Vault", operations: [
+                ApiOperation.post(name: "read", path: .relative("/vault/secret"), security: .secured, request: .string(), response: .string(), publicErrors: errors),
+                ApiOperation.postMultipart(name: "upload", path: .relative("/vault/upload"), security: .unsecured, multiParts: ["file"], response: .string(), publicErrors: errors),
+                ApiOperation.webSocket(
+                    name: "chat",
+                    path: .relative("/vault/chat"),
+                    security: .secured,
+                    clientMessages: [ApiChannelMessage("ping")],
+                    serverMessages: [ApiChannelMessage("pong")],
+                ),
+                // A less specific route, which a skipped route would fall through to.
+                ApiOperation.post(name: "open", path: .relative("/vault/{name}"), security: .unsecured, parameters: [.path("name", .string())], request: nil, response: .string())
+            ], references: [failure])])
+        ])
+        try runRuntimeTest(package: package, script: """
+        import assert from "node:assert/strict";
+        import express from "express";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+
+        class Conflict extends Error {}
+        const conflict = new Conflict("conflict");
+        const plain = { status: 409, code: "PLAIN" };
+        const reasons = [undefined, null, "", 0, false, "route", "router", "text", plain, conflict];
+        let stage;
+        let reason;
+        let reached = [];
+        const failAt = (name, asynchronous) => {
+            if (stage === name) {
+                if (asynchronous) return Promise.reject(reason);
+                throw reason;
+            }
+        };
+        // Each stage fails synchronously, or with a rejected promise when its name ends in "Async".
+        const step = (name) => {
+            failAt(name, false);
+            return failAt(`${name}Async`, true);
+        };
+        const middleware = (name) => (request, response, next) => {
+            const failed = step(name);
+            if (failed) return failed;
+            next();
+        };
+        const app = (mapError) => {
+            const app = express();
+            registerGeneratedRoutes(app, {
+                apiVaultRead: (input) => { reached.push("read"); return step("handler") ?? "secret"; },
+                apiVaultUpload: () => { reached.push("upload"); return "uploaded"; },
+                apiVaultChat: () => { reached.push("chat"); return step("handler") ?? (async function* () {})(); },
+                apiVaultOpen: () => { reached.push("open"); return "open"; }
+            }, undefined, {
+                integration: { secured: { middleware: [middleware("policy")], context: () => step("context") ?? {} } },
+                operationMiddleware: { apiVaultRead: [middleware("operation")] },
+                multipart: { apiVaultUpload: () => ({
+                    middleware: [middleware("multipart")],
+                    read: () => step("read") ?? new Map([["file", ["part"]]])
+                }) },
+                mapError
+            });
+            app.use((error, _request, response, _next) => {
+                hostErrors.push(error);
+                response.status(500).json("failed");
+            });
+            return app;
+        };
+        const mapped = [];
+        let hostErrors = [];
+        const servers = [app(undefined), app((error) => {
+            mapped.push(error);
+            return { status: 409, value: { code: "MAPPED" } };
+        })].map((app) => app.listen(0, "127.0.0.1"));
+        await Promise.all(servers.map((server) => new Promise((resolve) => server.once("listening", resolve))));
+
+        // An application error arrives as thrown. A reason Express would ignore arrives as an error that carries it.
+        const assertReported = (error, label) => {
+            if ([plain, conflict, "text"].includes(reason)) {
+                assert.equal(error, reason, label);
+            } else {
+                assert.ok(error instanceof Error, label);
+                assert.equal(error.cause, reason, label);
+            }
+        };
+        try {
+            for (const [path, stages, handler] of [
+                ["/vault/secret", ["policy", "operation", "context", "handler"], "read"],
+                ["/vault/upload", ["multipart", "read"], "upload"]
+            ]) {
+                for (stage of stages.flatMap((name) => [name, `${name}Async`])) {
+                    for (reason of reasons) {
+                        const label = `${path} ${stage} ${String(reason)}`;
+                        const post = async (server) => {
+                            reached = [];
+                            const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+                                method: "POST", headers: { authorization: "token", "content-type": "application/json" }, body: '"x"'
+                            });
+                            assert.deepEqual(reached, stage.startsWith("handler") ? [handler] : [], label);
+                            return [response.status, await response.json()];
+                        };
+                        hostErrors = [];
+                        assert.deepEqual(await post(servers[0]), [500, "failed"], label);
+                        assertReported(hostErrors[0], label);
+                        mapped.length = 0;
+                        assert.deepEqual(await post(servers[1]), [409, { code: "MAPPED" }], label);
+                        assert.equal(mapped.length, 1, label);
+                        assertReported(mapped[0], label);
+                    }
+                }
+            }
+
+            const { attachGeneratedWebSockets } = await import("./dist/generated/runtime.js");
+            const { WebSocket } = await import("ws");
+            const channels = app(undefined);
+            const server = channels.listen(0, "127.0.0.1");
+            servers.push(server);
+            await new Promise((resolve) => server.once("listening", resolve));
+            attachGeneratedWebSockets(server, channels);
+            for (stage of ["policy", "context", "handler", "handlerAsync"]) {
+                for (reason of reasons) {
+                    reached = [];
+                    const status = await new Promise((resolve) => {
+                        const socket = new WebSocket(`ws://127.0.0.1:${server.address().port}/vault/chat`, { headers: { authorization: "token" } });
+                        socket.on("error", () => undefined);
+                        socket.on("open", () => { resolve("open"); socket.close(); });
+                        socket.on("unexpected-response", (_request, response) => { response.resume(); resolve(response.statusCode); });
+                    });
+                    assert.equal(status, 500, `channel ${stage} ${String(reason)}`);
+                    assert.deepEqual(reached, stage.startsWith("handler") ? ["chat"] : []);
+                }
+            }
+        } finally {
+            for (const server of servers) {
+                server.closeAllConnections();
+                await new Promise((resolve) => server.close(resolve));
+            }
+        }
+        """)
+    }
+
+    /// Generates `package`, compiles it and runs `script` as a Node module next to it.
+    private func runRuntimeTest(package: ApiPackage, script: String) throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for file in try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles() {
+            try file.write(to: root)
+        }
+        try script.write(to: root.appendingPathComponent("test.mjs"), atomically: true, encoding: .utf8)
+        try run(["install", "--ignore-scripts", "--package-lock=false"], in: root)
+        try run(["run", "build"], in: root)
+        try run(["exec", "--", "node", "test.mjs"], in: root)
+    }
+}
