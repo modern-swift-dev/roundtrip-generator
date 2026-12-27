@@ -4,8 +4,8 @@ import GeneratorModels
 package struct KotlinTypeEmitter {
     package let dataType: ApiTypeSchema
     package let mappings: [KotlinTypeMapping]
-    /// The runtime's package when this is the type of a property of a serializable class. Binary data in it is then a
-    /// `Base64ByteArray`, the runtime's alias of `ByteArray` that names its serializer.
+    /// The runtime's package when this is the type of a property of a serializable class. Binary data and times in it
+    /// are then a `Base64ByteArray` and an `ApiLocalTime`, the runtime's aliases that name their serializers.
     package let serializablePropertyRuntimePackage: String?
 
     package init(dataType: ApiTypeSchema, mappings: [KotlinTypeMapping], serializablePropertyRuntimePackage: String? = nil) {
@@ -55,7 +55,9 @@ package struct KotlinTypeEmitter {
             case .timelessDate:
                 return KotlinTypeName("LocalDate", imports: ["kotlinx.datetime.LocalDate"])
             case .time:
-                return KotlinTypeName("LocalTime", imports: ["kotlinx.datetime.LocalTime"])
+                return serializablePropertyRuntimePackage
+                    .map { KotlinTypeName("ApiLocalTime", imports: ["\($0).ApiLocalTime"]) }
+                    ?? KotlinTypeName("LocalTime", imports: ["kotlinx.datetime.LocalTime"])
             case .url:
                 return KotlinTypeName("String")
             case .bool:

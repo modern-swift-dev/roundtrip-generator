@@ -295,8 +295,8 @@ enum KotlinSpringBootFileEmitter {
 struct KotlinSpringBootTypeEmitter {
     let dataType: ApiTypeSchema
     let options: KotlinSpringBootGeneratorOptions
-    /// Whether this is the type of a property of a serializable class. Binary data in it is then a `Base64ByteArray`,
-    /// the runtime's alias of `ByteArray` that names its serializer.
+    /// Whether this is the type of a property of a serializable class. Binary data and times in it are then a
+    /// `Base64ByteArray` and an `ApiLocalTime`, the runtime's aliases that name their serializers.
     var isSerializableProperty = false
 
     private func innerTypeName(_ dataType: ApiTypeSchema) -> KotlinSpringBootTypeName {
@@ -334,7 +334,9 @@ struct KotlinSpringBootTypeEmitter {
             case .timelessDate:
                 return .init("LocalDate", imports: ["kotlinx.datetime.LocalDate"])
             case .time:
-                return .init("LocalTime", imports: ["kotlinx.datetime.LocalTime"])
+                return isSerializableProperty
+                    ? .init("ApiLocalTime", imports: ["\(options.basePackage).ApiLocalTime"])
+                    : .init("LocalTime", imports: ["kotlinx.datetime.LocalTime"])
             case .bool:
                 return .init("Boolean")
             case .binary:
@@ -1158,47 +1160,71 @@ extension ApiModelProperty {
 
 extension ApiTypeSchema {
     /// Whether the value is binary data or holds some in lists, maps and generic types. A model that holds binary data
-    /// does not count: it codes and compares its own properties.
+    /// does not count: it compares its own properties.
     var holdsKotlinSpringBootBinary: Bool {
-        switch self {
-            case .binary:
+        holdsKotlinSpringBootValue {
+            if case .binary = $0 {
                 true
-            case let .array(type),
-                 let .keyedByString(type, _):
-                type.holdsKotlinSpringBootBinary
-            case let .genericReference(_, types):
-                types.contains(where: \.holdsKotlinSpringBootBinary)
-            case let .reference(_, _, _, _, dataType):
-                dataType?.holdsKotlinSpringBootBinary ?? false
-            default:
+            } else {
                 false
+            }
         }
     }
 
-    /// The serializer of a whole JSON value of this type, and what it imports. `serializer<T>()` would write binary data
-    /// in it as a list of numbers.
+    /// Whether the value itself, or a value it holds in lists, maps and generic types, matches.
+    private func holdsKotlinSpringBootValue(where matches: (ApiTypeSchema) -> Bool) -> Bool {
+        switch self {
+            case let .array(type),
+                 let .keyedByString(type, _):
+                type.holdsKotlinSpringBootValue(where: matches)
+            case let .genericReference(_, types):
+                types.contains { $0.holdsKotlinSpringBootValue(where: matches) }
+            case let .reference(_, _, _, _, dataType):
+                dataType?.holdsKotlinSpringBootValue(where: matches) ?? false
+            default:
+                matches(self)
+        }
+    }
+
+    /// Whether `serializer<T>()` would not write the value as the contract describes it: it writes binary data as a list
+    /// of numbers, and times without seconds.
+    private var needsKotlinSpringBootSerializer: Bool {
+        holdsKotlinSpringBootValue {
+            switch $0 {
+                case .binary,
+                     .time:
+                    true
+                default:
+                    false
+            }
+        }
+    }
+
+    /// The serializer of a whole JSON value of this type, and what it imports.
     func kotlinSpringBootSerializer(options: KotlinSpringBootGeneratorOptions) -> (expression: String, imports: Set<String>) {
         switch self {
             case .binary:
                 return ("ByteArrayBase64Serializer", ["\(options.basePackage).ByteArrayBase64Serializer"])
-            case let .array(type) where holdsKotlinSpringBootBinary:
+            case .time:
+                return ("LocalTimeSerializer", ["\(options.basePackage).LocalTimeSerializer"])
+            case let .array(type) where needsKotlinSpringBootSerializer:
                 let item = type.kotlinSpringBootSerializer(options: options)
                 return ("ListSerializer(\(item.expression))", item.imports.union(["kotlinx.serialization.builtins.ListSerializer"]))
-            case let .keyedByString(type, isOptional) where holdsKotlinSpringBootBinary:
+            case let .keyedByString(type, isOptional) where needsKotlinSpringBootSerializer:
                 let value = type.kotlinSpringBootSerializer(options: options)
                 var imports = value.imports.union(["kotlinx.serialization.builtins.MapSerializer", "kotlinx.serialization.serializer"])
                 if isOptional {
                     imports.insert("kotlinx.serialization.builtins.nullable")
                 }
                 return ("MapSerializer(serializer<String>(), \(value.expression)\(isOptional ? ".nullable" : ""))", imports)
-            case let .genericReference(typeName, types) where holdsKotlinSpringBootBinary:
+            case let .genericReference(typeName, types) where needsKotlinSpringBootSerializer:
                 let mapping = options.mapping(for: typeName)
                 let arguments = types.map { $0.kotlinSpringBootSerializer(options: options) }
                 return (
                     "\(mapping?.kotlinType ?? typeName.kotlinSpringBootTypeReferenceName).serializer(\(arguments.map(\.expression).joined(separator: ", ")))",
                     arguments.reduce(Set(mapping?.imports ?? [])) { $0.union($1.imports) }
                 )
-            case let .reference(_, _, _, _, dataType?) where holdsKotlinSpringBootBinary:
+            case let .reference(_, _, _, _, dataType?) where needsKotlinSpringBootSerializer:
                 return dataType.kotlinSpringBootSerializer(options: options)
             default:
                 let typeName = kotlinSpringBootTypeName(options: options)

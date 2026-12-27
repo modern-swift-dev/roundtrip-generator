@@ -1,14 +1,15 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.wire.wire.streams
 
+import com.example.wire.ApiLocalTime
 import com.example.wire.Base64ByteArray
 import com.example.wire.ByteArrayBase64Serializer
 import com.example.wire.GeneratedStreamEvent
 import com.example.wire.GeneratedWireEvent
+import com.example.wire.LocalTimeSerializer
 import com.example.wire.apiContentEquals
 import com.example.wire.apiContentHashCode
 import com.example.wire.wire.bodies.models.Presence
-import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -75,7 +76,7 @@ sealed interface WireStreamsEventsEvent : GeneratedStreamEvent {
     @Serializable
     @SerialName("hour")
     data class Hour(
-        val data: LocalTime,
+        val data: ApiLocalTime,
     ) : WireStreamsEventsEvent
 
     @Serializable
@@ -95,7 +96,7 @@ sealed interface WireStreamsEventsEvent : GeneratedStreamEvent {
             is Bytes -> GeneratedWireEvent("bytes", json.encodeToJsonElement(ByteArrayBase64Serializer, data))
             is BytesList -> GeneratedWireEvent("bytes_list", json.encodeToJsonElement(ListSerializer(ByteArrayBase64Serializer), data))
             is BytesMap -> GeneratedWireEvent("bytes_map", json.encodeToJsonElement(MapSerializer(serializer<String>(), ByteArrayBase64Serializer), data))
-            is Hour -> GeneratedWireEvent("hour", json.encodeToJsonElement(serializer<LocalTime>(), data))
+            is Hour -> GeneratedWireEvent("hour", json.encodeToJsonElement(LocalTimeSerializer, data))
             is Number -> GeneratedWireEvent("number", json.encodeToJsonElement(serializer<Int>(), data))
             is Fields -> GeneratedWireEvent("fields", json.encodeToJsonElement(serializer<Presence>(), data))
         }

@@ -12,6 +12,7 @@ import {
     parseParameterNarrowInteger,
     parseParameterString,
     parseParameterText,
+    parseParameterTime,
     parseJsonBody,
     readRequestParameter,
     generatedResponse,
@@ -47,6 +48,7 @@ import {
     decodeProfilePatch,
     decodeReportRequest,
     decodeSampleVisibility,
+    decodeTimeEcho,
     decodeUser,
     encodeDateEcho,
     encodeIdUser,
@@ -56,6 +58,7 @@ import {
     encodePhotoReceipt,
     encodeProfile,
     encodeProfilePatch,
+    encodeTimeEcho,
     encodeUnvalidatedChatMember,
     encodeUnvalidatedChatMessage,
     encodeUnvalidatedChatReceipt,
@@ -87,6 +90,7 @@ import {
     type ReportRow,
     type ReportSummary,
     type SampleVisibility,
+    type TimeEcho,
     type User,
     type ValueEcho
 } from "./models.js";
@@ -104,6 +108,7 @@ export type GeneratedOperationId =
     | "Showcase.WebSockets.Chat"
     | "Showcase.Parameters.EchoDates"
     | "Showcase.Parameters.EchoValues"
+    | "Showcase.Parameters.EchoTimes"
     | "Admin.User.Create"
     | "Admin.User.Update"
     | "Admin.User.Patch"
@@ -279,6 +284,7 @@ export interface GeneratedSchemaBindings {
     showcaseWebSocketsChat?: GeneratedMessageChannelBinding;
     showcaseParametersEchoDates?: GeneratedOperationBinding<unknown, unknown, DateEcho>;
     showcaseParametersEchoValues?: GeneratedOperationBinding<unknown, unknown, ValueEcho>;
+    showcaseParametersEchoTimes?: GeneratedOperationBinding<unknown, unknown, TimeEcho>;
     adminUserCreate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
     adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
     adminUserPatch?: GeneratedOperationBinding<unknown, unknown, IdUser>;
@@ -541,6 +547,15 @@ export interface ShowcaseParametersEchoValuesInput {
 }
 
 export type ShowcaseParametersEchoValuesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoValues"], ShowcaseParametersEchoValuesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoValues"], ValueEcho>;
+export interface ShowcaseParametersEchoTimesInput {
+    pathTime: string;
+    queryTime: string;
+    headerTime: string;
+    cookieTime?: string;
+    body: TimeEcho;
+}
+
+export type ShowcaseParametersEchoTimesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
 
 
 export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], IdUser>;
@@ -583,6 +598,7 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseWebSocketsChat?: ShowcaseWebSocketsChatHandler<Bindings, Integration>;
     showcaseParametersEchoDates?: ShowcaseParametersEchoDatesHandler<Bindings, Integration>;
     showcaseParametersEchoValues?: ShowcaseParametersEchoValuesHandler<Bindings, Integration>;
+    showcaseParametersEchoTimes?: ShowcaseParametersEchoTimesHandler<Bindings, Integration>;
     adminUserCreate?: AdminUserCreateHandler<Bindings, Integration>;
     adminUserUpdate?: AdminUserUpdateHandler<Bindings, Integration>;
     adminUserPatch?: AdminUserPatchHandler<Bindings, Integration>;
@@ -634,6 +650,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     }
     const handler_showcaseParametersEchoDates = handlers.showcaseParametersEchoDates;
     const handler_showcaseParametersEchoValues = handlers.showcaseParametersEchoValues;
+    const handler_showcaseParametersEchoTimes = handlers.showcaseParametersEchoTimes;
     const handler_adminUserCreate = handlers.adminUserCreate;
     const handler_adminUserUpdate = handlers.adminUserUpdate;
     const handler_adminUserPatch = handlers.adminUserPatch;
@@ -886,6 +903,101 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Showcase.Parameters.EchoValues", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseParametersEchoTimes) {
+                    const sendPublicError_showcaseParametersEchoTimes = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/showcase/parameters/times/:path_time", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoTimes ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseParametersEchoTimesInput;
+                            try {
+                                        const raw_pathTime = readRequestParameter(request, "path", "path_time");
+                                    const parsed_pathTime = parseParameterTime(raw_pathTime, "path_time", true);
+                                    const raw_queryTime = readRequestParameter(request, "query", "query_time");
+                                    const parsed_queryTime = parseParameterTime(raw_queryTime, "query_time", true);
+                                    const raw_headerTime = readRequestParameter(request, "header", "X-Time");
+                                    const parsed_headerTime = parseParameterTime(raw_headerTime, "X-Time", true);
+                                    const raw_cookieTime = readRequestParameter(request, "cookie", "cookie_time");
+                                    const parsed_cookieTime = parseParameterTime(raw_cookieTime, "cookie_time", false);
+                                    const body = decodeTimeEcho(parseJsonBody(request.body));
+                                    decodedInput = {
+                                        pathTime: parsed_pathTime,
+                                        queryTime: parsed_queryTime,
+                                        headerTime: parsed_headerTime,
+                                        cookieTime: parsed_cookieTime,
+                                        body,
+                                    } as ShowcaseParametersEchoTimesInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Parameters.EchoTimes", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>;
+                            try {
+                                input = (bindings?.showcaseParametersEchoTimes?.input ? bindings.showcaseParametersEchoTimes.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoTimes", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseParametersEchoTimes(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseParametersEchoTimes(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseParametersEchoTimes?.output ? bindings.showcaseParametersEchoTimes.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoTimes", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeTimeEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Parameters.EchoTimes", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseParametersEchoTimes(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Parameters.EchoTimes", "output", failure));
                         }
                     });
     }

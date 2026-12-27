@@ -1316,7 +1316,7 @@ struct SwiftVaporRuntimeEmitter {
                 try FunctionDeclSyntax(
                     """
                     public static func requiredDateOnly(_ value: String?, name: String) throws -> Date {
-                        guard let value, let parsed = dateFormatters.dateOnly(from: value) else {
+                        guard let value, let parsed = parseDateOnly(value) else {
                             throw Abort(.badRequest, reason: "Missing or invalid date parameter: \\(name)")
                         }
                         return parsed
@@ -1329,7 +1329,7 @@ struct SwiftVaporRuntimeEmitter {
                         guard let value, !value.isEmpty else {
                             return nil
                         }
-                        guard let parsed = dateFormatters.dateOnly(from: value) else {
+                        guard let parsed = parseDateOnly(value) else {
                             throw Abort(.badRequest, reason: "Invalid date parameter: \\(name)")
                         }
                         return parsed
@@ -1471,18 +1471,34 @@ struct SwiftVaporRuntimeEmitter {
                 )
                 try FunctionDeclSyntax(
                     """
-                    private static func isValidTime(_ value: String) -> Bool {
-                        let parts = value.split(separator: ":", omittingEmptySubsequences: false)
-                        guard parts.count == 3,
-                              parts.allSatisfy({ $0.count == 2 }),
-                              let hour = Int(parts[0]),
-                              let minute = Int(parts[1]),
-                              let second = Int(parts[2]) else {
+                    /// Whether the value is a time written as `HH:mm:ss`.
+                    static func isValidTime(_ value: String) -> Bool {
+                        guard let numbers = numbers(value, separator: ":", digits: [2, 2, 2]) else {
                             return false
                         }
-                        return (0 ... 23).contains(hour)
-                            && (0 ... 59).contains(minute)
-                            && (0 ... 59).contains(second)
+                        return numbers[0] < 24 && numbers[1] < 60 && numbers[2] < 60
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// Midnight in UTC of a day written as `yyyy-MM-dd`.
+                    static func parseDateOnly(_ value: String) -> Date? {
+                        // The formatter also reads other forms, such as 2024-2-3.
+                        numbers(value, separator: "-", digits: [4, 2, 2]).flatMap { _ in dateFormatters.dateOnly(from: value) }
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// The numbers of a value that has exactly the given numbers of digits between its separators.
+                    private static func numbers(_ value: String, separator: Character, digits: [Int]) -> [Int]? {
+                        let parts = value.split(separator: separator, omittingEmptySubsequences: false)
+                        guard parts.map({ $0.utf8.count }) == digits,
+                              parts.allSatisfy({ $0.utf8.allSatisfy { (48 ... 57).contains($0) } }) else {
+                            return nil
+                        }
+                        return parts.compactMap { Int($0) }
                     }
                     """,
                 )
@@ -1563,6 +1579,9 @@ struct SwiftVaporRuntimeEmitter {
                     public init(from decoder: Decoder) throws {
                         let container = try decoder.singleValueContainer()
                         description = try container.decode(String.self)
+                        guard GeneratedRequestValueParser.parseDateOnly(description) != nil else {
+                            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected yyyy-MM-dd")
+                        }
                     }
                     """,
                 )
@@ -1594,6 +1613,9 @@ struct SwiftVaporRuntimeEmitter {
                     public init(from decoder: Decoder) throws {
                         let container = try decoder.singleValueContainer()
                         description = try container.decode(String.self)
+                        guard GeneratedRequestValueParser.isValidTime(description) else {
+                            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected HH:mm:ss")
+                        }
                     }
                     """,
                 )

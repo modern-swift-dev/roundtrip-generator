@@ -91,6 +91,10 @@ private struct EchoingService: ShowcaseParametersService {
         throw Abort(.notImplemented)
     }
 
+    func echoTimes(_: ShowcaseParametersEchoTimesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersTimeEcho> {
+        throw Abort(.notImplemented)
+    }
+
     func echoValues(_ request: ShowcaseParametersEchoValuesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersValueEcho> {
         GeneratedResponse(value: ShowcaseParametersValueEcho(
             pathNumbers: request.pathNumbers,

@@ -11,7 +11,10 @@ import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.Values
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalTime
+import kotlinx.serialization.json.Json
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -108,6 +111,15 @@ class JsonBodiesTest {
         ) {
             binaryPayload(it).value
         }
+    }
+
+    @Test
+    fun timesAlwaysHaveSeconds() {
+        assertEchoes(""""09:00:00"""", LocalTime(9, 0)) { time(it).value }
+        assertEchoes("""["09:00:00","03:04:05"]""", listOf(LocalTime(9, 0), LocalTime(3, 4, 5))) { timeList(it).value }
+        assertEchoes("""{"a":"09:00:00"}""", mapOf("a" to LocalTime(9, 0))) { timeMap(it).value }
+        assertEchoes("""{"time":"09:00:00"}""", Values(time = LocalTime(9, 0))) { values(it).value }
+        assertEquals(LocalTime(9, 0), Json.decodeFromString<Values>("""{"time":"09:00"}""").time)
     }
 
     private fun binaries() =

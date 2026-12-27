@@ -1,5 +1,6 @@
 import Api
 import Foundation
+import RoundTrip
 import Testing
 
 /// Date parameters of the generated Swift client in every location, as text and as a generated Vapor server reads them.
@@ -38,6 +39,22 @@ import Testing
 
             let expected = [Self.day, Self.instant, Self.day, Self.instant, Self.day, Self.instant, Self.day, Self.instant]
             #expect(response.value.dates.map(milliseconds) == expected.map(milliseconds))
+        }
+    }
+
+    @Test func `a generated server reads the days and times the client sent`() async throws {
+        func hour(_ hours: UInt) -> Time {
+            Time(hours: hours, minutes: 0, seconds: 0)
+        }
+        let body = ShowcaseParametersApi.TimeEcho(days: [TimelessDate(year: 2024, month: 2, day: 29)], times: [hour(8)])
+
+        try await withEchoServer { client in
+            let response = try await ShowcaseParametersApi(client: client).echoTimes(
+                request: .init(pathTime: hour(9), queryTime: hour(10), headerTime: hour(11), cookieTime: hour(12), body: body),
+            )
+
+            #expect(response.value.days == body.days)
+            #expect(response.value.times == [hour(8), hour(9), hour(10), hour(11), hour(12)])
         }
     }
 

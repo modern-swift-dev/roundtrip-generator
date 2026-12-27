@@ -40,31 +40,48 @@ package extension ApiTypeSchema {
     }
 
     /// Whether the value is binary data or holds some in lists, maps and generic types. A model that holds binary data
-    /// does not count: it codes and compares its own properties.
+    /// does not count: it compares its own properties.
     var holdsKotlinBinary: Bool {
-        switch self {
-            case .binary:
+        holdsKotlinValue {
+            if case .binary = $0 {
                 true
-            case let .array(type),
-                 let .keyedByString(type, _):
-                type.holdsKotlinBinary
-            case let .genericReference(_, types):
-                types.contains(where: \.holdsKotlinBinary)
-            case let .reference(_, _, _, _, dataType):
-                dataType?.holdsKotlinBinary ?? false
-            default:
+            } else {
                 false
+            }
         }
     }
 
-    /// The serializer of a whole value that holds binary data, and what it imports; nil for any other value, which
-    /// `serializer()` describes. For binary data, `serializer()` would write a list of numbers.
-    func kotlinBinarySerializer(mappings: [KotlinTypeMapping], runtimePackage: String) -> (expression: String, imports: Set<String>)? {
-        guard holdsKotlinBinary else {
+    /// Whether the value itself, or a value it holds in lists, maps and generic types, matches.
+    private func holdsKotlinValue(where matches: (ApiTypeSchema) -> Bool) -> Bool {
+        switch self {
+            case let .array(type),
+                 let .keyedByString(type, _):
+                type.holdsKotlinValue(where: matches)
+            case let .genericReference(_, types):
+                types.contains { $0.holdsKotlinValue(where: matches) }
+            case let .reference(_, _, _, _, dataType):
+                dataType?.holdsKotlinValue(where: matches) ?? false
+            default:
+                matches(self)
+        }
+    }
+
+    /// The serializer of a whole value that is or holds binary data or times, and what it imports; nil for any other
+    /// value, which `serializer()` describes. `serializer()` would write a list of numbers, and times without seconds.
+    func kotlinExplicitSerializer(mappings: [KotlinTypeMapping], runtimePackage: String) -> (expression: String, imports: Set<String>)? {
+        guard holdsKotlinValue(where: {
+            switch $0 {
+                case .binary,
+                     .time:
+                    true
+                default:
+                    false
+            }
+        }) else {
             return nil
         }
         func serializer(of type: ApiTypeSchema) -> (expression: String, imports: Set<String>) {
-            type.kotlinBinarySerializer(mappings: mappings, runtimePackage: runtimePackage) ?? (
+            type.kotlinExplicitSerializer(mappings: mappings, runtimePackage: runtimePackage) ?? (
                 "serializer<\(type.kotlinTypeDeclaration(mappings: mappings))>()",
                 type.kotlinTypeImports(mappings: mappings).union(["kotlinx.serialization.serializer"])
             )
@@ -72,6 +89,8 @@ package extension ApiTypeSchema {
         switch self {
             case .binary:
                 return ("ByteArrayBase64Serializer", ["\(runtimePackage).ByteArrayBase64Serializer"])
+            case .time:
+                return ("LocalTimeSerializer", ["\(runtimePackage).LocalTimeSerializer"])
             case let .array(type):
                 let item = serializer(of: type)
                 return ("ListSerializer(\(item.expression))", item.imports.union(["kotlinx.serialization.builtins.ListSerializer"]))
@@ -90,7 +109,7 @@ package extension ApiTypeSchema {
                     arguments.reduce(Set(mapping?.imports ?? [])) { $0.union($1.imports) }
                 )
             case let .reference(_, _, _, _, dataType):
-                return dataType?.kotlinBinarySerializer(mappings: mappings, runtimePackage: runtimePackage)
+                return dataType?.kotlinExplicitSerializer(mappings: mappings, runtimePackage: runtimePackage)
             default:
                 return nil
         }

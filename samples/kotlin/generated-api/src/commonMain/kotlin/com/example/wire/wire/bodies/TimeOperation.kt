@@ -6,6 +6,7 @@ package com.example.wire.wire.bodies
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
+import com.example.api.LocalTimeSerializer
 import com.example.api.apiBodySerializer
 import kotlinx.datetime.LocalTime
 import kotlin.experimental.ExperimentalObjCName
@@ -23,7 +24,7 @@ object TimeOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = apiBodySerializer<LocalTime>(),
+                bodyType = apiBodySerializer(LocalTimeSerializer),
                 contentType = "application/json",
                 accept = "application/json",
             )

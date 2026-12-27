@@ -6,6 +6,7 @@ import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.RestClient
 import com.example.api.showcase.parameters.models.DateEcho
+import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
 import com.example.api.showcase.shared.SampleVisibility
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
@@ -17,6 +18,9 @@ interface ShowcaseParametersApi {
 
     @NativeCoroutines
     suspend fun echoValues(request: EchoValuesOperation.Request): ApiOperationResult<ValueEcho>
+
+    @NativeCoroutines
+    suspend fun echoTimes(request: EchoTimesOperation.Request): ApiOperationResult<TimeEcho>
 }
 
 
@@ -35,6 +39,14 @@ class ShowcaseParametersApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<ValueEcho>(typeName = "ValueEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun echoTimes(request: EchoTimesOperation.Request): ApiOperationResult<TimeEcho> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<TimeEcho>(typeName = "TimeEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

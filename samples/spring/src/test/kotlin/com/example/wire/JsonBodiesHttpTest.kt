@@ -127,6 +127,12 @@ class JsonBodiesHttpTest {
     }
 
     @Test
+    fun aTimeMayBeReceivedWithoutSeconds() {
+        assertEquals("\"09:00:00\"", post("time", "\"09:00\"").body())
+        assertEquals("""{"time":"09:00:00"}""", post("values", """{"time":"09:00"}""").body())
+    }
+
+    @Test
     fun modelsWithEqualBinaryDataAreEqual() {
         val json = GeneratedJson.instance
         val model = json.decodeFromString<Binaries>(BINARIES)
@@ -200,6 +206,7 @@ class JsonBodiesHttpTest {
                 arrayOf("instant", "\"2024-01-02T03:04:05Z\""),
                 arrayOf("day", "\"2024-01-02\""),
                 arrayOf("time", "\"03:04:05\""),
+                arrayOf("time", "\"09:00:00\""),
                 arrayOf("int", "-5"),
                 arrayOf("double", "1.5"),
                 arrayOf("uint", "4294967295"),

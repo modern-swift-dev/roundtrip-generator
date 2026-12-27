@@ -148,15 +148,15 @@ struct KotlinOperationEmitter {
         return operation.clientAcceptableStatuses.filter { !$0.isHttpBodylessStatus }
     }
 
-    /// The serializer of a whole JSON value that holds binary data; nil for any other value.
-    func binarySerializer(_ dataType: ApiTypeSchema) -> (expression: String, imports: Set<String>)? {
-        dataType.kotlinBinarySerializer(mappings: options.typeMappings, runtimePackage: options.runtimePackage)
+    /// The serializer of a whole JSON value that is or holds binary data or times; nil for any other value.
+    func explicitSerializer(_ dataType: ApiTypeSchema) -> (expression: String, imports: Set<String>)? {
+        dataType.kotlinExplicitSerializer(mappings: options.typeMappings, runtimePackage: options.runtimePackage)
     }
 
     /// The `ApiResponseType` that decodes a JSON body of `dataType`.
     func responseTypeExpression(_ dataType: ApiTypeSchema, mimeType: String) -> String {
         let typeDeclaration = dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
-        let serializer = binarySerializer(dataType)?.expression ?? "serializer()"
+        let serializer = explicitSerializer(dataType)?.expression ?? "serializer()"
         return "ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \(mimeType.kotlinStringLiteral), serializer = \(serializer))"
     }
 
@@ -376,7 +376,7 @@ struct KotlinOperationEmitter {
         } else {
             body = operation.request.hasBody ? "body" : "null"
         }
-        let bodyType = operation.request.dataType.flatMap(binarySerializer).map { "apiBodySerializer(\($0.expression))" }
+        let bodyType = operation.request.dataType.flatMap(explicitSerializer).map { "apiBodySerializer(\($0.expression))" }
             ?? operation.request.bodyTypeExpression(options: options)
         let contentType = operation.request.hasBody ? operation.request.mimeType.map(\.kotlinStringLiteral) ?? "null" : "null"
         return Block {

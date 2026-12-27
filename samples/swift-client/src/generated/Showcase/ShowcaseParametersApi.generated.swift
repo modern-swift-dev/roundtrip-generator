@@ -14,6 +14,9 @@ public protocol ShowcaseParametersApiAsyncAwaitProtocol: Sendable {
     func echoValues(
         request: ShowcaseParametersApi.EchoValuesOperation.Request
     ) async throws -> ApiOperationResult<ShowcaseParametersApi.EchoValuesOperation.Response>
+    func echoTimes(
+        request: ShowcaseParametersApi.EchoTimesOperation.Request
+    ) async throws -> ApiOperationResult<ShowcaseParametersApi.EchoTimesOperation.Response>
 }
 
 public final class ShowcaseParametersApi: ShowcaseParametersApiAsyncAwaitProtocol, Sendable {
@@ -28,6 +31,12 @@ public final class ShowcaseParametersApi: ShowcaseParametersApiAsyncAwaitProtoco
         )
     }
     public func echoValues(request: EchoValuesOperation.Request) async throws -> ApiOperationResult<EchoValuesOperation.Response> {
+        return try await client.execute(
+            request: request,
+            validStatusCode: [200]
+        )
+    }
+    public func echoTimes(request: EchoTimesOperation.Request) async throws -> ApiOperationResult<EchoTimesOperation.Response> {
         return try await client.execute(
             request: request,
             validStatusCode: [200]

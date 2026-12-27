@@ -174,6 +174,35 @@ import Testing
         #expect(yaml.contains("additionalProperties:\n            anyOf:\n              -\n                type: \"string\"\n              -\n                type: \"null\""))
     }
 
+    @Test func `times without a time zone are documented as local times`() throws {
+        let alarm = ApiTypeSchema.object(typeName: "Alarm", properties: [.time("rings_at")])
+        let operation = ApiOperation.get(
+            name: "next", path: .relative("/alarms"), security: .unsecured,
+            parameters: [.query("after", .time)], response: alarm.asRef,
+        )
+        let package = ApiPackage(
+            name: "Alarms", targetDirUrl: URL(fileURLWithPath: "/unused"),
+            modules: [ApiModule(name: "Clock", definitions: [ApiService(name: "Alarms", operations: [operation], references: [alarm])])],
+            referencedModules: [], references: [], commonReferences: [], imports: [],
+        )
+        let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
+
+        #expect(yaml.contains("""
+                rings_at:
+                  type: "string"
+                  format: "time-local"
+        """))
+        #expect(yaml.contains("""
+                  name: "after"
+                  in: "query"
+                  required: true
+                  schema:
+                    type: "string"
+                    format: "time-local"
+        """))
+        #expect(!yaml.contains(#"format: "time""#))
+    }
+
     @Test func `generated yaml excludes runtime paths and includes multipart binary cookie and external references`() throws {
         let receipt = ApiTypeSchema.object(typeName: "Receipt", properties: [
             .string("state")

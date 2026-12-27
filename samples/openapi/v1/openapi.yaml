@@ -1116,6 +1116,56 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DateEcho"
+  "/showcase/parameters/times/{path_time}":
+    post:
+      operationId: "ShowcaseParametersEchoTimes"
+      summary: "EchoTimes"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        - {}
+      parameters:
+        -
+          name: "path_time"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "time-local"
+        -
+          name: "query_time"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "time-local"
+        -
+          name: "X-Time"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "time-local"
+        -
+          name: "cookie_time"
+          in: "cookie"
+          required: false
+          schema:
+            type: "string"
+            format: "time-local"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeEcho"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeEcho"
   "/showcase/parameters/values/{path_numbers}":
     get:
       operationId: "ShowcaseParametersEchoValues"
@@ -2362,7 +2412,7 @@ components:
           format: "date"
         business_time:
           type: "string"
-          format: "time"
+          format: "time-local"
         callback_url:
           anyOf:
             -
@@ -2766,6 +2816,22 @@ components:
       required:
         - "path_numbers"
         - "count"
+    TimeEcho:
+      type: "object"
+      properties:
+        days:
+          type: "array"
+          items:
+            type: "string"
+            format: "date"
+        times:
+          type: "array"
+          items:
+            type: "string"
+            format: "time-local"
+      required:
+        - "days"
+        - "times"
     ApiMeta:
       type: "object"
       properties:

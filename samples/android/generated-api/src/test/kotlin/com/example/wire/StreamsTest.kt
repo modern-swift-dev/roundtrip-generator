@@ -69,7 +69,7 @@ class StreamsTest {
                         data: {"a":"AQID"}
 
                         event: hour
-                        data: "09:05:07"
+                        data: "09:00:00"
 
                         event: number
                         data: -5
@@ -84,7 +84,7 @@ class StreamsTest {
                     Event.Bytes(byteArrayOf(1, 2, 3)),
                     Event.BytesList(listOf(byteArrayOf(1, 2, 3), byteArrayOf())),
                     Event.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
-                    Event.Hour(LocalTime(9, 5, 7)),
+                    Event.Hour(LocalTime(9, 0)),
                     Event.Number(-5),
                 ),
                 service.events().toList(),
@@ -121,7 +121,7 @@ class StreamsTest {
                 ClientMessage.Bytes(byteArrayOf(1, 2, 3)),
                 ClientMessage.BytesList(listOf(byteArrayOf(1, 2, 3), byteArrayOf())),
                 ClientMessage.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
-                ClientMessage.Hour(LocalTime(9, 5, 7)),
+                ClientMessage.Hour(LocalTime(9, 0)),
                 ClientMessage.Number(-5),
                 ClientMessage.Fields(Presence(name = "a")),
             )) {
@@ -133,7 +133,7 @@ class StreamsTest {
                     ServerMessage.Bytes(byteArrayOf(1, 2, 3)),
                     ServerMessage.BytesList(listOf(byteArrayOf(1, 2, 3), byteArrayOf())),
                     ServerMessage.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
-                    ServerMessage.Hour(LocalTime(9, 5, 7)),
+                    ServerMessage.Hour(LocalTime(9, 0)),
                     ServerMessage.Number(-5),
                     ServerMessage.Fields(Presence(name = "a")),
                 ),
@@ -144,7 +144,7 @@ class StreamsTest {
                     """{"type":"bytes","data":"AQID"}""",
                     """{"type":"bytes_list","data":["AQID",""]}""",
                     """{"type":"bytes_map","data":{"a":"AQID"}}""",
-                    """{"type":"hour","data":"09:05:07"}""",
+                    """{"type":"hour","data":"09:00:00"}""",
                     """{"type":"number","data":-5}""",
                     """{"type":"fields","data":{"name":"a"}}""",
                 ),

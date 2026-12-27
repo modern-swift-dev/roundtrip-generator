@@ -7,6 +7,7 @@ import com.example.api.ApiOperationResult
 import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.ByteArrayBase64Serializer
+import com.example.api.LocalTimeSerializer
 import com.example.api.LocalizedData
 import com.example.api.PatchableValue
 import com.example.api.RestClient
@@ -327,7 +328,7 @@ class WireBodiesApiService(
     override suspend fun time(request: TimeOperation.Request): ApiOperationResult<LocalTime> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = LocalTimeSerializer),
             validStatusCodes = setOf(200),
         )
     }
@@ -335,7 +336,7 @@ class WireBodiesApiService(
     override suspend fun timeList(request: TimeListOperation.Request): ApiOperationResult<List<LocalTime>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<List<LocalTime>>(typeName = "List<LocalTime>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<List<LocalTime>>(typeName = "List<LocalTime>", mimeType = "application/json", serializer = ListSerializer(LocalTimeSerializer)),
             validStatusCodes = setOf(200),
         )
     }
@@ -343,7 +344,7 @@ class WireBodiesApiService(
     override suspend fun timeMap(request: TimeMapOperation.Request): ApiOperationResult<Map<String, LocalTime>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<Map<String, LocalTime>>(typeName = "Map<String, LocalTime>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<Map<String, LocalTime>>(typeName = "Map<String, LocalTime>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), LocalTimeSerializer)),
             validStatusCodes = setOf(200),
         )
     }

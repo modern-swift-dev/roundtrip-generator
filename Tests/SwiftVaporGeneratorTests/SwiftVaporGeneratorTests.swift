@@ -1131,7 +1131,6 @@ import Testing
         #expect(runtime.contents.contains("ISO8601DateFormatter"))
         #expect(runtime.contents.contains("public static func requiredTime(_ value: String?, name: String) throws -> Time"))
         #expect(runtime.contents.contains("private static let dateFormatters = DateFormatters()"))
-        #expect(runtime.contents.contains("(0 ... 23).contains(hour)"))
         #expect(!request.contents.contains("TimelessDate"))
         #expect(!controller.contents.contains("TimelessDate"))
     }

@@ -37,6 +37,11 @@ private struct EchoingService: ShowcaseParametersService {
         return GeneratedResponse(value: ShowcaseParametersDateEcho(dates: dates.compactMap(\.self)))
     }
 
+    func echoTimes(_ request: ShowcaseParametersEchoTimesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersTimeEcho> {
+        let parameters = [request.pathTime, request.queryTime, request.headerTime, request.cookieTime].compactMap(\.self)
+        return GeneratedResponse(value: ShowcaseParametersTimeEcho(days: request.body.days, times: request.body.times + parameters))
+    }
+
     func echoValues(_ request: ShowcaseParametersEchoValuesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersValueEcho> {
         GeneratedResponse(value: ShowcaseParametersValueEcho(
             pathNumbers: request.pathNumbers,

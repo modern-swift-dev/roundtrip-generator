@@ -1,11 +1,11 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.wire.wire.bodies.models
 
+import com.example.wire.ApiLocalTime
 import com.example.wire.Base64ByteArray
 import com.example.wire.apiContentEquals
 import com.example.wire.apiContentHashCode
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
@@ -18,7 +18,7 @@ data class Values(
     val binary: Base64ByteArray? = null,
     val instant: Instant? = null,
     val day: LocalDate? = null,
-    val time: LocalTime? = null,
+    val time: ApiLocalTime? = null,
     val int: Int? = null,
     val double: Double? = null,
     val uint: UInt? = null,

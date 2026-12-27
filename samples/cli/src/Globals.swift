@@ -529,11 +529,26 @@ extension ApiService {
                 ],
                 response: .predefined.valueEcho.asRef,
                 acceptableStatuses: [200],
+            ),
+            .post(
+                name: "echoTimes",
+                path: .relative("/showcase/parameters/times/{path_time}"),
+                security: .unsecured,
+                parameters: [
+                    .path("path_time", .time, propertyName: "pathTime"),
+                    .query("query_time", .time, propertyName: "queryTime"),
+                    .header("X-Time", .time, propertyName: "headerTime"),
+                    .cookie("cookie_time", .time, propertyName: "cookieTime").optional
+                ],
+                request: .predefined.timeEcho.asRef,
+                response: .predefined.timeEcho.asRef,
+                acceptableStatuses: [200],
             )
         ],
         references: [
             .predefined.dateEcho,
-            .predefined.valueEcho
+            .predefined.valueEcho,
+            .predefined.timeEcho
         ],
     )
 }
@@ -565,6 +580,13 @@ extension ApiTypeSchema.predefined {
         .array("header_texts", propertyName: "headerTexts", of: .string()).optional,
         .int32("cookie_number", propertyName: "cookieNumber").optional,
         .array("cookie_numbers", propertyName: "cookieNumbers", of: .int64()).optional
+    ])
+
+    /// Days and times as JSON. The server answers with the days it received, and with the times of the body followed by
+    /// those of the parameters, in the contract's order.
+    static let timeEcho: ApiTypeSchema = .object(typeName: "TimeEcho", properties: [
+        .array("days", of: .timelessDate),
+        .array("times", of: .time)
     ])
 
     static let idObject: ApiTypeSchema = .object(typeName: "IdObject", properties: [

@@ -4,7 +4,9 @@ import { z } from "zod";
 import {
     decodeValidBase64,
     isValidBase64,
+    isValidCalendarDate,
     isValidISODate,
+    isValidLocalTime,
     isValidURL,
     isValidUUID,
     dictionaryEntries,
@@ -871,6 +873,41 @@ export function encodeUnvalidatedValueEcho(value: ValueEcho): Record<string, unk
         "header_texts": (value.headerTexts == null ? value.headerTexts : value.headerTexts.map((item) => item)),
         "cookie_number": (value.cookieNumber == null ? value.cookieNumber : value.cookieNumber),
         "cookie_numbers": (value.cookieNumbers == null ? value.cookieNumbers : value.cookieNumbers.map((item) => item)),
+    };
+}
+
+export interface TimeEcho {
+    days: string[];
+    times: string[];
+}
+
+export const TimeEchoWireSchema = lazySchema(() => z.object({
+    "days": z.array(z.string().refine((value) => isValidCalendarDate(value))),
+    "times": z.array(z.string().refine((value) => isValidLocalTime(value))),
+}));
+
+export function decodeTimeEcho(value: unknown): TimeEcho {
+    return decodeValidatedTimeEcho(TimeEchoWireSchema().parse(value));
+}
+
+/** Decodes a value that `TimeEchoWireSchema` has already parsed. */
+export function decodeValidatedTimeEcho(value: unknown): TimeEcho {
+    const object = value as Record<string, unknown>;
+    return {
+        days: (object["days"] as unknown[]).map((item) => item as string),
+        times: (object["times"] as unknown[]).map((item) => item as string),
+    };
+}
+
+export function encodeTimeEcho(value: TimeEcho): unknown {
+    return TimeEchoWireSchema().parse(encodeUnvalidatedTimeEcho(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `TimeEchoWireSchema`. */
+export function encodeUnvalidatedTimeEcho(value: TimeEcho): Record<string, unknown> {
+    return {
+        "days": value.days.map((item) => item),
+        "times": value.times.map((item) => item),
     };
 }
 

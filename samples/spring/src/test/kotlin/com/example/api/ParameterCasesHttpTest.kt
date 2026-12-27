@@ -1,10 +1,9 @@
 package com.example.api
 
+import com.example.api.showcase.parameters.NotImplementedShowcaseParametersService
 import com.example.api.showcase.parameters.ShowcaseParametersController
-import com.example.api.showcase.parameters.ShowcaseParametersEchoDatesRequest
 import com.example.api.showcase.parameters.ShowcaseParametersEchoValuesRequest
 import com.example.api.showcase.parameters.ShowcaseParametersService
-import com.example.api.showcase.parameters.models.DateEcho
 import com.example.api.showcase.parameters.models.ValueEcho
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -21,8 +20,6 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
-import org.springframework.http.HttpStatus
-import org.springframework.web.server.ResponseStatusException
 import java.io.File
 import java.net.URI
 import java.net.http.HttpClient
@@ -44,10 +41,7 @@ class ParameterCasesHttpTest {
 
         @Bean
         fun service(): ShowcaseParametersService =
-            object : ShowcaseParametersService {
-                override suspend fun echoDates(request: ShowcaseParametersEchoDatesRequest): GeneratedResponse<DateEcho> =
-                    throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
-
+            object : ShowcaseParametersService by NotImplementedShowcaseParametersService() {
                 override suspend fun echoValues(request: ShowcaseParametersEchoValuesRequest) =
                     GeneratedResponse(
                         ValueEcho(

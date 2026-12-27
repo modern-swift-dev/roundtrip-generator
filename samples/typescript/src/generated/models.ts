@@ -1293,6 +1293,27 @@ export function encodeValueEcho(value: ValueEcho): unknown {
     return output;
 }
 
+export interface TimeEcho {
+    days: string[];
+    times: string[];
+}
+
+export function decodeTimeEcho(value: unknown): TimeEcho {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        days: ((object["days"] ?? []) as unknown[]).map((item) => String(item)),
+        times: ((object["times"] ?? []) as unknown[]).map((item) => String(item)),
+    };
+}
+
+export function encodeTimeEcho(value: TimeEcho): unknown {
+    const output: Record<string, unknown> = {};
+    output["days"] = value.days.map((item) => runtime.encodeJsonValue(item));
+    output["times"] = value.times.map((item) => runtime.encodeJsonValue(item));
+    return output;
+}
+
 export interface ApiMeta {
     majors: number[];
 }

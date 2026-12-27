@@ -1,12 +1,12 @@
 // Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 package com.example.wire.wire.bodies.models
 
+import com.example.api.ApiLocalTime
 import com.example.api.Base64ByteArray
 import com.example.api.StrictIntSerializer
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import kotlin.time.Instant
 
@@ -19,7 +19,7 @@ data class Values(
     val binary: Base64ByteArray? = null,
     val instant: Instant? = null,
     val day: LocalDate? = null,
-    val time: LocalTime? = null,
+    val time: ApiLocalTime? = null,
     @Serializable(with = StrictIntSerializer::class)
     val int: Int? = null,
     val double: Double? = null,

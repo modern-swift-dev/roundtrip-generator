@@ -4,6 +4,7 @@ package com.example.wire.wire.bodies
 import com.example.wire.ByteArrayBase64Serializer
 import com.example.wire.GeneratedJson
 import com.example.wire.GeneratedResponseEntityEncoder
+import com.example.wire.LocalTimeSerializer
 import com.example.wire.LocalizedData
 import com.example.wire.PatchableValue
 import com.example.wire.wire.bodies.models.Binaries
@@ -302,10 +303,10 @@ class WireBodiesController(
 
         val serviceRequest =
             WireBodiesTimeRequest(
-                body = GeneratedJson.decodeBody(serializer<LocalTime>(), body, servletRequest),
+                body = GeneratedJson.decodeBody(LocalTimeSerializer, body, servletRequest),
             )
         val serviceResponse = service.time(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<LocalTime>(), validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, LocalTimeSerializer, validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/time/list", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -316,10 +317,10 @@ class WireBodiesController(
 
         val serviceRequest =
             WireBodiesTimeListRequest(
-                body = GeneratedJson.decodeBody(serializer<List<LocalTime>>(), body, servletRequest),
+                body = GeneratedJson.decodeBody(ListSerializer(LocalTimeSerializer), body, servletRequest),
             )
         val serviceResponse = service.timeList(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<LocalTime>>(), validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, ListSerializer(LocalTimeSerializer), validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/time/map", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -330,10 +331,10 @@ class WireBodiesController(
 
         val serviceRequest =
             WireBodiesTimeMapRequest(
-                body = GeneratedJson.decodeBody(serializer<Map<String, LocalTime>>(), body, servletRequest),
+                body = GeneratedJson.decodeBody(MapSerializer(serializer<String>(), LocalTimeSerializer), body, servletRequest),
             )
         val serviceResponse = service.timeMap(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Map<String, LocalTime>>(), validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, MapSerializer(serializer<String>(), LocalTimeSerializer), validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/int", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])

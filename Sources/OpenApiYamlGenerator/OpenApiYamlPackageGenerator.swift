@@ -598,7 +598,7 @@ public struct OpenApiYamlPackageGenerator {
                 yaml.scalar("format", "date")
             case .time:
                 yaml.scalar("type", "string")
-                yaml.scalar("format", "time")
+                yaml.scalar("format", "time-local")
             case let .url(value):
                 yaml.scalar("type", "string")
                 yaml.scalar("format", "uri")
@@ -821,7 +821,7 @@ public struct OpenApiYamlPackageGenerator {
                 yaml.scalar("format", "date")
             case .time:
                 yaml.scalar("type", "string")
-                yaml.scalar("format", "time")
+                yaml.scalar("format", "time-local")
         }
     }
 

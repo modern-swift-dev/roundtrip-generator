@@ -235,6 +235,14 @@ export interface ShowcaseParametersEchoValuesRequest {
     cookieNumbers?: number[] | null;
 }
 
+export interface ShowcaseParametersEchoTimesRequest {
+    pathTime: string;
+    queryTime: string;
+    headerTime: string;
+    cookieTime?: string | null;
+    body: Models.TimeEcho;
+}
+
 export interface MetaInfoGetRequest {
 
 }
@@ -1142,6 +1150,37 @@ export function buildShowcaseParametersEchoValuesRequest(request: ShowcaseParame
     };
 }
 
+export function buildShowcaseParametersEchoTimesRequest(request: ShowcaseParametersEchoTimesRequest): ApiRequest {
+    let requestPath = "/showcase/parameters/times/{path_time}";
+    requestPath = requestPath.replace(
+        "{path_time}",
+        encodePathValue(encodeFormValue(request.pathTime))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    appendQueryParameter(queryParameters, "query_time", request.queryTime);
+    const headers: Record<string, string> = {};
+    appendQueryParameter(headers, "X-Time", request.headerTime);
+    const cookies: Record<string, string> = {};
+    if (request.cookieTime !== undefined && request.cookieTime !== null) {
+        appendQueryParameter(cookies, "cookie_time", request.cookieTime);
+    }
+    const cookieHeader = makeCookieHeader(cookies);
+    if (cookieHeader) {
+        headers.Cookie = cookieHeader;
+    }
+    const body = ModelCodecs.encodeTimeEcho(request.body);
+    return {
+        method: "POST",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: "application/json",
+        accept: "application/json"
+    };
+}
+
 export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -1797,6 +1836,7 @@ export class ShowcaseWebSocketsApiService implements ShowcaseWebSocketsApi {
 export interface ShowcaseParametersApi {
     echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>>;
     echoValues(request: ShowcaseParametersEchoValuesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ValueEcho>>;
+    echoTimes(request: ShowcaseParametersEchoTimesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.TimeEcho>>;
 }
 
 export class ShowcaseParametersApiService implements ShowcaseParametersApi {
@@ -1810,6 +1850,11 @@ export class ShowcaseParametersApiService implements ShowcaseParametersApi {
     async echoValues(request: ShowcaseParametersEchoValuesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ValueEcho>> {
 
         return this.client.execute(buildShowcaseParametersEchoValuesRequest(request), [200], ModelCodecs.decodeValueEcho, signal);
+    }
+
+    async echoTimes(request: ShowcaseParametersEchoTimesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.TimeEcho>> {
+
+        return this.client.execute(buildShowcaseParametersEchoTimesRequest(request), [200], ModelCodecs.decodeTimeEcho, signal);
     }
 }
 

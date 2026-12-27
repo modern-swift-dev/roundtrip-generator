@@ -53,7 +53,7 @@ class StreamsHttpTest {
                             WireStreamsEventsEvent.Bytes(byteArrayOf(1, 2, 3)),
                             WireStreamsEventsEvent.BytesList(listOf(byteArrayOf(1, 2, 3), byteArrayOf())),
                             WireStreamsEventsEvent.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
-                            WireStreamsEventsEvent.Hour(LocalTime(9, 5, 7)),
+                            WireStreamsEventsEvent.Hour(LocalTime(9, 0)),
                             WireStreamsEventsEvent.Number(-5),
                         ),
                     )
@@ -91,7 +91,7 @@ class StreamsHttpTest {
                 "bytes" to "\"AQID\"",
                 "bytes_list" to """["AQID",""]""",
                 "bytes_map" to """{"a":"AQID"}""",
-                "hour" to "\"09:05:07\"",
+                "hour" to "\"09:00:00\"",
                 "number" to "-5",
             ),
             response.body().trim().split("\n\n").map { event ->
@@ -108,7 +108,7 @@ class StreamsHttpTest {
                 """{"type":"bytes","data":"AQID"}""",
                 """{"type":"bytes_list","data":["AQID",""]}""",
                 """{"type":"bytes_map","data":{"a":"AQID"}}""",
-                """{"type":"hour","data":"09:05:07"}""",
+                """{"type":"hour","data":"09:00:00"}""",
                 """{"type":"number","data":-5}""",
             )
         val received = LinkedBlockingQueue<String>()

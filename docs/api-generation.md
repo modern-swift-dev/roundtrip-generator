@@ -1518,6 +1518,14 @@ A contract with two types or operations such as `UserId` and `UserID` used to lo
 
 The Swift client generator refuses an output directory that is a file, instead of deleting that file. It writes through a symbolic link to a directory, instead of replacing the link, and replaces the contents of the directory rather than the directory itself, so it can write to the current directory.
 
+### Times always have seconds
+
+The Kotlin Multiplatform, Android and Spring Boot targets used to leave out the seconds of a `.time` value on a whole minute: `09:00` instead of `09:00:00`, which generated Swift clients do not read and generated Vapor and Express servers refuse. They now always write `HH:mm:ss`, in parameters, bodies, stream events and channel messages, and still read a time without seconds. In generated models, properties of this type are now declared as `ApiLocalTime`, an alias of `LocalTime` that needs no change in your code.
+
+Generated Vapor servers now answer `400` when a day is not exactly `yyyy-MM-dd` or a time is not exactly `HH:mm:ss`. Before, a body could bring any text to your service, and parameters such as `2024-2-3` or `+1:+2:+3` were accepted.
+
+The OpenAPI document now declares times as `format: time-local`. `format: time` means a time with a time zone, which no generated server accepts. Regenerate clients that you build from the document.
+
 ### Swift clients send date parameters
 
 Generated Swift clients did not compile with a `.date` parameter, or with a `.dateTime` parameter in a query, header or cookie, and sent `.dateTime` path parameters without a time zone, which every generated server refuses. Both now work in every location, in UTC, whatever the locale, calendar and time zone of the device. See [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire).

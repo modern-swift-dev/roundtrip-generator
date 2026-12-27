@@ -2,6 +2,10 @@ package com.example.wire
 
 import com.example.api.AllowAllGeneratedSecurityMiddleware
 import com.example.api.GeneratedApiApplication
+import com.example.api.showcase.parameters.NotImplementedShowcaseParametersService
+import com.example.api.showcase.parameters.ShowcaseParametersEchoTimesRequest
+import com.example.api.showcase.parameters.ShowcaseParametersService
+import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.wire.wire.parameters.WireParametersChannelRequest
 import com.example.wire.wire.parameters.WireParametersChannelServerMessage
 import com.example.wire.wire.parameters.WireParametersController
@@ -68,6 +72,15 @@ class ParametersHttpTest {
                     }
                 },
             ) as WireParametersService
+
+        @Bean
+        fun showcase(): ShowcaseParametersService =
+            object : ShowcaseParametersService by NotImplementedShowcaseParametersService() {
+                override suspend fun echoTimes(request: ShowcaseParametersEchoTimesRequest): com.example.api.GeneratedResponse<TimeEcho> {
+                    val parameters = listOfNotNull(request.pathTime, request.queryTime, request.headerTime, request.cookieTime)
+                    return com.example.api.GeneratedResponse(TimeEcho(request.body.days, request.body.times + parameters))
+                }
+            }
     }
 
     private val client = HttpClient.newHttpClient()
@@ -129,6 +142,21 @@ class ParametersHttpTest {
         assertEquals("null null 4000000000 [1, 18446744073709551615]", get("defaults"))
         assertEquals("5 [6] 7 [8]", get("defaults?optional=5&optional_list=6&defaulted=7&defaulted_list=8"))
         assertEquals("400", get("uint/1", mapOf("X-In-Header" to "1", "Cookie" to "in_cookie=1")))
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["", ":00"])
+    fun timesAreReadWithOrWithoutSecondsAndWrittenWithThem(seconds: String) {
+        val request =
+            HttpRequest
+                .newBuilder(URI("http://localhost:$port/showcase/parameters/times/09:00$seconds?query_time=10:00$seconds"))
+                .header("Content-Type", "application/json")
+                .header("X-Time", "11:00$seconds")
+                .header("Cookie", "cookie_time=12:00$seconds")
+                .POST(HttpRequest.BodyPublishers.ofString("""{"days":[],"times":["08:00$seconds"]}"""))
+                .build()
+        val response = client.send(request, HttpResponse.BodyHandlers.ofString())
+        assertEquals("""{"days":[],"times":["08:00:00","09:00:00","10:00:00","11:00:00","12:00:00"]}""", response.body())
     }
 
     @ParameterizedTest

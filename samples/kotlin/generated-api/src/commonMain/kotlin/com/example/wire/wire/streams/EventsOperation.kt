@@ -3,12 +3,14 @@
 
 package com.example.wire.wire.streams
 
+import com.example.api.ApiLocalTime
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.ApiResponseType
 import com.example.api.Base64ByteArray
 import com.example.api.ByteArrayBase64Serializer
+import com.example.api.LocalTimeSerializer
 import com.example.api.ServerSentEvent
 import com.example.api.ServerSentEventDataDecoder
 import com.example.api.apiContentEquals
@@ -91,7 +93,7 @@ object EventsOperation {
         }
 
         data class Hour(
-            val data: LocalTime,
+            val data: ApiLocalTime,
         ) : Event
 
         data class Number(
@@ -112,7 +114,7 @@ object EventsOperation {
             "bytes" -> Event.Bytes(decoder.decode(event.data, ApiResponseType<ByteArray>(typeName = "ByteArray", mimeType = "application/json", serializer = ByteArrayBase64Serializer)))
             "bytes_list" -> Event.BytesList(decoder.decode(event.data, ApiResponseType<List<ByteArray>>(typeName = "List<ByteArray>", mimeType = "application/json", serializer = ListSerializer(ByteArrayBase64Serializer))))
             "bytes_map" -> Event.BytesMap(decoder.decode(event.data, ApiResponseType<Map<String, ByteArray>>(typeName = "Map<String, ByteArray>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ByteArrayBase64Serializer))))
-            "hour" -> Event.Hour(decoder.decode(event.data, ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = serializer())))
+            "hour" -> Event.Hour(decoder.decode(event.data, ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = LocalTimeSerializer)))
             "number" -> Event.Number(decoder.decode(event.data, ApiResponseType<Int>(typeName = "Int", mimeType = "application/json", serializer = serializer())))
             "fields" -> Event.Fields(decoder.decode(event.data, ApiResponseType<Presence>(typeName = "Presence", mimeType = "application/json", serializer = serializer())))
             else -> null

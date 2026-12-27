@@ -3,11 +3,11 @@
 
 package com.example.wire.wire.bodies.models
 
+import com.example.api.ApiLocalTime
 import com.example.api.Base64ByteArray
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlin.experimental.ExperimentalObjCName
@@ -25,7 +25,7 @@ data class Values(
     val binary: Base64ByteArray? = null,
     val instant: Instant? = null,
     val day: LocalDate? = null,
-    val time: LocalTime? = null,
+    val time: ApiLocalTime? = null,
     val int: Int? = null,
     val double: Double? = null,
     val uint: UInt? = null,

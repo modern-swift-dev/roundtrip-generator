@@ -3,6 +3,7 @@
 
 package com.example.wire.wire.streams
 
+import com.example.api.ApiLocalTime
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
@@ -94,7 +95,7 @@ object ChannelOperation {
         @Serializable
         @SerialName("hour")
         data class Hour(
-            val data: LocalTime,
+            val data: ApiLocalTime,
         ) : ClientMessage
 
         @Serializable
@@ -166,7 +167,7 @@ object ChannelOperation {
         @Serializable
         @SerialName("hour")
         data class Hour(
-            val data: LocalTime,
+            val data: ApiLocalTime,
         ) : ServerMessage
 
         @Serializable

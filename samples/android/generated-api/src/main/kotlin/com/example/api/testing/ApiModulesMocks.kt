@@ -35,6 +35,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlin.time.Instant
 
 class AdminUserApiMock : AdminUserApi {
@@ -845,11 +846,31 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         return echoValuesHandler(request)
     }
 
+    val echoTimesCalls = mutableListOf<com.example.api.showcase.parameters.EchoTimesOperation.Request>()
+
+    var echoTimesHandler: suspend (com.example.api.showcase.parameters.EchoTimesOperation.Request) -> ApiOperationResult<com.example.api.showcase.parameters.models.TimeEcho> = {
+        error("No mock handler for echoTimes")
+    }
+
+    override suspend fun echoTimes(
+        pathTime: LocalTime,
+        queryTime: LocalTime,
+        headerTime: LocalTime,
+        cookieTime: LocalTime?,
+        body: com.example.api.showcase.parameters.models.TimeEcho,
+    ): ApiOperationResult<com.example.api.showcase.parameters.models.TimeEcho> {
+            val request = com.example.api.showcase.parameters.EchoTimesOperation.Request(pathTime = pathTime, queryTime = queryTime, headerTime = headerTime, cookieTime = cookieTime, body = body)
+        echoTimesCalls += request
+        return echoTimesHandler(request)
+    }
+
     fun resetMock() {
         echoDatesCalls.clear()
         echoDatesHandler = { error("No mock handler for echoDates") }
         echoValuesCalls.clear()
         echoValuesHandler = { error("No mock handler for echoValues") }
+        echoTimesCalls.clear()
+        echoTimesHandler = { error("No mock handler for echoTimes") }
     }
 }
 

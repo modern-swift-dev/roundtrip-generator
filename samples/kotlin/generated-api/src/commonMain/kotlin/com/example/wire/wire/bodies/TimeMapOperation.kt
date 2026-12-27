@@ -6,8 +6,11 @@ package com.example.wire.wire.bodies
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
+import com.example.api.LocalTimeSerializer
 import com.example.api.apiBodySerializer
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.serializer
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -23,7 +26,7 @@ object TimeMapOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = apiBodySerializer<Map<String, LocalTime>>(),
+                bodyType = apiBodySerializer(MapSerializer(serializer<String>(), LocalTimeSerializer)),
                 contentType = "application/json",
                 accept = "application/json",
             )

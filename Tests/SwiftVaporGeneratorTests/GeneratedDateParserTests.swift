@@ -44,6 +44,14 @@ struct GeneratedDateParserTests {
             let actualDate = try? GeneratedRequestValueParser.requiredDateOnly(dateSamples[j], name: "date")
             precondition(actualDate == expectedDates[j])
         }
+        for loose in ["2024-2-03", "+024-02-03", "02024-02-03", "2024-02-03 ", "2024/02/03"] {
+            precondition((try? GeneratedRequestValueParser.requiredDateOnly(loose, name: "date")) == nil)
+        }
+        precondition(GeneratedRequestValueParser.isValidTime("09:00:00"))
+        precondition(GeneratedRequestValueParser.isValidTime("23:59:59"))
+        for invalid in ["+1:+2:+3", "09:00", "9:00:00", "24:00:00", "09:60:00", "09:00:60", "09:00:00.5", "\\u{0660}9:00:00", ""] {
+            precondition(!GeneratedRequestValueParser.isValidTime(invalid))
+        }
         let optionalDate = try GeneratedRequestValueParser.optionalDate(nil, name: "date")
         let optionalDateOnly = try GeneratedRequestValueParser.optionalDateOnly("", name: "date")
         precondition(optionalDate == nil)

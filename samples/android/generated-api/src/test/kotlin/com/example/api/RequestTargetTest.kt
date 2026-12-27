@@ -2,9 +2,11 @@ package com.example.api
 
 import com.example.api.catalog.products.CatalogProductsApiService
 import com.example.api.showcase.parameters.ShowcaseParametersApiService
+import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.tenant.projecttask.TenantProjectTaskApiService
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalTime
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
@@ -123,6 +125,25 @@ class RequestTargetTest {
                 listOf("...", ".a", "%252e%252e", "..%2Fx").map { "/api/v1/api/v2/products/$it" },
                 api.received().map { it.path },
             )
+        }
+
+    @Test
+    fun timesAlwaysHaveSeconds() =
+        runBlocking {
+            runCatching {
+                ShowcaseParametersApiService(client).echoTimes(
+                    pathTime = LocalTime(9, 0),
+                    queryTime = LocalTime(10, 0),
+                    headerTime = LocalTime(11, 0),
+                    cookieTime = LocalTime(12, 0),
+                    body = TimeEcho(days = emptyList(), times = emptyList()),
+                )
+            }
+
+            val received = api.received().single()
+            assertEquals("/api/v1/showcase/parameters/times/09%3A00%3A00?query_time=10%3A00%3A00", received.path)
+            assertEquals("11:00:00", received.getHeader("X-Time"))
+            assertEquals("cookie_time=12%3A00%3A00", received.getHeader("Cookie"))
         }
 
     @Test

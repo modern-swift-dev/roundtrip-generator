@@ -1,14 +1,15 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.wire.wire.streams
 
+import com.example.wire.ApiLocalTime
 import com.example.wire.Base64ByteArray
 import com.example.wire.ByteArrayBase64Serializer
 import com.example.wire.GeneratedClientMessageDecoder
 import com.example.wire.GeneratedWireMessage
+import com.example.wire.LocalTimeSerializer
 import com.example.wire.apiContentEquals
 import com.example.wire.apiContentHashCode
 import com.example.wire.wire.bodies.models.Presence
-import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
@@ -75,7 +76,7 @@ sealed interface WireStreamsChannelClientMessage {
     @Serializable
     @SerialName("hour")
     data class Hour(
-        val data: LocalTime,
+        val data: ApiLocalTime,
     ) : WireStreamsChannelClientMessage
 
     @Serializable
@@ -99,7 +100,7 @@ sealed interface WireStreamsChannelClientMessage {
                 "bytes" -> Bytes(json.decodeFromJsonElement(ByteArrayBase64Serializer, message.requireData()))
                 "bytes_list" -> BytesList(json.decodeFromJsonElement(ListSerializer(ByteArrayBase64Serializer), message.requireData()))
                 "bytes_map" -> BytesMap(json.decodeFromJsonElement(MapSerializer(serializer<String>(), ByteArrayBase64Serializer), message.requireData()))
-                "hour" -> Hour(json.decodeFromJsonElement(serializer<LocalTime>(), message.requireData()))
+                "hour" -> Hour(json.decodeFromJsonElement(LocalTimeSerializer, message.requireData()))
                 "number" -> Number(json.decodeFromJsonElement(serializer<Int>(), message.requireData()))
                 "fields" -> Fields(json.decodeFromJsonElement(serializer<Presence>(), message.requireData()))
                 else -> null

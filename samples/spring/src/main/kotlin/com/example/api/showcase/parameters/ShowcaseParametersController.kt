@@ -1,13 +1,16 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.api.showcase.parameters
 
+import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.parameterItems
 import com.example.api.showcase.parameters.models.DateEcho
+import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
 import com.example.api.showcase.shared.SampleVisibility
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.serializer
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
@@ -114,5 +117,31 @@ class ShowcaseParametersController(
             )
         val serviceResponse = service.echoValues(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<ValueEcho>(), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping(
+        "/showcase/parameters/times/{path_time}",
+        consumes = [MediaType.APPLICATION_JSON_VALUE],
+        produces = [MediaType.APPLICATION_JSON_VALUE],
+    )
+    suspend fun echoTimes(
+        servletRequest: HttpServletRequest,
+        @PathVariable("path_time") pathTime: String,
+        @RequestParam("query_time") queryTime: String,
+        @RequestHeader("X-Time") headerTime: String,
+        @CookieValue("cookie_time", required = false) cookieTime: String? = null,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            ShowcaseParametersEchoTimesRequest(
+                pathTime = this.badRequestOnParse { LocalTime.parse(pathTime) },
+                queryTime = this.badRequestOnParse { LocalTime.parse(queryTime) },
+                headerTime = this.badRequestOnParse { LocalTime.parse(headerTime) },
+                cookieTime = cookieTime?.ifEmpty { null }?.let { this.badRequestOnParse { LocalTime.parse(it) } },
+                body = GeneratedJson.decodeBody(serializer<TimeEcho>(), body, servletRequest),
+            )
+        val serviceResponse = service.echoTimes(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<TimeEcho>(), validStatusCodes = setOf(200))
     }
 }

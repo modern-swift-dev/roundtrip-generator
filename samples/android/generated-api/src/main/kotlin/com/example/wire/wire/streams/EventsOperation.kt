@@ -1,12 +1,14 @@
 // Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 package com.example.wire.wire.streams
 
+import com.example.api.ApiLocalTime
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.ApiStreamEventType
 import com.example.api.Base64ByteArray
 import com.example.api.ByteArrayBase64Serializer
+import com.example.api.LocalTimeSerializer
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
 import com.example.wire.wire.bodies.models.Presence
@@ -83,7 +85,7 @@ object EventsOperation {
         }
 
         data class Hour(
-            val data: LocalTime,
+            val data: ApiLocalTime,
         ) : Event
 
         data class Number(
@@ -100,7 +102,7 @@ object EventsOperation {
                     ApiStreamEventType.Data("bytes", ByteArrayBase64Serializer) { Bytes(it) },
                     ApiStreamEventType.Data("bytes_list", ListSerializer(ByteArrayBase64Serializer)) { BytesList(it) },
                     ApiStreamEventType.Data("bytes_map", MapSerializer(serializer<String>(), ByteArrayBase64Serializer)) { BytesMap(it) },
-                    ApiStreamEventType.Data("hour", serializer<LocalTime>()) { Hour(it) },
+                    ApiStreamEventType.Data("hour", LocalTimeSerializer) { Hour(it) },
                     ApiStreamEventType.Data("number", serializer<Int>()) { Number(it) },
                     ApiStreamEventType.Data("fields", serializer<Presence>()) { Fields(it) },
                 )

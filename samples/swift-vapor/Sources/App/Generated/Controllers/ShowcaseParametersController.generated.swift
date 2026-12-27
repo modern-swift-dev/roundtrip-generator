@@ -12,6 +12,7 @@ public struct ShowcaseParametersController: Sendable {
     public func register(routes: RoutesBuilder) throws {
             routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("dates"), .parameter("path_day"), .parameter("path_instant"), use: echoDates)
             routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("values"), .parameter("path_numbers"), use: echoValues)
+            routes.on(.POST, .constant("showcase"), .constant("parameters"), .constant("times"), .parameter("path_time"), use: echoTimes)
 
     }
     private func echoDates(req: Request) async throws -> Response {
@@ -82,6 +83,24 @@ public struct ShowcaseParametersController: Sendable {
                 cookieNumbers: cookieNumbers
             )
             let serviceResponse = try await service.echoValues(serviceRequest)
+            return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
+    }
+    private func echoTimes(req: Request) async throws -> Response {
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let requestQuery = GeneratedRequestQuery(request: req)
+            let pathTime = try GeneratedRequestValueParser.requiredTime(req.parameters.get("path_time"), name: "path_time")
+            let queryTime = try GeneratedRequestValueParser.requiredTime(requestQuery.value("query_time"), name: "query_time")
+            let headerTime = try GeneratedRequestValueParser.requiredTime(requestHeaders["X-Time"], name: "X-Time")
+            let cookieTime = try GeneratedRequestValueParser.optionalTime(requestHeaders.cookies["cookie_time"], name: "cookie_time")
+            let body = try GeneratedBodyReader.json(ShowcaseParametersTimeEcho.self, from: req)
+            let serviceRequest = ShowcaseParametersEchoTimesOperationRequest(
+                pathTime: pathTime,
+                queryTime: queryTime,
+                headerTime: headerTime,
+                cookieTime: cookieTime,
+                body: body
+            )
+            let serviceResponse = try await service.echoTimes(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

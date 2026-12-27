@@ -8,13 +8,16 @@ import com.example.api.ApiRequestPath
 import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.RestClient
+import com.example.api.apiBodySerializer
 import com.example.api.showcase.parameters.models.DateEcho
+import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
 import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
 import com.example.api.toApiPathSegment
 import com.example.api.toCookieHeader
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.serializer
 import kotlin.time.Instant
 
@@ -51,6 +54,14 @@ interface ShowcaseParametersApi {
         cookieNumber: Int? = null,
         cookieNumbers: List<Long>? = null,
     ): ApiOperationResult<ValueEcho>
+
+    suspend fun echoTimes(
+        pathTime: LocalTime,
+        queryTime: LocalTime,
+        headerTime: LocalTime,
+        cookieTime: LocalTime? = null,
+        body: TimeEcho,
+    ): ApiOperationResult<TimeEcho>
 }
 
 
@@ -100,6 +111,21 @@ class ShowcaseParametersApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<ValueEcho>(typeName = "ValueEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun echoTimes(
+        pathTime: LocalTime,
+        queryTime: LocalTime,
+        headerTime: LocalTime,
+        cookieTime: LocalTime?,
+        body: TimeEcho,
+    ): ApiOperationResult<TimeEcho> {
+        val request = EchoTimesOperation.Request(pathTime = pathTime, queryTime = queryTime, headerTime = headerTime, cookieTime = cookieTime, body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<TimeEcho>(typeName = "TimeEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

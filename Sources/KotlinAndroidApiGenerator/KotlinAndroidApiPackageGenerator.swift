@@ -646,7 +646,7 @@ public struct KotlinAndroidApiPackageGenerator {
         switch operation.request {
             case let .json(type) where type != nil:
                 imports.formUnion(runtimeImports(["apiBodySerializer"], currentPackage: currentPackage))
-                imports.formUnion(type.flatMap(emitter.binarySerializer)?.imports ?? [])
+                imports.formUnion(type.flatMap(emitter.explicitSerializer)?.imports ?? [])
             case .file:
                 imports.formUnion(runtimeImports(["ApiUploadSource"], currentPackage: currentPackage))
             case .multiPart:
@@ -698,7 +698,7 @@ public struct KotlinAndroidApiPackageGenerator {
     private func serializerImports(_ dataTypes: [ApiTypeSchema]) -> Set<String> {
         dataTypes.reduce(into: []) { imports, dataType in
             imports.formUnion(
-                dataType.kotlinBinarySerializer(mappings: options.typeMappings, runtimePackage: options.runtimePackage)?.imports
+                dataType.kotlinExplicitSerializer(mappings: options.typeMappings, runtimePackage: options.runtimePackage)?.imports
                     ?? ["kotlinx.serialization.serializer"],
             )
         }

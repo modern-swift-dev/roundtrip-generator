@@ -1,6 +1,7 @@
 // Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 package com.example.api.showcase.samplemodels.models
 
+import com.example.api.ApiLocalTime
 import com.example.api.AuditStamp
 import com.example.api.Base64ByteArray
 import com.example.api.DateInterval
@@ -11,7 +12,6 @@ import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
 import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -64,7 +64,7 @@ data class PrimitiveMatrix(
     @SerialName("business_date")
     val businessDate: LocalDate,
     @SerialName("business_time")
-    val businessTime: LocalTime,
+    val businessTime: ApiLocalTime,
     @SerialName("callback_url")
     val callbackUrl: String? = null,
     val payload: Base64ByteArray,

@@ -37,6 +37,7 @@ import type {
     MetaInfoGetRequest,
     ShowcaseParametersApi,
     ShowcaseParametersEchoDatesRequest,
+    ShowcaseParametersEchoTimesRequest,
     ShowcaseParametersEchoValuesRequest,
     ShowcaseSampleModelsApi,
     ShowcaseSampleModelsCreateNotificationRequest,
@@ -338,6 +339,13 @@ export function showcaseParametersEchoValuesQueryOptions(api: ShowcaseParameters
     return queryOptions({
         queryKey: showcaseParametersEchoValuesKey(request, keyPrefix),
         queryFn: ({ signal }) => api.echoValues(request, signal)
+    });
+}
+
+export function showcaseParametersEchoTimesMutationOptions(api: ShowcaseParametersApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "ShowcaseParametersApi", "echoTimes"] as const,
+        mutationFn: (request: ShowcaseParametersEchoTimesRequest) => api.echoTimes(request)
     });
 }
 

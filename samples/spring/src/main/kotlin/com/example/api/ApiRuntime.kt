@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
@@ -419,6 +420,26 @@ data class DateInterval(
     val start: String,
     val end: String,
 )
+
+/** A time in a serializable class, which is `HH:mm:ss` in JSON. */
+typealias ApiLocalTime =
+    @Serializable(with = LocalTimeSerializer::class)
+    LocalTime
+
+object LocalTimeSerializer : KSerializer<LocalTime> {
+    override val descriptor: SerialDescriptor =
+        PrimitiveSerialDescriptor("ApiLocalTime", PrimitiveKind.STRING)
+
+    override fun deserialize(decoder: Decoder): LocalTime = LocalTime.parse(decoder.decodeString())
+
+    override fun serialize(encoder: Encoder, value: LocalTime) {
+        encoder.encodeString(value.toApiTimeValue())
+    }
+}
+
+/** Always has the seconds, which `toString()` leaves out of a whole minute. */
+private fun LocalTime.toApiTimeValue(): String =
+    listOf(hour, minute, second).joinToString(":") { it.toString().padStart(2, '0') }
 
 /** Binary data in a serializable class, which is base64 in JSON. */
 typealias Base64ByteArray =

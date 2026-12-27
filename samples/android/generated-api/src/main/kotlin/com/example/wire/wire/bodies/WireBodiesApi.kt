@@ -8,6 +8,7 @@ import com.example.api.ApiRequestPath
 import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.ByteArrayBase64Serializer
+import com.example.api.LocalTimeSerializer
 import com.example.api.LocalizedData
 import com.example.api.PatchableValue
 import com.example.api.RestClient
@@ -425,7 +426,7 @@ class WireBodiesApiService(
         val request = TimeOperation.Request(body = body)
         return client.execute(
             request = request,
-            responseType = ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = LocalTimeSerializer),
             validStatusCodes = setOf(200),
         )
     }
@@ -436,7 +437,7 @@ class WireBodiesApiService(
         val request = TimeListOperation.Request(body = body)
         return client.execute(
             request = request,
-            responseType = ApiResponseType<List<LocalTime>>(typeName = "List<LocalTime>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<List<LocalTime>>(typeName = "List<LocalTime>", mimeType = "application/json", serializer = ListSerializer(LocalTimeSerializer)),
             validStatusCodes = setOf(200),
         )
     }
@@ -447,7 +448,7 @@ class WireBodiesApiService(
         val request = TimeMapOperation.Request(body = body)
         return client.execute(
             request = request,
-            responseType = ApiResponseType<Map<String, LocalTime>>(typeName = "Map<String, LocalTime>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<Map<String, LocalTime>>(typeName = "Map<String, LocalTime>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), LocalTimeSerializer)),
             validStatusCodes = setOf(200),
         )
     }

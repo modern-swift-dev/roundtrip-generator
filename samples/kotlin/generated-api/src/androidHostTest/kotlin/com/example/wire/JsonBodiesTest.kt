@@ -16,6 +16,9 @@ import com.example.wire.wire.bodies.NamesOperation
 import com.example.wire.wire.bodies.PresenceOperation
 import com.example.wire.wire.bodies.StringListOperation
 import com.example.wire.wire.bodies.StringOperation
+import com.example.wire.wire.bodies.TimeListOperation
+import com.example.wire.wire.bodies.TimeMapOperation
+import com.example.wire.wire.bodies.TimeOperation
 import com.example.wire.wire.bodies.UrlOperation
 import com.example.wire.wire.bodies.UuidOperation
 import com.example.wire.wire.bodies.WireBodiesApiService
@@ -25,6 +28,7 @@ import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Presence
+import com.example.wire.wire.bodies.models.Values
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.http.ContentType
@@ -35,6 +39,8 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalTime
+import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -91,6 +97,16 @@ class JsonBodiesTest {
             assertEchoes("""{"result":"r","other":"o","direct":"AQID","optional":"/w==","list":["AQID",""],"map":{"a":"AQID"},"nullable_map":{"a":"AQID","b":null},"lists":{"a":["AQID"]},"patch":"AQID","patch_list":["AQID"],"localized":{"values":{"en":"AQID"}}}""", binaries()) { binaries(BinariesOperation.Request(it)).value }
             assertEchoes<BinaryPayload>("""{"previews":["AQID"],"data":"AQID","kind":"one"}""", BinaryPayload.One(listOf(bytes), bytes)) { binaryPayload(BinaryPayloadOperation.Request(it)).value }
             assertEchoes<BinaryPayload>("""{"previews":[],"data":["AQID"],"kind":"many"}""", BinaryPayload.Many(emptyList(), listOf(bytes))) { binaryPayload(BinaryPayloadOperation.Request(it)).value }
+        }
+
+    @Test
+    fun timesAlwaysHaveSeconds() =
+        withClient {
+            assertEchoes(""""09:00:00"""", LocalTime(9, 0)) { time(TimeOperation.Request(it)).value }
+            assertEchoes("""["09:00:00","03:04:05"]""", listOf(LocalTime(9, 0), LocalTime(3, 4, 5))) { timeList(TimeListOperation.Request(it)).value }
+            assertEchoes("""{"a":"09:00:00"}""", mapOf("a" to LocalTime(9, 0))) { timeMap(TimeMapOperation.Request(it)).value }
+            assertEquals("""{"time":"09:00:00"}""", Json.encodeToString(Values(time = LocalTime(9, 0))))
+            assertEquals(LocalTime(9, 0), Json.decodeFromString<Values>("""{"time":"09:00"}""").time)
         }
 
     private fun binaries() =

@@ -2,8 +2,10 @@ package com.example.api
 
 import com.example.api.catalog.products.CatalogProductsApiService
 import com.example.api.catalog.products.GetOperation
+import com.example.api.showcase.parameters.EchoTimesOperation
 import com.example.api.showcase.parameters.EchoValuesOperation
 import com.example.api.showcase.parameters.ShowcaseParametersApiService
+import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
@@ -22,6 +24,7 @@ import io.ktor.server.request.uri
 import io.ktor.server.response.respondText
 import io.ktor.util.toMap
 import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.LocalTime
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -102,6 +105,25 @@ class RequestTargetTest {
                 listOf("...", ".a", "%252e%252e", "..%2Fx").map { "/api/v1/api/v2/products/$it" },
                 api.requests.map { it.uri },
             )
+        }
+
+    @Test
+    fun timesAlwaysHaveSeconds() =
+        withServers { client, api, _ ->
+            val request =
+                EchoTimesOperation.Request(
+                    pathTime = LocalTime(9, 0),
+                    queryTime = LocalTime(10, 0),
+                    headerTime = LocalTime(11, 0),
+                    cookieTime = LocalTime(12, 0),
+                    body = TimeEcho(days = emptyList(), times = emptyList()),
+                )
+            runCatching { ShowcaseParametersApiService(client).echoTimes(request) }
+
+            val received = api.requests.single()
+            assertEquals("/api/v1/showcase/parameters/times/09%3A00%3A00?query_time=10%3A00%3A00", received.uri)
+            assertEquals("11:00:00", received.header("X-Time"))
+            assertEquals("cookie_time=12%3A00%3A00", received.header("Cookie"))
         }
 
     @Test
