@@ -62,6 +62,9 @@ public struct ApiOperation: Sendable {
     /// > Resolve majors with ``ApiPackage/major(_:pathPrefix:)`` or ``ApiPackage/allMajors(pathPrefix:)`` before generating code.
     public internal(set) var majors: Set<ApiMajor>
 
+    /// The API major this operation was resolved for. `nil` for an unversioned operation.
+    package internal(set) var resolvedMajor: ApiMajor?
+
     /// The name of the operation
     ///
     /// > This is used to derive the name of the method in Swift

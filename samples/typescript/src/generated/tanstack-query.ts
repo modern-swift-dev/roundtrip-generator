@@ -61,396 +61,396 @@ import type {
     TenantProjectUpdateRequest
 } from "./operations.js";
 
-export function adminUserCreateMutationOptions(api: AdminUserApi) {
+export function adminUserCreateMutationOptions(api: AdminUserApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminUserApi", "create"] as const,
+        mutationKey: [...keyPrefix, "AdminUserApi", "create"] as const,
         mutationFn: (request: AdminUserCreateRequest) => api.create(request)
     });
 }
 
-export function adminUserUpdateMutationOptions(api: AdminUserApi) {
+export function adminUserUpdateMutationOptions(api: AdminUserApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminUserApi", "update"] as const,
+        mutationKey: [...keyPrefix, "AdminUserApi", "update"] as const,
         mutationFn: (request: AdminUserUpdateRequest) => api.update(request)
     });
 }
 
-export function adminUserPatchMutationOptions(api: AdminUserApi) {
+export function adminUserPatchMutationOptions(api: AdminUserApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminUserApi", "patch"] as const,
+        mutationKey: [...keyPrefix, "AdminUserApi", "patch"] as const,
         mutationFn: (request: AdminUserPatchRequest) => api.patch(request)
     });
 }
 
-export function adminUserDeleteMutationOptions(api: AdminUserApi) {
+export function adminUserDeleteMutationOptions(api: AdminUserApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminUserApi", "delete_"] as const,
+        mutationKey: [...keyPrefix, "AdminUserApi", "delete_"] as const,
         mutationFn: (request: AdminUserDeleteRequest) => api.delete_(request)
     });
 }
 
-export function adminUserListKey(request: AdminUserListRequest) {
-    return ["AdminUserApi", "list", request] as const;
+export function adminUserListKey(request: AdminUserListRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "AdminUserApi", "list", request] as const;
 }
 
-export function adminUserListQueryOptions(api: AdminUserApi, request: AdminUserListRequest) {
+export function adminUserListQueryOptions(api: AdminUserApi, request: AdminUserListRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: adminUserListKey(request),
+        queryKey: adminUserListKey(request, keyPrefix),
         queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
-export function adminUserGetKey(request: AdminUserGetRequest) {
-    return ["AdminUserApi", "get_", request] as const;
+export function adminUserGetKey(request: AdminUserGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "AdminUserApi", "get_", request] as const;
 }
 
-export function adminUserGetQueryOptions(api: AdminUserApi, request: AdminUserGetRequest) {
+export function adminUserGetQueryOptions(api: AdminUserApi, request: AdminUserGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: adminUserGetKey(request),
+        queryKey: adminUserGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function adminRoleCreateMutationOptions(api: AdminRoleApi) {
+export function adminRoleCreateMutationOptions(api: AdminRoleApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminRoleApi", "create"] as const,
+        mutationKey: [...keyPrefix, "AdminRoleApi", "create"] as const,
         mutationFn: (request: AdminRoleCreateRequest) => api.create(request)
     });
 }
 
-export function adminRoleUpdateMutationOptions(api: AdminRoleApi) {
+export function adminRoleUpdateMutationOptions(api: AdminRoleApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminRoleApi", "update"] as const,
+        mutationKey: [...keyPrefix, "AdminRoleApi", "update"] as const,
         mutationFn: (request: AdminRoleUpdateRequest) => api.update(request)
     });
 }
 
-export function adminRolePatchMutationOptions(api: AdminRoleApi) {
+export function adminRolePatchMutationOptions(api: AdminRoleApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminRoleApi", "patch"] as const,
+        mutationKey: [...keyPrefix, "AdminRoleApi", "patch"] as const,
         mutationFn: (request: AdminRolePatchRequest) => api.patch(request)
     });
 }
 
-export function adminRoleDeleteMutationOptions(api: AdminRoleApi) {
+export function adminRoleDeleteMutationOptions(api: AdminRoleApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminRoleApi", "delete_"] as const,
+        mutationKey: [...keyPrefix, "AdminRoleApi", "delete_"] as const,
         mutationFn: (request: AdminRoleDeleteRequest) => api.delete_(request)
     });
 }
 
-export function adminRoleListKey(request: AdminRoleListRequest) {
-    return ["AdminRoleApi", "list", request] as const;
+export function adminRoleListKey(request: AdminRoleListRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "AdminRoleApi", "list", request] as const;
 }
 
-export function adminRoleListQueryOptions(api: AdminRoleApi, request: AdminRoleListRequest) {
+export function adminRoleListQueryOptions(api: AdminRoleApi, request: AdminRoleListRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: adminRoleListKey(request),
+        queryKey: adminRoleListKey(request, keyPrefix),
         queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
-export function adminRoleGetKey(request: AdminRoleGetRequest) {
-    return ["AdminRoleApi", "get_", request] as const;
+export function adminRoleGetKey(request: AdminRoleGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "AdminRoleApi", "get_", request] as const;
 }
 
-export function adminRoleGetQueryOptions(api: AdminRoleApi, request: AdminRoleGetRequest) {
+export function adminRoleGetQueryOptions(api: AdminRoleApi, request: AdminRoleGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: adminRoleGetKey(request),
+        queryKey: adminRoleGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function adminGroupCreateMutationOptions(api: AdminGroupApi) {
+export function adminGroupCreateMutationOptions(api: AdminGroupApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminGroupApi", "create"] as const,
+        mutationKey: [...keyPrefix, "AdminGroupApi", "create"] as const,
         mutationFn: (request: AdminGroupCreateRequest) => api.create(request)
     });
 }
 
-export function adminGroupUpdateMutationOptions(api: AdminGroupApi) {
+export function adminGroupUpdateMutationOptions(api: AdminGroupApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminGroupApi", "update"] as const,
+        mutationKey: [...keyPrefix, "AdminGroupApi", "update"] as const,
         mutationFn: (request: AdminGroupUpdateRequest) => api.update(request)
     });
 }
 
-export function adminGroupPatchMutationOptions(api: AdminGroupApi) {
+export function adminGroupPatchMutationOptions(api: AdminGroupApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminGroupApi", "patch"] as const,
+        mutationKey: [...keyPrefix, "AdminGroupApi", "patch"] as const,
         mutationFn: (request: AdminGroupPatchRequest) => api.patch(request)
     });
 }
 
-export function adminGroupDeleteMutationOptions(api: AdminGroupApi) {
+export function adminGroupDeleteMutationOptions(api: AdminGroupApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["AdminGroupApi", "delete_"] as const,
+        mutationKey: [...keyPrefix, "AdminGroupApi", "delete_"] as const,
         mutationFn: (request: AdminGroupDeleteRequest) => api.delete_(request)
     });
 }
 
-export function adminGroupListKey(request: AdminGroupListRequest) {
-    return ["AdminGroupApi", "list", request] as const;
+export function adminGroupListKey(request: AdminGroupListRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "AdminGroupApi", "list", request] as const;
 }
 
-export function adminGroupListQueryOptions(api: AdminGroupApi, request: AdminGroupListRequest) {
+export function adminGroupListQueryOptions(api: AdminGroupApi, request: AdminGroupListRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: adminGroupListKey(request),
+        queryKey: adminGroupListKey(request, keyPrefix),
         queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
-export function adminGroupGetKey(request: AdminGroupGetRequest) {
-    return ["AdminGroupApi", "get_", request] as const;
+export function adminGroupGetKey(request: AdminGroupGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "AdminGroupApi", "get_", request] as const;
 }
 
-export function adminGroupGetQueryOptions(api: AdminGroupApi, request: AdminGroupGetRequest) {
+export function adminGroupGetQueryOptions(api: AdminGroupApi, request: AdminGroupGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: adminGroupGetKey(request),
+        queryKey: adminGroupGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function locationStructureCreateMutationOptions(api: LocationStructureApi) {
+export function locationStructureCreateMutationOptions(api: LocationStructureApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["LocationStructureApi", "create"] as const,
+        mutationKey: [...keyPrefix, "LocationStructureApi", "create"] as const,
         mutationFn: (request: LocationStructureCreateRequest) => api.create(request)
     });
 }
 
-export function locationStructureUpdateMutationOptions(api: LocationStructureApi) {
+export function locationStructureUpdateMutationOptions(api: LocationStructureApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["LocationStructureApi", "update"] as const,
+        mutationKey: [...keyPrefix, "LocationStructureApi", "update"] as const,
         mutationFn: (request: LocationStructureUpdateRequest) => api.update(request)
     });
 }
 
-export function locationStructurePatchMutationOptions(api: LocationStructureApi) {
+export function locationStructurePatchMutationOptions(api: LocationStructureApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["LocationStructureApi", "patch"] as const,
+        mutationKey: [...keyPrefix, "LocationStructureApi", "patch"] as const,
         mutationFn: (request: LocationStructurePatchRequest) => api.patch(request)
     });
 }
 
-export function locationStructureDeleteMutationOptions(api: LocationStructureApi) {
+export function locationStructureDeleteMutationOptions(api: LocationStructureApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["LocationStructureApi", "delete_"] as const,
+        mutationKey: [...keyPrefix, "LocationStructureApi", "delete_"] as const,
         mutationFn: (request: LocationStructureDeleteRequest) => api.delete_(request)
     });
 }
 
-export function locationStructureListKey(request: LocationStructureListRequest) {
-    return ["LocationStructureApi", "list", request] as const;
+export function locationStructureListKey(request: LocationStructureListRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "LocationStructureApi", "list", request] as const;
 }
 
-export function locationStructureListQueryOptions(api: LocationStructureApi, request: LocationStructureListRequest) {
+export function locationStructureListQueryOptions(api: LocationStructureApi, request: LocationStructureListRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: locationStructureListKey(request),
+        queryKey: locationStructureListKey(request, keyPrefix),
         queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
-export function locationStructureGetKey(request: LocationStructureGetRequest) {
-    return ["LocationStructureApi", "get_", request] as const;
+export function locationStructureGetKey(request: LocationStructureGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "LocationStructureApi", "get_", request] as const;
 }
 
-export function locationStructureGetQueryOptions(api: LocationStructureApi, request: LocationStructureGetRequest) {
+export function locationStructureGetQueryOptions(api: LocationStructureApi, request: LocationStructureGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: locationStructureGetKey(request),
+        queryKey: locationStructureGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function showcaseSampleModelsGetMatrixKey(request: ShowcaseSampleModelsGetMatrixRequest) {
-    return ["ShowcaseSampleModelsApi", "getMatrix", request] as const;
+export function showcaseSampleModelsGetMatrixKey(request: ShowcaseSampleModelsGetMatrixRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseSampleModelsApi", "getMatrix", request] as const;
 }
 
-export function showcaseSampleModelsGetMatrixQueryOptions(api: ShowcaseSampleModelsApi, request: ShowcaseSampleModelsGetMatrixRequest) {
+export function showcaseSampleModelsGetMatrixQueryOptions(api: ShowcaseSampleModelsApi, request: ShowcaseSampleModelsGetMatrixRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: showcaseSampleModelsGetMatrixKey(request),
+        queryKey: showcaseSampleModelsGetMatrixKey(request, keyPrefix),
         queryFn: ({ signal }) => api.getMatrix(request, signal)
     });
 }
 
-export function showcaseSampleModelsCreateNotificationMutationOptions(api: ShowcaseSampleModelsApi) {
+export function showcaseSampleModelsCreateNotificationMutationOptions(api: ShowcaseSampleModelsApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["ShowcaseSampleModelsApi", "createNotification"] as const,
+        mutationKey: [...keyPrefix, "ShowcaseSampleModelsApi", "createNotification"] as const,
         mutationFn: (request: ShowcaseSampleModelsCreateNotificationRequest) => api.createNotification(request)
     });
 }
 
-export function showcaseSampleModelsFollowRuntimeUrlKey(request: ShowcaseSampleModelsFollowRuntimeUrlRequest) {
-    return ["ShowcaseSampleModelsApi", "followRuntimeUrl", request] as const;
+export function showcaseSampleModelsFollowRuntimeUrlKey(request: ShowcaseSampleModelsFollowRuntimeUrlRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseSampleModelsApi", "followRuntimeUrl", request] as const;
 }
 
-export function showcaseSampleModelsFollowRuntimeUrlQueryOptions(api: ShowcaseSampleModelsApi, request: ShowcaseSampleModelsFollowRuntimeUrlRequest) {
+export function showcaseSampleModelsFollowRuntimeUrlQueryOptions(api: ShowcaseSampleModelsApi, request: ShowcaseSampleModelsFollowRuntimeUrlRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: showcaseSampleModelsFollowRuntimeUrlKey(request),
+        queryKey: showcaseSampleModelsFollowRuntimeUrlKey(request, keyPrefix),
         queryFn: ({ signal }) => api.followRuntimeUrl(request, signal)
     });
 }
 
-export function showcaseTransportUploadMultipartMutationOptions(api: ShowcaseTransportApi) {
+export function showcaseTransportUploadMultipartMutationOptions(api: ShowcaseTransportApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["ShowcaseTransportApi", "uploadMultipart"] as const,
+        mutationKey: [...keyPrefix, "ShowcaseTransportApi", "uploadMultipart"] as const,
         mutationFn: (request: ShowcaseTransportUploadMultipartRequest) => api.uploadMultipart(request)
     });
 }
 
-export function showcaseTransportUploadFileMutationOptions(api: ShowcaseTransportApi) {
+export function showcaseTransportUploadFileMutationOptions(api: ShowcaseTransportApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["ShowcaseTransportApi", "uploadFile"] as const,
+        mutationKey: [...keyPrefix, "ShowcaseTransportApi", "uploadFile"] as const,
         mutationFn: (request: ShowcaseTransportUploadFileRequest) => api.uploadFile(request)
     });
 }
 
-export function showcaseTransportUploadBinaryMutationOptions(api: ShowcaseTransportApi) {
+export function showcaseTransportUploadBinaryMutationOptions(api: ShowcaseTransportApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["ShowcaseTransportApi", "uploadBinary"] as const,
+        mutationKey: [...keyPrefix, "ShowcaseTransportApi", "uploadBinary"] as const,
         mutationFn: (request: ShowcaseTransportUploadBinaryRequest) => api.uploadBinary(request)
     });
 }
 
-export function showcaseTransportDeleteWithBodyMutationOptions(api: ShowcaseTransportApi) {
+export function showcaseTransportDeleteWithBodyMutationOptions(api: ShowcaseTransportApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["ShowcaseTransportApi", "deleteWithBody"] as const,
+        mutationKey: [...keyPrefix, "ShowcaseTransportApi", "deleteWithBody"] as const,
         mutationFn: (request: ShowcaseTransportDeleteWithBodyRequest) => api.deleteWithBody(request)
     });
 }
 
-export function showcaseParametersEchoDatesKey(request: ShowcaseParametersEchoDatesRequest) {
-    return ["ShowcaseParametersApi", "echoDates", request] as const;
+export function showcaseParametersEchoDatesKey(request: ShowcaseParametersEchoDatesRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseParametersApi", "echoDates", request] as const;
 }
 
-export function showcaseParametersEchoDatesQueryOptions(api: ShowcaseParametersApi, request: ShowcaseParametersEchoDatesRequest) {
+export function showcaseParametersEchoDatesQueryOptions(api: ShowcaseParametersApi, request: ShowcaseParametersEchoDatesRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: showcaseParametersEchoDatesKey(request),
+        queryKey: showcaseParametersEchoDatesKey(request, keyPrefix),
         queryFn: ({ signal }) => api.echoDates(request, signal)
     });
 }
 
-export function metaInfoGetKey(request: MetaInfoGetRequest) {
-    return ["MetaInfoApi", "get_", request] as const;
+export function metaInfoGetKey(request: MetaInfoGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "MetaInfoApi", "get_", request] as const;
 }
 
-export function metaInfoGetQueryOptions(api: MetaInfoApi, request: MetaInfoGetRequest) {
+export function metaInfoGetQueryOptions(api: MetaInfoApi, request: MetaInfoGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: metaInfoGetKey(request),
+        queryKey: metaInfoGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function catalogProductsListCategoriesKey(request: CatalogProductsListCategoriesRequest) {
-    return ["CatalogProductsApi", "listCategories", request] as const;
+export function catalogProductsListCategoriesKey(request: CatalogProductsListCategoriesRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "v2", "CatalogProductsApi", "listCategories", request] as const;
 }
 
-export function catalogProductsListCategoriesQueryOptions(api: CatalogProductsApi, request: CatalogProductsListCategoriesRequest) {
+export function catalogProductsListCategoriesQueryOptions(api: CatalogProductsApi, request: CatalogProductsListCategoriesRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: catalogProductsListCategoriesKey(request),
+        queryKey: catalogProductsListCategoriesKey(request, keyPrefix),
         queryFn: ({ signal }) => api.listCategories(request, signal)
     });
 }
 
-export function catalogProductsGetKey(request: CatalogProductsGetRequest) {
-    return ["CatalogProductsApi", "get_", request] as const;
+export function catalogProductsGetKey(request: CatalogProductsGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "v2", "CatalogProductsApi", "get_", request] as const;
 }
 
-export function catalogProductsGetQueryOptions(api: CatalogProductsApi, request: CatalogProductsGetRequest) {
+export function catalogProductsGetQueryOptions(api: CatalogProductsApi, request: CatalogProductsGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: catalogProductsGetKey(request),
+        queryKey: catalogProductsGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function tenantProjectCreateMutationOptions(api: TenantProjectApi) {
+export function tenantProjectCreateMutationOptions(api: TenantProjectApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["TenantProjectApi", "create"] as const,
+        mutationKey: [...keyPrefix, "TenantProjectApi", "create"] as const,
         mutationFn: (request: TenantProjectCreateRequest) => api.create(request)
     });
 }
 
-export function tenantProjectUpdateMutationOptions(api: TenantProjectApi) {
+export function tenantProjectUpdateMutationOptions(api: TenantProjectApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["TenantProjectApi", "update"] as const,
+        mutationKey: [...keyPrefix, "TenantProjectApi", "update"] as const,
         mutationFn: (request: TenantProjectUpdateRequest) => api.update(request)
     });
 }
 
-export function tenantProjectDeleteMutationOptions(api: TenantProjectApi) {
+export function tenantProjectDeleteMutationOptions(api: TenantProjectApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["TenantProjectApi", "delete_"] as const,
+        mutationKey: [...keyPrefix, "TenantProjectApi", "delete_"] as const,
         mutationFn: (request: TenantProjectDeleteRequest) => api.delete_(request)
     });
 }
 
-export function tenantProjectListKey(request: TenantProjectListRequest) {
-    return ["TenantProjectApi", "list", request] as const;
+export function tenantProjectListKey(request: TenantProjectListRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "TenantProjectApi", "list", request] as const;
 }
 
-export function tenantProjectListQueryOptions(api: TenantProjectApi, request: TenantProjectListRequest) {
+export function tenantProjectListQueryOptions(api: TenantProjectApi, request: TenantProjectListRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: tenantProjectListKey(request),
+        queryKey: tenantProjectListKey(request, keyPrefix),
         queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
-export function tenantProjectGetKey(request: TenantProjectGetRequest) {
-    return ["TenantProjectApi", "get_", request] as const;
+export function tenantProjectGetKey(request: TenantProjectGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "TenantProjectApi", "get_", request] as const;
 }
 
-export function tenantProjectGetQueryOptions(api: TenantProjectApi, request: TenantProjectGetRequest) {
+export function tenantProjectGetQueryOptions(api: TenantProjectApi, request: TenantProjectGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: tenantProjectGetKey(request),
+        queryKey: tenantProjectGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function tenantProjectArchiveMutationOptions(api: TenantProjectApi) {
+export function tenantProjectArchiveMutationOptions(api: TenantProjectApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["TenantProjectApi", "archive"] as const,
+        mutationKey: [...keyPrefix, "TenantProjectApi", "archive"] as const,
         mutationFn: (request: TenantProjectArchiveRequest) => api.archive(request)
     });
 }
 
-export function tenantProjectTaskCreateMutationOptions(api: TenantProjectTaskApi) {
+export function tenantProjectTaskCreateMutationOptions(api: TenantProjectTaskApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["TenantProjectTaskApi", "create"] as const,
+        mutationKey: [...keyPrefix, "TenantProjectTaskApi", "create"] as const,
         mutationFn: (request: TenantProjectTaskCreateRequest) => api.create(request)
     });
 }
 
-export function tenantProjectTaskPatchMutationOptions(api: TenantProjectTaskApi) {
+export function tenantProjectTaskPatchMutationOptions(api: TenantProjectTaskApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["TenantProjectTaskApi", "patch"] as const,
+        mutationKey: [...keyPrefix, "TenantProjectTaskApi", "patch"] as const,
         mutationFn: (request: TenantProjectTaskPatchRequest) => api.patch(request)
     });
 }
 
-export function tenantProjectTaskListKey(request: TenantProjectTaskListRequest) {
-    return ["TenantProjectTaskApi", "list", request] as const;
+export function tenantProjectTaskListKey(request: TenantProjectTaskListRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "TenantProjectTaskApi", "list", request] as const;
 }
 
-export function tenantProjectTaskListQueryOptions(api: TenantProjectTaskApi, request: TenantProjectTaskListRequest) {
+export function tenantProjectTaskListQueryOptions(api: TenantProjectTaskApi, request: TenantProjectTaskListRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: tenantProjectTaskListKey(request),
+        queryKey: tenantProjectTaskListKey(request, keyPrefix),
         queryFn: ({ signal }) => api.list(request, signal)
     });
 }
 
-export function tenantProjectTaskGetKey(request: TenantProjectTaskGetRequest) {
-    return ["TenantProjectTaskApi", "get_", request] as const;
+export function tenantProjectTaskGetKey(request: TenantProjectTaskGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "TenantProjectTaskApi", "get_", request] as const;
 }
 
-export function tenantProjectTaskGetQueryOptions(api: TenantProjectTaskApi, request: TenantProjectTaskGetRequest) {
+export function tenantProjectTaskGetQueryOptions(api: TenantProjectTaskApi, request: TenantProjectTaskGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
-        queryKey: tenantProjectTaskGetKey(request),
+        queryKey: tenantProjectTaskGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }
 
-export function tenantProjectTaskCompleteMutationOptions(api: TenantProjectTaskApi) {
+export function tenantProjectTaskCompleteMutationOptions(api: TenantProjectTaskApi, keyPrefix: readonly unknown[] = []) {
     return mutationOptions({
-        mutationKey: ["TenantProjectTaskApi", "complete"] as const,
+        mutationKey: [...keyPrefix, "TenantProjectTaskApi", "complete"] as const,
         mutationFn: (request: TenantProjectTaskCompleteRequest) => api.complete(request)
     });
 }

@@ -53,7 +53,7 @@ func main() {
         ).write()
         try TypeScriptApiPackageGenerator(
             package: .catalogV1TypeScript,
-            options: .existingProject(sourceDirectory: "src/generated/v1", runtimeModule: "../runtime.js"),
+            options: .existingProject(sourceDirectory: "src/generated/v1", flavor: .tanStackQuery, runtimeModule: "../runtime.js"),
         ).write()
         try TypeScriptBackendApiPackageGenerator(
             package: .globalBackend,

@@ -251,6 +251,16 @@ public struct TypeScriptApiPackageGenerator {
         }
     }
 
+    /// Throws an error naming the first two declarations that generate the same name.
+    private func validateDistinctNames(of kind: String, _ declarations: [(path: String, generatedName: String)]) throws {
+        var paths: [String: String] = [:]
+        for (path, generatedName) in declarations {
+            if let other = paths.updateValue(path, forKey: generatedName) {
+                throw TypeScriptGeneratorError.invalidPackage(reason: "\(kind) \(other) and \(path) generate the same TypeScript names; rename one of them")
+            }
+        }
+    }
+
     private func validateGeneratedNames() throws {
         try validateUnique(
             package.modules.map(\.tsApiModuleTypeName),
@@ -261,40 +271,26 @@ public struct TypeScriptApiPackageGenerator {
             reason: "has duplicate module property names",
         )
 
+        // Every operation and service of the package is exported from one file, under its module's, service's and own name in a row.
+        let services = package.modules.flatMap { module in module.definitions.map { (module: module, service: $0) } }
+        try validateDistinctNames(of: "Operations", services.flatMap { module, service in
+            service.operations.map { operation in
+                (
+                    path: "\(module.name).\(service.name).\(operation.name)",
+                    generatedName: TypeScriptOperationEmitter(module: module, definition: service, operation: operation, options: options).operationPrefix,
+                )
+            }
+        })
+        try validateDistinctNames(of: "Services", services.map { module, service in
+            (path: "\(module.name).\(service.name)", generatedName: service.tsApiTypeName(moduleName: module.name))
+        })
+
         for module in package.modules {
-            try validateUnique(
-                module.definitions.map { $0.tsApiTypeName(moduleName: module.name) },
-                reason: "module \(module.name) has duplicate API type names",
-            )
             try validateUnique(
                 module.definitions.map(\.tsApiPropertyName),
                 reason: "module \(module.name) has duplicate API property names",
             )
             for definition in module.definitions {
-                try validateUnique(
-                    definition.operations.map { operation in
-                        TypeScriptOperationEmitter(
-                            module: module,
-                            definition: definition,
-                            operation: operation,
-                            options: options,
-                        )
-                        .requestTypeName
-                    },
-                    reason: "definition \(definition.name) has duplicate request type names",
-                )
-                try validateUnique(
-                    definition.operations.map { operation in
-                        TypeScriptOperationEmitter(
-                            module: module,
-                            definition: definition,
-                            operation: operation,
-                            options: options,
-                        )
-                        .builderName
-                    },
-                    reason: "definition \(definition.name) has duplicate request builder names",
-                )
                 try validateUnique(
                     definition.operations.map(\.name.tsPropertyName),
                     reason: "definition \(definition.name) has duplicate method names",

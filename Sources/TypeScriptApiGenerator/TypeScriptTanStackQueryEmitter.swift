@@ -19,6 +19,8 @@ struct TypeScriptTanStackQueryEmitter {
         guard !operations.isEmpty else {
             return """
             // Generated code. Do not edit.
+
+            export {};
             """
         }
 
@@ -58,17 +60,16 @@ struct TypeScriptTanStackQueryEmitter {
         let requestTypeName = requestTypeName(module: module, definition: definition, operation: operation)
         let keyName = keyFunctionName(module: module, definition: definition, operation: operation)
         let optionsName = queryOptionsFunctionName(module: module, definition: definition, operation: operation)
-        let operationKey = operation.name.tsPropertyName.tsStringLiteral
         let serviceMethod = operation.name.tsPropertyName
 
         return """
-        export function \(keyName)(request: \(requestTypeName)) {
-            return [\(serviceTypeName.tsStringLiteral), \(operationKey), request] as const;
+        export function \(keyName)(request: \(requestTypeName), keyPrefix: readonly unknown[] = []) {
+            return [...keyPrefix, \(operationKey(module: module, definition: definition, operation: operation)), request] as const;
         }
 
-        export function \(optionsName)(api: \(serviceTypeName), request: \(requestTypeName)) {
+        export function \(optionsName)(api: \(serviceTypeName), request: \(requestTypeName), keyPrefix: readonly unknown[] = []) {
             return queryOptions({
-                queryKey: \(keyName)(request),
+                queryKey: \(keyName)(request, keyPrefix),
                 queryFn: ({ signal }) => api.\(serviceMethod)(request, signal)
             });
         }
@@ -82,13 +83,22 @@ struct TypeScriptTanStackQueryEmitter {
         let serviceMethod = operation.name.tsPropertyName
 
         return """
-        export function \(optionsName)(api: \(serviceTypeName)) {
+        export function \(optionsName)(api: \(serviceTypeName), keyPrefix: readonly unknown[] = []) {
             return mutationOptions({
-                mutationKey: [\(serviceTypeName.tsStringLiteral), \(operation.name.tsPropertyName.tsStringLiteral)] as const,
+                mutationKey: [...keyPrefix, \(operationKey(module: module, definition: definition, operation: operation))] as const,
                 mutationFn: (request: \(requestTypeName)) => api.\(serviceMethod)(request)
             });
         }
         """
+    }
+
+    /// The key elements that identify the operation. The API major comes first, because the clients of two majors have
+    /// services and operations of the same name.
+    private func operationKey(module: ApiModule, definition: ApiService, operation: ApiOperation) -> String {
+        let major = operation.resolvedMajor.map { ["v\($0.number)"] } ?? []
+        return (major + [definition.tsApiTypeName(moduleName: module.name), operation.name.tsPropertyName])
+            .map(\.tsStringLiteral)
+            .joined(separator: ", ")
     }
 
     private func tanStackImportNames(operations: [(module: ApiModule, definition: ApiService, operation: ApiOperation)]) -> Set<String> {

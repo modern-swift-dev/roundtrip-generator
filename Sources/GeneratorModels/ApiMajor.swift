@@ -181,6 +181,6 @@ private extension ApiOperation {
                  .runtime:
                 path
         }
-        return with(\.path, resolvedPath).with(\.majors, [])
+        return with(\.path, resolvedPath).with(\.majors, []).with(\.resolvedMajor, major)
     }
 }

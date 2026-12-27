@@ -1,0 +1,24 @@
+import Foundation
+import GeneratorModels
+
+extension EdgeCase {
+    /// Two services whose names, joined with those of their operations, read the same: `Admin` `User` `GroupsList`.
+    static let clashingOperationNames = EdgeCase(
+        ApiPackage(name: "Example", targetDirUrl: .unused) {
+            ApiModule(name: "Admin") {
+                ApiService(name: "User") {
+                    ApiOperation.get(name: "groupsList", path: .relative("/user/groups"))
+                }
+                ApiService(name: "UserGroups") {
+                    ApiOperation.get(name: "list", path: .relative("/groups"))
+                }
+            }
+        },
+        // Express generates code with these names that does not compile yet.
+        targets: .all(except: .express),
+        refusals: [
+            .typescript: "Operations Admin.User.GroupsList and Admin.UserGroups.List generate the same TypeScript names",
+            .vapor: "Duplicate generated Swift Vapor file paths"
+        ],
+    )
+}

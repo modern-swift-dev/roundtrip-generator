@@ -66,11 +66,11 @@ import Testing
         let tanStack = try #require(files.first { $0.relativePath == "src/generated/tanstack-query.ts" }?.contents)
         #expect(tanStack.contains(#"import { mutationOptions, queryOptions } from "@tanstack/react-query";"#))
         #expect(tanStack.contains(#"AdminUsersGetRequest"#))
-        #expect(tanStack.contains(#"export function adminUsersGetKey(request: AdminUsersGetRequest)"#))
-        #expect(tanStack.contains(#"return ["AdminUsersApi", "get_", request] as const;"#))
-        #expect(tanStack.contains(#"export function adminUsersGetQueryOptions(api: AdminUsersApi, request: AdminUsersGetRequest)"#))
+        #expect(tanStack.contains(#"export function adminUsersGetKey(request: AdminUsersGetRequest, keyPrefix: readonly unknown[] = [])"#))
+        #expect(tanStack.contains(#"return [...keyPrefix, "AdminUsersApi", "get_", request] as const;"#))
+        #expect(tanStack.contains(#"export function adminUsersGetQueryOptions(api: AdminUsersApi, request: AdminUsersGetRequest, keyPrefix: readonly unknown[] = [])"#))
         #expect(tanStack.contains(#"queryFn: ({ signal }) => api.get_(request, signal)"#))
-        #expect(tanStack.contains(#"export function adminUsersCreateMutationOptions(api: AdminUsersApi)"#))
+        #expect(tanStack.contains(#"export function adminUsersCreateMutationOptions(api: AdminUsersApi, keyPrefix: readonly unknown[] = [])"#))
         #expect(tanStack.contains(#"mutationFn: (request: AdminUsersCreateRequest) => api.create(request)"#))
     }
 
@@ -416,6 +416,26 @@ import Testing
 
         #expect(throws: ApiValidationError.failed("Operation Admin.Users.ReadUser is declared more than once")) {
             try TypeScriptApiPackageGenerator(package: testPackage(operations: operations, references: [])).generatedFiles()
+        }
+    }
+
+    @Test(arguments: [
+        (["Admin.User.GroupsList", "Admin.UserGroups.List"], "Operations Admin.User.GroupsList and Admin.UserGroups.List"),
+        (["Admin.UserGroups.List", "AdminUser.Groups.List"], "Operations Admin.UserGroups.List and AdminUser.Groups.List"),
+        (["Admin.UserGroups.List", "AdminUser.Groups.Get"], "Services Admin.UserGroups and AdminUser.Groups")
+    ])
+    func `names that clash across services or modules fail validation`(paths: [String], clash: String) {
+        let modules = Dictionary(grouping: paths.map { $0.split(separator: ".").map(String.init) }) { $0[0] }
+            .sorted { $0.key < $1.key }
+            .map { module, operations in
+                ApiModule(name: module, definitions: operations.map { path in
+                    ApiService(name: path[1], operations: [.get(name: path[2], path: .relative("/\(path[1])"), security: .unsecured)])
+                })
+            }
+        let package = ApiPackage(name: "Example", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: modules)
+
+        #expect(throws: TypeScriptGeneratorError.invalidPackage(reason: "\(clash) generate the same TypeScript names; rename one of them")) {
+            try TypeScriptApiPackageGenerator(package: package).generatedFiles()
         }
     }
 

@@ -19,8 +19,6 @@ extension EdgeCase {
                             ApiStreamEvent("heartbeat")
                         },
                     )
-                    // TanStack Query helpers do not compile for a contract without ordinary operations yet.
-                    ApiOperation.get(name: "latest", path: .relative("/reports/latest"), response: progress.asRef)
                     ApiOperation.post(
                         name: "generate",
                         path: .relative("/reports"),

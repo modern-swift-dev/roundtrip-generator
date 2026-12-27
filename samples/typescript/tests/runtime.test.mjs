@@ -605,6 +605,46 @@ test("an operation shared by both majors is served under each", async () => {
     });
 });
 
+const { QueryClient } = await import("@tanstack/react-query");
+const queriesV1 = await import("../dist/generated/v1/tanstack-query.js");
+const queriesV2 = await import("../dist/generated/tanstack-query.js");
+
+test("one QueryClient keeps the data of both majors apart", async () => {
+    await withCatalogServer([1, 2], async ({ v1, v2 }) => {
+        const queryClient = new QueryClient();
+        const request = { productId: "p1" };
+
+        const productV2 = await queryClient.fetchQuery(queriesV2.catalogProductsGetQueryOptions(new CatalogProductsApiService(v2), request));
+        const productV1 = await queryClient.fetchQuery({
+            ...queriesV1.catalogProductsGetQueryOptions(new CatalogProductsApiServiceV1(v1), request),
+            staleTime: Infinity
+        });
+
+        assert.equal(productV2.value.title, "Lamp");
+        assert.equal(productV1.value.name, "Lamp");
+    });
+});
+
+test("an app's key prefix tells clients of one API apart", async () => {
+    const queryClient = new QueryClient();
+    const product = (title) => ({ get_: async () => ({ value: { id: "p1", title } }) });
+    const title = async (api, keyPrefix) => (await queryClient.fetchQuery({
+        ...queriesV2.catalogProductsGetQueryOptions(api, { productId: "p1" }, keyPrefix),
+        staleTime: Infinity
+    })).value.title;
+
+    assert.equal(await title(product("Shop"), ["shop"]), "Shop");
+    assert.equal(await title(product("Outlet"), ["outlet"]), "Outlet");
+    assert.equal(await title(product("Changed"), ["shop"]), "Shop");
+
+    await queryClient.invalidateQueries({ queryKey: ["shop"] });
+    assert.equal(queryClient.getQueryState(queriesV2.catalogProductsGetKey({ productId: "p1" }, ["shop"])).isInvalidated, true);
+    assert.equal(queryClient.getQueryState(queriesV2.catalogProductsGetKey({ productId: "p1" }, ["outlet"])).isInvalidated, false);
+
+    const { mutationKey } = queriesV2.adminUserCreateMutationOptions({}, ["shop"]);
+    assert.equal(mutationKey[0], "shop");
+});
+
 test("the app picks the newest major the server reports", async () => {
     async function productName({ v1, v2 }) {
         const meta = (await new MetaInfoApiService(v2).get_({})).value;

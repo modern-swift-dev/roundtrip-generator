@@ -1099,9 +1099,16 @@ The plain flavor generates runtime, models, request builders, API interfaces, se
 
 Relative operation paths are appended to `baseUrl`, including its own path: with `baseUrl: "https://example.com/api"`, `/items` is requested as `https://example.com/api/items`.
 
+Every query and mutation key starts with the operation's [API major](#api-majors), so the clients of two majors can share one `QueryClient`: `["v2", "CatalogProductsApi", "get_", request]`. The key of an unversioned operation has no major, and clients of several majors share its cached data. If your app uses several clients of the same API, such as one per server or account, pass your own key prefix to the helpers to keep their data apart:
+
+```ts
+const options = catalogProductsGetQueryOptions(api.catalogModule.productsApi, { productId: "p1" }, ["account", accountId]);
+await queryClient.invalidateQueries({ queryKey: ["account", accountId] });
+```
+
 Every operation takes an `AbortSignal` as its optional second argument. Aborting it cancels the request, and the promise rejects with the signal's reason. The query helpers pass TanStack Query's signal, so it cancels the request of a query nobody observes any more. Mutations have no signal.
 
-The package entry point re-exports every generated file, so each exported name must be unique across them. A model may share a name with a runtime export, such as a `Url` model's `decodeUrl`, and the entry point exports the model's. Any other shared name fails generation with `ambiguousExports`, for example a model named `AdminUsersGetRequest` next to the `get` operation of the `Users` service in the `Admin` module. Rename the model, or the module, service or operation.
+The package entry point re-exports every generated file, so each exported name must be unique across them. A model may share a name with a runtime export, such as a `Url` model's `decodeUrl`, and the entry point exports the model's. Any other shared name fails generation with `ambiguousExports`, for example a model named `AdminUsersGetRequest` next to the `get` operation of the `Users` service in the `Admin` module. Rename the model, or the module, service or operation. Generation also refuses two services or operations whose joined names are the same, such as `groupsList` of a `User` service and `list` of a `UserGroups` service.
 
 Event-stream operations return `Promise<AsyncIterable<Event>>`, where `Event` is a discriminated union named like the operation's request type with `Event` in place of `Request` (for example `ShowcaseEventStreamsGenerateReportEvent`), such as `{ type: "rowReady"; data: Models.ReportRow } | { type: "heartbeat" }`. The `type` is the event's mapped name, and data is decoded with the generated model decoders. The promise resolves once success headers arrive, and a non-success status rejects it with `ApiError`. Pass an `AbortSignal` as the second argument; aborting it or leaving the `for await` loop early closes the connection. Undeclared event names are skipped, a declared event whose data fails to decode ends iteration with an error, and a dropped connection fails iteration.
 
@@ -1552,6 +1559,10 @@ The TypeScript client used to drop the path of `baseUrl`, unlike the other clien
 ### Clients call only the endpoint an operation declares
 
 Every generated client now refuses a path parameter that is empty, `.` or `..`, and the Swift and Kotlin clients no longer send headers with a next-page call to another origin. Swift next-page calls accept a relative `next`, like the Kotlin ones. If your API pages through another host that needs credentials, call it through an operation with a `.runtime` path. `ApiRequestPath` has a new case, `NextPage`, which a `RestClient` of your own must handle.
+
+### TanStack Query keys start with the API major
+
+The keys of the generated TanStack Query helpers for versioned operations now start with the API major: `["CatalogProductsApi", "get_", request]` becomes `["v2", "CatalogProductsApi", "get_", request]`. Code that writes such keys by hand, for example to invalidate queries, must be updated; use the generated `…Key` functions instead. A persisted cache is not read any more for these queries. Every helper takes an optional key prefix as its last argument. The TypeScript client generator now refuses services and operations that generate the same names, which used to give code that did not compile. See [TypeScript Client Integration](#typescript-client-integration).
 
 ### Kotlin uploads are complete and well-formed
 
