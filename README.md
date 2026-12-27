@@ -32,7 +32,7 @@ Minor releases before 1.0 can contain breaking changes; the tutorial's [migratio
 .product(name: "SwiftApiGenerator", package: "roundtrip-generator")
 ```
 
-Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all eight output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 2.0.0 or later; generated Vapor servers depend on Vapor.
+Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. The [API generation tutorial](docs/api-generation.md) covers all eight output formats and their runtime dependencies. Generated Swift clients depend on `roundtrip-swift` 2.2.0 or later; generated Vapor servers depend on Vapor.
 
 A small schema can use typed builder closures and default imports:
 

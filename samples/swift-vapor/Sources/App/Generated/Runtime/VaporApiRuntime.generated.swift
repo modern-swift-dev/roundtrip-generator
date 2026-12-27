@@ -2,6 +2,218 @@
 import Foundation
 import Vapor
 
+/// Codes JSON with the coders registered in `ContentConfiguration`, for bodies, events and channel messages.
+/// Their `.iso8601` date strategies, Vapor's default, get milliseconds. Other date strategies are kept.
+enum GeneratedJSONCoding {
+    /// The value to give to the registered encoder.
+    static func wireValue(_ value: some Encodable) throws -> GeneratedJSONWireValue {
+        try GeneratedJSONWireValue(value, encoder: ContentConfiguration.global.requireEncoder(for: .json) as? JSONEncoder)
+    }
+    static func text(of value: some Encodable) throws -> String {
+        var buffer = ByteBuffer()
+        var headers = HTTPHeaders()
+        try ContentConfiguration.global.requireEncoder(for: .json).encode(wireValue(value), to: &buffer, headers: &headers)
+        return String(buffer: buffer)
+    }
+    /// The registered decoder. On some platforms `.iso8601` refuses or drops a fraction, so it is replaced.
+    static func decoder() throws -> any ContentDecoder {
+        let registered = try ContentConfiguration.global.requireDecoder(for: .json)
+        guard let json = registered as? JSONDecoder, type(of: json) == JSONDecoder.self,
+              case .iso8601 = json.dateDecodingStrategy else {
+            return registered
+        }
+        let decoder = JSONDecoder()
+        decoder.dataDecodingStrategy = json.dataDecodingStrategy
+        decoder.keyDecodingStrategy = json.keyDecodingStrategy
+        decoder.nonConformingFloatDecodingStrategy = json.nonConformingFloatDecodingStrategy
+        decoder.allowsJSON5 = json.allowsJSON5
+        decoder.assumesTopLevelDictionary = json.assumesTopLevelDictionary
+        decoder.userInfo = json.userInfo
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            guard let date = try GeneratedRequestValueParser.parseDateTime(container.decode(String.self)) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected an ISO 8601 date")
+            }
+            return date
+        }
+        return decoder
+    }
+}
+
+/// A value written as every generated target writes JSON: UUIDs in lower case, and dates with milliseconds.
+struct GeneratedJSONWireValue: Encodable {
+    private let value: any Encodable
+    private let writesMilliseconds: Bool
+
+    /// - parameter encoder: The encoder that writes the value. Dates get milliseconds when its strategy is
+    ///   `.iso8601`, which drops them. Any other strategy is kept.
+    init(_ value: some Encodable, encoder: JSONEncoder?) {
+        let writesMilliseconds = if case .iso8601 = encoder?.dateEncodingStrategy {
+            true
+        } else {
+            false
+        }
+        self.init(value, writesMilliseconds: writesMilliseconds)
+    }
+
+    fileprivate init(_ value: some Encodable, writesMilliseconds: Bool) {
+        self.value = value
+        self.writesMilliseconds = writesMilliseconds
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        switch value {
+            case let uuid as UUID:
+                try uuid.uuidString.lowercased().encode(to: encoder)
+            case let date as Date where writesMilliseconds:
+                try Self.text(of: date).encode(to: encoder)
+            case is String, is Bool, is any BinaryInteger, is any BinaryFloatingPoint, is Date, is Data, is URL, is Decimal:
+                // The encoder has its own form for these types, and applies it in a container only.
+                var container = encoder.singleValueContainer()
+                try container.encode(value)
+            case let dictionary as any GeneratedJSONWireValueStringKeyedDictionary:
+                // The encoder leaves the keys of a dictionary as they are, but converts the keys of a type.
+                var container = encoder.singleValueContainer()
+                try container.encode(dictionary.wireValues(writesMilliseconds: writesMilliseconds))
+            default:
+                try value.encode(to: GeneratedJSONWireValueEncoder(base: encoder, writesMilliseconds: writesMilliseconds))
+        }
+    }
+
+    /// The date in ISO 8601 form in GMT with milliseconds, such as `2025-01-31T14:30:00.250Z`.
+    private static func text(of date: Date) throws -> String {
+        // Rounded first: formatting a `Double` can turn `.123` into `.122`.
+        guard let milliseconds = Int64(exactly: (date.timeIntervalSince1970 * 1000).rounded()) else {
+            throw EncodingError.invalidValue(date, .init(codingPath: [], debugDescription: "The date is not finite"))
+        }
+        let fraction = (milliseconds % 1000 + 1000) % 1000
+        let wholeSeconds = Date(timeIntervalSince1970: TimeInterval((milliseconds - fraction) / 1000))
+        let text = Date.ISO8601FormatStyle().format(wholeSeconds)
+        return "\(text.dropLast()).\(String(1000 + fraction).dropFirst())Z"
+    }
+}
+
+private protocol GeneratedJSONWireValueStringKeyedDictionary {
+    func wireValues(writesMilliseconds: Bool) -> [String: GeneratedJSONWireValue]
+}
+
+extension Dictionary: GeneratedJSONWireValueStringKeyedDictionary where Key == String, Value: Encodable {
+    fileprivate func wireValues(writesMilliseconds: Bool) -> [String: GeneratedJSONWireValue] {
+        mapValues {
+            GeneratedJSONWireValue($0, writesMilliseconds: writesMilliseconds)
+        }
+    }
+}
+
+/// Wraps every value that a type encodes, primitives included, in `GeneratedJSONWireValue`.
+private struct GeneratedJSONWireValueEncoder: Encoder {
+    let base: any Encoder
+    let writesMilliseconds: Bool
+
+    var codingPath: [any CodingKey] {
+        base.codingPath
+    }
+
+    var userInfo: [CodingUserInfoKey: Any] {
+        base.userInfo
+    }
+
+    func container<Key: CodingKey>(keyedBy type: Key.Type) -> KeyedEncodingContainer<Key> {
+        KeyedEncodingContainer(Keyed(base: base.container(keyedBy: type), writesMilliseconds: writesMilliseconds))
+    }
+
+    func unkeyedContainer() -> any UnkeyedEncodingContainer {
+        Unkeyed(base: base.unkeyedContainer(), writesMilliseconds: writesMilliseconds)
+    }
+
+    func singleValueContainer() -> any SingleValueEncodingContainer {
+        SingleValue(base: base.singleValueContainer(), writesMilliseconds: writesMilliseconds)
+    }
+
+    private struct Keyed<Key: CodingKey>: KeyedEncodingContainerProtocol {
+        var base: KeyedEncodingContainer<Key>
+        let writesMilliseconds: Bool
+
+        var codingPath: [any CodingKey] {
+            base.codingPath
+        }
+
+        mutating func encodeNil(forKey key: Key) throws {
+            try base.encodeNil(forKey: key)
+        }
+
+        mutating func encode(_ value: some Encodable, forKey key: Key) throws {
+            try base.encode(GeneratedJSONWireValue(value, writesMilliseconds: writesMilliseconds), forKey: key)
+        }
+
+        mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type, forKey key: Key) -> KeyedEncodingContainer<NestedKey> {
+            KeyedEncodingContainer(Keyed<NestedKey>(base: base.nestedContainer(keyedBy: type, forKey: key), writesMilliseconds: writesMilliseconds))
+        }
+
+        mutating func nestedUnkeyedContainer(forKey key: Key) -> any UnkeyedEncodingContainer {
+            Unkeyed(base: base.nestedUnkeyedContainer(forKey: key), writesMilliseconds: writesMilliseconds)
+        }
+
+        mutating func superEncoder() -> any Encoder {
+            GeneratedJSONWireValueEncoder(base: base.superEncoder(), writesMilliseconds: writesMilliseconds)
+        }
+
+        mutating func superEncoder(forKey key: Key) -> any Encoder {
+            GeneratedJSONWireValueEncoder(base: base.superEncoder(forKey: key), writesMilliseconds: writesMilliseconds)
+        }
+    }
+
+    private struct Unkeyed: UnkeyedEncodingContainer {
+        var base: any UnkeyedEncodingContainer
+        let writesMilliseconds: Bool
+
+        var codingPath: [any CodingKey] {
+            base.codingPath
+        }
+
+        var count: Int {
+            base.count
+        }
+
+        mutating func encodeNil() throws {
+            try base.encodeNil()
+        }
+
+        mutating func encode(_ value: some Encodable) throws {
+            try base.encode(GeneratedJSONWireValue(value, writesMilliseconds: writesMilliseconds))
+        }
+
+        mutating func nestedContainer<NestedKey: CodingKey>(keyedBy type: NestedKey.Type) -> KeyedEncodingContainer<NestedKey> {
+            KeyedEncodingContainer(Keyed(base: base.nestedContainer(keyedBy: type), writesMilliseconds: writesMilliseconds))
+        }
+
+        mutating func nestedUnkeyedContainer() -> any UnkeyedEncodingContainer {
+            Unkeyed(base: base.nestedUnkeyedContainer(), writesMilliseconds: writesMilliseconds)
+        }
+
+        mutating func superEncoder() -> any Encoder {
+            GeneratedJSONWireValueEncoder(base: base.superEncoder(), writesMilliseconds: writesMilliseconds)
+        }
+    }
+
+    private struct SingleValue: SingleValueEncodingContainer {
+        var base: any SingleValueEncodingContainer
+        let writesMilliseconds: Bool
+
+        var codingPath: [any CodingKey] {
+            base.codingPath
+        }
+
+        mutating func encodeNil() throws {
+            try base.encodeNil()
+        }
+
+        mutating func encode(_ value: some Encodable) throws {
+            try base.encode(GeneratedJSONWireValue(value, writesMilliseconds: writesMilliseconds))
+        }
+    }
+}
+
 public struct GeneratedResponse<Value> {
     public var status: HTTPResponseStatus
     public var headers: HTTPHeaders
@@ -35,7 +247,7 @@ public enum GeneratedResponseEncoder {
             throw Abort(.internalServerError, reason: "Missing response value")
         }
         let vaporResponse = Response(status: response.status, headers: response.headers)
-        try vaporResponse.content.encode(value, as: .json)
+        try vaporResponse.content.encode(GeneratedJSONCoding.wireValue(value), as: .json)
         return vaporResponse
     }
     public static func binary(_ response: GeneratedResponse<Data>, contentType: String, validStatusCodes: [Int]) throws -> Response {
@@ -99,11 +311,8 @@ public struct GeneratedServerSentEvent: Sendable, Equatable {
     }
     /// Encodes the data with the JSON encoder Vapor uses for JSON responses.
     public init(name: String, data: some Encodable) throws {
-        var buffer = ByteBuffer()
-        var headers = HTTPHeaders()
-        try ContentConfiguration.global.requireEncoder(for: .json).encode(data, to: &buffer, headers: &headers)
         self.name = name
-        self.data = String(buffer: buffer)
+        self.data = try GeneratedJSONCoding.text(of: data)
         id = nil
     }
     /// The event's frame: `event:`, then `id:` when set, then one `data:` line per data line.
@@ -273,11 +482,11 @@ public protocol GeneratedServerChannelMessage: Sendable {
 public enum GeneratedChannelFrame {
     /// Encodes a message without data.
     public static func encode(type: String) throws -> String {
-        try json(Envelope<Bool>(type: type, data: nil))
+        try GeneratedJSONCoding.text(of: Envelope<Bool>(type: type, data: nil))
     }
     /// Encodes a message and its data.
     public static func encode(type: String, data: some Encodable) throws -> String {
-        try json(Envelope(type: type, data: data))
+        try GeneratedJSONCoding.text(of: Envelope(type: type, data: data))
     }
     /// The wire name of a frame. Throws when the frame is not a JSON object with a string `type`.
     public static func type(of frame: String) throws -> String {
@@ -287,14 +496,8 @@ public enum GeneratedChannelFrame {
     public static func data<Value: Decodable>(of frame: String, as _: Value.Type) throws -> Value {
         try decode(DataField<Value>.self, from: frame).data
     }
-    private static func json(_ value: some Encodable) throws -> String {
-        var buffer = ByteBuffer()
-        var headers = HTTPHeaders()
-        try ContentConfiguration.global.requireEncoder(for: .json).encode(value, to: &buffer, headers: &headers)
-        return String(buffer: buffer)
-    }
     private static func decode<Value: Decodable>(_ type: Value.Type, from frame: String) throws -> Value {
-        try ContentConfiguration.global.requireDecoder(for: .json).decode(type, from: ByteBuffer(string: frame), headers: HTTPHeaders())
+        try GeneratedJSONCoding.decoder().decode(type, from: ByteBuffer(string: frame), headers: HTTPHeaders())
     }
     /// Omits `data` when it is `nil`.
     private struct Envelope<Value: Encodable>: Encodable {
@@ -579,12 +782,12 @@ public enum GeneratedBodyReader {
     /// The client's `Content-Type` never selects the decoder.
     public static func json<Value: Decodable>(_: Value.Type, from request: Request) throws -> Value {
         try requireJSON(request.headers.contentType)
-        return try request.content.decode(Value.self, as: .json)
+        return try request.content.decode(Value.self, using: GeneratedJSONCoding.decoder())
     }
     /// Also runs the `afterDecode` hook of an application type that conforms to `Content`.
     public static func json<Value: Content>(_: Value.Type, from request: Request) throws -> Value {
         try requireJSON(request.headers.contentType)
-        var value = try request.content.decode(Value.self, as: .json)
+        var value = try request.content.decode(Value.self, using: GeneratedJSONCoding.decoder())
         try value.afterDecode()
         return value
     }
@@ -881,7 +1084,7 @@ public enum GeneratedRequestValueParser {
             && (0 ... 59).contains(second)
     }
     private static let dateFormatters = DateFormatters()
-    private static func parseDateTime(_ value: String) -> Date? {
+    static func parseDateTime(_ value: String) -> Date? {
         dateFormatters.dateTime(from: value)
     }
     // Formatter instances never escape this lock-protected cache.

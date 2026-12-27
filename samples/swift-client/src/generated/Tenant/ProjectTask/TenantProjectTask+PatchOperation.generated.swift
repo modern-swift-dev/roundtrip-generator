@@ -69,7 +69,7 @@ public extension TenantProjectTaskApi {
                     request.addHeader(value, name: key)
                 }
                 request.contentType(mimeType: "application/json")
-                try request.codableBody(body, encoder: encoder)
+                try request.codableBody(JSONWireValue(body, encoder: encoder), encoder: encoder)
                     return request
             }
         }

@@ -42,7 +42,7 @@ public extension LocationStructureApi {
                     request.accept(mimeType: "application/json")
 
                 request.contentType(mimeType: "application/json")
-                try request.codableBody(body, encoder: encoder)
+                try request.codableBody(JSONWireValue(body, encoder: encoder), encoder: encoder)
                     return request
             }
         }

@@ -753,7 +753,7 @@ struct ApiOperationGenerator {
         let bodySource = if hasBody {
             switch operation.request {
                 case .json:
-                    "try request.codableBody(body, encoder: encoder)"
+                    "try request.codableBody(JSONWireValue(body, encoder: encoder), encoder: encoder)"
                 case .binary:
                     "request.httpBody = body"
                 default:

@@ -24,7 +24,9 @@ import Vapor
             #expect(data["message_id"] as? String == messageId)
             #expect(data["author"] as? String == "ada")
             #expect(data["text"] as? String == "hello")
-            #expect((data["sent_at"] as? String).flatMap(ISO8601DateFormatter().date(from:)) != nil)
+            let milliseconds = ISO8601DateFormatter()
+            milliseconds.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+            #expect((data["sent_at"] as? String).flatMap(milliseconds.date(from:)) != nil)
         }
     }
 

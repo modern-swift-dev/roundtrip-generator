@@ -1122,7 +1122,7 @@ import Testing
             $0.relativePath == "Sources/App/Generated/Runtime/VaporApiRuntime.generated.swift"
         })
         #expect(runtime.contents.contains("public static func requiredDateOnly(_ value: String?, name: String) throws -> Date"))
-        #expect(runtime.contents.contains("private static func parseDateTime(_ value: String) -> Date?"))
+        #expect(runtime.contents.contains("static func parseDateTime(_ value: String) -> Date?"))
         #expect(runtime.contents.contains("private final class DateFormatters: @unchecked Sendable"))
         #expect(runtime.contents.filter { !$0.isWhitespace }.components(separatedBy: "defer{lock.unlock()}").count == 3)
         #expect(!runtime.contents.contains("makeDateOnlyFormatter()"))

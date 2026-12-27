@@ -156,6 +156,9 @@ public struct ApiPackageGenerator {
         if operations.contains(where: { $0.response.messageChannel != nil }) {
             try MessageChannelSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
         }
+        if operations.contains(where: { $0.request.isJson || $0.response.messageChannel != nil }) {
+            try JSONWireValueSupportGenerator().write(to: tempUrl)
+        }
 
         if package.generateApiModules, !modulesWithDefinitions.isEmpty {
             try ApiPackageServiceGenerator(package: package).write(url: tempUrl)

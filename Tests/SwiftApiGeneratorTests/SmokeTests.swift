@@ -1041,7 +1041,7 @@ private func validate(operation: ApiOperation) throws {
             .toString()
 
         #expect(!output.contains("request.contentType(mimeType: \"application/json\")"))
-        #expect(!output.contains("try request.codableBody(body, encoder: encoder)"))
+        #expect(!output.contains("try request.codableBody(JSONWireValue(body, encoder: encoder), encoder: encoder)"))
     }
 
     @Test func `swift json body still sends content type`() {
@@ -1057,7 +1057,7 @@ private func validate(operation: ApiOperation) throws {
             .toString()
 
         #expect(output.contains("request.contentType(mimeType: \"application/json\")"))
-        #expect(output.contains("try request.codableBody(body, encoder: encoder)"))
+        #expect(output.contains("try request.codableBody(JSONWireValue(body, encoder: encoder), encoder: encoder)"))
     }
 
     @Test func `typed swift operations do not accept no body statuses for decoding`() {

@@ -100,6 +100,8 @@ struct SwiftApiMessageChannelTests {
             "public final class MessageChannel< ClientMessage: MessageChannelClientMessage, ServerMessage: MessageChannelServerMessage >: AsyncSequence, Sendable",
         ))
         #expect(runtime.contains("public struct MessageChannelError: Error, Sendable"))
+        #expect(runtime.contains("encoder.encode(JSONWireValue(value, encoder: encoder))"))
+        #expect(withChannel.contains { $0.relativePath == "JSONWireValue.generated.swift" })
 
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         let withoutChannel = ApiPackage(name: "Plain", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
@@ -107,6 +109,7 @@ struct SwiftApiMessageChannelTests {
         ])
         let files = try ApiPackageGenerator(package: withoutChannel).generatedFiles()
         #expect(!files.contains { $0.relativePath == "MessageChannels.generated.swift" })
+        #expect(!files.contains { $0.relativePath == "JSONWireValue.generated.swift" })
         let api = try #require(files.first { $0.relativePath.hasSuffix("LiveRoomsApi.generated.swift") }).contents
         #expect(!api.contains("incomingMessageBufferSize"))
     }

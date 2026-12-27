@@ -26,6 +26,16 @@ struct TestServer {
 
     /// Repeated headers are sent as separate lines, in order.
     func status(_ method: HTTPMethod, _ path: String, headers: HTTPHeaders = [:], body: String = "") async throws -> HTTPResponseStatus {
+        try await response(method, path, headers: headers, body: body).status
+    }
+
+    /// Repeated headers are sent as separate lines, in order.
+    func response(
+        _ method: HTTPMethod,
+        _ path: String,
+        headers: HTTPHeaders = [:],
+        body: String = "",
+    ) async throws -> (status: HTTPResponseStatus, body: String) {
         var request = HTTPClientRequest(url: baseURL + path)
         request.method = method
         request.headers = headers
@@ -33,7 +43,6 @@ struct TestServer {
             request.body = .bytes(ByteBuffer(string: body))
         }
         let response = try await HTTPClient.shared.execute(request, timeout: .seconds(10))
-        _ = try await response.body.collect(upTo: 1 << 20)
-        return response.status
+        return try await (response.status, String(buffer: response.body.collect(upTo: 1 << 20)))
     }
 }

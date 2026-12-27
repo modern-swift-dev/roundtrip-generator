@@ -151,6 +151,17 @@ swift run --package-path api-generator ApiGenerator
 
 `ApiTypeSchema` describes generated or referenced payload types. Common shapes include objects, arrays, enums, dictionaries, binary/file payloads, dynamic objects, references, and generic references.
 
+### Dates and UUIDs on the wire
+
+Every target writes and reads the same forms in JSON, whether in bodies, stream events or channel messages:
+
+- An instant (`.date` in `ApiTypeSchema`) is written in ISO 8601 in UTC and keeps at least its milliseconds, such as `2026-12-24T10:20:40.123Z`. Every target reads instants with and without a fraction. A target may leave out a fraction that is zero, so compare instants, not their text.
+- A UUID is written in lower case, such as `3f2a9c1e-5b7d-4e8f-a6c0-9d1b2e3f4a5b`, as RFC 9562 asks, and read in any case. The Swift client and Vapor models hold a `UUID`; every other target holds the string it received and passes it on unchanged.
+
+UUIDs have no parameter type: they travel as strings in paths, queries, headers and cookies, exactly as your code passes them. In Swift, pass `id.uuidString.lowercased()`, because `uuidString` is in upper case.
+
+The Swift client and Vapor write milliseconds in place of the `.iso8601` date strategy of `JSONEncoder`, which drops them. `.iso8601` is the default of both `RestClient` and Vapor. A client or server whose encoder has any other date strategy keeps it, so set one, such as `.formatted` or `.custom`, if a peer cannot read fractions.
+
 ### Unknown enum values and fields
 
 Clients and servers meet peers that are older and newer than themselves, so adding an enum value or an object field must not break either side.
@@ -558,7 +569,7 @@ let package = Package(
         .library(name: "GeneratedApi", targets: ["GeneratedApi"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.0.0")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.2.0")
     ],
     targets: [
         .target(
@@ -576,7 +587,7 @@ let package = Package(
 
 Add any additional modules listed in `ApiPackage.imports` to your target dependencies. The generator adds the required `Foundation`, `RoundTrip`, and `RoundTripREST` imports automatically, plus `FoundationNetworking`, which holds `URLRequest` and `URLSession` on Linux; the consuming manifest must still declare the RoundTrip products.
 
-Generated clients require roundtrip-swift 2.0.0 or later.
+Generated clients require roundtrip-swift 2.2.0 or later.
 
 A relative operation path is appended to the path of the base URL: `/users/{id}` on `https://example.com/v1` gives `https://example.com/v1/users/42`. Before roundtrip-swift 2.0.0 it replaced that path, so if your base URL has a path that your operation paths repeat, remove it from one of them. Headers that an operation sets, `Accept` and `Content-Type` included, win over those of the client's `DefaultHttpHeaderProvider`.
 
@@ -857,7 +868,7 @@ Operations with declared route parameters receive a typed input object containin
 
 Generated routes use `express.raw({ type: "application/json" })` and the generated `lossless-json` runtime so wide integer fields remain exact JSON numbers. Register the generated routes before installing a broad `app.use(express.json())` middleware; an earlier ordinary JSON parser would already have rounded wide integers. Narrow integer fields are range-checked before conversion to `number`. Every integer field accepts a number with a zero fraction, such as `1.0`. A body that is not valid UTF-8 is refused.
 
-Mapped scalar fields use `Date` for ISO-8601 instants, `URL` for valid URL strings, and `Uint8Array` for padded base64 JSON values. The pinned Swift client emits UTC instants such as `2026-09-21T12:34:56Z`, padded base64 such as `AQID`, `YYYY-MM-DD` calendar dates, and local `HH:mm:ss` values. UUIDs, calendar dates, and local times remain strings; invalid scalar formats are rejected at the generated route boundary. Raw binary request/response transport is a separate capability.
+Mapped scalar fields use `Date` for ISO-8601 instants, `URL` for valid URL strings, and `Uint8Array` for padded base64 JSON values. The generated Swift client emits UTC instants such as `2026-09-21T12:34:56.123Z` (see [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire)), padded base64 such as `AQID`, `YYYY-MM-DD` calendar dates, and local `HH:mm:ss` values. UUIDs, calendar dates, and local times remain strings; invalid scalar formats are rejected at the generated route boundary. Raw binary request/response transport is a separate capability.
 
 Nested DTO references, arrays, and string-keyed dictionaries are converted recursively between Swift property names and their wire names. Shared references are emitted once and reused across the package, module, and service declarations. Optional properties preserve the distinction between a missing value and `null`; nullable dictionary entries preserve their declared keys and values. Object fields that are not declared in the DTO are stripped recursively at the boundary, while dictionary entries remain data owned by the dictionary. A dictionary accepts only a JSON object, never an array, string or number.
 
@@ -1189,7 +1200,7 @@ An unsecured operation without header or cookie parameters ignores both.
 
 ### Vapor request bodies
 
-JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit. A form without parts is valid and leaves every part absent.
+JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Dates with a fraction are read even if that decoder uses `.iso8601`. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit. A form without parts is valid and leaves every part absent.
 
 ### Vapor event streams
 
@@ -1451,6 +1462,12 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Swift clients and Vapor servers keep milliseconds and write UUIDs in lower case
+
+Generated Swift clients and Vapor servers used to cut JSON dates to whole seconds and to write UUIDs in upper case. After regenerating, the text on the wire changes: `2026-12-24T10:20:40Z` becomes `2026-12-24T10:20:40.123Z`, and `3F2A9C1E-…` becomes `3f2a9c1e-…`. Check peers that compare these as text or cannot read a fraction, such as a client whose `JSONDecoder` uses `.iso8601` on an older platform. See [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire).
+
+Generated Swift clients now require roundtrip-swift 2.2.0.
 
 ### Spring Boot accepts every valid parameter value
 

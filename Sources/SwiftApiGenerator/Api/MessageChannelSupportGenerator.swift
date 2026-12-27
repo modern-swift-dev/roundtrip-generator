@@ -270,7 +270,7 @@ struct MessageChannelSupportGenerator {
                         }
 
                         private static func json(_ value: some Encodable, encoder: JSONEncoder) throws -> String {
-                            guard let frame = try String(bytes: encoder.encode(value), encoding: .utf8) else {
+                            guard let frame = try String(bytes: encoder.encode(JSONWireValue(value, encoder: encoder)), encoding: .utf8) else {
                                 throw ApiError.requestEncodingFailed
                             }
                             return frame

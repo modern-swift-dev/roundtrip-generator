@@ -12,6 +12,8 @@ struct SwiftVaporRuntimeEmitter {
             syntax: SwiftVaporSyntax.sourceFile(
                 imports: ["import Foundation", "import Vapor"],
                 declarations: [
+                    DeclSyntax(generatedJSONCoding)
+                ] + SwiftJSONWireValue.declarations(typeName: "GeneratedJSONWireValue") + [
                     DeclSyntax(generatedResponse),
                     DeclSyntax(generatedResponseConformance),
                     DeclSyntax(generatedResponseEncoder),
@@ -52,6 +54,64 @@ struct SwiftVaporRuntimeEmitter {
                 ],
             ),
         )
+    }
+
+    private var generatedJSONCoding: EnumDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedJSONCoding") {
+            try EnumDeclSyntax(
+                """
+                /// Codes JSON with the coders registered in `ContentConfiguration`, for bodies, events and channel messages.
+                /// Their `.iso8601` date strategies, Vapor's default, get milliseconds. Other date strategies are kept.
+                enum GeneratedJSONCoding
+                """,
+            ) {
+                try FunctionDeclSyntax(
+                    """
+                    /// The value to give to the registered encoder.
+                    static func wireValue(_ value: some Encodable) throws -> GeneratedJSONWireValue {
+                        try GeneratedJSONWireValue(value, encoder: ContentConfiguration.global.requireEncoder(for: .json) as? JSONEncoder)
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    static func text(of value: some Encodable) throws -> String {
+                        var buffer = ByteBuffer()
+                        var headers = HTTPHeaders()
+                        try ContentConfiguration.global.requireEncoder(for: .json).encode(wireValue(value), to: &buffer, headers: &headers)
+                        return String(buffer: buffer)
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// The registered decoder. On some platforms `.iso8601` refuses or drops a fraction, so it is replaced.
+                    static func decoder() throws -> any ContentDecoder {
+                        let registered = try ContentConfiguration.global.requireDecoder(for: .json)
+                        guard let json = registered as? JSONDecoder, type(of: json) == JSONDecoder.self,
+                              case .iso8601 = json.dateDecodingStrategy else {
+                            return registered
+                        }
+                        let decoder = JSONDecoder()
+                        decoder.dataDecodingStrategy = json.dataDecodingStrategy
+                        decoder.keyDecodingStrategy = json.keyDecodingStrategy
+                        decoder.nonConformingFloatDecodingStrategy = json.nonConformingFloatDecodingStrategy
+                        decoder.allowsJSON5 = json.allowsJSON5
+                        decoder.assumesTopLevelDictionary = json.assumesTopLevelDictionary
+                        decoder.userInfo = json.userInfo
+                        decoder.dateDecodingStrategy = .custom { decoder in
+                            let container = try decoder.singleValueContainer()
+                            guard let date = try GeneratedRequestValueParser.parseDateTime(container.decode(String.self)) else {
+                                throw DecodingError.dataCorruptedError(in: container, debugDescription: "Expected an ISO 8601 date")
+                            }
+                            return date
+                        }
+                        return decoder
+                    }
+                    """,
+                )
+            }
+        }
     }
 
     private var generatedResponse: StructDeclSyntax {
@@ -110,7 +170,7 @@ struct SwiftVaporRuntimeEmitter {
                             throw Abort(.internalServerError, reason: "Missing response value")
                         }
                         let vaporResponse = Response(status: response.status, headers: response.headers)
-                        try vaporResponse.content.encode(value, as: .json)
+                        try vaporResponse.content.encode(GeneratedJSONCoding.wireValue(value), as: .json)
                         return vaporResponse
                     }
                     """,
@@ -206,11 +266,8 @@ struct SwiftVaporRuntimeEmitter {
                     """
                     /// Encodes the data with the JSON encoder Vapor uses for JSON responses.
                     public init(name: String, data: some Encodable) throws {
-                        var buffer = ByteBuffer()
-                        var headers = HTTPHeaders()
-                        try ContentConfiguration.global.requireEncoder(for: .json).encode(data, to: &buffer, headers: &headers)
                         self.name = name
-                        self.data = String(buffer: buffer)
+                        self.data = try GeneratedJSONCoding.text(of: data)
                         id = nil
                     }
                     """,
@@ -523,7 +580,7 @@ struct SwiftVaporRuntimeEmitter {
                     """
                     /// Encodes a message without data.
                     public static func encode(type: String) throws -> String {
-                        try json(Envelope<Bool>(type: type, data: nil))
+                        try GeneratedJSONCoding.text(of: Envelope<Bool>(type: type, data: nil))
                     }
                     """,
                 )
@@ -531,7 +588,7 @@ struct SwiftVaporRuntimeEmitter {
                     """
                     /// Encodes a message and its data.
                     public static func encode(type: String, data: some Encodable) throws -> String {
-                        try json(Envelope(type: type, data: data))
+                        try GeneratedJSONCoding.text(of: Envelope(type: type, data: data))
                     }
                     """,
                 )
@@ -553,18 +610,8 @@ struct SwiftVaporRuntimeEmitter {
                 )
                 try FunctionDeclSyntax(
                     """
-                    private static func json(_ value: some Encodable) throws -> String {
-                        var buffer = ByteBuffer()
-                        var headers = HTTPHeaders()
-                        try ContentConfiguration.global.requireEncoder(for: .json).encode(value, to: &buffer, headers: &headers)
-                        return String(buffer: buffer)
-                    }
-                    """,
-                )
-                try FunctionDeclSyntax(
-                    """
                     private static func decode<Value: Decodable>(_ type: Value.Type, from frame: String) throws -> Value {
-                        try ContentConfiguration.global.requireDecoder(for: .json).decode(type, from: ByteBuffer(string: frame), headers: HTTPHeaders())
+                        try GeneratedJSONCoding.decoder().decode(type, from: ByteBuffer(string: frame), headers: HTTPHeaders())
                     }
                     """,
                 )
@@ -940,7 +987,7 @@ struct SwiftVaporRuntimeEmitter {
                     /// The client's `Content-Type` never selects the decoder.
                     public static func json<Value: Decodable>(_: Value.Type, from request: Request) throws -> Value {
                         try requireJSON(request.headers.contentType)
-                        return try request.content.decode(Value.self, as: .json)
+                        return try request.content.decode(Value.self, using: GeneratedJSONCoding.decoder())
                     }
                     """,
                 )
@@ -949,7 +996,7 @@ struct SwiftVaporRuntimeEmitter {
                     /// Also runs the `afterDecode` hook of an application type that conforms to `Content`.
                     public static func json<Value: Content>(_: Value.Type, from request: Request) throws -> Value {
                         try requireJSON(request.headers.contentType)
-                        var value = try request.content.decode(Value.self, as: .json)
+                        var value = try request.content.decode(Value.self, using: GeneratedJSONCoding.decoder())
                         try value.afterDecode()
                         return value
                     }
@@ -1392,7 +1439,7 @@ struct SwiftVaporRuntimeEmitter {
                 try VariableDeclSyntax("private static let dateFormatters = DateFormatters()")
                 try FunctionDeclSyntax(
                     """
-                    private static func parseDateTime(_ value: String) -> Date? {
+                    static func parseDateTime(_ value: String) -> Date? {
                         dateFormatters.dateTime(from: value)
                     }
                     """,
