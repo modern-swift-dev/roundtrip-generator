@@ -54,13 +54,13 @@ interface AdminGroupApi {
 }
 
 private data class NextPageRequest(
-    val requestUrl: String,
+    val next: String,
     val headers: Map<String, String>,
 ) : ApiRequestConvertible {
     override fun toApiRequest(): ApiRequest =
         ApiRequest(
             method = "GET",
-            path = ApiRequestPath.Runtime(requestUrl = requestUrl),
+            path = ApiRequestPath.NextPage(next = next),
             headers = headers,
             accept = "application/json",
         )
@@ -144,7 +144,7 @@ class AdminGroupApiService(
         val next = currentPage.next ?: throw ApiError.InvalidUrl
         return client.execute(
             request = NextPageRequest(
-                requestUrl = next,
+                next = next,
                 headers = request.toApiRequest().headers,
             ),
             responseType = ApiResponseType<PagedResults<IdentifiedGroup>>(typeName = "PagedResults<IdentifiedGroup>", mimeType = "application/json", serializer = serializer()),

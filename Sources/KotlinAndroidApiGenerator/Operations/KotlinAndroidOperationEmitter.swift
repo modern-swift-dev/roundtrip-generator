@@ -197,7 +197,7 @@ struct KotlinAndroidOperationEmitter {
                 Indentation {
                     "request = NextPageRequest("
                     Indentation {
-                        "requestUrl = next,"
+                        "next = next,"
                         "headers = \(requestArgument).toApiRequest().headers,"
                     }
                     "),"
@@ -733,7 +733,7 @@ struct KotlinAndroidApiServiceEmitter {
         Block {
             "private data class NextPageRequest("
             Indentation {
-                "val requestUrl: String,"
+                "val next: String,"
                 "val headers: Map<String, String>,"
             }
             ") : ApiRequestConvertible {"
@@ -743,7 +743,7 @@ struct KotlinAndroidApiServiceEmitter {
                     "ApiRequest("
                     Indentation {
                         "method = \"GET\","
-                        "path = ApiRequestPath.Runtime(requestUrl = requestUrl),"
+                        "path = ApiRequestPath.NextPage(next = next),"
                         "headers = headers,"
                         "accept = \"application/json\","
                     }

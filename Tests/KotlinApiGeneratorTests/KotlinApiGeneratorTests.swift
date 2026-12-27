@@ -1476,7 +1476,7 @@ import Testing
                 .contains("@NativeCoroutines\n    suspend fun getNextPage(currentPage: PagedResults<String>, request: ListOperation.Request): ApiOperationResult<PagedResults<String>>"),
         )
         #expect(service.contents.contains("private data class NextPageRequest("))
-        #expect(service.contents.contains("path = ApiRequestPath.Runtime(requestUrl = requestUrl)"))
+        #expect(service.contents.contains("path = ApiRequestPath.NextPage(next = next)"))
         #expect(service.contents.contains("accept = \"application/json\""))
         #expect(service.contents.contains("val next = currentPage.next ?: throw ApiError.InvalidUrl"))
         #expect(service.contents.contains("val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())"))
@@ -1838,7 +1838,7 @@ import Testing
         """))
         #expect(runtime.contains("val errors: SharedFlow<ApiError>"))
         #expect(runtime.contains("override val errors: SharedFlow<ApiError> = errorFlow"))
-        #expect(runtime.contains("val effectiveHeaders = defaultHttpHeaderProvider.headers() + apiRequest.headers"))
+        #expect(runtime.contains("defaultHttpHeaderProvider.headers() + apiRequest.headers"))
         #expect(runtime.contains("for ((name, value) in effectiveHeaders)"))
         #expect(runtime.contains("if (effectiveHeaders.keys.none { it.equals(\"Accept\", ignoreCase = true) })"))
         #expect(runtime.contains("expectSuccess = false"))

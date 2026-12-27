@@ -28,6 +28,7 @@ import {
     decodeStreamMessage,
     encodeFormValue,
     encodePatchableValue,
+    encodePathValue,
     makeCookieHeader,
     parseEventData
 } from "../runtime.js";
@@ -82,7 +83,7 @@ export function buildCatalogProductsGetRequest(request: CatalogProductsGetReques
     let requestPath = "/api/v1/products/{product_id}";
     requestPath = requestPath.replace(
         "{product_id}",
-        encodeURIComponent(encodeFormValue(request.productId))
+        encodePathValue(encodeFormValue(request.productId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};

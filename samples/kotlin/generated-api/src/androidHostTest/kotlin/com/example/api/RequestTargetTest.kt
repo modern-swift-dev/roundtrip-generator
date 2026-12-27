@@ -1,0 +1,161 @@
+package com.example.api
+
+import com.example.api.catalog.products.CatalogProductsApiService
+import com.example.api.catalog.products.GetOperation
+import com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation
+import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
+import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
+import com.example.api.tenant.projecttask.ListOperation
+import com.example.api.tenant.projecttask.TenantProjectTaskApiService
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.http.ContentType
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.ApplicationCallPipeline
+import io.ktor.server.application.call
+import io.ktor.server.cio.CIO
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.request.uri
+import io.ktor.server.response.respondText
+import io.ktor.util.toMap
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+
+/** Requests and their credentials reach only the endpoint an operation declares. */
+class RequestTargetTest {
+    private class Received(
+        val uri: String,
+        private val headers: Map<String, List<String>>,
+    ) {
+        fun header(name: String): String? = headers[name]?.single()
+    }
+
+    private class Server(
+        val url: String,
+        val requests: List<Received>,
+    )
+
+    @Test
+    fun relativeNextIsResolvedAgainstTheBaseUrl() =
+        withServers { client, api, foreign ->
+            for (next in listOf("/api/v1/items?page=2", "items?page=2", "?page=2", "${api.url}/other?page=2")) {
+                client.nextProjects(next)
+            }
+
+            assertEquals(
+                listOf("/api/v1/items?page=2", "/api/v1/items?page=2", "/api/v1/?page=2", "/other?page=2"),
+                api.requests.map { it.uri },
+            )
+            for (request in api.requests) {
+                assertEquals("tenant", request.header("X-Tenant-Id"))
+                assertEquals("default", request.header("X-Default"))
+            }
+            assertEquals(0, foreign.requests.size)
+        }
+
+    @Test
+    fun credentialsFollowNextOnTheSameOriginOnly() =
+        withServers { client, api, foreign ->
+            for (server in listOf(api, foreign)) {
+                val page = PagedResults<PrimitiveMatrix>(results = emptyList(), next = "${server.url}/next")
+                ShowcaseSampleModelsApiService(client).getNextPage(page, FollowRuntimeUrlOperation.Request(requestUrl = api.url))
+                client.nextProjects("${server.url}/next")
+                client.execute(NextPage("${server.url}/next", mapOf("Cookie" to "session=1")), setOf(200))
+            }
+            client.nextProjects(foreign.url.replace("http:", "") + "/next")
+
+            assertEquals(listOf("Bearer test", null, null), api.requests.map { it.header("Authorization") })
+            assertEquals(listOf(null, "tenant", null), api.requests.map { it.header("X-Tenant-Id") })
+            assertEquals(listOf(null, null, "session=1"), api.requests.map { it.header("Cookie") })
+            assertEquals(4, foreign.requests.size)
+            for (request in foreign.requests) {
+                assertEquals("/next", request.uri)
+                assertEquals("application/json", request.header("Accept"))
+                for (name in listOf("Authorization", "Cookie", "X-Tenant-Id", "X-Default")) assertNull(request.header(name), name)
+            }
+        }
+
+    @Test
+    fun pathValuesThatChangeTheEndpointAreRefused() =
+        withServers { client, api, _ ->
+            for (value in listOf("..", ".", "")) {
+                assertFailsWith<ApiError.InvalidUrl> { CatalogProductsApiService(client).get(GetOperation.Request(productId = value)) }
+            }
+            assertEquals(0, api.requests.size)
+
+            for (value in listOf("...", ".a", "%2e%2e", "../x")) {
+                runCatching { CatalogProductsApiService(client).get(GetOperation.Request(productId = value)) }
+            }
+            assertEquals(
+                listOf("...", ".a", "%252e%252e", "..%2Fx").map { "/api/v1/api/v2/products/$it" },
+                api.requests.map { it.uri },
+            )
+        }
+
+    @Test
+    fun cookiesMayBeEmptyOrDots() {
+        assertEquals("a=; b=.; c=..", mapOf("a" to "", "b" to ".", "c" to "..").toCookieHeader())
+    }
+
+    private class NextPage(
+        val next: String,
+        val headers: Map<String, String>,
+    ) : ApiRequestConvertible {
+        override fun toApiRequest() = ApiRequest(method = "GET", path = ApiRequestPath.NextPage(next), headers = headers, accept = "application/json")
+    }
+
+    private suspend fun RestClient.nextProjects(next: String) =
+        TenantProjectTaskApiService(this).getNextPage(
+            PagedResults(results = emptyList(), next = next),
+            ListOperation.Request(tenantId = "tenant", projectId = "p1"),
+        )
+
+    private fun withServers(block: suspend (client: KtorRestClient, api: Server, foreign: Server) -> Unit) =
+        runBlocking {
+            withServer { api ->
+                withServer { foreign ->
+                    val httpClient = HttpClient(OkHttp) { install(ContentNegotiation) { json() } }
+                    try {
+                        val client =
+                            KtorRestClient(
+                                httpClient = httpClient,
+                                baseUrlProvider = { "${api.url}/api/v1" },
+                                apiKeyProvider = { "Bearer test" },
+                                defaultHttpHeaderProvider = { mapOf("X-Default" to "default") },
+                            )
+                        block(client, api, foreign)
+                    } finally {
+                        httpClient.close()
+                    }
+                }
+            }
+        }
+
+    private suspend fun withServer(block: suspend (Server) -> Unit) {
+        val requests = CopyOnWriteArrayList<Received>()
+        val server =
+            embeddedServer(CIO, port = 0) {
+                intercept(ApplicationCallPipeline.Call) {
+                    // Copied because the server reuses the memory of the headers after the call.
+                    requests.add(Received(call.request.uri, call.request.headers.toMap()))
+                    call.respondText("""{"results":[]}""", ContentType.Application.Json)
+                    finish()
+                }
+            }.startSuspend(wait = false)
+        try {
+            val port =
+                server.engine
+                    .resolvedConnectors()
+                    .first()
+                    .port
+            block(Server("http://127.0.0.1:$port", requests))
+        } finally {
+            server.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 1_000)
+        }
+    }
+}

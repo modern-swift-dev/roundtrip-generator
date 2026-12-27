@@ -1,5 +1,6 @@
 import Api
 import Foundation
+import RoundTrip
 import Testing
 #if canImport(FoundationNetworking)
     import FoundationNetworking
@@ -22,5 +23,28 @@ struct RequestURLTests {
 
         #expect(categories.url?.absoluteString == "\(expectedPrefix)/api/v2/categories")
         #expect(product.url?.absoluteString == "\(expectedPrefix)/api/v2/products/a%2Fb%20c")
+    }
+
+    /// `URLSession` sends dot segments as they are, and servers and proxies resolve them to another endpoint.
+    @Test(arguments: ["", ".", ".."])
+    func `path value that changes the endpoint is refused`(value: String) throws {
+        let baseURL = try #require(URL(string: "https://example.com"))
+
+        let refusal = #expect(throws: ApiError.self) {
+            try CatalogProductsApi.GetOperation.Request(productId: value).buildRequest(baseUrl: baseURL, encoder: JSONEncoder())
+        }
+        guard case .invalidURL = refusal else {
+            Issue.record("Expected an invalid URL, got \(String(describing: refusal))")
+            return
+        }
+    }
+
+    @Test(arguments: [("...", "..."), (".a", ".a"), ("%2e%2e", "%252e%252e"), ("../x", "..%2Fx")])
+    func `path value that only looks like a dot segment is sent`(value: String, segment: String) throws {
+        let baseURL = try #require(URL(string: "https://example.com"))
+
+        let request = try CatalogProductsApi.GetOperation.Request(productId: value).buildRequest(baseUrl: baseURL, encoder: JSONEncoder())
+
+        #expect(request.url?.absoluteString == "https://example.com/api/v2/products/\(segment)")
     }
 }

@@ -57,6 +57,7 @@ struct TypeScriptOperationFileEmitter {
             decodeStreamMessage,
             encodeFormValue,
             encodePatchableValue,
+            encodePathValue,
             makeCookieHeader,
             parseEventData
         } from \(options.runtimeModule.tsStringLiteral);
@@ -241,7 +242,7 @@ struct TypeScriptOperationEmitter {
             """
             requestPath = requestPath.replace(
                 \("{\(parameter.rawName)}".tsStringLiteral),
-                encodeURIComponent(\(formValueExpression(for: parameter, value: requestValueExpression(for: parameter))))
+                encodePathValue(\(formValueExpression(for: parameter, value: requestValueExpression(for: parameter))))
             );
             """
         }.joined(separator: "\n")

@@ -41,13 +41,13 @@ interface ShowcaseSampleModelsApi {
 }
 
 private data class NextPageRequest(
-    val requestUrl: String,
+    val next: String,
     val headers: Map<String, String>,
 ) : ApiRequestConvertible {
     override fun toApiRequest(): ApiRequest =
         ApiRequest(
             method = "GET",
-            path = ApiRequestPath.Runtime(requestUrl = requestUrl),
+            path = ApiRequestPath.NextPage(next = next),
             headers = headers,
             accept = "application/json",
         )
@@ -92,7 +92,7 @@ class ShowcaseSampleModelsApiService(
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
         return client.execute(
             request = NextPageRequest(
-                requestUrl = next,
+                next = next,
                 headers = adaptedRequest.toApiRequest().headers,
             ),
             responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json", serializer = serializer()),

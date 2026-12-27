@@ -27,6 +27,7 @@ struct KotlinAndroidRuntimeEmitter {
                 "kotlinx.serialization.serializer",
                 "okhttp3.Headers.Companion.toHeaders",
                 "okhttp3.OkHttpClient",
+                "okhttp3.HttpUrl",
                 "okhttp3.HttpUrl.Companion.toHttpUrlOrNull",
                 "okhttp3.MediaType.Companion.toMediaType",
                 "okhttp3.RequestBody",
@@ -97,6 +98,14 @@ struct KotlinAndroidRuntimeEmitter {
 
             data class Runtime(
                 val requestUrl: String,
+            ) : ApiRequestPath
+
+            /**
+             * The `next` value of a page, resolved against the base URL. When it leaves the base URL's origin, the
+             * request carries neither the default headers nor the operation's, so no credentials go to another server.
+             */
+            data class NextPage(
+                val next: String,
             ) : ApiRequestPath
         }
 
@@ -955,16 +964,18 @@ struct KotlinAndroidRuntimeEmitter {
                 uploads: UploadStreams,
                 progress: ApiProgress?,
             ): PreparedRequest {
-                val url = resolveUrl(apiRequest.path).toHttpUrlOrNull()?.newBuilder()
-                    ?: throw ApiError.InvalidUrl
+                val resolvedUrl = resolveUrl(apiRequest.path)
+                val url = resolvedUrl.newBuilder()
                 apiRequest.queryParameters.forEach { (name, value) -> url.addQueryParameter(name, value) }
                 val headers = linkedMapOf<String, String>()
                 fun addHeader(name: String, value: String) {
                     headers.keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let { headers.remove(it) }
                     headers[name] = value
                 }
-                defaultHttpHeaderProvider.headers().forEach { (name, value) -> addHeader(name, value) }
-                apiRequest.headers.forEach { (name, value) -> addHeader(name, value) }
+                if (apiRequest.path !is ApiRequestPath.NextPage || resolvedUrl.hasOriginOf(baseUrl())) {
+                    defaultHttpHeaderProvider.headers().forEach { (name, value) -> addHeader(name, value) }
+                    apiRequest.headers.forEach { (name, value) -> addHeader(name, value) }
+                }
                 if (headers.keys.none { it.equals("Accept", ignoreCase = true) }) addHeader("Accept", apiRequest.accept)
                 val method = apiRequest.method.uppercase()
                 val body = if (method in setOf("GET", "HEAD")) {
@@ -981,12 +992,18 @@ struct KotlinAndroidRuntimeEmitter {
                 throw error
             }
 
-            private suspend fun resolveUrl(path: ApiRequestPath): String =
+            private suspend fun resolveUrl(path: ApiRequestPath): HttpUrl =
                 when (path) {
-                    is ApiRequestPath.Absolute -> path.url
-                    is ApiRequestPath.Runtime -> path.requestUrl
-                    is ApiRequestPath.Relative -> baseUrlProvider.baseUrl().trimEnd('/') + "/" + path.path.trimStart('/')
-                }
+                    is ApiRequestPath.Absolute -> path.url.toHttpUrlOrNull()
+                    is ApiRequestPath.Runtime -> path.requestUrl.toHttpUrlOrNull()
+                    is ApiRequestPath.Relative -> (baseUrlProvider.baseUrl().trimEnd('/') + "/" + path.path.trimStart('/')).toHttpUrlOrNull()
+                    is ApiRequestPath.NextPage -> baseUrl().resolve(path.next)
+                } ?: throw ApiError.InvalidUrl
+
+            private suspend fun baseUrl(): HttpUrl = resolveUrl(ApiRequestPath.Relative(""))
+
+            private fun HttpUrl.hasOriginOf(other: HttpUrl): Boolean =
+                scheme == other.scheme && host == other.host && port == other.port
 
             private fun applyBody(request: ApiRequest, uploads: UploadStreams): RequestBody {
                 val contentType = (request.contentType ?: "application/octet-stream").toMediaType()
@@ -1340,7 +1357,15 @@ struct KotlinAndroidRuntimeEmitter {
         private fun Instant.toApiDateTimeValue(): String =
             toString()
 
-        fun Any?.toApiPathSegment(): String = encodeURLPathPart(toApiFormValue())
+        /**
+         * Encodes a path parameter. Throws [ApiError.InvalidUrl] for an empty value, `.` and `..`: a URL resolves
+         * dot segments even when they are percent-encoded, so the request would reach another endpoint.
+         */
+        fun Any?.toApiPathSegment(): String {
+            val value = toApiFormValue()
+            if (value in setOf("", ".", "..")) throw ApiError.InvalidUrl
+            return encodeURLPathPart(value)
+        }
 
         private fun encodeURLPathPart(value: String): String =
             buildString {
@@ -1361,7 +1386,7 @@ struct KotlinAndroidRuntimeEmitter {
             entries
                 .sortedBy { it.key }
                 .joinToString("; ") { (name, value) ->
-                    "${name.toApiPathSegment()}=${value.toApiPathSegment()}"
+                    "${encodeURLPathPart(name)}=${encodeURLPathPart(value)}"
                 }.takeIf { it.isNotBlank() }
 
         private fun String.toMultipartHeaderValue(): String =

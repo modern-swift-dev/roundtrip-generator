@@ -39,6 +39,10 @@ public extension TenantProjectTaskApi {
                 self.body = body
             }
             public func buildRequest(baseUrl: URL?, encoder: JSONEncoder) throws -> URLRequest {
+                // An empty value, "." or ".." would make the request reach another endpoint, even percent-encoded.
+                guard Set(["", ".", ".."]).isDisjoint(with: [String(self.projectId), String(self.taskId)]) else {
+                    throw ApiError.invalidURL
+                }
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }

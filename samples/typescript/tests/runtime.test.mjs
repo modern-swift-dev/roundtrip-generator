@@ -62,6 +62,30 @@ test("relative paths are appended to the base URL's path", async () => {
     assert.deepEqual(requested, expected.flatMap((url) => [url, url]));
 });
 
+test("path values that change the endpoint are refused before anything is sent", async () => {
+    const requested = [];
+    const server = http.createServer((request, response) => {
+        requested.push(request.url);
+        response.writeHead(404).end();
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+        const api = new CatalogProductsApiService(new ApiClient({ baseUrl: `http://127.0.0.1:${server.address().port}/base` }));
+        for (const productId of ["..", ".", ""]) {
+            await assert.rejects(api.get_({ productId }), (error) => error instanceof ApiError && error.message === "Invalid URL");
+        }
+        assert.deepEqual(requested, []);
+
+        for (const productId of ["...", ".a", "%2e%2e", "../x"]) {
+            await assert.rejects(api.get_({ productId }));
+        }
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+    assert.deepEqual(requested, ["...", ".a", "%252e%252e", "..%2Fx"].map((value) => `/base/api/v2/products/${value}`));
+});
+
 test("aborting the signal cancels ordinary and binary requests", async () => {
     let requests = 0;
     const closed = [];

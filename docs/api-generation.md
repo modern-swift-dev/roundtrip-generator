@@ -313,6 +313,8 @@ Useful path forms:
 - `.absolute(...)`: absolute path when the generated request should keep a full URL.
 - `.runtime`: path supplied by runtime/request values.
 
+Path parameters are percent-encoded. Generated clients refuse an empty value, `.` and `..` with their own error (`ApiError.invalidURL` in Swift, `ApiError.InvalidUrl` in Kotlin and `ApiError.invalidUrl()` in TypeScript) before sending anything, because a URL resolves these values, encoded or not, to another endpoint.
+
 Use `extraImports` on an operation when only that generated operation needs an import.
 
 ### Idempotency keys
@@ -386,6 +388,8 @@ await api.adminModule.projectApi.patch({
 ```
 
 For paged list operations, the generated response is `PagedResults<IdentifiedResource>`. For non-paged lists, the response is `[IdentifiedResource]`.
+
+The Swift and Kotlin clients also generate a next-page call for each operation that returns `PagedResults`. The Kotlin clients resolve the page's `next` value against the base URL, so `/v1/project?page=2` and `project?page=2` both work. They send the operation's headers and cookies, `Authorization` included, and the default headers only when `next` stays on the scheme, host and port of the base URL.
 
 Conventional resource operations remain unsecured by default. Set `security: .secured` on a resource to add authorization parameters to its conventional operations. Custom `subOperations` keep all their own settings, such as security, `.backendOnly()`, public errors and multipart options. They are generated under the resource id path unless they use an absolute or runtime path, which inherits no path parameters.
 
@@ -1480,6 +1484,10 @@ Each generator used to check a contract with its own rules, and the TypeScript a
 ### TypeScript clients keep the base URL's path
 
 The TypeScript client used to drop the path of `baseUrl`, unlike the other clients. It now appends operation paths to it. If your `baseUrl` has a path that the client was ignoring, remove it.
+
+### Clients call only the endpoint an operation declares
+
+Every generated client now refuses a path parameter that is empty, `.` or `..`, and the Kotlin clients no longer send headers with a next-page call to another origin. If your API pages through another host that needs credentials, call it through an operation with a `.runtime` path. `ApiRequestPath` has a new case, `NextPage`, which a `RestClient` of your own must handle.
 
 ### Kotlin Multiplatform status errors carry the response
 

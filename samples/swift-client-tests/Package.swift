@@ -59,7 +59,8 @@ let package = Package(
         .testTarget(
             name: "RequestURLTests",
             dependencies: [
-                .product(name: "Api", package: "swift-client")
+                .product(name: "Api", package: "swift-client"),
+                .product(name: "RoundTrip", package: "roundtrip-swift")
             ]
         )
     ]

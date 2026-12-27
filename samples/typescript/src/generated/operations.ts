@@ -28,6 +28,7 @@ import {
     decodeStreamMessage,
     encodeFormValue,
     encodePatchableValue,
+    encodePathValue,
     makeCookieHeader,
     parseEventData
 } from "./runtime.js";
@@ -300,7 +301,7 @@ export function buildAdminUserUpdateRequest(request: AdminUserUpdateRequest): Ap
     let requestPath = "/user/{user_id}";
     requestPath = requestPath.replace(
         "{user_id}",
-        encodeURIComponent(encodeFormValue(request.userId))
+        encodePathValue(encodeFormValue(request.userId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -321,7 +322,7 @@ export function buildAdminUserPatchRequest(request: AdminUserPatchRequest): ApiR
     let requestPath = "/user/{user_id}";
     requestPath = requestPath.replace(
         "{user_id}",
-        encodeURIComponent(encodeFormValue(request.userId))
+        encodePathValue(encodeFormValue(request.userId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -342,7 +343,7 @@ export function buildAdminUserDeleteRequest(request: AdminUserDeleteRequest): Ap
     let requestPath = "/user/{user_id}";
     requestPath = requestPath.replace(
         "{user_id}",
-        encodeURIComponent(encodeFormValue(request.userId))
+        encodePathValue(encodeFormValue(request.userId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -382,7 +383,7 @@ export function buildAdminUserGetRequest(request: AdminUserGetRequest): ApiReque
     let requestPath = "/user/{user_id}";
     requestPath = requestPath.replace(
         "{user_id}",
-        encodeURIComponent(encodeFormValue(request.userId))
+        encodePathValue(encodeFormValue(request.userId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -419,7 +420,7 @@ export function buildAdminRoleUpdateRequest(request: AdminRoleUpdateRequest): Ap
     let requestPath = "/role/{role_id}";
     requestPath = requestPath.replace(
         "{role_id}",
-        encodeURIComponent(encodeFormValue(request.roleId))
+        encodePathValue(encodeFormValue(request.roleId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -440,7 +441,7 @@ export function buildAdminRolePatchRequest(request: AdminRolePatchRequest): ApiR
     let requestPath = "/role/{role_id}";
     requestPath = requestPath.replace(
         "{role_id}",
-        encodeURIComponent(encodeFormValue(request.roleId))
+        encodePathValue(encodeFormValue(request.roleId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -461,7 +462,7 @@ export function buildAdminRoleDeleteRequest(request: AdminRoleDeleteRequest): Ap
     let requestPath = "/role/{role_id}";
     requestPath = requestPath.replace(
         "{role_id}",
-        encodeURIComponent(encodeFormValue(request.roleId))
+        encodePathValue(encodeFormValue(request.roleId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -501,7 +502,7 @@ export function buildAdminRoleGetRequest(request: AdminRoleGetRequest): ApiReque
     let requestPath = "/role/{role_id}";
     requestPath = requestPath.replace(
         "{role_id}",
-        encodeURIComponent(encodeFormValue(request.roleId))
+        encodePathValue(encodeFormValue(request.roleId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -538,7 +539,7 @@ export function buildAdminGroupUpdateRequest(request: AdminGroupUpdateRequest): 
     let requestPath = "/group/{group_id}";
     requestPath = requestPath.replace(
         "{group_id}",
-        encodeURIComponent(encodeFormValue(request.groupId))
+        encodePathValue(encodeFormValue(request.groupId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -559,7 +560,7 @@ export function buildAdminGroupPatchRequest(request: AdminGroupPatchRequest): Ap
     let requestPath = "/group/{group_id}";
     requestPath = requestPath.replace(
         "{group_id}",
-        encodeURIComponent(encodeFormValue(request.groupId))
+        encodePathValue(encodeFormValue(request.groupId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -580,7 +581,7 @@ export function buildAdminGroupDeleteRequest(request: AdminGroupDeleteRequest): 
     let requestPath = "/group/{group_id}";
     requestPath = requestPath.replace(
         "{group_id}",
-        encodeURIComponent(encodeFormValue(request.groupId))
+        encodePathValue(encodeFormValue(request.groupId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -620,7 +621,7 @@ export function buildAdminGroupGetRequest(request: AdminGroupGetRequest): ApiReq
     let requestPath = "/group/{group_id}";
     requestPath = requestPath.replace(
         "{group_id}",
-        encodeURIComponent(encodeFormValue(request.groupId))
+        encodePathValue(encodeFormValue(request.groupId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -657,7 +658,7 @@ export function buildLocationStructureUpdateRequest(request: LocationStructureUp
     let requestPath = "/structure/{structure_id}";
     requestPath = requestPath.replace(
         "{structure_id}",
-        encodeURIComponent(encodeFormValue(request.structureId))
+        encodePathValue(encodeFormValue(request.structureId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -678,7 +679,7 @@ export function buildLocationStructurePatchRequest(request: LocationStructurePat
     let requestPath = "/structure/{structure_id}";
     requestPath = requestPath.replace(
         "{structure_id}",
-        encodeURIComponent(encodeFormValue(request.structureId))
+        encodePathValue(encodeFormValue(request.structureId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -699,7 +700,7 @@ export function buildLocationStructureDeleteRequest(request: LocationStructureDe
     let requestPath = "/structure/{structure_id}";
     requestPath = requestPath.replace(
         "{structure_id}",
-        encodeURIComponent(encodeFormValue(request.structureId))
+        encodePathValue(encodeFormValue(request.structureId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -740,7 +741,7 @@ export function buildLocationStructureGetRequest(request: LocationStructureGetRe
     let requestPath = "/structure/{structure_id}";
     requestPath = requestPath.replace(
         "{structure_id}",
-        encodeURIComponent(encodeFormValue(request.structureId))
+        encodePathValue(encodeFormValue(request.structureId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -761,7 +762,7 @@ export function buildShowcaseSampleModelsGetMatrixRequest(request: ShowcaseSampl
     let requestPath = "/showcase/matrix/{matrix_id}";
     requestPath = requestPath.replace(
         "{matrix_id}",
-        encodeURIComponent(encodeFormValue(request.matrixId))
+        encodePathValue(encodeFormValue(request.matrixId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -951,7 +952,7 @@ export function buildShowcaseWebSocketsChatRequest(request: ShowcaseWebSocketsCh
     let requestPath = "/showcase/rooms/{room_id}/chat";
     requestPath = requestPath.replace(
         "{room_id}",
-        encodeURIComponent(encodeFormValue(request.roomId))
+        encodePathValue(encodeFormValue(request.roomId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1011,7 +1012,7 @@ export function buildCatalogProductsGetRequest(request: CatalogProductsGetReques
     let requestPath = "/api/v2/products/{product_id}";
     requestPath = requestPath.replace(
         "{product_id}",
-        encodeURIComponent(encodeFormValue(request.productId))
+        encodePathValue(encodeFormValue(request.productId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1049,7 +1050,7 @@ export function buildTenantProjectUpdateRequest(request: TenantProjectUpdateRequ
     let requestPath = "/project/{project_id}";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1071,7 +1072,7 @@ export function buildTenantProjectDeleteRequest(request: TenantProjectDeleteRequ
     let requestPath = "/project/{project_id}";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1116,7 +1117,7 @@ export function buildTenantProjectGetRequest(request: TenantProjectGetRequest): 
     let requestPath = "/project/{project_id}";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1138,7 +1139,7 @@ export function buildTenantProjectArchiveRequest(request: TenantProjectArchiveRe
     let requestPath = "/project/{project_id}/archive";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1165,7 +1166,7 @@ export function buildTenantProjectTaskCreateRequest(request: TenantProjectTaskCr
     let requestPath = "/project/{project_id}/task";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1187,11 +1188,11 @@ export function buildTenantProjectTaskPatchRequest(request: TenantProjectTaskPat
     let requestPath = "/project/{project_id}/task/{task_id}";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     requestPath = requestPath.replace(
         "{task_id}",
-        encodeURIComponent(encodeFormValue(request.taskId))
+        encodePathValue(encodeFormValue(request.taskId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1213,7 +1214,7 @@ export function buildTenantProjectTaskListRequest(request: TenantProjectTaskList
     let requestPath = "/project/{project_id}/task";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1238,11 +1239,11 @@ export function buildTenantProjectTaskGetRequest(request: TenantProjectTaskGetRe
     let requestPath = "/project/{project_id}/task/{task_id}";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     requestPath = requestPath.replace(
         "{task_id}",
-        encodeURIComponent(encodeFormValue(request.taskId))
+        encodePathValue(encodeFormValue(request.taskId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1264,11 +1265,11 @@ export function buildTenantProjectTaskCompleteRequest(request: TenantProjectTask
     let requestPath = "/project/{project_id}/task/{task_id}/complete";
     requestPath = requestPath.replace(
         "{project_id}",
-        encodeURIComponent(encodeFormValue(request.projectId))
+        encodePathValue(encodeFormValue(request.projectId))
     );
     requestPath = requestPath.replace(
         "{task_id}",
-        encodeURIComponent(encodeFormValue(request.taskId))
+        encodePathValue(encodeFormValue(request.taskId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};

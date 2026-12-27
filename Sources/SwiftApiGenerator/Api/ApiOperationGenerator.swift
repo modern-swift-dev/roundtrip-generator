@@ -642,6 +642,23 @@ struct ApiOperationGenerator {
         SwiftSyntaxNode(generateUrlRequestConvertibleSyntax(hasBody: hasBody, hasQueryParams: hasQueryParams, hasHeaders: hasHeaders))
     }
 
+    /// Refuses path values that would send the request to another endpoint.
+    private var pathValuesGuardSource: String {
+        let values = operation.swiftRequestParameters
+            .filter { $0.location == .path && $0.dataType.canBeDotSegment }
+            .map(Self.pathValueSource(for:))
+        guard !values.isEmpty else {
+            return ""
+        }
+        return """
+        // An empty value, "." or ".." would make the request reach another endpoint, even percent-encoded.
+        guard Set(["", ".", ".."]).isDisjoint(with: [\(values.joined(separator: ", "))]) else {
+            throw ApiError.invalidURL
+        }
+
+        """
+    }
+
     private func generateUrlRequestConvertibleSyntax(hasBody: Bool, hasQueryParams: Bool, hasHeaders: Bool) -> FunctionDeclSyntax {
         let requestBuildSource = switch operation.path {
             case .relative:
@@ -750,7 +767,7 @@ struct ApiOperationGenerator {
             try FunctionDeclSyntax(
                 """
                 public func buildRequest(baseUrl: URL?, \(raw: encoderParameter)) throws -> URLRequest {
-                \(raw: requestBuildSource)
+                \(raw: pathValuesGuardSource + requestBuildSource)
                     request.httpMethod = \(raw: operation.method.httpMethod.debugDescription)
                 \(raw: acceptSource)
                 \(raw: headerSource)
@@ -1002,9 +1019,10 @@ struct ApiOperationGenerator {
         }
     }
 
-    private static func pathReplacementSource(for param: ApiParameter) -> String {
+    /// The expression for the text of a path parameter, before percent-encoding.
+    private static func pathValueSource(for param: ApiParameter) -> String {
         let propertyValue = "self.\(param.propertyName)"
-        let replacement = switch param.dataType {
+        return switch param.dataType {
             case .string,
                  .bool,
                  .int,
@@ -1043,12 +1061,52 @@ struct ApiOperationGenerator {
             case .time:
                 "String(\(propertyValue).formEncodableValue())"
         }
+    }
 
+    private static func pathReplacementSource(for param: ApiParameter) -> String {
+        let replacement = pathValueSource(for: param)
         return """
         path = path.replacingOccurrences(
             of: \("{\(param.rawName)}".debugDescription),
             with: \(replacement).addingPercentEncoding(withAllowedCharacters: pathSegmentAllowedCharacters) ?? \(replacement)
         )
         """
+    }
+}
+
+private extension ApiParameter.DataType {
+    /// Whether a value's text can be empty, `.` or `..`. Numbers, Booleans and dates never are.
+    var canBeDotSegment: Bool {
+        switch self {
+            case .string,
+                 .stringEnumValue,
+                 .boolArray,
+                 .stringArray,
+                 .intArray,
+                 .int16Array,
+                 .int32Array,
+                 .int64Array,
+                 .uintArray,
+                 .uint16Array,
+                 .uint32Array,
+                 .uint64Array,
+                 .stringEnumArray,
+                 .intEnumArray:
+                true
+            case .bool,
+                 .int,
+                 .int16,
+                 .int32,
+                 .int64,
+                 .uint,
+                 .uint16,
+                 .uint32,
+                 .uint64,
+                 .intEnumValue,
+                 .dateTime,
+                 .date,
+                 .time:
+                false
+        }
     }
 }

@@ -12,7 +12,9 @@ struct KotlinRuntimeEmitter {
                 "io.ktor.client.call.body",
                 "io.ktor.client.plugins.websocket.DefaultClientWebSocketSession",
                 "io.ktor.client.plugins.websocket.WebSockets",
+                "io.ktor.http.URLBuilder",
                 "io.ktor.http.URLProtocol",
+                "io.ktor.http.Url",
                 "io.ktor.http.isSecure",
                 "io.ktor.websocket.CloseReason",
                 "io.ktor.websocket.Frame",
@@ -104,6 +106,14 @@ struct KotlinRuntimeEmitter {
 
             data class Runtime(
                 val requestUrl: String,
+            ) : ApiRequestPath
+
+            /**
+             * The `next` value of a page, resolved against the base URL. When it leaves the base URL's origin, the
+             * request carries neither the default headers nor the operation's, so no credentials go to another server.
+             */
+            data class NextPage(
+                val next: String,
             ) : ApiRequestPath
         }
 
@@ -1005,10 +1015,16 @@ struct KotlinRuntimeEmitter {
                 apiRequest: ApiRequest,
                 progress: ApiProgress? = null,
             ) {
-                val effectiveHeaders = defaultHttpHeaderProvider.headers() + apiRequest.headers
                 expectSuccess = false
                 method = HttpMethod(apiRequest.method)
-                url.takeFrom(resolveUrl(apiRequest.path))
+                val resolvedUrl = resolveUrl(apiRequest.path)
+                url.takeFrom(resolvedUrl)
+                val effectiveHeaders =
+                    if (apiRequest.path !is ApiRequestPath.NextPage || resolvedUrl.hasOriginOf(baseUrl())) {
+                        defaultHttpHeaderProvider.headers() + apiRequest.headers
+                    } else {
+                        emptyMap()
+                    }
                 for ((name, value) in apiRequest.queryParameters) {
                     url.parameters.append(name, value)
                 }
@@ -1031,12 +1047,18 @@ struct KotlinRuntimeEmitter {
                 throw error
             }
 
-            private suspend fun resolveUrl(path: ApiRequestPath): String =
+            private suspend fun resolveUrl(path: ApiRequestPath): Url =
                 when (path) {
-                    is ApiRequestPath.Absolute -> path.url
-                    is ApiRequestPath.Runtime -> path.requestUrl
-                    is ApiRequestPath.Relative -> baseUrlProvider.baseUrl().trimEnd('/') + "/" + path.path.trimStart('/')
+                    is ApiRequestPath.Absolute -> Url(path.url)
+                    is ApiRequestPath.Runtime -> Url(path.requestUrl)
+                    is ApiRequestPath.Relative -> Url(baseUrlProvider.baseUrl().trimEnd('/') + "/" + path.path.trimStart('/'))
+                    is ApiRequestPath.NextPage -> URLBuilder(baseUrl()).takeFrom(path.next).build()
                 }
+
+            private suspend fun baseUrl(): Url = resolveUrl(ApiRequestPath.Relative(""))
+
+            private fun Url.hasOriginOf(other: Url): Boolean =
+                protocol == other.protocol && host.equals(other.host, ignoreCase = true) && port == other.port
 
             @OptIn(ExperimentalEncodingApi::class)
             private fun HttpRequestBuilder.applyBody(request: ApiRequest) {
@@ -1229,7 +1251,15 @@ struct KotlinRuntimeEmitter {
         private fun Instant.toApiDateTimeValue(): String =
             toString()
 
-        fun Any?.toApiPathSegment(): String = encodeURLPathPart(toApiFormValue())
+        /**
+         * Encodes a path parameter. Throws [ApiError.InvalidUrl] for an empty value, `.` and `..`: a URL resolves
+         * dot segments even when they are percent-encoded, so the request would reach another endpoint.
+         */
+        fun Any?.toApiPathSegment(): String {
+            val value = toApiFormValue()
+            if (value in setOf("", ".", "..")) throw ApiError.InvalidUrl
+            return encodeURLPathPart(value)
+        }
 
         private fun encodeURLPathPart(value: String): String =
             buildString {
@@ -1250,7 +1280,7 @@ struct KotlinRuntimeEmitter {
             entries
                 .sortedBy { it.key }
                 .joinToString("; ") { (name, value) ->
-                    "${name.toApiPathSegment()}=${value.toApiPathSegment()}"
+                    "${encodeURLPathPart(name)}=${encodeURLPathPart(value)}"
                 }.takeIf { it.isNotBlank() }
 
         private fun String.toMultipartHeaderValue(): String =

@@ -417,6 +417,17 @@ struct TypeScriptRuntimeEmitter {
             return String(value);
         }
 
+        /**
+         * Encodes a path parameter. Refuses an empty value, `.` and `..`: a URL resolves dot segments even when they
+         * are percent-encoded, so the request would reach another endpoint.
+         */
+        export function encodePathValue(value: string): string {
+            if (value === "" || value === "." || value === "..") {
+                throw ApiError.invalidUrl();
+            }
+            return encodeURIComponent(value);
+        }
+
         export function makeCookieHeader(values: Record<string, string>): string | undefined {
             const cookies = Object.entries(values).map(([key, value]) => {
                 return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`;
