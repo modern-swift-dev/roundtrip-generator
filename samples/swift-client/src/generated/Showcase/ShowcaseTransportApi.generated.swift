@@ -17,6 +17,9 @@ public protocol ShowcaseTransportApiAsyncAwaitProtocol: Sendable {
     func uploadBinary(
         request: ShowcaseTransportApi.UploadBinaryOperation.Request
     ) async throws -> ApiResponse
+    func uploadImage(
+        request: ShowcaseTransportApi.UploadImageOperation.Request
+    ) async throws -> ApiOperationResult<ShowcaseTransportApi.UploadImageOperation.Response>
     func deleteWithBody(
         request: ShowcaseTransportApi.DeleteWithBodyOperation.Request
     ) async throws -> ApiOperationResult<ShowcaseTransportApi.DeleteWithBodyOperation.Response>
@@ -58,6 +61,16 @@ public final class ShowcaseTransportApi: ShowcaseTransportApiAsyncAwaitProtocol,
         return try await client.execute(
             request: adaptedRequest,
             validStatusCode: [200, 202]
+        )
+    }
+    public func uploadImage(request: UploadImageOperation.Request) async throws -> ApiOperationResult<UploadImageOperation.Response> {
+        var adaptedRequest = request
+        if adaptedRequest.apiKey.isEmpty {
+            adaptedRequest.apiKey = try await client.requireApiKey()
+        }
+        return try await client.execute(
+            request: adaptedRequest,
+            validStatusCode: [200, 201]
         )
     }
     public func deleteWithBody(request: DeleteWithBodyOperation.Request) async throws -> ApiOperationResult<DeleteWithBodyOperation.Response> {

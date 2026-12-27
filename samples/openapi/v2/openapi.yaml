@@ -1483,7 +1483,44 @@ paths:
       requestBody:
         required: true
         content:
-          application/octet-stream:
+          "*/*":
+            schema:
+              type: "string"
+              format: "binary"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+  "/showcase/uploads/image":
+    post:
+      operationId: "ShowcaseTransportUploadImage"
+      summary: "UploadImage"
+      tags:
+        - "Showcase.Transport"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          "image/*":
             schema:
               type: "string"
               format: "binary"

@@ -47,6 +47,7 @@ import type {
     ShowcaseTransportDeleteWithBodyRequest,
     ShowcaseTransportUploadBinaryRequest,
     ShowcaseTransportUploadFileRequest,
+    ShowcaseTransportUploadImageRequest,
     ShowcaseTransportUploadMultipartRequest,
     TenantProjectApi,
     TenantProjectArchiveRequest,
@@ -310,6 +311,13 @@ export function showcaseTransportUploadBinaryMutationOptions(api: ShowcaseTransp
     return mutationOptions({
         mutationKey: [...keyPrefix, "ShowcaseTransportApi", "uploadBinary"] as const,
         mutationFn: (request: ShowcaseTransportUploadBinaryRequest) => api.uploadBinary(request)
+    });
+}
+
+export function showcaseTransportUploadImageMutationOptions(api: ShowcaseTransportApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "ShowcaseTransportApi", "uploadImage"] as const,
+        mutationFn: (request: ShowcaseTransportUploadImageRequest) => api.uploadImage(request)
     });
 }
 

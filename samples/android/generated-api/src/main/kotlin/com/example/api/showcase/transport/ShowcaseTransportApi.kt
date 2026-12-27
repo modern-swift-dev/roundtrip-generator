@@ -40,6 +40,13 @@ interface ShowcaseTransportApi {
         progress: ApiProgress? = null,
     ): ApiResponse
 
+    suspend fun uploadImage(
+        apiKey: String? = null,
+        contentType: String,
+        body: ByteArray,
+        progress: ApiProgress? = null,
+    ): ApiOperationResult<UploadReceipt>
+
     suspend fun deleteWithBody(
         apiKey: String? = null,
         body: DeleteReceiptRequest,
@@ -93,6 +100,22 @@ class ShowcaseTransportApiService(
             request = adaptedRequest,
             progress = progress,
             validStatusCodes = setOf(200, 202),
+        )
+    }
+
+    override suspend fun uploadImage(
+        apiKey: String?,
+        contentType: String,
+        body: ByteArray,
+        progress: ApiProgress?,
+    ): ApiOperationResult<UploadReceipt> {
+        val request = UploadImageOperation.Request(apiKey = apiKey, contentType = contentType, body = body)
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
+        return client.upload(
+            request = adaptedRequest,
+            progress = progress,
+            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200, 201),
         )
     }
 

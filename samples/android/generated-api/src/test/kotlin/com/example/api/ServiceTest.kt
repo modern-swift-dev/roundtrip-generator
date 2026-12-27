@@ -136,6 +136,16 @@ class ServiceTest {
             assertEquals(0, server.requestCount)
         }
 
+    @Test fun wildcardUploadSendsTheTypeOfTheRequest() =
+        runBlocking {
+            val receipt = """{"upload_id":"u1","bytes":2,"state":"stored"}"""
+            server.enqueue(MockResponse().setResponseCode(200).setBody(receipt))
+            ShowcaseTransportApiService(client()).uploadImage(contentType = "image/png", body = byteArrayOf(1, 2))
+            val request = server.takeRequest()
+            assertEquals("image/png", request.getHeader("Content-Type"))
+            assertEquals(listOf<Byte>(1, 2), request.body.readByteArray().toList())
+        }
+
     @Test fun bodylessServiceUsesNamedIdAndPreservesStatus() =
         runBlocking {
             server.enqueue(MockResponse().setResponseCode(204))

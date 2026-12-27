@@ -13,6 +13,7 @@ public struct ShowcaseTransportController: Sendable {
             routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("multipart"), use: uploadMultipart)
             routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("file"), use: uploadFile)
             routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("binary"), use: uploadBinary)
+            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("image"), use: uploadImage)
             routes.on(.DELETE, .constant("showcase"), .constant("uploads"), use: deleteWithBody)
 
     }
@@ -64,6 +65,19 @@ public struct ShowcaseTransportController: Sendable {
             )
             let serviceResponse = try await service.uploadBinary(serviceRequest)
             return try GeneratedResponseEncoder.binary(serviceResponse, contentType: "application/zip", validStatusCodes: [200, 202])
+    }
+    private func uploadImage(req: Request) async throws -> Response {
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadImage")
+            try await security.requireAuthorization(securityRequest)
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
+            let body = try GeneratedBodyReader.data(from: req, expectedContentType: "image/*")
+            let serviceRequest = ShowcaseTransportUploadImageOperationRequest(
+                apiKey: apiKey,
+                body: body
+            )
+            let serviceResponse = try await service.uploadImage(serviceRequest)
+            return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func deleteWithBody(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)

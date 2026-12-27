@@ -5,6 +5,7 @@ import com.example.api.showcase.transport.ShowcaseTransportDeleteWithBodyRequest
 import com.example.api.showcase.transport.ShowcaseTransportService
 import com.example.api.showcase.transport.ShowcaseTransportUploadBinaryRequest
 import com.example.api.showcase.transport.ShowcaseTransportUploadFileRequest
+import com.example.api.showcase.transport.ShowcaseTransportUploadImageRequest
 import com.example.api.showcase.transport.ShowcaseTransportUploadMultipartRequest
 import com.example.api.showcase.transport.models.UploadReceipt
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -53,6 +54,8 @@ class MultipartUploadHttpTest {
         override suspend fun uploadFile(request: ShowcaseTransportUploadFileRequest): GeneratedResponse<UploadReceipt> = notImplemented()
 
         override suspend fun uploadBinary(request: ShowcaseTransportUploadBinaryRequest): GeneratedResponse<ByteArray> = notImplemented()
+
+        override suspend fun uploadImage(request: ShowcaseTransportUploadImageRequest): GeneratedResponse<UploadReceipt> = notImplemented()
 
         override suspend fun deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest): GeneratedResponse<UploadReceipt> =
             notImplemented()

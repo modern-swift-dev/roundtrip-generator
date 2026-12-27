@@ -1,6 +1,7 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.api.showcase.transport
 
+import com.example.api.GeneratedFileBody
 import com.example.api.GeneratedJson
 import com.example.api.GeneratedMultipartPart
 import com.example.api.GeneratedResponseEntityEncoder
@@ -68,7 +69,7 @@ class ShowcaseTransportController(
     }
 
     @GeneratedSecuredOperation("Showcase.Transport.UploadFile")
-    @PostMapping("/showcase/uploads/file", consumes = [MediaType.APPLICATION_OCTET_STREAM_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    @PostMapping("/showcase/uploads/file", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun uploadFile(
         servletRequest: HttpServletRequest,
         @RequestHeader("Authorization", required = false) apiKey: String?,
@@ -78,7 +79,7 @@ class ShowcaseTransportController(
         val serviceRequest =
             ShowcaseTransportUploadFileRequest(
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
-                body = body,
+                body = GeneratedFileBody.bytes(body, servletRequest),
             )
         val serviceResponse = service.uploadFile(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 201))
@@ -101,6 +102,23 @@ class ShowcaseTransportController(
             )
         val serviceResponse = service.uploadBinary(serviceRequest)
         return GeneratedResponseEntityEncoder.binary(serviceResponse, MediaType.parseMediaType("application/zip"), validStatusCodes = setOf(200, 202))
+    }
+
+    @GeneratedSecuredOperation("Showcase.Transport.UploadImage")
+    @PostMapping("/showcase/uploads/image", consumes = ["image/*"], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun uploadImage(
+        servletRequest: HttpServletRequest,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
+        @RequestBody(required = false) body: ByteArray = ByteArray(0),
+    ): ResponseEntity<ByteArray> {
+        security.authorize(servletRequest, "Showcase.Transport.UploadImage")
+        val serviceRequest =
+            ShowcaseTransportUploadImageRequest(
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
+                body = GeneratedFileBody.bytes(body, servletRequest),
+            )
+        val serviceResponse = service.uploadImage(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 201))
     }
 
     @GeneratedSecuredOperation("Showcase.Transport.DeleteWithBody")

@@ -184,11 +184,21 @@ struct TypeScriptOperationEmitter {
                 queryParameters,
                 headers,
                 body,
-                contentType: \(operation.request.mimeType.map(\.tsStringLiteral) ?? "null"),
+                contentType: \(contentTypeSource()),
                 accept: \(operation.response.mimeType.tsStringLiteral)
             };
         }
         """
+    }
+
+    private func contentTypeSource() -> String {
+        if let property = operation.request.contentTypePropertyName {
+            return "request.\(property)"
+        }
+        if case .file = operation.request {
+            return "request.body.type || \"application/octet-stream\""
+        }
+        return operation.request.mimeType.map(\.tsStringLiteral) ?? "null"
     }
 
     private func requestFields() -> [String] {
@@ -210,7 +220,10 @@ struct TypeScriptOperationEmitter {
             case .none:
                 []
             case .binary:
-                ["body: ArrayBuffer;"]
+                // The type `image/${string}` for the media type `image/*`.
+                (operation.request.contentTypePropertyName.map {
+                    ["\($0): `\(operation.request.mimeType?.replacingOccurrences(of: "*", with: "${string}") ?? "")`;"]
+                } ?? []) + ["body: ArrayBuffer;"]
             case .file:
                 ["body: Blob | File;"]
             case .multiPart:

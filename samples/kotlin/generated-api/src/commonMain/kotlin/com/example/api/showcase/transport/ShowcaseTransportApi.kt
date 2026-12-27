@@ -27,6 +27,9 @@ interface ShowcaseTransportApi {
     suspend fun uploadBinary(request: UploadBinaryOperation.Request): ApiResponse
 
     @NativeCoroutines
+    suspend fun uploadImage(request: UploadImageOperation.Request): ApiOperationResult<UploadReceipt>
+
+    @NativeCoroutines
     suspend fun deleteWithBody(request: DeleteWithBodyOperation.Request): ApiOperationResult<UploadReceipt>
 }
 
@@ -65,6 +68,15 @@ class ShowcaseTransportApiService(
         return client.execute(
             request = adaptedRequest,
             validStatusCodes = setOf(200, 202),
+        )
+    }
+
+    override suspend fun uploadImage(request: UploadImageOperation.Request): ApiOperationResult<UploadReceipt> {
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
+        return client.execute(
+            request = adaptedRequest,
+            responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200, 201),
         )
     }
 

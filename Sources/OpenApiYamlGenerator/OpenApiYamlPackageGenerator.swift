@@ -372,7 +372,7 @@ public struct OpenApiYamlPackageGenerator {
                 yaml.map("requestBody") {
                     yaml.scalar("required", true)
                     yaml.map("content") {
-                        yaml.map("application/octet-stream") {
+                        yaml.map(OpenApiYamlWriter.quotedKey("*/*")) {
                             yaml.map("schema") {
                                 yaml.scalar("type", "string")
                                 yaml.scalar("format", "binary")

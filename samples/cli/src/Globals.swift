@@ -184,7 +184,7 @@ extension ApiPackage {
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
                     )
                 ]),
-                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters]),
+                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .transport]),
                 // The client sample patches a user of this backend.
                 ApiRestResourceGroup(name: "Admin", resources: [.user]).module()
             ],
@@ -390,6 +390,14 @@ extension ApiService {
                 requestType: .binary(mimeType: "application/octet-stream"),
                 responseType: .binary(mimeType: "application/zip"),
                 acceptableStatuses: [200, 202],
+            ),
+            .post(
+                name: "uploadImage",
+                path: .relative("/showcase/uploads/image"),
+                security: .secured,
+                requestType: .binary(mimeType: "image/*"),
+                responseType: .json(.predefined.uploadReceipt.asRef),
+                acceptableStatuses: [200, 201],
             ),
             .delete(
                 name: "deleteWithBody",

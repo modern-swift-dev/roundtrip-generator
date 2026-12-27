@@ -714,7 +714,7 @@ struct ApiOperationGenerator {
             "encoder _: JSONEncoder"
         }
         let headerSource = hasHeaders ? "try request.addHeaders(httpHeaders)" : ""
-        let contentTypeSource = if hasBody, let mimeType = operation.request.mimeType {
+        let contentTypeSource = if hasBody, operation.request.contentTypePropertyName == nil, let mimeType = operation.request.mimeType {
             "request.contentType(mimeType: \(mimeType.debugDescription))"
         } else {
             ""

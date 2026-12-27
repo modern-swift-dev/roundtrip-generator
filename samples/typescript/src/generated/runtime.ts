@@ -250,14 +250,11 @@ export class ApiClient {
 
         let body: BodyInit | undefined;
         if (request.body !== undefined && request.body !== null) {
-            if (request.contentType?.toLowerCase().includes("application/json")) {
-                body = JSON.stringify(encodeJsonValue(request.body));
-            } else if (request.body instanceof FormData) {
+            // Bytes come first: they are sent unchanged, even when their media type is JSON.
+            if (request.body instanceof Blob || request.body instanceof ArrayBuffer || request.body instanceof FormData) {
                 body = request.body;
-            } else if (isMultipartBody(request.body)) {
+            } else if (!request.contentType && isMultipartBody(request.body)) {
                 body = multipartFormData(request.body);
-            } else if (request.body instanceof Blob || request.body instanceof ArrayBuffer) {
-                body = request.body;
             } else {
                 body = JSON.stringify(encodeJsonValue(request.body));
             }
@@ -654,8 +651,8 @@ function multipartFormData(body: MultipartBody): FormData {
         } else if (part instanceof ArrayBuffer) {
             formData.append(name, new Blob([part]));
         } else if (typeof part === "object" && part !== null && "blob" in part) {
-            const value = part as { blob: Blob; fileName?: string };
-            formData.append(name, value.blob, value.fileName);
+            const { blob, contentType, fileName = blob instanceof File ? blob.name : undefined } = part as Exclude<ApiFileContent, Blob>;
+            formData.append(name, contentType ? new Blob([blob], { type: contentType }) : blob, fileName);
         } else {
             formData.append(name, String(part));
         }

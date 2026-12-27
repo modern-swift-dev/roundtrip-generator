@@ -330,9 +330,11 @@ upload
 
 Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. The Kotlin clients throw `ApiError.MissingRequiredPart`, which names the missing part, and send a part's content type only when you give one. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
 
+A `.file` request can have any media type. Clients send the type of the file, or `application/octet-stream` when they do not know it: a `Blob` or `File` has a type, `ApiFileContent` in Kotlin Multiplatform has a `contentType`, and the Swift and Android clients do not look for one. Every server accepts any type, and a request without one, except that Spring Boot answers `415` to files of type `application/x-www-form-urlencoded` or `multipart/*`, because Spring parses forms before a controller can read their bytes. The OpenAPI document declares `*/*`.
+
 The media type of a `.binary(mimeType:)` body can be a wildcard, such as `image/*`:
 
-- **Request.** Vapor, Spring Boot and the TypeScript backend accept every type the wildcard covers, and answer an error to any other.
+- **Request.** Clients get a required `contentType` property for the concrete type of each request, such as `image/png`. Vapor, Spring Boot and the TypeScript backend accept every type the wildcard covers, and answer an error to any other.
 - **Response.** The service chooses the type: it sets a concrete `Content-Type`, such as `image/png`, in the headers of the response it returns. Vapor and Spring Boot answer `500` when it is missing or not covered by the wildcard.
 
 Vapor and Spring Boot pass an empty binary or file body to the service as empty data.
@@ -976,7 +978,7 @@ The executable sample and generated-package fixtures form the compatibility matr
 | Absolute and runtime operation URLs | Explicitly excluded and rejected by `generatedBackendRejectsAbsoluteAndRuntimeOperationPaths`; the runtime receipt-image operation has no fabricated backend route |
 | Swift protocols, imports, and value/reference implementation choices | Not applicable to the TypeScript runtime, per the accepted generation-boundary decision |
 
-Raw and file-body operations use `Uint8Array` at the handler boundary. Binary request bodies use `express.raw` with the declared MIME type; file requests use a wildcard raw parser. A binary operation declaring `application/json` still remains raw and is not decoded as JSON. Existing applications may replace these parsers with `GeneratedRouteOptions.rawBodyParser`, while `jsonBodyParser` remains available for JSON routes. The route-local hooks make parser placement configurable, but an application-wide parser installed earlier has already consumed the bytes and cannot be undone; install broad parsers only after generated registration when their ordering would otherwise consume a declared raw body.
+Raw and file-body operations use `Uint8Array` at the handler boundary. Binary request bodies use `express.raw` with the declared MIME type; file requests accept any type, or none. A binary operation declaring `application/json` still remains raw and is not decoded as JSON. Existing applications may replace these parsers with `GeneratedRouteOptions.rawBodyParser`, while `jsonBodyParser` remains available for JSON routes. The route-local hooks make parser placement configurable, but an application-wide parser installed earlier has already consumed the bytes and cannot be undone; install broad parsers only after generated registration when their ordering would otherwise consume a declared raw body.
 
 Binary responses preserve their exact bytes and declared MIME type. Return the bytes directly for the default status, or use `generatedResponse(value, { status, headers })` from `src/generated/runtime.ts` to select one of the operation's acceptable statuses and add response headers such as pagination metadata. Only objects made by `generatedResponse` are treated as responses; any other object is the response value. An unexpected status reaches the application's error boundary. `.none` operations and no-body statuses (`1xx`, `204`, `205`, and `304`) end without a response body while retaining headers. Absolute and runtime-supplied backend paths remain explicitly rejected.
 
@@ -1601,6 +1603,12 @@ Kotlin Multiplatform and Android client generators now remove stale generated fi
 The TypeScript client generator now removes stale generated files only directly in its source directory, not in its subdirectories, so another client can be generated inside it. Generated files left in a subdirectory by an older layout must be deleted by hand.
 
 Server generators follow the same rule. Spring Boot removes stale files only inside its base package, the TypeScript backend only directly in its source directory, and Vapor only in its own module, so other generated code can live next to them. After changing the base package, the source directory or the Vapor module name, delete the previous output by hand.
+
+### Files and binary bodies can have any content type
+
+- Generated Spring Boot servers accept a `.file` of any media type, not only `application/octet-stream`, and the TypeScript backend also accepts one without a type. OpenAPI documents now declare `*/*` for files.
+- The TypeScript client sends a file with its own type, or `application/octet-stream`. It sends the bytes of a `.binary` body unchanged even when its media type is `application/json`, and gives a multipart part the `contentType` of its `ApiFileContent`.
+- Client requests with a wildcard media type, such as `.binary(mimeType: "image/*")`, have a new required `contentType` property. Before, clients sent `image/*` itself, which is no valid content type. Regenerating makes the compiler report the calls to change.
 
 ### Servers read repeated multipart parts
 

@@ -180,6 +180,12 @@ export interface ShowcaseTransportUploadBinaryRequest {
     body: ArrayBuffer;
 }
 
+export interface ShowcaseTransportUploadImageRequest {
+    apiKey?: string | null;
+    contentType: `image/${string}`;
+    body: ArrayBuffer;
+}
+
 export interface ShowcaseTransportDeleteWithBodyRequest {
     apiKey?: string | null;
     body: Models.DeleteReceiptRequest;
@@ -923,7 +929,7 @@ export function buildShowcaseTransportUploadFileRequest(request: ShowcaseTranspo
         queryParameters,
         headers,
         body,
-        contentType: null,
+        contentType: request.body.type || "application/octet-stream",
         accept: "application/json"
     };
 }
@@ -945,6 +951,23 @@ export function buildShowcaseTransportUploadBinaryRequest(request: ShowcaseTrans
         body,
         contentType: "application/octet-stream",
         accept: "application/zip"
+    };
+}
+
+export function buildShowcaseTransportUploadImageRequest(request: ShowcaseTransportUploadImageRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/uploads/image" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    appendQueryParameter(headers, "Authorization", (request.apiKey ?? undefined));
+    const body = request.body;
+    return {
+        method: "POST",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: request.contentType,
+        accept: "application/json"
     };
 }
 
@@ -1699,6 +1722,7 @@ export interface ShowcaseTransportApi {
     uploadMultipart(request: ShowcaseTransportUploadMultipartRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>>;
     uploadFile(request: ShowcaseTransportUploadFileRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>>;
     uploadBinary(request: ShowcaseTransportUploadBinaryRequest, signal?: AbortSignal): Promise<ApiOperationResult<ArrayBuffer>>;
+    uploadImage(request: ShowcaseTransportUploadImageRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>>;
     deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>>;
 }
 
@@ -1718,6 +1742,11 @@ export class ShowcaseTransportApiService implements ShowcaseTransportApi {
     async uploadBinary(request: ShowcaseTransportUploadBinaryRequest, signal?: AbortSignal): Promise<ApiOperationResult<ArrayBuffer>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
         return this.client.executeBinary(buildShowcaseTransportUploadBinaryRequest(adaptedRequest), [200, 202], signal);
+    }
+
+    async uploadImage(request: ShowcaseTransportUploadImageRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
+        const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
+        return this.client.execute(buildShowcaseTransportUploadImageRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt, signal);
     }
 
     async deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {

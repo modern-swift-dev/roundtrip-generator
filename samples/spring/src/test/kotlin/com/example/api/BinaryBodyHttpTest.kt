@@ -5,6 +5,7 @@ import com.example.api.showcase.transport.ShowcaseTransportDeleteWithBodyRequest
 import com.example.api.showcase.transport.ShowcaseTransportService
 import com.example.api.showcase.transport.ShowcaseTransportUploadBinaryRequest
 import com.example.api.showcase.transport.ShowcaseTransportUploadFileRequest
+import com.example.api.showcase.transport.ShowcaseTransportUploadImageRequest
 import com.example.api.showcase.transport.ShowcaseTransportUploadMultipartRequest
 import com.example.api.showcase.transport.models.UploadReceipt
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -23,8 +24,6 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
-import org.springframework.web.bind.annotation.PostMapping
-import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
@@ -34,7 +33,7 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.util.concurrent.CopyOnWriteArrayList
 
-// Unusual binary bodies: empty uploads and wildcard response types.
+// Unusual binary bodies: empty uploads, files of any type and wildcard types.
 @SpringBootTest(classes = [BinaryBodyHttpTest.App::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class BinaryBodyHttpTest {
     @Value("\${local.server.port}")
@@ -51,7 +50,7 @@ class BinaryBodyHttpTest {
         fun service(): ShowcaseTransportService = RecordingTransportService
     }
 
-    // The sample contract has no wildcard type, so these routes are declared as in a generated controller.
+    // The sample contract has no wildcard response type, so this route is declared as in a generated controller.
     @RestController
     class ImageController {
         @GetMapping("/image", produces = ["image/*"])
@@ -62,11 +61,6 @@ class BinaryBodyHttpTest {
             val serviceResponse = GeneratedResponse(body = byteArrayOf(1), headers = headers)
             return GeneratedResponseEntityEncoder.binary(serviceResponse, MediaType.parseMediaType("image/*"), validStatusCodes = setOf(200))
         }
-
-        @PostMapping("/image", consumes = ["image/*"])
-        suspend fun upload(
-            @RequestBody(required = false) body: ByteArray = ByteArray(0),
-        ): ResponseEntity<Unit> = ResponseEntity.ok().build()
     }
 
     object RecordingTransportService : ShowcaseTransportService {
@@ -83,6 +77,11 @@ class BinaryBodyHttpTest {
         override suspend fun uploadBinary(request: ShowcaseTransportUploadBinaryRequest): GeneratedResponse<ByteArray> {
             received.add(request.body.toList())
             return GeneratedResponse(ByteArray(0))
+        }
+
+        override suspend fun uploadImage(request: ShowcaseTransportUploadImageRequest): GeneratedResponse<UploadReceipt> {
+            received.add(request.body.toList())
+            return GeneratedResponse(UploadReceipt(uploadId = "u1", bytes = 0))
         }
 
         override suspend fun deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest): GeneratedResponse<UploadReceipt> =
@@ -106,11 +105,37 @@ class BinaryBodyHttpTest {
         assertEquals(listOf(emptyList(), listOf<Byte>(1, 2)), RecordingTransportService.received.toList())
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = ["", "image/png", "application/json", "text/plain; charset=utf-16"])
+    fun `a file can have any content type or none`(contentType: String) {
+        assertEquals(200, uploadFile(contentType).statusCode())
+        assertEquals(listOf("a=1&b= +%20"), RecordingTransportService.received.map { it.toByteArray().decodeToString() })
+    }
+
+    // Spring parses forms itself, so the service would get other bytes than the client sent.
+    @ParameterizedTest
+    @ValueSource(strings = ["application/x-www-form-urlencoded", "multipart/form-data; boundary=B"])
+    fun `a file with the type of a form is refused`(contentType: String) {
+        assertEquals(415, uploadFile(contentType).statusCode())
+        assertEquals(0, RecordingTransportService.received.size)
+    }
+
+    private fun uploadFile(contentType: String): HttpResponse<ByteArray> {
+        val request =
+            HttpRequest
+                .newBuilder(URI("http://localhost:$port/showcase/uploads/file"))
+                .header("Authorization", "Bearer sample")
+                .POST(HttpRequest.BodyPublishers.ofString("a=1&b= +%20"))
+        if (contentType.isNotEmpty()) request.header("Content-Type", contentType)
+        return send(request)
+    }
+
     @Test
     fun `a wildcard request type accepts the types it covers`() {
         fun upload(contentType: String) =
             HttpRequest
-                .newBuilder(URI("http://localhost:$port/image"))
+                .newBuilder(URI("http://localhost:$port/showcase/uploads/image"))
+                .header("Authorization", "Bearer sample")
                 .header("Content-Type", contentType)
                 .POST(HttpRequest.BodyPublishers.ofByteArray(byteArrayOf(1)))
 

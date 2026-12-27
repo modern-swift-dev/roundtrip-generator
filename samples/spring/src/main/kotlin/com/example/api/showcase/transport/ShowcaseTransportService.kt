@@ -15,6 +15,8 @@ interface ShowcaseTransportService {
 
     suspend fun uploadBinary(request: ShowcaseTransportUploadBinaryRequest): GeneratedResponse<ByteArray>
 
+    suspend fun uploadImage(request: ShowcaseTransportUploadImageRequest): GeneratedResponse<UploadReceipt>
+
     suspend fun deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest): GeneratedResponse<UploadReceipt>
 }
 
@@ -28,6 +30,9 @@ class NotImplementedShowcaseTransportService : ShowcaseTransportService {
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun uploadBinary(request: ShowcaseTransportUploadBinaryRequest): GeneratedResponse<ByteArray> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun uploadImage(request: ShowcaseTransportUploadImageRequest): GeneratedResponse<UploadReceipt> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest): GeneratedResponse<UploadReceipt> =

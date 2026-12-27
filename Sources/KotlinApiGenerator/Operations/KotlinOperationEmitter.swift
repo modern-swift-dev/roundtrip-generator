@@ -296,7 +296,7 @@ struct KotlinOperationEmitter {
             case .none:
                 []
             case .binary:
-                ["val body: ByteArray"]
+                (operation.request.contentTypePropertyName.map { ["val \($0): String"] } ?? []) + ["val body: ByteArray"]
             case .file:
                 ["val body: ApiFileContent"]
             case .multiPart:
@@ -331,11 +331,12 @@ struct KotlinOperationEmitter {
                 nullable: !parameter.isRequired || isGeneratedApiKeyParameter(parameter),
             )
         }
+        let contentTypeProperty = operation.request.contentTypePropertyName.map { [KotlinProperty(name: $0, typeName: KotlinTypeName("String"))] } ?? []
         let bodyProperty = KotlinProperty(name: "body", typeName: KotlinTypeName("ByteArray"), holdsBinary: true)
         let lastEventIdProperty = isResumableEventStream ? [KotlinProperty(name: "lastEventId", typeName: KotlinTypeName("String"), nullable: true)] : []
         return kotlinContentEqualityMembers(
             className: "Request",
-            properties: runtimePathProperty + parameterProperties + [bodyProperty] + lastEventIdProperty,
+            properties: runtimePathProperty + parameterProperties + contentTypeProperty + [bodyProperty] + lastEventIdProperty,
         )
         .joined(separator: "\n\n")
     }
@@ -378,7 +379,8 @@ struct KotlinOperationEmitter {
         }
         let bodyType = operation.request.dataType.flatMap(explicitSerializer).map { "apiBodySerializer(\($0.expression))" }
             ?? operation.request.bodyTypeExpression(options: options)
-        let contentType = operation.request.hasBody ? operation.request.mimeType.map(\.kotlinStringLiteral) ?? "null" : "null"
+        let contentType = operation.request.contentTypePropertyName
+            ?? (operation.request.hasBody ? operation.request.mimeType.map(\.kotlinStringLiteral) ?? "null" : "null")
         return Block {
             "override fun toApiRequest(): ApiRequest ="
             Indentation {

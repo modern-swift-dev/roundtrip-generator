@@ -9,12 +9,16 @@ extension ApiOperation {
     }
 
     /// The parameters of the generated `Request`: the expanded parameters, plus the optional
-    /// `Last-Event-ID` header of a resumable event stream.
+    /// `Last-Event-ID` header of a resumable event stream, and the `Content-Type` header of a body with a wildcard media type.
     var swiftRequestParameters: [ApiParameter] {
-        guard response.eventStream?.resumable == true else {
-            return expandedParameters
+        var parameters = expandedParameters
+        if let contentTypePropertyName = request.contentTypePropertyName {
+            parameters.append(.header("Content-Type", .string(), propertyName: contentTypePropertyName))
         }
-        return expandedParameters + [.header(Self.lastEventIdHeader, .string(), propertyName: "lastEventId").optional]
+        if response.eventStream?.resumable == true {
+            parameters.append(.header(Self.lastEventIdHeader, .string(), propertyName: "lastEventId").optional)
+        }
+        return parameters
     }
 
     /// Whether `parameter` is the `Last-Event-ID` header synthesized for a resumable event stream.

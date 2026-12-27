@@ -96,6 +96,11 @@ actor RecordingTransportService: ShowcaseTransportService {
         return GeneratedResponse(value: Data())
     }
 
+    func uploadImage(_ request: ShowcaseTransportUploadImageOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
+        data.append(request.body)
+        return GeneratedResponse(value: ShowcaseTransportUploadReceipt(uploadId: UUID(), bytes: 0))
+    }
+
     func deleteWithBody(_: ShowcaseTransportDeleteWithBodyOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
         throw Abort(.notImplemented)
     }

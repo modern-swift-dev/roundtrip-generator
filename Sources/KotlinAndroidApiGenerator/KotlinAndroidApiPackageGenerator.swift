@@ -495,6 +495,9 @@ public struct KotlinAndroidApiPackageGenerator {
         if operation.request.hasKotlinAndroidBody {
             names.insert("body")
         }
+        if let contentTypePropertyName = operation.request.contentTypePropertyName {
+            names.insert(contentTypePropertyName)
+        }
         if case let .multiPart(parts) = operation.request {
             names.formUnion(parts.map { "with\($0.capitalCased)" })
         }

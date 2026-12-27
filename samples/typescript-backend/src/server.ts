@@ -167,6 +167,9 @@ export const patchHandlerCalls = { count: 0 };
 /** The last patch a user received, for the test with the generated client. */
 export const userPatchProbe = { body: undefined as PatchedUser | undefined };
 
+/** The last file or image the backend received, for the test with the generated client. */
+export const uploadProbe = { body: undefined as Uint8Array | undefined };
+
 async function* watchNotifications(
     channel: string | undefined,
     lastEventId: string | undefined,
@@ -316,6 +319,14 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
     adminUserPatch: async (input) => {
         userPatchProbe.body = input.body;
         return { id: input.userId };
+    },
+    showcaseTransportUploadFile: async (input) => {
+        uploadProbe.body = input.body;
+        return { uploadId: "550e8400-e29b-41d4-a716-446655440000", bytes: BigInt(input.body.length), state: "stored" };
+    },
+    showcaseTransportUploadImage: async (input) => {
+        uploadProbe.body = input.body;
+        return { uploadId: "550e8400-e29b-41d4-a716-446655440000", bytes: BigInt(input.body.length), state: "stored" };
     },
     showcaseWebSocketsChat: async (input, context, incoming, signal) => {
         context.order.push("handler");

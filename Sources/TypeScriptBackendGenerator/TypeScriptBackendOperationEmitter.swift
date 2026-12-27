@@ -493,7 +493,7 @@ struct TypeScriptBackendOperationEmitter {
             case let .binary(mimeType):
                 "options?.rawBodyParser ?? express.raw({ type: \(mimeType.backendStringLiteral) })"
             case .file:
-                "options?.rawBodyParser ?? express.raw({ type: \"*/*\" })"
+                "options?.rawBodyParser ?? express.raw({ type: () => true })"
             case .multiPart:
                 nil
         }

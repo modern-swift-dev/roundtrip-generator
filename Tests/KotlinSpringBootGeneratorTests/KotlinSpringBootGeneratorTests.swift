@@ -874,7 +874,7 @@ import Testing
         )
         #expect(
             output.contains(
-                "@PostMapping(\"/admin/users/file\", consumes = [MediaType.APPLICATION_OCTET_STREAM_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])",
+                "@PostMapping(\"/admin/users/file\", produces = [MediaType.APPLICATION_JSON_VALUE])",
             ),
         )
         #expect(

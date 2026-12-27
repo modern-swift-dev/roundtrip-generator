@@ -9,6 +9,8 @@ import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
+import com.example.api.showcase.transport.ShowcaseTransportApiService
+import com.example.api.showcase.transport.UploadImageOperation
 import com.example.api.tenant.projecttask.ListOperation
 import com.example.api.tenant.projecttask.TenantProjectTaskApiService
 import io.ktor.client.HttpClient
@@ -124,6 +126,14 @@ class RequestTargetTest {
             assertEquals("/api/v1/showcase/parameters/times/09%3A00%3A00?query_time=10%3A00%3A00", received.uri)
             assertEquals("11:00:00", received.header("X-Time"))
             assertEquals("cookie_time=12%3A00%3A00", received.header("Cookie"))
+        }
+
+    @Test
+    fun wildcardUploadSendsTheTypeOfTheRequest() =
+        withServers { client, api, _ ->
+            runCatching { ShowcaseTransportApiService(client).uploadImage(UploadImageOperation.Request(contentType = "image/png", body = byteArrayOf(1))) }
+
+            assertEquals("image/png", api.requests.single().header("Content-Type"))
         }
 
     @Test

@@ -75,7 +75,7 @@ struct KotlinAndroidOperationEmitter {
     func requestConstruction() -> String {
         let runtime = operation.path.isRuntime ? ["requestUrl"] : []
         let parameters = operation.expandedParameters.map(\.propertyName.kotlinPropertyName)
-        let body = operation.request.hasBody ? ["body"] : []
+        let body = [operation.request.contentTypePropertyName, operation.request.hasBody ? "body" : nil].compactMap(\.self)
         let lastEventId = isResumable ? ["lastEventId"] : []
         let arguments = (runtime + parameters + body + lastEventId).map { "\($0) = \($0)" }.joined(separator: ", ")
         return "val request = \(operation.kotlinOperationTypeName).Request(\(arguments))"
@@ -343,7 +343,7 @@ struct KotlinAndroidOperationEmitter {
             case .none:
                 []
             case .binary:
-                ["val body: ByteArray"]
+                (operation.request.contentTypePropertyName.map { ["val \($0): String"] } ?? []) + ["val body: ByteArray"]
             case .file:
                 ["val body: ApiUploadSource"]
             case .multiPart:
@@ -382,11 +382,12 @@ struct KotlinAndroidOperationEmitter {
                 nullable: !parameter.isRequired || isGeneratedApiKeyParameter(parameter),
             )
         }
+        let contentTypeProperty = operation.request.contentTypePropertyName.map { [KotlinProperty(name: $0, typeName: KotlinTypeName("String"))] } ?? []
         let bodyProperty = KotlinProperty(name: "body", typeName: KotlinTypeName("ByteArray"), holdsBinary: true)
         let lastEventIdProperty = isResumable ? [KotlinProperty(name: "lastEventId", typeName: KotlinTypeName("String"), nullable: true)] : []
         return kotlinContentEqualityMembers(
             className: "Request",
-            properties: runtimePathProperty + parameterProperties + [bodyProperty] + lastEventIdProperty,
+            properties: runtimePathProperty + parameterProperties + contentTypeProperty + [bodyProperty] + lastEventIdProperty,
         )
         .joined(separator: "\n\n")
     }
@@ -429,7 +430,8 @@ struct KotlinAndroidOperationEmitter {
         }
         let bodyType = operation.request.dataType.flatMap(explicitSerializer).map { "apiBodySerializer(\($0.expression))" }
             ?? operation.request.bodyTypeExpression(options: options)
-        let contentType = operation.request.hasBody ? operation.request.mimeType.map(\.kotlinStringLiteral) ?? "null" : "null"
+        let contentType = operation.request.contentTypePropertyName
+            ?? (operation.request.hasBody ? operation.request.mimeType.map(\.kotlinStringLiteral) ?? "null" : "null")
         return Block {
             "override fun toApiRequest(): ApiRequest ="
             Indentation {

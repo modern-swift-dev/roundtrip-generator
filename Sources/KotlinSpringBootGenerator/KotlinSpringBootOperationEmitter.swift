@@ -801,6 +801,9 @@ struct KotlinSpringBootOperationEmitter {
         if propertyName == "body", case let .json(type?) = operation.request {
             return "GeneratedJson.decodeBody(\(type.kotlinSpringBootSerializer(options: options).expression), body, servletRequest)"
         }
+        if propertyName == "body", operation.request.acceptsVariousMediaTypes {
+            return "GeneratedFileBody.bytes(body, servletRequest)"
+        }
         guard propertyName == "body",
               case let .multiPart(parts) = operation.request else {
             return item.parameter.map {
@@ -924,11 +927,10 @@ struct KotlinSpringBootOperationEmitter {
                 return "MediaType.APPLICATION_JSON_VALUE"
             case let .binary(mimeType):
                 return mediaTypeConstant(mimeType)
-            case .file:
-                return "MediaType.APPLICATION_OCTET_STREAM_VALUE"
             case .multiPart:
                 return "MediaType.MULTIPART_FORM_DATA_VALUE"
-            case .none:
+            case .file,
+                 .none:
                 return nil
         }
     }
@@ -1102,6 +1104,9 @@ struct KotlinSpringBootOperationEmitter {
             if case let .json(type) = operation.response {
                 imports.formUnion(type?.kotlinSpringBootSerializer(options: options).imports ?? ["kotlinx.serialization.serializer"])
             }
+            if operation.request.acceptsVariousMediaTypes {
+                imports.formUnion(runtimeImports(["GeneratedFileBody"]))
+            }
             imports.formUnion(importsProvider(operation.request.dataType, packageName))
             imports.formUnion(importsProvider(operation.response.dataType, packageName))
             imports.formUnion(
@@ -1130,6 +1135,16 @@ struct KotlinSpringBootOperationEmitter {
 }
 
 private extension ApiRequestBody {
+    /// Whether the client chooses the media type of the body.
+    var acceptsVariousMediaTypes: Bool {
+        switch self {
+            case .file:
+                true
+            default:
+                contentTypePropertyName != nil
+        }
+    }
+
     var isSpringBootMultipart: Bool {
         switch self {
             case .multiPart:

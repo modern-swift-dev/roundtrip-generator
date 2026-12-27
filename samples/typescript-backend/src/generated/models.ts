@@ -911,6 +911,92 @@ export function encodeUnvalidatedTimeEcho(value: TimeEcho): Record<string, unkno
     };
 }
 
+export interface UploadReceipt {
+    uploadId: string;
+    bytes: bigint;
+    state: UploadState;
+}
+
+export const UploadReceiptWireSchema = lazySchema(() => z.object({
+    "upload_id": z.string().refine((value) => isValidUUID(value)),
+    "bytes": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
+    "state": UploadStateWireSchema(),
+}));
+
+export function decodeUploadReceipt(value: unknown): UploadReceipt {
+    return decodeValidatedUploadReceipt(UploadReceiptWireSchema().parse(value));
+}
+
+/** Decodes a value that `UploadReceiptWireSchema` has already parsed. */
+export function decodeValidatedUploadReceipt(value: unknown): UploadReceipt {
+    const object = value as Record<string, unknown>;
+    return {
+        uploadId: object["upload_id"] as string,
+        bytes: object["bytes"] as bigint,
+        state: object["state"] as UploadState,
+    };
+}
+
+export function encodeUploadReceipt(value: UploadReceipt): unknown {
+    return UploadReceiptWireSchema().parse(encodeUnvalidatedUploadReceipt(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `UploadReceiptWireSchema`. */
+export function encodeUnvalidatedUploadReceipt(value: UploadReceipt): Record<string, unknown> {
+    return {
+        "upload_id": value.uploadId,
+        "bytes": value.bytes,
+        "state": value.state,
+    };
+}
+
+export type UploadState = "queued" | "stored" | "scanned";
+
+export const UploadStateWireSchema = lazySchema(() => z.enum(["queued", "stored", "scanned"]));
+
+export function decodeUploadState(value: unknown): UploadState {
+    return UploadStateWireSchema().parse(value);
+}
+
+export function encodeUploadState(value: UploadState): unknown {
+    return UploadStateWireSchema().parse(value);
+}
+
+export interface DeleteReceiptRequest {
+    uploadIds: string[];
+    reason?: string | null;
+}
+
+export const DeleteReceiptRequestWireSchema = lazySchema(() => z.object({
+    "upload_ids": z.array(z.string().refine((value) => isValidUUID(value))),
+    "reason": z.string().nullable().optional(),
+}));
+
+export function decodeDeleteReceiptRequest(value: unknown): DeleteReceiptRequest {
+    return decodeValidatedDeleteReceiptRequest(DeleteReceiptRequestWireSchema().parse(value));
+}
+
+/** Decodes a value that `DeleteReceiptRequestWireSchema` has already parsed. */
+export function decodeValidatedDeleteReceiptRequest(value: unknown): DeleteReceiptRequest {
+    const object = value as Record<string, unknown>;
+    return {
+        uploadIds: (object["upload_ids"] as unknown[]).map((item) => item as string),
+        reason: (object["reason"] == null ? object["reason"] : object["reason"] as string),
+    };
+}
+
+export function encodeDeleteReceiptRequest(value: DeleteReceiptRequest): unknown {
+    return DeleteReceiptRequestWireSchema().parse(encodeUnvalidatedDeleteReceiptRequest(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `DeleteReceiptRequestWireSchema`. */
+export function encodeUnvalidatedDeleteReceiptRequest(value: DeleteReceiptRequest): Record<string, unknown> {
+    return {
+        "upload_ids": value.uploadIds.map((item) => item),
+        "reason": (value.reason == null ? value.reason : value.reason),
+    };
+}
+
 export interface User {
     firstName: string;
     lastName: string;

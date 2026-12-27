@@ -702,6 +702,27 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         return uploadBinaryHandler(request, progress)
     }
 
+    data class UploadImageOperationCall(
+        val request: com.example.api.showcase.transport.UploadImageOperation.Request,
+        val progress: ApiProgress?,
+    )
+    val uploadImageCalls = mutableListOf<UploadImageOperationCall>()
+
+    var uploadImageHandler: suspend (com.example.api.showcase.transport.UploadImageOperation.Request, ApiProgress?) -> ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> = { _, _ ->
+        error("No mock handler for uploadImage")
+    }
+
+    override suspend fun uploadImage(
+        apiKey: String?,
+        contentType: String,
+        body: ByteArray,
+        progress: ApiProgress?,
+    ): ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> {
+        val request = com.example.api.showcase.transport.UploadImageOperation.Request(apiKey = apiKey, contentType = contentType, body = body)
+        uploadImageCalls += UploadImageOperationCall(request, progress)
+        return uploadImageHandler(request, progress)
+    }
+
     val deleteWithBodyCalls = mutableListOf<com.example.api.showcase.transport.DeleteWithBodyOperation.Request>()
 
     var deleteWithBodyHandler: suspend (com.example.api.showcase.transport.DeleteWithBodyOperation.Request) -> ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> = {
@@ -724,6 +745,8 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         uploadFileHandler = { _, _ -> error("No mock handler for uploadFile") }
         uploadBinaryCalls.clear()
         uploadBinaryHandler = { _, _ -> error("No mock handler for uploadBinary") }
+        uploadImageCalls.clear()
+        uploadImageHandler = { _, _ -> error("No mock handler for uploadImage") }
         deleteWithBodyCalls.clear()
         deleteWithBodyHandler = { error("No mock handler for deleteWithBody") }
     }

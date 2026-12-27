@@ -142,6 +142,56 @@ test("an array sends one multipart part per element", async () => {
     assert.equal(attachments[1].name, "two.txt");
 });
 
+/** Sends one request with the client and returns the body and content type that the server received. */
+async function receivedUpload(send) {
+    let received;
+    const server = http.createServer(async (request, response) => {
+        const chunks = [];
+        for await (const chunk of request) chunks.push(chunk);
+        received = { contentType: request.headers["content-type"], body: Buffer.concat(chunks) };
+        response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ upload_id: "u1", bytes: 6, state: "stored" }));
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+        const client = new ApiClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, apiKey: "secret-key" });
+        await send(new ShowcaseTransportApiService(client), client);
+        return received;
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+}
+
+test("a file is sent with its own type", async () => {
+    for (const [type, expected] of [["image/png", "image/png"], ["application/json", "application/json"], ["", "application/octet-stream"]]) {
+        const { contentType, body } = await receivedUpload((api) => api.uploadFile({ body: new File(['{"a":1}'], "a", { type }) }));
+        assert.equal(contentType, expected);
+        assert.equal(body.toString(), '{"a":1}');
+    }
+});
+
+test("binary bodies are sent unchanged with a concrete type", async () => {
+    const bytes = Uint8Array.of(0x7b, 0x7d, 0xff).buffer;
+    const image = await receivedUpload((api) => api.uploadImage({ contentType: "image/png", body: bytes }));
+    assert.deepEqual(image, { contentType: "image/png", body: Buffer.from(bytes) });
+
+    const json = await receivedUpload((_, client) => client.execute({
+        method: "POST", path: { kind: "relative", path: "/" }, body: bytes, contentType: "application/json"
+    }, [200]));
+    assert.deepEqual(json, { contentType: "application/json", body: Buffer.from(bytes) });
+});
+
+test("ApiFileContent sets the type and name of a multipart part", async () => {
+    const png = new File(["a"], "a.png", { type: "image/png" });
+    const { contentType, body } = await receivedUpload((api) => api.uploadMultipart({
+        body: { file: png, attachments: [{ blob: png }, { blob: png, contentType: "image/webp" }, { blob: new Blob(["b"]), contentType: "text/csv", fileName: "b.csv" }] }
+    }));
+    const form = await new Response(body, { headers: { "Content-Type": contentType } }).formData();
+    assert.deepEqual([...form.values()].map(({ name, type }) => [name, type]), [
+        ["a.png", "image/png"], ["a.png", "image/png"], ["a.png", "image/webp"], ["b.csv", "text/csv"]
+    ]);
+});
+
 async function withStubServer(handler, run) {
     const server = http.createServer(handler);
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));

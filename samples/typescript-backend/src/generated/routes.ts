@@ -43,6 +43,7 @@ import {
     ReportSummaryWireSchema,
     UserWireSchema,
     decodeChatDraft,
+    decodeDeleteReceiptRequest,
     decodeLedgerBatch,
     decodePatchedUser,
     decodeProfilePatch,
@@ -68,6 +69,7 @@ import {
     encodeUnvalidatedReportProgress,
     encodeUnvalidatedReportRow,
     encodeUnvalidatedReportSummary,
+    encodeUploadReceipt,
     encodeValueEcho,
     type ChatDraft,
     type ChatMember,
@@ -75,6 +77,7 @@ import {
     type ChatReceipt,
     type ChatRejection,
     type DateEcho,
+    type DeleteReceiptRequest,
     type IdUser,
     type IdentifiedUser,
     type LedgerBatch,
@@ -91,6 +94,7 @@ import {
     type ReportSummary,
     type SampleVisibility,
     type TimeEcho,
+    type UploadReceipt,
     type User,
     type ValueEcho
 } from "./models.js";
@@ -109,6 +113,11 @@ export type GeneratedOperationId =
     | "Showcase.Parameters.EchoDates"
     | "Showcase.Parameters.EchoValues"
     | "Showcase.Parameters.EchoTimes"
+    | "Showcase.Transport.UploadMultipart"
+    | "Showcase.Transport.UploadFile"
+    | "Showcase.Transport.UploadBinary"
+    | "Showcase.Transport.UploadImage"
+    | "Showcase.Transport.DeleteWithBody"
     | "Admin.User.Create"
     | "Admin.User.Update"
     | "Admin.User.Patch"
@@ -172,6 +181,7 @@ export type GeneratedMultipartAdapterFactory<Part = unknown> =
 
 export interface GeneratedMultipartAdapters {
     futureProfilesUploadProfilePhoto?: GeneratedMultipartAdapterFactory;
+    showcaseTransportUploadMultipart?: GeneratedMultipartAdapterFactory;
 }
 
 export type GeneratedMultipartAdapterPart<Factory> =
@@ -285,6 +295,11 @@ export interface GeneratedSchemaBindings {
     showcaseParametersEchoDates?: GeneratedOperationBinding<unknown, unknown, DateEcho>;
     showcaseParametersEchoValues?: GeneratedOperationBinding<unknown, unknown, ValueEcho>;
     showcaseParametersEchoTimes?: GeneratedOperationBinding<unknown, unknown, TimeEcho>;
+    showcaseTransportUploadMultipart?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
+    showcaseTransportUploadFile?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
+    showcaseTransportUploadBinary?: GeneratedOperationBinding<unknown, unknown, unknown>;
+    showcaseTransportUploadImage?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
+    showcaseTransportDeleteWithBody?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
     adminUserCreate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
     adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
     adminUserPatch?: GeneratedOperationBinding<unknown, unknown, IdUser>;
@@ -556,6 +571,38 @@ export interface ShowcaseParametersEchoTimesInput {
 }
 
 export type ShowcaseParametersEchoTimesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+export interface ShowcaseTransportUploadMultipartInput<Multipart extends GeneratedMultipartAdapters = {}> {
+    compress?: boolean;
+    apiKey: string;
+    body: GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>, "file" | "metadata">;
+}
+
+export type ShowcaseTransportUploadMultipartHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadMultipart"], ShowcaseTransportUploadMultipartInput<Multipart>>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadMultipart"], UploadReceipt>;
+export interface ShowcaseTransportUploadFileInput {
+    apiKey: string;
+    body: Uint8Array;
+}
+
+export type ShowcaseTransportUploadFileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadFile"], ShowcaseTransportUploadFileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadFile"], UploadReceipt>;
+export interface ShowcaseTransportUploadBinaryInput {
+    contentMd5?: string;
+    apiKey: string;
+    body: Uint8Array;
+}
+
+export type ShowcaseTransportUploadBinaryHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadBinary"], ShowcaseTransportUploadBinaryInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadBinary"], Uint8Array>;
+export interface ShowcaseTransportUploadImageInput {
+    apiKey: string;
+    body: Uint8Array;
+}
+
+export type ShowcaseTransportUploadImageHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadImage"], ShowcaseTransportUploadImageInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadImage"], UploadReceipt>;
+export interface ShowcaseTransportDeleteWithBodyInput {
+    apiKey: string;
+    body: DeleteReceiptRequest;
+}
+
+export type ShowcaseTransportDeleteWithBodyHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportDeleteWithBody"], ShowcaseTransportDeleteWithBodyInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportDeleteWithBody"], UploadReceipt>;
 
 
 export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], IdUser>;
@@ -599,6 +646,11 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseParametersEchoDates?: ShowcaseParametersEchoDatesHandler<Bindings, Integration>;
     showcaseParametersEchoValues?: ShowcaseParametersEchoValuesHandler<Bindings, Integration>;
     showcaseParametersEchoTimes?: ShowcaseParametersEchoTimesHandler<Bindings, Integration>;
+    showcaseTransportUploadMultipart?: ShowcaseTransportUploadMultipartHandler<Bindings, Integration, Multipart>;
+    showcaseTransportUploadFile?: ShowcaseTransportUploadFileHandler<Bindings, Integration>;
+    showcaseTransportUploadBinary?: ShowcaseTransportUploadBinaryHandler<Bindings, Integration>;
+    showcaseTransportUploadImage?: ShowcaseTransportUploadImageHandler<Bindings, Integration>;
+    showcaseTransportDeleteWithBody?: ShowcaseTransportDeleteWithBodyHandler<Bindings, Integration>;
     adminUserCreate?: AdminUserCreateHandler<Bindings, Integration>;
     adminUserUpdate?: AdminUserUpdateHandler<Bindings, Integration>;
     adminUserPatch?: AdminUserPatchHandler<Bindings, Integration>;
@@ -651,6 +703,33 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_showcaseParametersEchoDates = handlers.showcaseParametersEchoDates;
     const handler_showcaseParametersEchoValues = handlers.showcaseParametersEchoValues;
     const handler_showcaseParametersEchoTimes = handlers.showcaseParametersEchoTimes;
+    const handler_showcaseTransportUploadMultipart = handlers.showcaseTransportUploadMultipart;
+    if (handler_showcaseTransportUploadMultipart) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const multipartAdapter_showcaseTransportUploadMultipartFactory = options?.multipart?.showcaseTransportUploadMultipart;
+    if (handler_showcaseTransportUploadMultipart && !multipartAdapter_showcaseTransportUploadMultipartFactory) { throw new Error("Missing multipart adapter for showcaseTransportUploadMultipart"); }
+    const multipartAdapter_showcaseTransportUploadMultipart = handler_showcaseTransportUploadMultipart && multipartAdapter_showcaseTransportUploadMultipartFactory?.({
+        id: "Showcase.Transport.UploadMultipart",
+        requiredParts: ["file", "metadata"],
+        maxParts: { "attachments": 2 }
+    }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>> | undefined;
+    const handler_showcaseTransportUploadFile = handlers.showcaseTransportUploadFile;
+    if (handler_showcaseTransportUploadFile) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_showcaseTransportUploadBinary = handlers.showcaseTransportUploadBinary;
+    if (handler_showcaseTransportUploadBinary) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_showcaseTransportUploadImage = handlers.showcaseTransportUploadImage;
+    if (handler_showcaseTransportUploadImage) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_showcaseTransportDeleteWithBody = handlers.showcaseTransportDeleteWithBody;
+    if (handler_showcaseTransportDeleteWithBody) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
     const handler_adminUserCreate = handlers.adminUserCreate;
     const handler_adminUserUpdate = handlers.adminUserUpdate;
     const handler_adminUserPatch = handlers.adminUserPatch;
@@ -1181,6 +1260,375 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_showcaseTransportUploadMultipart && multipartAdapter_showcaseTransportUploadMultipart) {
+                    const sendPublicError_showcaseTransportUploadMultipart = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/showcase/uploads/multipart", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadMultipart ?? []), generatedRequestContextMiddleware(options?.integration?.secured), ...multipartAdapter_showcaseTransportUploadMultipart.middleware]), async (request: Request, response: Response, next: NextFunction) => {
+                                        let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>[]>;
+                                    try {
+                                        multipartParts = await multipartAdapter_showcaseTransportUploadMultipart.read(request, response);
+                                    } catch (error) {
+                                        next(generatedThrownError(error));
+                                        return;
+                                    }
+                                    if (response.headersSent || response.writableEnded) {
+                                        return;
+                                    }
+                            let decodedInput: ShowcaseTransportUploadMultipartInput<Multipart>;
+                            try {
+                                        const raw_compress = readRequestParameter(request, "query", "compress");
+                                    const parsed_compress = parseParameterBoolean(raw_compress, "compress", false);
+                                    const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+                                    const body = {
+                                        parts: generatedLimitedMultipartParts(multipartParts, { "attachments": 2 }),
+                                        required: {
+                                                                    "file": generatedRequiredMultipartPart(multipartParts, "file"),
+                                                                    "metadata": generatedRequiredMultipartPart(multipartParts, "metadata")
+                                        }
+                                    } as GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>, "file" | "metadata">;
+                                    decodedInput = {
+                                        compress: parsed_compress,
+                                        apiKey: parsed_apiKey,
+                                        body,
+                                    } as ShowcaseTransportUploadMultipartInput<Multipart>;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Transport.UploadMultipart", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseTransportUploadMultipart"], ShowcaseTransportUploadMultipartInput<Multipart>>;
+                            try {
+                                input = (bindings?.showcaseTransportUploadMultipart?.input ? bindings.showcaseTransportUploadMultipart.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseTransportUploadMultipart"], ShowcaseTransportUploadMultipartInput<Multipart>>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadMultipart", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseTransportUploadMultipart(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 201]);
+                                                        if (sendPublicError_showcaseTransportUploadMultipart(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadMultipart"], UploadReceipt>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseTransportUploadMultipart?.output ? bindings.showcaseTransportUploadMultipart.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadMultipart"], UploadReceipt>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadMultipart", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Transport.UploadMultipart", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseTransportUploadMultipart(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Transport.UploadMultipart", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseTransportUploadFile) {
+                    const sendPublicError_showcaseTransportUploadFile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/showcase/uploads/file", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadFile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: () => true })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseTransportUploadFileInput;
+                            try {
+                                        const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+                                    if (!(request.body instanceof Uint8Array)) {
+                                        throw new Error("Invalid raw request body");
+                                    }
+                                    const body = request.body;
+                                    decodedInput = {
+                                        apiKey: parsed_apiKey,
+                                        body,
+                                    } as ShowcaseTransportUploadFileInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Transport.UploadFile", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseTransportUploadFile"], ShowcaseTransportUploadFileInput>;
+                            try {
+                                input = (bindings?.showcaseTransportUploadFile?.input ? bindings.showcaseTransportUploadFile.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseTransportUploadFile"], ShowcaseTransportUploadFileInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadFile", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseTransportUploadFile(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 201]);
+                                                        if (sendPublicError_showcaseTransportUploadFile(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadFile"], UploadReceipt>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseTransportUploadFile?.output ? bindings.showcaseTransportUploadFile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadFile"], UploadReceipt>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadFile", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Transport.UploadFile", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseTransportUploadFile(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Transport.UploadFile", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseTransportUploadBinary) {
+                    const sendPublicError_showcaseTransportUploadBinary = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/showcase/uploads/binary", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadBinary ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "application/octet-stream" })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseTransportUploadBinaryInput;
+                            try {
+                                        const raw_contentMd5 = readRequestParameter(request, "header", "Content-MD5");
+                                    const parsed_contentMd5 = parseParameterString(raw_contentMd5, "Content-MD5", false);
+                                    const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+                                    if (!(request.body instanceof Uint8Array)) {
+                                        throw new Error("Invalid raw request body");
+                                    }
+                                    const body = request.body;
+                                    decodedInput = {
+                                        contentMd5: parsed_contentMd5,
+                                        apiKey: parsed_apiKey,
+                                        body,
+                                    } as ShowcaseTransportUploadBinaryInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Transport.UploadBinary", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseTransportUploadBinary"], ShowcaseTransportUploadBinaryInput>;
+                            try {
+                                input = (bindings?.showcaseTransportUploadBinary?.input ? bindings.showcaseTransportUploadBinary.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseTransportUploadBinary"], ShowcaseTransportUploadBinaryInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadBinary", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseTransportUploadBinary(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 202]);
+                                                        if (sendPublicError_showcaseTransportUploadBinary(output, response)) { return; }
+                                                    if (!(output.value instanceof Uint8Array)) {
+                                                        throw new Error("Invalid raw response body");
+                                                    }
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    const contentType = output.headers["Content-Type"] ?? output.headers["content-type"] ?? "application/zip";
+                                                    response.status(output.status).type(contentType).send(output.value);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Transport.UploadBinary", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseTransportUploadBinary(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Transport.UploadBinary", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseTransportUploadImage) {
+                    const sendPublicError_showcaseTransportUploadImage = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/showcase/uploads/image", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadImage ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "image/*" })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseTransportUploadImageInput;
+                            try {
+                                        const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+                                    if (!(request.body instanceof Uint8Array)) {
+                                        throw new Error("Invalid raw request body");
+                                    }
+                                    const body = request.body;
+                                    decodedInput = {
+                                        apiKey: parsed_apiKey,
+                                        body,
+                                    } as ShowcaseTransportUploadImageInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Transport.UploadImage", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseTransportUploadImage"], ShowcaseTransportUploadImageInput>;
+                            try {
+                                input = (bindings?.showcaseTransportUploadImage?.input ? bindings.showcaseTransportUploadImage.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseTransportUploadImage"], ShowcaseTransportUploadImageInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadImage", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseTransportUploadImage(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 201]);
+                                                        if (sendPublicError_showcaseTransportUploadImage(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadImage"], UploadReceipt>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseTransportUploadImage?.output ? bindings.showcaseTransportUploadImage.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadImage"], UploadReceipt>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadImage", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Transport.UploadImage", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseTransportUploadImage(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Transport.UploadImage", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseWebSocketsChat) {
                     const sendPublicError_showcaseWebSocketsChat = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
@@ -1337,6 +1785,92 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Future.Profiles.RawReceipts", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseTransportDeleteWithBody) {
+                    const sendPublicError_showcaseTransportDeleteWithBody = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.delete("/showcase/uploads", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportDeleteWithBody ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseTransportDeleteWithBodyInput;
+                            try {
+                                        const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+                                    const body = decodeDeleteReceiptRequest(parseJsonBody(request.body));
+                                    decodedInput = {
+                                        apiKey: parsed_apiKey,
+                                        body,
+                                    } as ShowcaseTransportDeleteWithBodyInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Transport.DeleteWithBody", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseTransportDeleteWithBody"], ShowcaseTransportDeleteWithBodyInput>;
+                            try {
+                                input = (bindings?.showcaseTransportDeleteWithBody?.input ? bindings.showcaseTransportDeleteWithBody.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseTransportDeleteWithBody"], ShowcaseTransportDeleteWithBodyInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.DeleteWithBody", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseTransportDeleteWithBody(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 202]);
+                                                        if (sendPublicError_showcaseTransportDeleteWithBody(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportDeleteWithBody"], UploadReceipt>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseTransportDeleteWithBody?.output ? bindings.showcaseTransportDeleteWithBody.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportDeleteWithBody"], UploadReceipt>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.DeleteWithBody", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Transport.DeleteWithBody", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseTransportDeleteWithBody(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Transport.DeleteWithBody", "output", failure));
                         }
                     });
     }

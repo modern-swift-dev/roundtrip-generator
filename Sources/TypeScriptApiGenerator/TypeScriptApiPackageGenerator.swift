@@ -323,6 +323,9 @@ public struct TypeScriptApiPackageGenerator {
                  .json:
                 names.append("body")
         }
+        if let contentTypePropertyName = operation.request.contentTypePropertyName {
+            names.append(contentTypePropertyName)
+        }
         return names
     }
 

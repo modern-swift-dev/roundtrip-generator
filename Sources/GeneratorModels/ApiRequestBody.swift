@@ -7,10 +7,11 @@ public enum ApiRequestBody: Sendable {
 
     /// `binary`, meaning that the data sent is binary,
     ///
-    /// - parameter mimeType: The mime-type of the body, or a wildcard such as `image/*`. Defaults to `application/octet-stream`
+    /// - parameter mimeType: The mime-type of the body, or a wildcard such as `image/*`, for which the caller of a generated
+    ///   client gives the concrete type of each request as `contentType`. Defaults to `application/octet-stream`
     case binary(mimeType: String = "application/octet-stream")
 
-    /// `file`, meaning that the data sent is binary, but loaded from a file URL
+    /// `file`, meaning that the data sent is binary, but loaded from a file URL. The file can have any mime-type.
     case file
 
     /// `multipart`, meaning that the data uploaded is multiple parts. You can have as many parts as you need,
@@ -44,5 +45,11 @@ public enum ApiRequestBody: Sendable {
             default:
                 nil
         }
+    }
+
+    /// The property of a client's request that holds the concrete type of a body declared with a wildcard media type, such as
+    /// `image/*`, which is no valid `Content-Type` itself. `nil` for all other bodies.
+    package var contentTypePropertyName: String? {
+        mimeType?.contains("*") == true ? "contentType" : nil
     }
 }

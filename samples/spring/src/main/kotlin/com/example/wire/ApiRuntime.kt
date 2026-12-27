@@ -87,6 +87,23 @@ object GeneratedJson {
         }
 }
 
+object GeneratedFileBody {
+    /**
+     * The bytes of a file, which can have any media type except that of a form: Spring parses forms before a
+     * controller can read their bytes, so those get `415 Unsupported Media Type`.
+     */
+    fun bytes(
+        body: ByteArray,
+        request: HttpServletRequest,
+    ): ByteArray {
+        val contentType = request.contentType.orEmpty().trim().lowercase()
+        if (contentType.startsWith("application/x-www-form-urlencoded") || contentType.startsWith("multipart/")) {
+            throw ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "A file cannot have the media type of a form")
+        }
+        return body
+    }
+}
+
 /** Lets the application's own controllers read and write generated models; generated controllers do not need it. */
 @Configuration
 class GeneratedSerializationConfiguration : WebMvcConfigurer {
