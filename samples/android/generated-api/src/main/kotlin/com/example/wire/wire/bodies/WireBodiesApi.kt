@@ -20,6 +20,7 @@ import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.datetime.LocalDate
@@ -206,6 +207,10 @@ interface WireBodiesApi {
     suspend fun names(
         body: Names,
     ): ApiOperationResult<Names>
+
+    suspend fun presence(
+        body: Presence,
+    ): ApiOperationResult<Presence>
 
     suspend fun namedShape(
         body: NamedShape,
@@ -696,6 +701,17 @@ class WireBodiesApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<Names>(typeName = "Names", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun presence(
+        body: Presence,
+    ): ApiOperationResult<Presence> {
+        val request = PresenceOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Presence>(typeName = "Presence", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

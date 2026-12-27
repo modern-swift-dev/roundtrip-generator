@@ -8,8 +8,8 @@ import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.LocalizedData
 import com.example.api.PatchableValue
+import com.example.api.apiBodySerializer
 import com.example.wire.wire.bodies.models.Binaries
-import io.ktor.util.reflect.typeInfo
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -25,7 +25,7 @@ object BinariesOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<Binaries>(),
+                bodyType = apiBodySerializer<Binaries>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

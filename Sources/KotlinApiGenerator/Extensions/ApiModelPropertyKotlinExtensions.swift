@@ -13,15 +13,15 @@ extension ApiModelProperty {
         let annotations = needsSerialName
             ? ["@SerialName(\(rawName.kotlinStringLiteral))"]
             : []
-        let patchableAnnotations = dataType.isKotlinPatchableValue
-            ? ["@EncodeDefault(EncodeDefault.Mode.NEVER)"]
-            : []
+        // An unset patch field or omittable property is absent on the wire, where `null` means something else or is refused.
+        let isOmittedWhenUnset = dataType.isKotlinPatchableValue || presence == .optionalNonNullable
+        let omittedDefaultAnnotations = isOmittedWhenUnset ? ["@EncodeDefault(EncodeDefault.Mode.NEVER)"] : []
         // kotlinx omits values equal to their default; a required property must always reach the server.
         let encodesDefault = required && !dataType.isKotlinPatchableValue
             && dataType.kotlinDefaultValue(required: true, mappings: options.typeMappings) != nil
         let requiredDefaultAnnotations = encodesDefault ? ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"] : []
         var imports: Set<String> = needsSerialName ? ["kotlinx.serialization.SerialName"] : []
-        if dataType.isKotlinPatchableValue || encodesDefault {
+        if isOmittedWhenUnset || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")
         }
 
@@ -32,7 +32,7 @@ extension ApiModelProperty {
             runtimePackage: options.runtimePackage,
             nullable: dataType.isKotlinPatchableValue ? false : !required,
             defaultValue: dataType.kotlinDefaultValue(required: required, mappings: options.typeMappings),
-            annotations: annotations + patchableAnnotations + requiredDefaultAnnotations,
+            annotations: annotations + omittedDefaultAnnotations + requiredDefaultAnnotations,
             additionalImports: imports,
         )
     }

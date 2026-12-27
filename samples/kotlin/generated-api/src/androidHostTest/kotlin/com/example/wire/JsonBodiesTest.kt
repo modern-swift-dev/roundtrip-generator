@@ -13,17 +13,21 @@ import com.example.wire.wire.bodies.BinaryNullableMapOperation
 import com.example.wire.wire.bodies.BinaryPayloadOperation
 import com.example.wire.wire.bodies.NamedShapeOperation
 import com.example.wire.wire.bodies.NamesOperation
+import com.example.wire.wire.bodies.PresenceOperation
+import com.example.wire.wire.bodies.StringListOperation
+import com.example.wire.wire.bodies.StringOperation
+import com.example.wire.wire.bodies.UrlOperation
+import com.example.wire.wire.bodies.UuidOperation
 import com.example.wire.wire.bodies.WireBodiesApiService
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.Presence
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.http.ContentType
-import io.ktor.serialization.kotlinx.json.json
 import io.ktor.server.application.ApplicationCallPipeline
 import io.ktor.server.application.call
 import io.ktor.server.cio.CIO
@@ -56,6 +60,22 @@ class JsonBodiesTest {
                 """{"created_at":"a","size":{"radius":1.5},"kind":"circle"}""",
                 NamedShape.Circle(createdAt = "a", payload = CircleSize(1.5)),
             ) { namedShape(NamedShapeOperation.Request(it)).value }
+        }
+
+    @Test
+    fun stringsAreJsonStrings() =
+        withClient {
+            assertEchoes(""""hi \"é\""""", "hi \"é\"") { string(StringOperation.Request(it)).value }
+            assertEchoes(""""3f2a9c1e-0000-4000-8000-000000000001"""", "3f2a9c1e-0000-4000-8000-000000000001") { uuid(UuidOperation.Request(it)).value }
+            assertEchoes(""""https://example.com/a?b=c"""", "https://example.com/a?b=c") { url(UrlOperation.Request(it)).value }
+            assertEchoes("""["a",""]""", listOf("a", "")) { stringList(StringListOperation.Request(it)).value }
+        }
+
+    @Test
+    fun onlyNullablePropertiesAreSentAsNull() =
+        withClient {
+            assertEchoes("""{"name":"a","note":null}""", Presence(name = "a")) { presence(PresenceOperation.Request(it)).value }
+            assertEchoes("""{"name":"a","nick":"b","note":"c"}""", Presence(name = "a", nick = "b", note = "c")) { presence(PresenceOperation.Request(it)).value }
         }
 
     @Test
@@ -148,7 +168,7 @@ class JsonBodiesTest {
                         finish()
                     }
                 }.startSuspend(wait = false)
-            val httpClient = HttpClient(OkHttp) { install(ContentNegotiation) { json() } }
+            val httpClient = HttpClient(OkHttp)
             try {
                 val port =
                     server.engine

@@ -13,6 +13,7 @@ import com.example.api.ServerSentEvent
 import com.example.api.ServerSentEventDataDecoder
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
+import com.example.wire.wire.bodies.models.Presence
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.builtins.ListSerializer
@@ -96,6 +97,10 @@ object EventsOperation {
         data class Number(
             val data: Int,
         ) : Event
+
+        data class Fields(
+            val data: Presence,
+        ) : Event
     }
 
     @NativeCoroutinesIgnore
@@ -109,6 +114,7 @@ object EventsOperation {
             "bytes_map" -> Event.BytesMap(decoder.decode(event.data, ApiResponseType<Map<String, ByteArray>>(typeName = "Map<String, ByteArray>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ByteArrayBase64Serializer))))
             "hour" -> Event.Hour(decoder.decode(event.data, ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = serializer())))
             "number" -> Event.Number(decoder.decode(event.data, ApiResponseType<Int>(typeName = "Int", mimeType = "application/json", serializer = serializer())))
+            "fields" -> Event.Fields(decoder.decode(event.data, ApiResponseType<Presence>(typeName = "Presence", mimeType = "application/json", serializer = serializer())))
             else -> null
         }
 }

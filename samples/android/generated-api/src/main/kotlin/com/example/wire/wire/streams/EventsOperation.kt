@@ -9,6 +9,7 @@ import com.example.api.Base64ByteArray
 import com.example.api.ByteArrayBase64Serializer
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
+import com.example.wire.wire.bodies.models.Presence
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
@@ -89,6 +90,10 @@ object EventsOperation {
             val data: Int,
         ) : Event
 
+        data class Fields(
+            val data: Presence,
+        ) : Event
+
         companion object {
             internal val streamEvents: List<ApiStreamEventType<Event>> =
                 listOf(
@@ -97,6 +102,7 @@ object EventsOperation {
                     ApiStreamEventType.Data("bytes_map", MapSerializer(serializer<String>(), ByteArrayBase64Serializer)) { BytesMap(it) },
                     ApiStreamEventType.Data("hour", serializer<LocalTime>()) { Hour(it) },
                     ApiStreamEventType.Data("number", serializer<Int>()) { Number(it) },
+                    ApiStreamEventType.Data("fields", serializer<Presence>()) { Fields(it) },
                 )
         }
     }

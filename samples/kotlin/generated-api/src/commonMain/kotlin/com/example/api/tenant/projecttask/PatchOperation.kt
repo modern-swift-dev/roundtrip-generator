@@ -7,10 +7,10 @@ import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.PatchableValue
+import com.example.api.apiBodySerializer
 import com.example.api.tenant.projecttask.models.PatchedTask
 import com.example.api.toApiFormValue
 import com.example.api.toApiPathSegment
-import io.ktor.util.reflect.typeInfo
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -29,7 +29,7 @@ object PatchOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<PatchedTask>(),
+                bodyType = apiBodySerializer<PatchedTask>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

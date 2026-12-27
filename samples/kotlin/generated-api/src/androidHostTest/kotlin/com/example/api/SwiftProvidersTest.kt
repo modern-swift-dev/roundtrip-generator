@@ -2,10 +2,14 @@ package com.example.api
 
 import com.example.api.tenant.project.ArchiveOperation
 import com.example.api.tenant.project.TenantProjectApiService
+import com.example.wire.wire.bodies.PresenceOperation
+import com.example.wire.wire.bodies.WireBodiesApiService
+import com.example.wire.wire.bodies.models.Presence
 import io.ktor.http.ContentType
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.EmbeddedServer
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
@@ -51,6 +55,21 @@ class SwiftProvidersTest {
             assertEquals(listOf("Bearer static" to "static"), received)
         }
 
+    @Test
+    fun aClientMadeFromSwiftSendsJsonObjects() =
+        withServer { baseUrl, received ->
+            val client =
+                KtorRestClient(
+                    baseUrlProvider = StaticBaseUrlProvider(baseUrl),
+                    apiKeyProvider = StaticApiKeyProvider(null),
+                    defaultHttpHeaderProvider = StaticDefaultHttpHeaderProvider(emptyMap()),
+                )
+
+            WireBodiesApiService(client).presence(PresenceOperation.Request(Presence(name = "a", nick = "b")))
+
+            assertEquals(listOf<Pair<String?, String?>>("application/json" to """{"name":"a","nick":"b","note":null}"""), received)
+        }
+
     private fun withServer(block: suspend (baseUrl: String, received: List<Pair<String?, String?>>) -> Unit) =
         runBlocking {
             val received = CopyOnWriteArrayList<Pair<String?, String?>>()
@@ -60,6 +79,11 @@ class SwiftProvidersTest {
                         post("/project/{project_id}/archive") {
                             received.add(call.request.headers["Authorization"] to call.request.headers["X-Client"])
                             call.respondText("""{"id":1}""", ContentType.Application.Json)
+                        }
+                        post("/wire/bodies/presence") {
+                            val body = call.receiveText()
+                            received.add(call.request.headers["Content-Type"] to body)
+                            call.respondText(body, ContentType.Application.Json)
                         }
                     }
                 }.startSuspend(wait = false)

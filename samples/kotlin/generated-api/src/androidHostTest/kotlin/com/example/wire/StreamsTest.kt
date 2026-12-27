@@ -7,6 +7,7 @@ import com.example.wire.wire.streams.ChannelOperation.ServerMessage
 import com.example.wire.wire.streams.EventsOperation
 import com.example.wire.wire.streams.EventsOperation.Event
 import com.example.wire.wire.streams.WireStreamsApiService
+import com.example.wire.wire.bodies.models.Presence
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.http.ContentType
@@ -58,6 +59,7 @@ class StreamsTest {
                 ClientMessage.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
                 ClientMessage.Hour(LocalTime(9, 5, 7)),
                 ClientMessage.Number(-5),
+                ClientMessage.Fields(Presence(name = "a")),
             )) {
                 channel.send(message)
             }
@@ -69,8 +71,9 @@ class StreamsTest {
                     ServerMessage.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
                     ServerMessage.Hour(LocalTime(9, 5, 7)),
                     ServerMessage.Number(-5),
+                    ServerMessage.Fields(Presence(name = "a")),
                 ),
-                channel.incoming.take(5).toList(),
+                channel.incoming.take(6).toList(),
             )
             assertEquals(
                 listOf(
@@ -79,6 +82,7 @@ class StreamsTest {
                     """{"type":"bytes_map","data":{"a":"AQID"}}""",
                     """{"type":"hour","data":"09:05:07"}""",
                     """{"type":"number","data":-5}""",
+                    """{"type":"fields","data":{"name":"a","note":null}}""",
                 ),
                 received,
             )

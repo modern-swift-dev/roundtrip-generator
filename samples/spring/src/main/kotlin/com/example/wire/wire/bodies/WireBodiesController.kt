@@ -12,6 +12,7 @@ import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Values
 import jakarta.servlet.http.HttpServletRequest
@@ -659,6 +660,20 @@ class WireBodiesController(
             )
         val serviceResponse = service.names(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Names>(), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/presence", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun presence(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesPresenceRequest(
+                body = GeneratedJson.decodeBody(serializer<Presence>(), body, servletRequest),
+            )
+        val serviceResponse = service.presence(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Presence>(), validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/named-shape", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])

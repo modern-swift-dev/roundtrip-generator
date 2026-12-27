@@ -6,9 +6,9 @@ package com.example.wire.wire.bodies
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
+import com.example.api.apiBodySerializer
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Shape
-import io.ktor.util.reflect.typeInfo
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -24,7 +24,7 @@ object ShapeOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<Shape>(),
+                bodyType = apiBodySerializer<Shape>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

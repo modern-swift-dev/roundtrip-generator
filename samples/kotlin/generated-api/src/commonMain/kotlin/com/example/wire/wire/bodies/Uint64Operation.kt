@@ -6,7 +6,7 @@ package com.example.wire.wire.bodies
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
-import io.ktor.util.reflect.typeInfo
+import com.example.api.apiBodySerializer
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -22,7 +22,7 @@ object Uint64Operation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<ULong>(),
+                bodyType = apiBodySerializer<ULong>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

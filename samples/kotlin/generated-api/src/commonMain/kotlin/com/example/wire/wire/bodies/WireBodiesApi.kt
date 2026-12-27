@@ -16,6 +16,7 @@ import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Values
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
@@ -166,6 +167,9 @@ interface WireBodiesApi {
 
     @NativeCoroutines
     suspend fun names(request: NamesOperation.Request): ApiOperationResult<Names>
+
+    @NativeCoroutines
+    suspend fun presence(request: PresenceOperation.Request): ApiOperationResult<Presence>
 
     @NativeCoroutines
     suspend fun namedShape(request: NamedShapeOperation.Request): ApiOperationResult<NamedShape>
@@ -528,6 +532,14 @@ class WireBodiesApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<Names>(typeName = "Names", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun presence(request: PresenceOperation.Request): ApiOperationResult<Presence> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Presence>(typeName = "Presence", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

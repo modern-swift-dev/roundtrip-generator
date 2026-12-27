@@ -7,6 +7,7 @@ import com.example.wire.GeneratedServerMessage
 import com.example.wire.GeneratedWireMessage
 import com.example.wire.apiContentEquals
 import com.example.wire.apiContentHashCode
+import com.example.wire.wire.bodies.models.Presence
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -83,6 +84,12 @@ sealed interface WireStreamsChannelServerMessage : GeneratedServerMessage {
         val data: Int,
     ) : WireStreamsChannelServerMessage
 
+    @Serializable
+    @SerialName("fields")
+    data class Fields(
+        val data: Presence,
+    ) : WireStreamsChannelServerMessage
+
     override fun toWireMessage(json: Json): GeneratedWireMessage =
         when (this) {
             is Bytes -> GeneratedWireMessage("bytes", json.encodeToJsonElement(ByteArrayBase64Serializer, data))
@@ -90,5 +97,6 @@ sealed interface WireStreamsChannelServerMessage : GeneratedServerMessage {
             is BytesMap -> GeneratedWireMessage("bytes_map", json.encodeToJsonElement(MapSerializer(serializer<String>(), ByteArrayBase64Serializer), data))
             is Hour -> GeneratedWireMessage("hour", json.encodeToJsonElement(serializer<LocalTime>(), data))
             is Number -> GeneratedWireMessage("number", json.encodeToJsonElement(serializer<Int>(), data))
+            is Fields -> GeneratedWireMessage("fields", json.encodeToJsonElement(serializer<Presence>(), data))
         }
 }

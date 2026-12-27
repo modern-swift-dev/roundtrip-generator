@@ -7,7 +7,7 @@ import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.admin.role.models.Role
-import io.ktor.util.reflect.typeInfo
+import com.example.api.apiBodySerializer
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -23,7 +23,7 @@ object CreateOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<Role>(),
+                bodyType = apiBodySerializer<Role>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

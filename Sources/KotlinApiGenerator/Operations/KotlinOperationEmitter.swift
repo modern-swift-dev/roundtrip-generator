@@ -369,26 +369,16 @@ struct KotlinOperationEmitter {
         .toString()
     }
 
-    /// The JSON of a request body that holds binary data, and what it imports; nil for any other body. Ktor would choose
-    /// the serializer by the type of the body, which cannot say that binary data is base64.
-    var jsonBinaryBody: (expression: String, imports: Set<String>)? {
-        operation.request.dataType.flatMap(binarySerializer).map { serializer in
-            (
-                "Json.encodeToJsonElement(\(serializer.expression), body)",
-                serializer.imports.union(["kotlinx.serialization.json.Json", "kotlinx.serialization.json.JsonElement"])
-            )
-        }
-    }
-
     private func apiRequestConvertible() -> String {
         let body: String
         if case let .multiPart(parts) = operation.request {
             let required = parts.filter { !operation.optionalMultipartParts.contains($0) }.map(\.kotlinStringLiteral)
             body = required.isEmpty ? "body" : "body.requireParts(\(required.joined(separator: ", ")))"
         } else {
-            body = operation.request.hasBody ? jsonBinaryBody?.expression ?? "body" : "null"
+            body = operation.request.hasBody ? "body" : "null"
         }
-        let bodyType = jsonBinaryBody == nil ? operation.request.bodyTypeExpression(options: options) : "typeInfo<JsonElement>()"
+        let bodyType = operation.request.dataType.flatMap(binarySerializer).map { "apiBodySerializer(\($0.expression))" }
+            ?? operation.request.bodyTypeExpression(options: options)
         let contentType = operation.request.hasBody ? operation.request.mimeType.map(\.kotlinStringLiteral) ?? "null" : "null"
         return Block {
             "override fun toApiRequest(): ApiRequest ="
@@ -845,7 +835,7 @@ private extension ApiRequestBody {
     func bodyTypeExpression(options: KotlinGeneratorOptions) -> String {
         switch self {
             case let .json(type?):
-                "typeInfo<\(type.kotlinTypeDeclaration(mappings: options.typeMappings))>()"
+                "apiBodySerializer<\(type.kotlinTypeDeclaration(mappings: options.typeMappings))>()"
             case .none,
                  .binary,
                  .file,

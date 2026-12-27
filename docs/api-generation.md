@@ -704,6 +704,8 @@ The generated project builds for Android and for iOS: the `iosArm64` and `iosSim
 
 `KtorRestClient` and `apiKoinModule` decode response bodies with `JsonBodyCodec` unless given another `BodyCodec`. It decodes JSON with the serializer in the operation's `ApiResponseType` and a `Json { ignoreUnknownKeys = true }`; pass `JsonBodyCodec(json = …)` to decode with another `Json`.
 
+`KtorRestClient` encodes JSON request bodies itself, so an `HttpClient` without plugins is enough and a `ContentNegotiation` plugin has no effect on them. An unset `.omittable` property is left out of request bodies and channel messages, and an `.optional` property that is `null` is sent as `null`.
+
 The standalone project also configures Android host tests (`withHostTest {}`) with kotlin-test, kotlinx-coroutines-test and a Ktor CIO server, so handwritten tests in `generated-api/src/androidHostTest/kotlin` can exercise the client over real HTTP. Generation never overwrites those files because they have no managed header.
 
 ### Swift names
@@ -1596,6 +1598,10 @@ Every generated client now refuses a path parameter that is empty, `.` or `..`, 
 ### TanStack Query keys start with the API major
 
 The keys of the generated TanStack Query helpers for versioned operations now start with the API major: `["CatalogProductsApi", "get_", request]` becomes `["v2", "CatalogProductsApi", "get_", request]`. Code that writes such keys by hand, for example to invalidate queries, must be updated; use the generated `…Key` functions instead. A persisted cache is not read any more for these queries. Every helper takes an optional key prefix as its last argument. The TypeScript client generator now refuses services and operations that generate the same names, which used to give code that did not compile. See [TypeScript Client Integration](#typescript-client-integration).
+
+### Kotlin Multiplatform encodes JSON request bodies itself
+
+The Kotlin Multiplatform client used to leave JSON request bodies to the `ContentNegotiation` plugin of the app's `HttpClient`. Without it, as in a client created from Swift, every operation with a JSON object body failed. With it, a body that is a bare string, UUID or URL was sent without quotes, and unset `.omittable` properties were sent as `null`. The generated runtime now encodes the body. You can remove the plugin if only the generated client uses it; a `Json` you configured on it no longer changes request bodies. `ApiRequest.bodyType` is now a `KSerializer` instead of Ktor's `TypeInfo`: in a request you wrote yourself, replace `typeInfo<T>()` with `apiBodySerializer<T>()`.
 
 ### Kotlin uploads are complete and well-formed
 

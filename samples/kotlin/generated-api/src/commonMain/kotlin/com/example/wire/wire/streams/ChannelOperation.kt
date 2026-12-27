@@ -9,6 +9,7 @@ import com.example.api.ApiRequestPath
 import com.example.api.Base64ByteArray
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
+import com.example.wire.wire.bodies.models.Presence
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -101,6 +102,12 @@ object ChannelOperation {
         data class Number(
             val data: Int,
         ) : ClientMessage
+
+        @Serializable
+        @SerialName("fields")
+        data class Fields(
+            val data: Presence,
+        ) : ClientMessage
     }
 
     @Serializable
@@ -166,6 +173,12 @@ object ChannelOperation {
         @SerialName("number")
         data class Number(
             val data: Int,
+        ) : ServerMessage
+
+        @Serializable
+        @SerialName("fields")
+        data class Fields(
+            val data: Presence,
         ) : ServerMessage
     }
 }

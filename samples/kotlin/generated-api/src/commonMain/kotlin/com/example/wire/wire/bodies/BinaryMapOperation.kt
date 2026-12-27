@@ -7,12 +7,10 @@ import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.ByteArrayBase64Serializer
+import com.example.api.apiBodySerializer
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
-import io.ktor.util.reflect.typeInfo
 import kotlinx.serialization.builtins.MapSerializer
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.serializer
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
@@ -40,8 +38,8 @@ object BinaryMapOperation {
                 path = requestPath(),
                 queryParameters = queryParameters(),
                 headers = headers(),
-                body = Json.encodeToJsonElement(MapSerializer(serializer<String>(), ByteArrayBase64Serializer), body),
-                bodyType = typeInfo<JsonElement>(),
+                body = body,
+                bodyType = apiBodySerializer(MapSerializer(serializer<String>(), ByteArrayBase64Serializer)),
                 contentType = "application/json",
                 accept = "application/json",
             )

@@ -8,8 +8,8 @@ import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.PatchableValue
 import com.example.api.admin.user.models.PatchedUser
+import com.example.api.apiBodySerializer
 import com.example.api.toApiPathSegment
-import io.ktor.util.reflect.typeInfo
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -26,7 +26,7 @@ object PatchOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<PatchedUser>(),
+                bodyType = apiBodySerializer<PatchedUser>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

@@ -812,8 +812,8 @@ public struct KotlinApiPackageGenerator {
         }
         switch operation.request {
             case let .json(type) where type != nil:
-                imports.insert("io.ktor.util.reflect.typeInfo")
-                imports.formUnion(emitter.jsonBinaryBody?.imports ?? [])
+                imports.formUnion(runtimeImports(["apiBodySerializer"], currentPackage: currentPackage))
+                imports.formUnion(type.flatMap(emitter.binarySerializer)?.imports ?? [])
             case .file:
                 imports.formUnion(runtimeImports(["ApiFileContent"], currentPackage: currentPackage))
             case .multiPart:

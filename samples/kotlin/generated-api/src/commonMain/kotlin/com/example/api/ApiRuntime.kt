@@ -32,7 +32,6 @@ import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.contentType
 import io.ktor.http.isSecure
 import io.ktor.http.takeFrom
-import io.ktor.util.reflect.TypeInfo
 import io.ktor.utils.io.readAvailable
 import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
@@ -77,6 +76,7 @@ import kotlinx.serialization.json.JsonDecoder
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.serializer
 import kotlin.coroutines.resume
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
@@ -134,7 +134,8 @@ data class ApiRequest(
     val queryParameters: Map<String, String> = emptyMap(),
     val headers: Map<String, String> = emptyMap(),
     val body: Any? = null,
-    val bodyType: TypeInfo? = null,
+    /** Encodes [body] as JSON. A body without one is sent as it is. */
+    val bodyType: KSerializer<Any?>? = null,
     val contentType: String? = null,
     val accept: String = "*/*",
 ) {
@@ -146,7 +147,7 @@ data class ApiRequest(
         if (queryParameters != other.queryParameters) return false
         if (headers != other.headers) return false
         if (!body.apiContentEquals(other.body)) return false
-        if (bodyType != other.bodyType) return false
+        if (bodyType?.descriptor != other.bodyType?.descriptor) return false
         if (contentType != other.contentType) return false
         if (accept != other.accept) return false
         return true
@@ -158,7 +159,7 @@ data class ApiRequest(
         result = 31 * result + queryParameters.hashCode()
         result = 31 * result + headers.hashCode()
         result = 31 * result + body.apiContentHashCode()
-        result = 31 * result + (bodyType?.hashCode() ?: 0)
+        result = 31 * result + (bodyType?.descriptor?.hashCode() ?: 0)
         result = 31 * result + (contentType?.hashCode() ?: 0)
         result = 31 * result + accept.hashCode()
         return result
@@ -440,6 +441,11 @@ class ServerSentEventParser {
         const val CARRIAGE_RETURN: Byte = 0x0D
     }
 }
+
+inline fun <reified T> apiBodySerializer(): KSerializer<Any?> = apiBodySerializer(serializer<T>())
+
+@Suppress("UNCHECKED_CAST")
+fun apiBodySerializer(serializer: KSerializer<*>): KSerializer<Any?> = serializer as KSerializer<Any?>
 
 /** Binary data in a serializable class, which is base64 in JSON. */
 typealias Base64ByteArray =
@@ -1058,6 +1064,11 @@ class KtorRestClient(
     @OptIn(ExperimentalEncodingApi::class)
     private fun HttpRequestBuilder.applyBody(request: ApiRequest) {
         request.contentType?.let { contentType(ContentType.parse(it)) }
+        request.bodyType?.let { serializer ->
+            // Encoded here, because the app's HttpClient may have no JSON plugin, and one sends a bare string without quotes.
+            val json = requestBodyJson.encodeToString(serializer, request.body).encodeToByteArray()
+            return setBody(ByteArrayContent(json, ContentType.parse(request.contentType ?: "application/json")))
+        }
         when (val body = request.body) {
             null -> Unit
             is ByteArray -> setBody(ByteArrayContent(body, ContentType.parse(request.contentType ?: "application/octet-stream")))
@@ -1084,10 +1095,13 @@ class KtorRestClient(
                         },
                     ),
                 )
-            else -> request.bodyType?.let { setBody(body, it) } ?: setBody(body)
+            else -> setBody(body)
         }
     }
 }
+
+/** Encodes request bodies. A nullable property that is `null` is sent as `null`. */
+private val requestBodyJson = Json { encodeDefaults = true }
 
 /** Codes channel messages as `{"type": "<wire name>", "data": <data>}`, the wire name being the class discriminator. */
 private val channelMessageJson =

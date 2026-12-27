@@ -18,6 +18,12 @@ extension ApiPackage {
 }
 
 private extension ApiService {
+    /// One property of each presence. An omittable property is never `null` in JSON, and an optional one may be.
+    private static let presence = ApiTypeSchema.object(
+        typeName: "Presence",
+        properties: [.string("name"), .string("nick").omittable, .string("note").optional],
+    )
+
     /// Each value echoed as a whole JSON body, alone and inside a list and a map, and as a property of `Values`.
     static let wireBodies: ApiService = {
         let level = ApiTypeSchema.intEnum(typeName: "Level", values: [(name: "low", rawValue: 1), (name: "high", rawValue: 2)])
@@ -116,9 +122,10 @@ private extension ApiService {
                 echo("values", "values", object.asRef),
                 echo("shape", "shape", shape.asRef),
                 echo("names", "names", names.asRef),
+                echo("presence", "presence", presence.asRef),
                 echo("namedShape", "named-shape", namedShape.asRef)
             ],
-            references: [level, object, circle, shape, names, namedShape, binaries, payload],
+            references: [level, object, circle, shape, names, namedShape, binaries, payload, presence],
         )
     }()
 
@@ -193,7 +200,8 @@ private extension ApiService {
             ("bytes_list", .array(.binary)),
             ("bytes_map", .keyedByString(.binary)),
             ("hour", .time),
-            ("number", .int())
+            ("number", .int()),
+            ("fields", presence.asRef)
         ]
         return ApiService(
             name: "Streams",

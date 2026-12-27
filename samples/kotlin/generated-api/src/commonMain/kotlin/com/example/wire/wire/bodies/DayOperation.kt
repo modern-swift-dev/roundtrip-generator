@@ -6,7 +6,7 @@ package com.example.wire.wire.bodies
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
-import io.ktor.util.reflect.typeInfo
+import com.example.api.apiBodySerializer
 import kotlinx.datetime.LocalDate
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
@@ -23,7 +23,7 @@ object DayOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<LocalDate>(),
+                bodyType = apiBodySerializer<LocalDate>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

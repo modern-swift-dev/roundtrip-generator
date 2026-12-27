@@ -47,7 +47,7 @@ import Testing
 
     @Test func `omittable bool has nullable null default in generated constructor`() {
         let property = ApiModelProperty.bool("enabled").omittable.kotlinProperty
-        #expect(property.declaration == "val enabled: Boolean? = null")
+        #expect(property.declaration == "@EncodeDefault(EncodeDefault.Mode.NEVER)\nval enabled: Boolean? = null")
     }
 
     @Test func `generated project includes gradle editor config and ktlint`() throws {
@@ -1745,7 +1745,7 @@ import Testing
         }
     }
 
-    @Test func `json request bodies carry static ktor type info`() throws {
+    @Test func `json request bodies carry the serializer of their type`() throws {
         let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("name")])
         let operation = ApiOperation.post(
             name: "create",
@@ -1761,11 +1761,10 @@ import Testing
             $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/ApiRuntime.kt"
         })
 
-        #expect(operationFile.contents.contains("import io.ktor.util.reflect.typeInfo"))
+        #expect(operationFile.contents.contains("import com.example.api.apiBodySerializer"))
         #expect(operationFile.contents.contains("body = body,"))
-        #expect(operationFile.contents.contains("bodyType = typeInfo<Payload>(),"))
-        #expect(runtime.contents.contains("val bodyType: TypeInfo? = null"))
-        #expect(runtime.contents.contains("else -> request.bodyType?.let { setBody(body, it) } ?: setBody(body)"))
+        #expect(operationFile.contents.contains("bodyType = apiBodySerializer<Payload>(),"))
+        #expect(runtime.contents.contains("val bodyType: KSerializer<Any?>? = null"))
     }
 
     @Test func `generated ktor runtime wires upload progress`() {

@@ -10,6 +10,7 @@ import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.datetime.LocalDate
@@ -108,6 +109,8 @@ interface WireBodiesService {
     suspend fun shape(request: WireBodiesShapeRequest): GeneratedResponse<Shape>
 
     suspend fun names(request: WireBodiesNamesRequest): GeneratedResponse<Names>
+
+    suspend fun presence(request: WireBodiesPresenceRequest): GeneratedResponse<Presence>
 
     suspend fun namedShape(request: WireBodiesNamedShapeRequest): GeneratedResponse<NamedShape>
 }
@@ -245,6 +248,9 @@ class NotImplementedWireBodiesService : WireBodiesService {
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun names(request: WireBodiesNamesRequest): GeneratedResponse<Names> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun presence(request: WireBodiesPresenceRequest): GeneratedResponse<Presence> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun namedShape(request: WireBodiesNamedShapeRequest): GeneratedResponse<NamedShape> =

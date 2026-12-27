@@ -9,6 +9,7 @@ import com.example.api.ApiRequestPath
 import com.example.api.ApiResponseType
 import com.example.api.ServerSentEvent
 import com.example.api.ServerSentEventDataDecoder
+import com.example.api.apiBodySerializer
 import com.example.api.showcase.eventstreams.models.ReportFailure
 import com.example.api.showcase.eventstreams.models.ReportProgress
 import com.example.api.showcase.eventstreams.models.ReportRequest
@@ -16,7 +17,6 @@ import com.example.api.showcase.eventstreams.models.ReportRow
 import com.example.api.showcase.eventstreams.models.ReportSummary
 import com.example.api.toApiFormValue
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore
-import io.ktor.util.reflect.typeInfo
 import kotlinx.serialization.serializer
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
@@ -34,7 +34,7 @@ object GenerateReportOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = typeInfo<ReportRequest>(),
+                bodyType = apiBodySerializer<ReportRequest>(),
                 contentType = "application/json",
                 accept = "text/event-stream",
             )

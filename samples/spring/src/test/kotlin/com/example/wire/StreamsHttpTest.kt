@@ -70,6 +70,7 @@ class StreamsHttpTest {
                             is WireStreamsChannelClientMessage.BytesMap -> WireStreamsChannelServerMessage.BytesMap(message.data)
                             is WireStreamsChannelClientMessage.Hour -> WireStreamsChannelServerMessage.Hour(message.data)
                             is WireStreamsChannelClientMessage.Number -> WireStreamsChannelServerMessage.Number(message.data)
+                            is WireStreamsChannelClientMessage.Fields -> WireStreamsChannelServerMessage.Fields(message.data)
                         }
                     }
             }
