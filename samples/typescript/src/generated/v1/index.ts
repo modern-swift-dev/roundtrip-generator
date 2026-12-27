@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: TypeScriptApiGenerator.
 
 export * from "../runtime.js";
 export * from "./models.js";

@@ -75,7 +75,6 @@ struct ApiModuleGenerator {
 
             DeclSyntax(
                 """
-                // ☠️☠️☠️ This is generated code, modify at your own risk
                 public final class \(raw: module.swiftApiTypeName): Sendable { }
                 """,
             )
@@ -93,7 +92,6 @@ struct ApiModuleGenerator {
             SwiftGeneratedSyntax.parse("aggregate API module") {
                 try StructDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     public struct \(raw: module.swiftApiModuleTypeName): Sendable
                     """,
                 ) {

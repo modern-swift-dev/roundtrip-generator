@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinApiGenerator.
 @file:OptIn(ExperimentalObjCName::class)
 
 package com.example.wire.wire.bodies.models

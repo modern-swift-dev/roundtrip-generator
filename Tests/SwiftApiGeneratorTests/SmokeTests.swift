@@ -81,7 +81,6 @@ private func validate(operation: ApiOperation) throws {
         #expect(
             enumNode.toString() ==
                 """
-                // ☠️☠️☠️ This is generated code, modify at your own risk
                 public enum Status: String, Codable, CaseIterable, Sendable, Identifiable {
                     case active
                     case disabled = "DISABLED"
@@ -105,7 +104,6 @@ private func validate(operation: ApiOperation) throws {
         #expect(
             enumNode.toString() ==
                 """
-                // ☠️☠️☠️ This is generated code, modify at your own risk
                 public enum Rank: Int, Codable, CaseIterable, Sendable, Identifiable {
                     case first = 1
                     case two = 2
@@ -448,14 +446,12 @@ private func validate(operation: ApiOperation) throws {
         #expect(output.contains("import Foundation"))
         #expect(output.contains(
             """
-            // ☠️☠️☠️ This is generated code, modify at your own risk
             // sourcery: AutoMockable
             public protocol AdminUsersApiAsyncAwaitProtocol: Sendable
             """,
         ))
         #expect(output.contains("public final class AdminUsersApi: AdminUsersApiAsyncAwaitProtocol, Sendable"))
         #expect(!output.contains("AdminUsersApiAsyncAwaitProtocol, @unchecked Sendable"))
-        #expect(!output.contains("/// ☠️☠️☠️ This is generated code, modify at your own risk"))
     }
 
     @Test func `explicit value type equatable hashable uses selected fields only`() {

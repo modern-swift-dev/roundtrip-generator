@@ -30,7 +30,7 @@ import Testing
         #expect(!paths.contains("src/generated/tanstack-query.ts"))
 
         let packageJSON = try #require(files.first { $0.relativePath == "package.json" }?.contents)
-        #expect(packageJSON.contains(#""x-generated": "Generated code. Do not edit.""#))
+        #expect(packageJSON.contains(#""x-generated": "Generated code. Do not edit. Generator: TypeScriptApiGenerator.""#))
         #expect(packageJSON.contains(#""build": "tsc -p tsconfig.json""#))
         #expect(!packageJSON.contains(#""@tanstack/react-query""#))
 

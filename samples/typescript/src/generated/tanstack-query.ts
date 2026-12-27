@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: TypeScriptApiGenerator.
 
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type {

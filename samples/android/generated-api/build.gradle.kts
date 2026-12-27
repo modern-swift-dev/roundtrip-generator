@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.kotlin.serialization)

@@ -58,7 +58,6 @@ struct ApiOperationGenerator {
                 SwiftGeneratedSyntax.parse("operation \(parentClassName) extension") {
                     try ExtensionDeclSyntax(
                         """
-                        // ☠️☠️☠️ This is generated code, modify at your own risk
                         public extension \(raw: parentClassName)
                         """,
                     ) {
@@ -71,7 +70,6 @@ struct ApiOperationGenerator {
                 SwiftGeneratedSyntax.parse("operation \(operation.typeName) top-level operation") {
                     try StructDeclSyntax(
                         """
-                        // ☠️☠️☠️ This is generated code, modify at your own risk
                         struct \(raw: operation.typeName): Sendable
                         """,
                     ) {

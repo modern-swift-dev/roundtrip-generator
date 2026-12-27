@@ -15,7 +15,7 @@ struct GeneratedFilesTests {
     }
 
     private func write(_ contents: String = "// Generated code. Do not edit.\n", to path: String, in output: URL, replacing: Bool = true) throws {
-        try GeneratedFiles.write(contents, to: path, in: output, replacesGeneratedFiles: replacing)
+        try GeneratedFiles.write(contents, to: path, in: output, generator: .springBoot, replacesGeneratedFiles: replacing)
     }
 
     @Test(arguments: ["", "/absolute", "../sibling", "a/../../b"])
@@ -68,11 +68,39 @@ struct GeneratedFilesTests {
             func remaining() throws -> [String] {
                 try FileManager.default.subpathsOfDirectory(atPath: output.path).filter { $0.contains(".") }.sorted()
             }
-            try GeneratedFiles.removeStale(in: "src", of: output, includingSubdirectories: false, keeping: ["src/kept.kt"]) { $0.hasSuffix(".kt") }
+            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, includingSubdirectories: false, keeping: ["src/kept.kt"]) { $0.hasSuffix(".kt") }
             #expect(try remaining() == ["elsewhere/stale.kt", "src/kept.kt", "src/other.txt", "src/sub/stale.kt", "src/user.kt"])
 
-            try GeneratedFiles.removeStale(in: "src", of: output, keeping: ["src/kept.kt"]) { $0.hasSuffix(".kt") }
+            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, keeping: ["src/kept.kt"]) { $0.hasSuffix(".kt") }
             #expect(try remaining() == ["elsewhere/stale.kt", "src/kept.kt", "src/other.txt", "src/user.kt"])
+        }
+    }
+
+    @Test(arguments: [
+        ("// Generated code. Do not edit.\nclass A", "// Generated code. Do not edit. Generator: KotlinSpringBootGenerator.\nclass A\n"),
+        ("root = true\n# Generated code. Do not edit.\n", "root = true\n# Generated code. Do not edit. Generator: KotlinSpringBootGenerator.\n"),
+        ("<!-- Generated code. Do not edit. -->\n", "<!-- Generated code. Do not edit. Generator: KotlinSpringBootGenerator. -->\n"),
+        ("{\n  \"x-generated\": \"Generated code. Do not edit.\"\n}\n", "{\n  \"x-generated\": \"Generated code. Do not edit. Generator: KotlinSpringBootGenerator.\"\n}\n")
+    ])
+    func `the marker names the generator in every format`(contents: String, expected: String) {
+        let marked = GeneratedFiles.contents(contents, of: .springBoot)
+        #expect(marked == expected)
+        #expect(GeneratedFiles.contents(marked, of: .springBoot) == expected)
+        #expect(GeneratedFiles.owner(of: marked) == "KotlinSpringBootGenerator")
+        #expect(GeneratedFiles.owner(of: contents) == nil)
+    }
+
+    @Test func `stale files of another generator are kept`() throws {
+        try withDirectories { output, _ in
+            try GeneratedFiles.write(
+                GeneratedFiles.contents("// Generated code. Do not edit.\n", of: .android),
+                to: "src/other.kt",
+                in: output,
+                generator: .android,
+                replacesGeneratedFiles: true,
+            )
+            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, keeping: [])
+            #expect(FileManager.default.fileExists(atPath: output.appendingPathComponent("src/other.kt").path))
         }
     }
 

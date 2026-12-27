@@ -1,10 +1,10 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
 import RoundTrip
 import RoundTripREST
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseTransportApi {
     struct UploadReceipt: Codable, Sendable, Equatable, Hashable {
         public var uploadId: UUID
@@ -26,7 +26,6 @@ public extension ShowcaseTransportApi {
         public func hash(into hasher: inout Hasher) {
             hasher.combine(self.uploadId)
         }
-        // ☠️☠️☠️ This is generated code, modify at your own risk
         public enum UploadState: String, Codable, CaseIterable, Sendable, Identifiable {
             case queued
             case stored

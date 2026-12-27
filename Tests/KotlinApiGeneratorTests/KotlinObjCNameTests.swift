@@ -11,7 +11,7 @@ struct KotlinObjCNameTests {
 
         let operation = try contents(of: "api/catalog/products/GetOperation.kt", in: files)
         #expect(operation.hasPrefix("""
-        // Generated code. Do not edit.
+        // Generated code. Do not edit. Generator: KotlinApiGenerator.
         @file:OptIn(ExperimentalObjCName::class)
 
         package com.example.api.catalog.products

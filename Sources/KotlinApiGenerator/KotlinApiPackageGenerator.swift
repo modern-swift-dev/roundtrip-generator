@@ -84,13 +84,14 @@ public struct KotlinApiPackageGenerator {
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
-            try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.gradle.overwritePolicy)
+            try file.write(to: package.targetDirUrl, overwritePolicy: options.gradle.overwritePolicy)
         }
         if options.gradle.overwritePolicy == .replaceManagedFiles {
             // Only this client's base package: another client, such as one per API major, may share the source root.
             try GeneratedFiles.removeStale(
                 in: sourcePath(packageName: options.basePackage),
                 of: package.targetDirUrl,
+                generator: .kotlinMultiplatform,
                 keeping: files.map(\.relativePath),
                 where: { $0.hasSuffix(".kt") },
             )

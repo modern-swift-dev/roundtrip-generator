@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 package com.example.wire.wire.parameters
 
 import com.example.api.ApiRequest

@@ -1,3 +1,4 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
@@ -5,7 +6,6 @@ import Foundation
 import RoundTrip
 import RoundTripREST
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 // sourcery: AutoMockable
 public protocol ShowcaseParametersApiAsyncAwaitProtocol: Sendable {
     func echoDates(
@@ -16,7 +16,6 @@ public protocol ShowcaseParametersApiAsyncAwaitProtocol: Sendable {
     ) async throws -> ApiOperationResult<ShowcaseParametersApi.EchoValuesOperation.Response>
 }
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class ShowcaseParametersApi: ShowcaseParametersApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     public init(client: any RestClientProtocol) {

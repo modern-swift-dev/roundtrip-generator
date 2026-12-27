@@ -77,7 +77,6 @@ class SwiftClass: BodyNode {
             let extensionDecl = SwiftGeneratedSyntax.parse("class extension") {
                 try ExtensionDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     \(raw: visibility.rawValue) extension \(raw: extensionName)
                     """,
                 ) {
@@ -87,7 +86,7 @@ class SwiftClass: BodyNode {
             return DeclSyntax(extensionDecl)
         }
 
-        return declaration.with(\.leadingTrivia, .lineComment("// ☠️☠️☠️ This is generated code, modify at your own risk\n"))
+        return declaration
     }
 
     private var typeDeclaration: DeclSyntax {

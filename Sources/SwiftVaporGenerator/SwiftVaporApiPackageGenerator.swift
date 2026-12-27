@@ -58,10 +58,10 @@ public struct SwiftVaporApiPackageGenerator {
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
-            try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.overwritePolicy)
+            try file.write(to: package.targetDirUrl, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
-            try GeneratedFiles.removeStale(in: "Sources", of: package.targetDirUrl, keeping: files.map(\.relativePath), where: isVaporManagedSwiftSource)
+            try GeneratedFiles.removeStale(in: "Sources", of: package.targetDirUrl, generator: .vapor, keeping: files.map(\.relativePath), where: isVaporManagedSwiftSource)
         }
     }
 

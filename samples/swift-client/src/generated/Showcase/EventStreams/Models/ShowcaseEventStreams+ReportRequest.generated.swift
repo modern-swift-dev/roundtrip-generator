@@ -1,10 +1,10 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
 import RoundTrip
 import RoundTripREST
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseEventStreamsApi {
     struct ReportRequest: Codable, Sendable {
         public var query: String

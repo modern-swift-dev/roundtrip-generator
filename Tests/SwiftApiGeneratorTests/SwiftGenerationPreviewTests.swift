@@ -59,6 +59,86 @@ struct SwiftGenerationPreviewTests {
         #expect(!FileManager.default.fileExists(atPath: stale.path))
     }
 
+    private static let marker = "// ☠️☠️☠️ This is generated code, modify at your own risk\n"
+
+    /// A contract with every kind of generated Swift file.
+    private func dynamicObjectPackage(at url: URL, includesDynamicObject: Bool = true) -> ApiPackage {
+        let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
+        let event = ApiTypeSchema.dynamicObject(typeName: "Event", objectTypes: [("user", "user", user.asRef)])
+        return ApiPackage(name: "Example", targetDirUrl: url, modules: [
+            ApiModule(name: "Admin", definitions: [
+                ApiService(
+                    name: "Users",
+                    operations: [.get(name: "get", path: .relative("/users"), response: user.asRef)],
+                    references: includesDynamicObject ? [user, event] : [user],
+                )
+            ])
+        ])
+    }
+
+    @Test func `a dynamic object is regenerated, and its file is removed with the type`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("Admin/Users/Models/AdminUsers+Event.generated.swift")
+
+        for _ in 1 ... 2 {
+            try ApiPackageGenerator(package: dynamicObjectPackage(at: root)).write(outputPolicy: .replaceManagedFiles)
+            #expect(FileManager.default.fileExists(atPath: file.path))
+        }
+        try ApiPackageGenerator(package: dynamicObjectPackage(at: root, includesDynamicObject: false)).write(outputPolicy: .replaceManagedFiles)
+        #expect(!FileManager.default.fileExists(atPath: file.path))
+    }
+
+    @Test func `every file starts with the marker and has it once`() throws {
+        for file in try ApiPackageGenerator(package: dynamicObjectPackage(at: URL(fileURLWithPath: "/unused"))).generatedFiles() {
+            #expect(file.contents.hasPrefix(Self.marker))
+            #expect(file.contents.components(separatedBy: Self.marker).count == 2, "\(file.relativePath)")
+        }
+    }
+
+    /// Version 0.8.0 and older wrote dynamic objects without the marker.
+    @Test(arguments: [true, false])
+    func `an unmarked dynamic object of an older version is replaced or removed`(isStillDeclared: Bool) throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let file = root.appendingPathComponent("Admin/Users/Models/AdminUsers+Event.generated.swift")
+        try ApiPackageGenerator(package: dynamicObjectPackage(at: root)).write()
+        try String(contentsOf: file, encoding: .utf8).replacingOccurrences(of: Self.marker, with: "").write(to: file, atomically: true, encoding: .utf8)
+
+        try ApiPackageGenerator(package: dynamicObjectPackage(at: root, includesDynamicObject: isStillDeclared)).write(outputPolicy: .replaceManagedFiles)
+
+        #expect((try? String(contentsOf: file, encoding: .utf8).hasPrefix(Self.marker)) == (isStillDeclared ? true : nil))
+    }
+
+    /// The generator removes backend-only operations before it validates, so the tool must not validate before it.
+    @Test func `the tool accepts a contract whose backend-only operations are invalid for a client`() async {
+        await #expect(processExitsWith: .success) {
+            let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let package = ApiPackage(name: "Example", targetDirUrl: root, modules: [
+                ApiModule(name: "Admin", definitions: [
+                    ApiService(name: "Users", operations: [
+                        .get(name: "get", path: .relative("/users")),
+                        // The client cannot open an event stream with an upload.
+                        ApiOperation(
+                            name: "Import",
+                            method: .post,
+                            path: .relative("/import"),
+                            security: .unsecured,
+                            parameters: [],
+                            request: .multiPart(["file"]),
+                            response: .eventStream(.eventStream(events: [.init("done")])),
+                            acceptableStatuses: [200],
+                            extraImports: [],
+                        ).backendOnly()
+                    ])
+                ])
+            ])
+            try ApiPackageGenerator(package: package).write()
+            try FileManager.default.removeItem(at: root)
+            ApiGeneratorTool(package: package).execute([])
+        }
+    }
+
     @Test func `managed collision leaves destination unchanged`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

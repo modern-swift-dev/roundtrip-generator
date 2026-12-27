@@ -1,4 +1,4 @@
-# Generated code. Do not edit.
+# Generated code. Do not edit. Generator: SwiftVaporGenerator.
 FROM swift:6.4 AS build
 
 WORKDIR /build

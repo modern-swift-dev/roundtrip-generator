@@ -34,6 +34,8 @@ Generated output policy differs by generator:
 
 - Swift client `ApiPackageGenerator.write()` atomically replaces `targetDirUrl` by default. Use `write(outputPolicy: .replaceManagedFiles)` to preserve handwritten files, or `.neverOverwriteExisting` to reject collisions. Keep whole-directory replacement confined to generated-only directories.
 - Kotlin, TypeScript, Spring Boot, and Vapor generators use managed-file overwrite policies. Their default is to replace generated/managed files and avoid silently taking ownership of normal user files.
+- Every generated file has a marker, and the marker names the generator that wrote it. A generator never replaces or deletes a file that another generator wrote: it throws a `GeneratedFileOwnershipError` that names that generator. Give each generator its own output directory, or its own source directory or base package inside a shared project.
+- The output directory can be new or existing, and can be reached through a symbolic link. A link inside it cannot lead generated files out of it.
 - Swift client generation writes source files only. You own the consuming `Package.swift` and any external dependencies.
 - Vapor, Kotlin, Spring Boot, TypeScript, and OpenAPI generators can write broader project files depending on their options.
 
@@ -1496,6 +1498,12 @@ Generated servers used to disagree on spaces and empty items in arrays, repeated
 - **Vapor** servers read query names with brackets, such as `filter[name]`, which were always missing before. They answer `400` to a query value that is not valid percent-encoded UTF-8, and to a repeated number. An empty value of an optional array is now an empty array, no longer `nil` or the default.
 - **Spring Boot** controllers take every parameter as a `String` or a `List<String>` and convert it themselves, which only matters if you call controller methods directly. Spring's own forms are answered with `400`: booleans such as `yes`, `on` or `1`, hexadecimal numbers, and numbers with spaces around them. An empty value of an optional unsigned number, enum or date is now missing instead of a `400`.
 - **Express** servers treat an empty value of an optional number, boolean, enum or date as missing instead of a `400`, and drop spaces around array items.
+
+### Generated files name their generator
+
+The marker of a generated file now ends with the generator's name, such as `// Generated code. Do not edit. Generator: TypeScriptBackendGenerator.`, so the first regeneration changes one line in every file. A generator refuses to replace or delete the files of another one, for example when the TypeScript client and the Express backend both write to `src/generated`, or two standalone Kotlin projects share a root directory. Such a setup used to lose files without an error. Give each generator its own directory. Files written by an older version do not name their generator, and any generator still replaces them.
+
+Swift client files now have one marker, in their first line, instead of one on some declarations. Files with a dynamic object had none, so generating them again with `.replaceManagedFiles` failed. The generator recognizes those files, so nothing has to be deleted by hand.
 
 ### Swift clients send date parameters
 

@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: TypeScriptBackendGenerator.
 
 import { once } from "node:events";
 import { ServerResponse, validateHeaderName, validateHeaderValue, type IncomingMessage, type Server } from "node:http";

@@ -28,13 +28,14 @@ public struct TypeScriptApiPackageGenerator {
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
-            try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.overwritePolicy)
+            try file.write(to: package.targetDirUrl, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
             // The generated files are all directly in the source directory; a subdirectory may hold another client, such as another major's (`src/generated/v1`).
             try GeneratedFiles.removeStale(
                 in: options.sourceDirectory,
                 of: package.targetDirUrl,
+                generator: .typeScriptClient,
                 includingSubdirectories: false,
                 keeping: files.map(\.relativePath),
             )

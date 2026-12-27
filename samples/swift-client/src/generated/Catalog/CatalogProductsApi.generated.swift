@@ -1,3 +1,4 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
@@ -5,7 +6,6 @@ import Foundation
 import RoundTrip
 import RoundTripREST
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 // sourcery: AutoMockable
 public protocol CatalogProductsApiAsyncAwaitProtocol: Sendable {
     func listCategories(
@@ -16,7 +16,6 @@ public protocol CatalogProductsApiAsyncAwaitProtocol: Sendable {
     ) async throws -> ApiOperationResult<CatalogProductsApi.GetOperation.Response>
 }
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class CatalogProductsApi: CatalogProductsApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     public init(client: any RestClientProtocol) {

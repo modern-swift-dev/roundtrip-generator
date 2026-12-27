@@ -23,7 +23,6 @@ struct ApiPackageServiceGenerator {
             SwiftGeneratedSyntax.parse("aggregate API service") {
                 try StructDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     /// ⚠️⚠️⚠️ use of @unchecked Sendable is done here because PassthroughSubject is not
                     /// technically sendable, but is still completely thread-safe in the way it operates.
                     ///

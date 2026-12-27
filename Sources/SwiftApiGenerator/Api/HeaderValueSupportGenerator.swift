@@ -19,7 +19,6 @@ struct HeaderValueSupportGenerator {
             SwiftGeneratedSyntax.parse("invalid header value error") {
                 try StructDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     /// A header value that is not printable ASCII, which servers would not all read as it was sent.
                     public struct InvalidHeaderValueError: LocalizedError {
                         /// The name of the header.

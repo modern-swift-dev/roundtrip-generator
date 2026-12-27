@@ -1,10 +1,10 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
 import RoundTrip
 import RoundTripREST
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension TenantProjectTaskApi {
     struct CompleteOperation: Sendable {
         public struct Request: URLRequestConvertible, Sendable {
@@ -85,8 +85,7 @@ public extension TenantProjectTaskApi {
                     return request
             }
         }
-        // ☠️☠️☠️ This is generated code, modify at your own risk
-public struct CompleteTaskRequest: Codable, Sendable {
+        public struct CompleteTaskRequest: Codable, Sendable {
             public var completedAt: Date
             public init(completedAt: Date) {
                 self.completedAt = completedAt

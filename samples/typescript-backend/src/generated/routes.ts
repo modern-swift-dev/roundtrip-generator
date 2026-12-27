@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: TypeScriptBackendGenerator.
 
 import express, { type Application, type Request, type RequestHandler, type Response, type NextFunction } from "express";
 import { z } from "zod";

@@ -15,7 +15,6 @@ struct JSONWireValueSupportGenerator {
                 declaration.with(\.leadingTrivia, .newlines(2) + declaration.leadingTrivia)
             }
         }
-        .with(\.leadingTrivia, .lineComment("// ☠️☠️☠️ This is generated code, modify at your own risk") + .newline)
         try SwiftSyntaxNode(source).write(to: url.appendingPathComponent(Self.fileName))
     }
 }

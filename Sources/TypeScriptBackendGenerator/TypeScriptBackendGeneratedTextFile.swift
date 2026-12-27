@@ -36,13 +36,13 @@ public struct TypeScriptBackendGeneratedTextFile: Sendable, Equatable {
     /// Creates a file, removing trailing whitespace from each line and ending the text with a single newline.
     public init(relativePath: String, contents: String) {
         self.relativePath = relativePath
-        self.contents = GeneratedFiles.normalized(contents)
+        self.contents = GeneratedFiles.contents(contents, of: .express)
     }
 
     /// Writes the file under a directory, creating intermediate directories and replacing an existing generated file.
     ///
     /// - Parameter directoryURL: The output directory.
-    /// - Throws: ``TypeScriptBackendGeneratedTextFileError``, or a file system error.
+    /// - Throws: ``TypeScriptBackendGeneratedTextFileError``, `GeneratedFileOwnershipError`, or a file system error.
     public func write(to directoryURL: URL) throws {
         try write(to: directoryURL, overwritePolicy: .replaceManagedFiles)
     }
@@ -52,13 +52,14 @@ public struct TypeScriptBackendGeneratedTextFile: Sendable, Equatable {
     /// - Parameters:
     ///   - directoryURL: The output directory.
     ///   - overwritePolicy: Whether an existing generated file may be replaced. Other existing files are never replaced.
-    /// - Throws: ``TypeScriptBackendGeneratedTextFileError``, or a file system error.
+    /// - Throws: ``TypeScriptBackendGeneratedTextFileError``, `GeneratedFileOwnershipError`, or a file system error.
     public func write(to directoryURL: URL, overwritePolicy: TypeScriptBackendGeneratedFileOverwritePolicy) throws {
         do {
             try GeneratedFiles.write(
                 contents,
                 to: relativePath,
                 in: directoryURL,
+                generator: .express,
                 replacesGeneratedFiles: overwritePolicy == .replaceManagedFiles,
             )
         } catch GeneratedFiles.Failure.invalidRelativePath {

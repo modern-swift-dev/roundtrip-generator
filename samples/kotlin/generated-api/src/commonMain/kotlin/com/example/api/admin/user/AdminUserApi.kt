@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinApiGenerator.
 package com.example.api.admin.user
 
 import com.example.api.ApiError

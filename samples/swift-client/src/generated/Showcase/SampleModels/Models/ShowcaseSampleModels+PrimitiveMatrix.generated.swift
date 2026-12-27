@@ -1,10 +1,10 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
 import RoundTrip
 import RoundTripREST
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public extension ShowcaseSampleModelsApi {
     struct PrimitiveMatrix: Codable, Sendable, Equatable, Hashable {
         public var uuid: UUID
@@ -101,8 +101,7 @@ public extension ShowcaseSampleModelsApi {
         public func hash(into hasher: inout Hasher) {
             hasher.combine(self.uuid)
         }
-        // ☠️☠️☠️ This is generated code, modify at your own risk
-public struct AuditStamp: Codable, Sendable {
+        public struct AuditStamp: Codable, Sendable {
             public var createdBy: UUID
             public var createdAt: Date
             public var updatedAt: Date?

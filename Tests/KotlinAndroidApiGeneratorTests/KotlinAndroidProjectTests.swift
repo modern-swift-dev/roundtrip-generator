@@ -65,7 +65,7 @@ struct KotlinAndroidProjectTests {
         defer { try? FileManager.default.removeItem(at: root) }
         let files = KotlinAndroidGradleProjectEmitter().generatedFiles()
         let manifest = try #require(files.first { $0.relativePath.hasSuffix("/AndroidManifest.xml") })
-        #expect(manifest.contents.hasPrefix("<!-- Generated code. Do not edit. -->\n"))
+        #expect(manifest.contents.hasPrefix("<!-- Generated code. Do not edit. Generator: KotlinAndroidApiGenerator. -->\n"))
         #expect(manifest.contents.contains(#"xmlns:android="http://schemas.android.com/apk/res/android""#))
         #expect(manifest.contents.contains(#"<uses-permission android:name="android.permission.INTERNET" />"#))
         try manifest.write(to: root, overwritePolicy: .neverOverwriteExisting)

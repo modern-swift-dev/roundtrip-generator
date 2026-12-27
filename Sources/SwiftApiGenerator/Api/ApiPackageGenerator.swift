@@ -24,13 +24,11 @@ public struct ApiPackageGenerator {
             try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: directory) }
             try render(to: directory)
-            return try Self.sourceURLs(in: directory).map { url in
-                guard let rootIndex = url.pathComponents.firstIndex(of: directory.lastPathComponent) else {
-                    throw ApiValidationError.failed("Rendered file is outside staging directory: \(url.path)")
-                }
-                return try SwiftGeneratedTextFile(
-                    relativePath: url.pathComponents.dropFirst(rootIndex + 1).joined(separator: "/"),
-                    contents: String(contentsOf: url, encoding: .utf8),
+            // The emitters leave the marker out, so that no file can lack it.
+            return try Self.filePaths(in: directory).map { path in
+                try SwiftGeneratedTextFile(
+                    relativePath: path,
+                    contents: GeneratedFiles.swiftClientMarker + "\n" + String(contentsOf: directory.appendingPathComponent(path), encoding: .utf8),
                 )
             }.sorted { $0.relativePath < $1.relativePath }
         }
@@ -42,10 +40,12 @@ public struct ApiPackageGenerator {
     /// place, so a failure leaves the previous output as it was.
     ///
     /// - Parameter outputPolicy: What to do with files already in the destination. The default,
-    ///   ``SwiftOutputPolicy/replaceDirectory``, deletes everything there, handwritten files included.
+    ///   ``SwiftOutputPolicy/replaceDirectory``, deletes everything there, handwritten files included, but
+    ///   refuses to delete the files of another generator.
     /// - Throws: `ApiValidationError` or another error from ``generatedFiles()`` or the file system. It is
     ///   also thrown when the destination is not a file URL, when a generated path already exists, and, for
     ///   policies that keep files, when the destination or a path inside it is a symbolic link.
+    ///   `GeneratedFileOwnershipError` if another generator wrote a file that would be replaced or deleted.
     public func write(outputPolicy: SwiftOutputPolicy = .replaceDirectory) throws {
         guard package.targetDirUrl.isFileURL else {
             throw ApiValidationError.failed("Output directory must be a file URL: \(package.targetDirUrl)")
@@ -64,11 +64,16 @@ public struct ApiPackageGenerator {
             }
             try fileManager.copyItem(at: destination, to: staging)
             if outputPolicy == .replaceManagedFiles {
-                for url in try Self.sourceURLs(in: staging) where try Self.isManaged(url) {
+                for url in try Self.filePaths(in: staging).map(staging.appendingPathComponent) where try Self.isManaged(url) {
                     try fileManager.removeItem(at: url)
                 }
             }
         } else {
+            if fileManager.fileExists(atPath: destination.path) {
+                for path in try Self.filePaths(in: destination) {
+                    try Self.requireOwnFile(path, in: destination)
+                }
+            }
             try fileManager.createDirectory(at: staging, withIntermediateDirectories: true)
         }
 
@@ -82,6 +87,7 @@ public struct ApiPackageGenerator {
                 ancestor.deleteLastPathComponent()
             }
             guard !fileManager.fileExists(atPath: url.path) else {
+                try Self.requireOwnFile(file.relativePath, in: staging)
                 throw ApiValidationError.failed("Generated output collides with an existing file: \(file.relativePath)")
             }
             try fileManager.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
@@ -104,36 +110,33 @@ public struct ApiPackageGenerator {
         try fileManager.removeItem(at: previous)
     }
 
-    private static func sourceURLs(in directory: URL) throws -> [URL] {
-        let keys: [URLResourceKey] = [.isRegularFileKey, .isSymbolicLinkKey]
-        var failure: any Error?
-        guard let enumerator = FileManager.default.enumerator(at: directory, includingPropertiesForKeys: keys, errorHandler: { _, error in
-            failure = error
-            return false
-        }) else {
-            return []
+    /// The files below `directory`, without following symbolic links.
+    private static func filePaths(in directory: URL) throws -> [String] {
+        try FileManager.default.subpathsOfDirectory(atPath: directory.path).filter { path in
+            let attributes = try FileManager.default.attributesOfItem(atPath: directory.appendingPathComponent(path).path)
+            return attributes[.type] as? FileAttributeType == .typeRegular
         }
-        var result: [URL] = []
-        for case let url as URL in enumerator {
-            let values = try url.resourceValues(forKeys: Set(keys))
-            if values.isSymbolicLink == true {
-                enumerator.skipDescendants(); continue
-            }
-            if values.isRegularFile == true {
-                result.append(url)
-            }
-        }
-        if let failure {
-            throw failure
-        }
-        return result
     }
 
     private static func isManaged(_ url: URL) throws -> Bool {
         guard url.lastPathComponent.hasSuffix(".generated.swift") else {
             return false
         }
-        return try String(contentsOf: url, encoding: .utf8).contains("// ☠️☠️☠️ This is generated code, modify at your own risk")
+        let contents = try String(contentsOf: url, encoding: .utf8)
+        return contents.contains(GeneratedFiles.swiftClientMarker) || isUnmarkedDynamicObject(contents)
+    }
+
+    /// Versions before the marker was added to every file wrote dynamic objects without it.
+    private static func isUnmarkedDynamicObject(_ contents: String) -> Bool {
+        contents.contains("/// The list of supported object types") && contents.contains("enum ObjectType: String, Codable")
+    }
+
+    /// Refuses to replace or delete a file that another generator wrote.
+    private static func requireOwnFile(_ path: String, in directory: URL) throws {
+        if let contents = try? String(contentsOf: directory.appendingPathComponent(path), encoding: .utf8),
+           let owner = GeneratedFiles.owner(of: contents), owner != GeneratedFiles.Generator.swiftClient.rawValue {
+            throw GeneratedFileOwnershipError(relativePath: path, generator: owner)
+        }
     }
 
     private func render(to tempUrl: URL) throws {

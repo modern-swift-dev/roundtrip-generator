@@ -585,7 +585,7 @@ import Testing
         let service = try #require(files.first {
             $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/admin/users/AdminUsersApi.kt"
         })
-        #expect(service.contents.hasPrefix("// Generated code. Do not edit.\npackage com.example.api.admin.users"))
+        #expect(service.contents.hasPrefix("// Generated code. Do not edit. Generator: KotlinApiGenerator.\npackage com.example.api.admin.users"))
         #expect(service.contents.contains("import com.example.api.RestClient"))
         #expect(service.contents.contains("import com.example.api.admin.users.models.User"))
 

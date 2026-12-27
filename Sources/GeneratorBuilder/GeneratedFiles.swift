@@ -7,14 +7,31 @@ package enum GeneratedFiles {
         case refusingToOverwriteUserFile
     }
 
-    package static let header = "// Generated code. Do not edit."
+    /// The generators that write files, named after their library. Generated files carry the name in their marker.
+    package enum Generator: String {
+        case swiftClient = "SwiftApiGenerator"
+        case vapor = "SwiftVaporGenerator"
+        case kotlinMultiplatform = "KotlinApiGenerator"
+        case android = "KotlinAndroidApiGenerator"
+        case springBoot = "KotlinSpringBootGenerator"
+        case typeScriptClient = "TypeScriptApiGenerator"
+        case express = "TypeScriptBackendGenerator"
+        case openApi = "OpenApiYamlGenerator"
+    }
 
-    /// What generated files carry in one of their first lines, depending on their format.
+    /// What the Swift client writes in the first line of its files instead of the marker of the other generators.
+    package static let swiftClientMarker = "// ☠️☠️☠️ This is generated code, modify at your own risk"
+
+    private static let markerText = "Generated code. Do not edit."
+
+    package static let header = "// \(markerText)"
+
+    /// How one of the first lines of a generated file starts, depending on its format.
     private static let markers = [
         header,
-        "# Generated code. Do not edit.",
-        "<!-- Generated code. Do not edit. -->",
-        "\"x-generated\": \"Generated code. Do not edit.\""
+        "# \(markerText)",
+        "<!-- \(markerText)",
+        "\"x-generated\": \"\(markerText)"
     ]
 
     /// The components of a path that stays inside the output directory, or `nil`.
@@ -37,21 +54,56 @@ package enum GeneratedFiles {
             .trimmingCharacters(in: .newlines) + "\n"
     }
 
-    /// Writes a file inside `directoryURL`. An existing file is replaced only if it is generated and `replacesGeneratedFiles` allows it.
-    package static func write(_ contents: String, to relativePath: String, in directoryURL: URL, replacesGeneratedFiles: Bool) throws {
+    /// The text of a file of `generator`: normalized, and with the generator's name in its marker, if it has one.
+    package static func contents(_ contents: String, of generator: Generator) -> String {
+        var lines = normalized(contents).split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        if let index = markerIndex(in: lines), !lines[index].contains(ownerPrefix) {
+            lines[index] = lines[index].replacingOccurrences(of: markerText, with: "\(markerText)\(ownerPrefix)\(generator.rawValue).")
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// The name of the generator that wrote a file. It is `nil` for a file that is not generated, and for one written before
+    /// markers named the generator.
+    package static func owner(of contents: String) -> String? {
+        let lines = contents.split(separator: "\n", omittingEmptySubsequences: false).prefix(markerLines).map(String.init)
+        if lines.contains(where: { $0.hasPrefix(swiftClientMarker) }) {
+            return Generator.swiftClient.rawValue
+        }
+        guard let index = markerIndex(in: lines), let prefix = lines[index].range(of: markerText + ownerPrefix) else {
+            return nil
+        }
+        return String(lines[index][prefix.upperBound...].prefix { $0.isLetter || $0.isNumber })
+    }
+
+    /// Writes a file of `generator` inside `directoryURL`. An existing file is replaced only if it is generated, no other
+    /// generator wrote it, and `replacesGeneratedFiles` allows it.
+    package static func write(
+        _ contents: String,
+        to relativePath: String,
+        in directoryURL: URL,
+        generator: Generator,
+        replacesGeneratedFiles: Bool,
+    ) throws {
         guard let components = pathComponents(relativePath) else {
             throw Failure.invalidRelativePath
         }
+        // Created before it is resolved: a link is resolved only when the path it is part of exists.
+        try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        let directoryURL = directoryURL.resolvingSymlinksInPath().standardizedFileURL
         var fileURL = directoryURL
         for component in components {
             fileURL.appendPathComponent(component)
-            // Checked at each level: a link is resolved only when the path it is part of exists.
+            // Checked at each level, for the same reason.
             guard self.relativePath(of: fileURL, in: directoryURL) != nil else {
                 throw Failure.invalidRelativePath
             }
         }
         if FileManager.default.fileExists(atPath: fileURL.path) {
             let existing = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? ""
+            if let owner = owner(of: existing), owner != generator.rawValue {
+                throw GeneratedFileOwnershipError(relativePath: relativePath, generator: owner)
+            }
             guard replacesGeneratedFiles, isGenerated(existing) else {
                 throw Failure.refusingToOverwriteUserFile
             }
@@ -61,10 +113,12 @@ package enum GeneratedFiles {
     }
 
     /// Removes the generated source files of `relativeDirectory` that are not in `relativePaths` and that `isOwned` accepts.
-    /// Another generator may share the output directory, so the caller names only what it owns itself.
+    /// Files of another generator are kept. Another run of the same generator may share the output directory, so the caller
+    /// names only what it owns itself.
     package static func removeStale(
         in relativeDirectory: String,
         of directoryURL: URL,
+        generator: Generator,
         includingSubdirectories: Bool = true,
         keeping relativePaths: some Sequence<String>,
         where isOwned: (_ relativePath: String) -> Bool = { _ in true },
@@ -81,15 +135,25 @@ package enum GeneratedFiles {
                   !kept.contains(relativePath),
                   isOwned(relativePath),
                   let contents = try? String(contentsOf: fileURL, encoding: .utf8),
-                  contents.hasPrefix(header) else {
+                  contents.hasPrefix(header),
+                  [nil, generator.rawValue].contains(owner(of: contents)) else {
                 continue
             }
             try FileManager.default.removeItem(at: fileURL)
         }
     }
 
+    /// How many lines at the start of a file can hold the marker.
+    private static let markerLines = 24
+
+    private static let ownerPrefix = " Generator: "
+
     private static func isGenerated(_ contents: String) -> Bool {
-        contents.split(separator: "\n", omittingEmptySubsequences: false).prefix(24).contains { line in
+        markerIndex(in: contents.split(separator: "\n", omittingEmptySubsequences: false).prefix(markerLines).map(String.init)) != nil
+    }
+
+    private static func markerIndex(in lines: [String]) -> Int? {
+        lines.prefix(markerLines).firstIndex { line in
             let line = line.trimmingCharacters(in: .whitespaces)
             return markers.contains(where: line.hasPrefix)
         }
@@ -103,5 +167,26 @@ package enum GeneratedFiles {
             return nil
         }
         return String(path.dropFirst(directory.count))
+    }
+}
+
+/// Thrown when a generator would replace or delete a file that another generator wrote.
+///
+/// Give each generator its own output directory, or its own source directory or package inside a shared one.
+public struct GeneratedFileOwnershipError: Error, Equatable, LocalizedError {
+    /// The path of the file, relative to the output directory.
+    public let relativePath: String
+    /// The library whose generator wrote the file, such as `TypeScriptBackendGenerator`.
+    public let generator: String
+
+    /// Creates an error for a file and the library whose generator wrote it.
+    public init(relativePath: String, generator: String) {
+        self.relativePath = relativePath
+        self.generator = generator
+    }
+
+    /// A message naming the file and the generator that wrote it.
+    public var errorDescription: String? {
+        "Refusing to replace \(relativePath): \(generator) generated it. Give each generator its own output directory"
     }
 }

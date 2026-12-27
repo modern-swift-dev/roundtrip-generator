@@ -76,7 +76,6 @@ struct ApiPackageServiceMocksGenerator {
         return SwiftGeneratedSyntax.parse("API package mocks struct") {
             try StructDeclSyntax(
                 """
-                // ☠️☠️☠️ This is generated code, modify at your own risk
                 @MainActor struct ApiModulesMocks
                 """,
             ) {
@@ -132,7 +131,6 @@ struct ApiPackageServiceMocksGenerator {
         SwiftGeneratedSyntax.parse("API package mocks test case") {
             try ClassDeclSyntax(
                 """
-                // ☠️☠️☠️ This is generated code, modify at your own risk
                 open class ApiModulesMockingTestCase: XCTestCase
                 """,
             ) {

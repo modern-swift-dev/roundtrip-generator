@@ -1,3 +1,4 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
@@ -5,7 +6,6 @@ import Foundation
 import RoundTrip
 import RoundTripREST
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 // sourcery: AutoMockable
 public protocol ShowcaseWebSocketsApiAsyncAwaitProtocol: Sendable {
     func chat(
@@ -13,7 +13,6 @@ public protocol ShowcaseWebSocketsApiAsyncAwaitProtocol: Sendable {
     ) async throws -> MessageChannel<ShowcaseWebSocketsApi.ChatOperation.ClientMessage, ShowcaseWebSocketsApi.ChatOperation.ServerMessage>
 }
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class ShowcaseWebSocketsApi: ShowcaseWebSocketsApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     private let incomingMessageBufferSize: Int

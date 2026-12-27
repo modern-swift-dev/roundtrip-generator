@@ -75,13 +75,14 @@ public struct KotlinSpringBootApiPackageGenerator {
     public func write() throws {
         let files = try generatedFiles()
         for file in files {
-            try file.write(to: package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL, overwritePolicy: options.overwritePolicy)
+            try file.write(to: package.targetDirUrl, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
             // Only this server's base package: another generator may share the source root.
             try GeneratedFiles.removeStale(
                 in: sourcePath(packageName: options.basePackage),
                 of: package.targetDirUrl,
+                generator: .springBoot,
                 keeping: files.map(\.relativePath),
                 where: { $0.hasSuffix(".kt") },
             )

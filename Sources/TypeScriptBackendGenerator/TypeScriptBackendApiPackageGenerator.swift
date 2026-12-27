@@ -27,15 +27,15 @@ public struct TypeScriptBackendApiPackageGenerator {
     ///   Files are written one at a time, so a failure can leave some of them written.
     public func write() throws {
         let files = try generatedFiles()
-        let targetDirectory = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL
         for file in files {
-            try file.write(to: targetDirectory, overwritePolicy: options.overwritePolicy)
+            try file.write(to: package.targetDirUrl, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
             // The generated files are all directly in the source directory; a subdirectory may hold a generated client.
             try GeneratedFiles.removeStale(
                 in: options.sourceDirectory,
                 of: package.targetDirUrl,
+                generator: .express,
                 includingSubdirectories: false,
                 keeping: files.map(\.relativePath),
             )

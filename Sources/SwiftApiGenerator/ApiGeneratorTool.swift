@@ -20,10 +20,7 @@ public struct ApiGeneratorTool {
     /// ``SwiftOutputPolicy/replaceDirectory``.
     public func execute(_: [String]) {
         do {
-            try ApiPackageValidator(package: package).validate()
-
-            let generator = ApiPackageGenerator(package: package)
-            try generator.write()
+            try ApiPackageGenerator(package: package).write()
 
             print("Success! ✅")
             exit(0)

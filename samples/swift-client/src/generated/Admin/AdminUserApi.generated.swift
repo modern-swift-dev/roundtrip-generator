@@ -1,3 +1,4 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
@@ -5,7 +6,6 @@ import Foundation
 import RoundTrip
 import RoundTripREST
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 // sourcery: AutoMockable
 public protocol AdminUserApiAsyncAwaitProtocol: Sendable {
     func create(
@@ -32,7 +32,6 @@ public protocol AdminUserApiAsyncAwaitProtocol: Sendable {
     ) async throws -> ApiOperationResult<AdminUserApi.ListOperation.Response>
 }
 
-// ☠️☠️☠️ This is generated code, modify at your own risk
 public final class AdminUserApi: AdminUserApiAsyncAwaitProtocol, Sendable {
     private let client: any RestClientProtocol
     public init(client: any RestClientProtocol) {

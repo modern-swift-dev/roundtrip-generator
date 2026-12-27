@@ -240,7 +240,7 @@ struct ApiTypeSchemaGenerator {
                             )
                         }
 
-                        stringEnum.enumDeclaration(includeVisibility: true, includeGeneratedComment: false)
+                        stringEnum.enumDeclaration(includeVisibility: true)
                             .with(\.leadingTrivia, .docLineComment("/// The list of supported object types\n"))
                         Self.dynamicObjectTypeDeclaration(
                             context: swiftTypeName,

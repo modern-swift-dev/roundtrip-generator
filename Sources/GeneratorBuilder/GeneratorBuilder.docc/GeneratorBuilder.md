@@ -41,3 +41,7 @@ source.toString()
 - ``NewLine``
 - ``TextNode``
 - ``NodeList``
+
+### Generated Files
+
+- ``GeneratedFileOwnershipError``

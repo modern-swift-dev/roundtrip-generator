@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 import org.springframework.boot.gradle.plugin.SpringBootPlugin
 
 plugins {

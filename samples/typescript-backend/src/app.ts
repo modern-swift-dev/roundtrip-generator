@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: TypeScriptBackendGenerator.
 
 import express, { type Express } from "express";
 import {

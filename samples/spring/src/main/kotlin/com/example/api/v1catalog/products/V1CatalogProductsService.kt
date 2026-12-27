@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.api.v1catalog.products
 
 import com.example.api.GeneratedResponse

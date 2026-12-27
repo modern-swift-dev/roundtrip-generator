@@ -26,7 +26,6 @@ struct NextPageSupportGenerator {
             SwiftGeneratedSyntax.parse("next page client extension") {
                 try ExtensionDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     extension RestClientProtocol {
                         /// Loads the page at `next`, resolved against the base URL.
                         ///

@@ -24,7 +24,6 @@ struct EventStreamSupportGenerator {
             SwiftGeneratedSyntax.parse("event stream message") {
                 try StructDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     /// An event of a resumable event stream, with the last event ID the stream set before it.
                     public struct StreamMessage<Event: Sendable>: Sendable {
                         /// The event.
@@ -47,7 +46,6 @@ struct EventStreamSupportGenerator {
             SwiftGeneratedSyntax.parse("event stream decoding") {
                 try ExtensionDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     extension AsyncThrowingStream where Failure == any Error {
                         /// Maps server-sent events to elements, skipping the events `transform` returns `nil` for.
                         ///
@@ -81,7 +79,6 @@ struct EventStreamSupportGenerator {
             SwiftGeneratedSyntax.parse("event stream data decoding") {
                 try ExtensionDeclSyntax(
                     """
-                    // ☠️☠️☠️ This is generated code, modify at your own risk
                     extension ServerSentEvent {
                         /// Decodes the JSON event data.
                         ///

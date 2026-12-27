@@ -1,10 +1,10 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 import Foundation
 #if canImport(FoundationNetworking)
     import FoundationNetworking
 #endif
 import RoundTrip
 import RoundTripREST
-// ☠️☠️☠️ This is generated code, modify at your own risk
 /// An event of a resumable event stream, with the last event ID the stream set before it.
 public struct StreamMessage<Event: Sendable>: Sendable {
     /// The event.
@@ -20,7 +20,6 @@ public struct StreamMessage<Event: Sendable>: Sendable {
         self.id = id
     }
 }
-// ☠️☠️☠️ This is generated code, modify at your own risk
 extension AsyncThrowingStream where Failure == any Error {
     /// Maps server-sent events to elements, skipping the events `transform` returns `nil` for.
     ///
@@ -49,7 +48,6 @@ extension AsyncThrowingStream where Failure == any Error {
         return stream
     }
 }
-// ☠️☠️☠️ This is generated code, modify at your own risk
 extension ServerSentEvent {
     /// Decodes the JSON event data.
     ///

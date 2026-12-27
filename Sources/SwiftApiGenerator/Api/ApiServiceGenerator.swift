@@ -181,7 +181,7 @@ struct ApiServiceGenerator {
                 }
                 .with(
                     \.leadingTrivia,
-                    .newlines(2) + .lineComment("// ☠️☠️☠️ This is generated code, modify at your own risk\n") + .lineComment("// sourcery: AutoMockable\n"),
+                    .newlines(2) + .lineComment("// sourcery: AutoMockable\n"),
                 )
             }
 
@@ -222,7 +222,7 @@ struct ApiServiceGenerator {
                         ApiOperationGenerator(operation: operation).generateExecuteAsyncAwaitMethodSyntax()
                     }
                 }
-                .with(\.leadingTrivia, .newlines(2) + .lineComment("// ☠️☠️☠️ This is generated code, modify at your own risk\n"))
+                .with(\.leadingTrivia, .newlines(2))
             }
         }
 

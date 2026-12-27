@@ -34,7 +34,7 @@ public struct KotlinSpringBootGeneratedTextFile: Sendable, Equatable {
     /// Creates a file, removing trailing whitespace from each line and ending the text with a single newline.
     public init(relativePath: String, contents: String) {
         self.relativePath = relativePath
-        self.contents = GeneratedFiles.normalized(contents)
+        self.contents = GeneratedFiles.contents(contents, of: .springBoot)
     }
 
     /// Writes the file under a directory, creating intermediate directories.
@@ -42,7 +42,7 @@ public struct KotlinSpringBootGeneratedTextFile: Sendable, Equatable {
     /// - Parameters:
     ///   - directoryURL: The output directory.
     ///   - overwritePolicy: Whether an existing generated file may be replaced. Other existing files are never replaced.
-    /// - Throws: ``KotlinSpringBootGeneratedTextFileError``, or a file system error.
+    /// - Throws: ``KotlinSpringBootGeneratedTextFileError``, `GeneratedFileOwnershipError`, or a file system error.
     public func write(
         to directoryURL: URL,
         overwritePolicy: KotlinSpringBootGeneratedFileOverwritePolicy = .replaceManagedFiles,
@@ -52,6 +52,7 @@ public struct KotlinSpringBootGeneratedTextFile: Sendable, Equatable {
                 contents,
                 to: relativePath,
                 in: directoryURL,
+                generator: .springBoot,
                 replacesGeneratedFiles: overwritePolicy == .replaceManagedFiles,
             )
         } catch GeneratedFiles.Failure.invalidRelativePath {

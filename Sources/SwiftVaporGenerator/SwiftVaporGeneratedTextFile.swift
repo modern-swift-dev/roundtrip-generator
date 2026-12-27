@@ -41,7 +41,7 @@ public struct SwiftVaporGeneratedTextFile: Sendable, Equatable {
     /// `contents` if the file is to be replaced later.
     public init(relativePath: String, contents: String) {
         self.relativePath = relativePath
-        self.contents = GeneratedFiles.normalized(contents)
+        self.contents = GeneratedFiles.contents(contents, of: .vapor)
     }
 
     init(relativePath: String, syntax: SourceFileSyntax) {
@@ -52,7 +52,7 @@ public struct SwiftVaporGeneratedTextFile: Sendable, Equatable {
     /// Writes the file, replacing an existing one only if it is marked as generated.
     ///
     /// - Parameter directoryURL: The output directory.
-    /// - Throws: ``SwiftVaporGeneratedTextFileError``, or a file-system error.
+    /// - Throws: ``SwiftVaporGeneratedTextFileError``, `GeneratedFileOwnershipError`, or a file system error.
     public func write(to directoryURL: URL) throws {
         try write(to: directoryURL, overwritePolicy: .replaceManagedFiles)
     }
@@ -63,13 +63,14 @@ public struct SwiftVaporGeneratedTextFile: Sendable, Equatable {
     ///   - directoryURL: The output directory.
     ///   - overwritePolicy: Whether an existing generated file may be replaced. A file that is not marked
     ///     as generated is never replaced.
-    /// - Throws: ``SwiftVaporGeneratedTextFileError``, or a file-system error.
+    /// - Throws: ``SwiftVaporGeneratedTextFileError``, `GeneratedFileOwnershipError`, or a file system error.
     public func write(to directoryURL: URL, overwritePolicy: SwiftVaporGeneratedFileOverwritePolicy) throws {
         do {
             try GeneratedFiles.write(
                 contents,
                 to: relativePath,
                 in: directoryURL,
+                generator: .vapor,
                 replacesGeneratedFiles: overwritePolicy == .replaceManagedFiles,
             )
         } catch GeneratedFiles.Failure.invalidRelativePath {

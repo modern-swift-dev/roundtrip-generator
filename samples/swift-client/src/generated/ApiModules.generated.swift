@@ -1,3 +1,4 @@
+// ☠️☠️☠️ This is generated code, modify at your own risk
 #if canImport(Combine)
     import Combine
 #endif
@@ -7,7 +8,6 @@ import Foundation
 #endif
 import RoundTrip
 import RoundTripREST
-// ☠️☠️☠️ This is generated code, modify at your own risk
 /// ⚠️⚠️⚠️ use of @unchecked Sendable is done here because PassthroughSubject is not
 /// technically sendable, but is still completely thread-safe in the way it operates.
 ///

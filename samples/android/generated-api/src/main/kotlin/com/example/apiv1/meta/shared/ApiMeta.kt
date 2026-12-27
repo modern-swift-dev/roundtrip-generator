@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 package com.example.apiv1.meta.shared
 
 import kotlinx.serialization.Serializable

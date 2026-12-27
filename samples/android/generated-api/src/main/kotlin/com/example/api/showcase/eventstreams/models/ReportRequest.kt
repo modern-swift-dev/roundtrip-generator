@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 package com.example.api.showcase.eventstreams.models
 
 import com.example.api.StrictIntSerializer

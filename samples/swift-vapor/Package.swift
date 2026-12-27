@@ -1,5 +1,5 @@
 // swift-tools-version:6.4
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: SwiftVaporGenerator.
 import PackageDescription
 
 let package = Package(

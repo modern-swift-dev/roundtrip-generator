@@ -1,4 +1,4 @@
-// Generated code. Do not edit.
+// Generated code. Do not edit. Generator: SwiftVaporGenerator.
 import Vapor
 
 public func configure(

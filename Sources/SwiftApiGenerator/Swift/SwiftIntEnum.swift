@@ -34,28 +34,26 @@ struct SwiftIntEnum: BodyNode {
                 SwiftGeneratedSyntax.parse("int enum extension") {
                     try ExtensionDeclSyntax(
                         """
-                        // ☠️☠️☠️ This is generated code, modify at your own risk
                         \(raw: visibility.rawValue) extension \(raw: extensionName)
                         """,
                     ) {
-                        enumDeclaration(includeVisibility: false, includeGeneratedComment: false)
+                        enumDeclaration(includeVisibility: false)
                     }
                 },
             )
         }
 
-        return enumDeclaration(includeVisibility: true, includeGeneratedComment: true)
+        return enumDeclaration(includeVisibility: true)
     }
 
-    func enumDeclaration(includeVisibility: Bool, includeGeneratedComment: Bool) -> DeclSyntax {
+    func enumDeclaration(includeVisibility: Bool) -> DeclSyntax {
         let visibilityPrefix = includeVisibility ? "\(visibility.rawValue) " : ""
-        let generatedComment = includeGeneratedComment ? "// ☠️☠️☠️ This is generated code, modify at your own risk\n" : ""
 
         return DeclSyntax(
             SwiftGeneratedSyntax.parse("int enum") {
                 try EnumDeclSyntax(
                     """
-                    \(raw: generatedComment)\(raw: visibilityPrefix)enum \(raw: name): Int, Codable, CaseIterable, Sendable, Identifiable
+                    \(raw: visibilityPrefix)enum \(raw: name): Int, Codable, CaseIterable, Sendable, Identifiable
                     """,
                 ) {
                     for pair in values {
