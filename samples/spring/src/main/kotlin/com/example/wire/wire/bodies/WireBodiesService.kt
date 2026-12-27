@@ -2,8 +2,11 @@
 package com.example.wire.wire.bodies
 
 import com.example.wire.GeneratedResponse
+import com.example.wire.PatchableValue
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
+import com.example.wire.wire.bodies.models.NamedShape
+import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.datetime.LocalDate
@@ -92,6 +95,10 @@ interface WireBodiesService {
     suspend fun values(request: WireBodiesValuesRequest): GeneratedResponse<Values>
 
     suspend fun shape(request: WireBodiesShapeRequest): GeneratedResponse<Shape>
+
+    suspend fun names(request: WireBodiesNamesRequest): GeneratedResponse<Names>
+
+    suspend fun namedShape(request: WireBodiesNamedShapeRequest): GeneratedResponse<NamedShape>
 }
 
 @Fallback
@@ -212,5 +219,11 @@ class NotImplementedWireBodiesService : WireBodiesService {
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun shape(request: WireBodiesShapeRequest): GeneratedResponse<Shape> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun names(request: WireBodiesNamesRequest): GeneratedResponse<Names> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun namedShape(request: WireBodiesNamedShapeRequest): GeneratedResponse<NamedShape> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 }

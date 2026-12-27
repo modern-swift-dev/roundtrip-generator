@@ -9,7 +9,7 @@ extension ApiModelProperty {
 
     func kotlinProperty(options: KotlinGeneratorOptions) -> KotlinProperty {
         let name = propertyName.kotlinPropertyName
-        let needsSerialName = rawName != propertyName
+        let needsSerialName = rawName != name.trimmingCharacters(in: ["`"])
         let annotations = needsSerialName
             ? ["@SerialName(\(rawName.kotlinStringLiteral))"]
             : []

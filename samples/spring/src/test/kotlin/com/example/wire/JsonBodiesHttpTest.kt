@@ -117,6 +117,15 @@ class JsonBodiesHttpTest {
     fun aMapMayHoldNullsNextToBinaryData() = assertEchoes("binary/nullable-map", """{"a":"AQID","b":null}""")
 
     @Test
+    fun everyPropertyKeepsItsWireName() {
+        assertEchoes(
+            "names",
+            """{"created_at":"a","URL":"b","class":"c","owned_by":{"full_name":"d"},"phone_number":"e"}""",
+        )
+        assertEchoes("named-shape", """{"created_at":"a","size":{"radius":1.5},"kind":"circle"}""")
+    }
+
+    @Test
     fun theServiceReceivesTheValueRatherThanItsJson() {
         post("string", "\"a\\\"b\"")
         assertEquals("a\"b", received)

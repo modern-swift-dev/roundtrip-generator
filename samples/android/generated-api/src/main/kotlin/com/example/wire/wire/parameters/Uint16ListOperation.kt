@@ -1,0 +1,52 @@
+// Generated code. Do not edit.
+package com.example.wire.wire.parameters
+
+import com.example.api.ApiRequest
+import com.example.api.ApiRequestConvertible
+import com.example.api.ApiRequestPath
+import com.example.api.toApiFormValue
+import com.example.api.toApiPathSegment
+import com.example.api.toCookieHeader
+
+object Uint16ListOperation {
+    data class Request(
+        val inPath: List<UShort>,
+        val inQuery: List<UShort>,
+        val xInHeader: List<UShort>,
+        val inCookie: List<UShort>,
+    ) : ApiRequestConvertible {
+        override fun toApiRequest(): ApiRequest =
+            ApiRequest(
+                method = "GET",
+                path = requestPath(),
+                queryParameters = queryParameters(),
+                headers = headers(),
+                body = null,
+                bodyType = null,
+                contentType = null,
+                accept = "application/json",
+            )
+
+        private fun requestPath(): ApiRequestPath {
+            val path =
+                "/wire/parameters/uint16_list/{in_path}"
+                    .replace("{in_path}", inPath.toApiPathSegment())
+            return ApiRequestPath.Relative(path = path)
+        }
+
+        private fun queryParameters(): Map<String, String> {
+            val values = mutableMapOf<String, String>()
+            values["in_query"] = inQuery.toApiFormValue()
+            return values
+        }
+
+        private fun headers(): Map<String, String> {
+            val values = mutableMapOf<String, String>()
+            values["X-In-Header"] = xInHeader.toApiFormValue()
+            val cookies = mutableMapOf<String, String>()
+            cookies["in_cookie"] = inCookie.toApiFormValue()
+            cookies.toCookieHeader()?.let { values["Cookie"] = it }
+            return values
+        }
+    }
+}

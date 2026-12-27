@@ -16,6 +16,7 @@ func main() {
                 options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),
             ).write()
             try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")).write()
+            try KotlinAndroidApiPackageGenerator(package: .wireAndroid, options: .existingProject(basePackage: "com.example.wire", runtimePackage: "com.example.api")).write()
             print("Success!")
             return
         }
@@ -34,13 +35,18 @@ func main() {
             package: .catalogV1Kotlin,
             options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api", objCNamePrefix: "V1"),
         ).write()
+        try KotlinApiPackageGenerator(
+            package: .wireKotlin,
+            options: .existingProject(basePackage: "com.example.wire", runtimePackage: "com.example.api", objCNamePrefix: "Wire"),
+        ).write()
         try KotlinAndroidApiPackageGenerator(
             package: .globalAndroid,
             options: KotlinAndroidGeneratorOptions(generateKoinModule: true, generateMocks: true),
         ).write()
         try KotlinAndroidApiPackageGenerator(package: .catalogV1Android, options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api")).write()
+        try KotlinAndroidApiPackageGenerator(package: .wireAndroid, options: .existingProject(basePackage: "com.example.wire", runtimePackage: "com.example.api")).write()
         try KotlinSpringBootApiPackageGenerator(package: .globalSpring).write()
-        try KotlinSpringBootApiPackageGenerator(package: .springWire, options: .existingProject(basePackage: "com.example.wire")).write()
+        try KotlinSpringBootApiPackageGenerator(package: .wireSpring, options: .existingProject(basePackage: "com.example.wire")).write()
         try TypeScriptApiPackageGenerator(
             package: .globalTypeScript,
             options: TypeScriptGeneratorOptions(flavor: .tanStackQuery),

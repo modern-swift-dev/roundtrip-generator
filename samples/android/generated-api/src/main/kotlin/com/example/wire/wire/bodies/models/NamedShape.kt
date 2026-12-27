@@ -1,0 +1,76 @@
+// Generated code. Do not edit.
+package com.example.wire.wire.bodies.models
+
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.buildClassSerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonClassDiscriminator
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.encodeToJsonElement
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+// Generated code. Modify at your own risk.
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable(with = NamedShape.Serializer::class)
+@JsonClassDiscriminator("kind")
+sealed class NamedShape {
+    @SerialName("circle")
+    @Serializable
+    data class Circle(
+        @SerialName("created_at")
+        val createdAt: String,
+        @SerialName("size")
+        val payload: CircleSize,
+    ) : NamedShape()
+
+
+    object Serializer : KSerializer<NamedShape> {
+        override val descriptor: SerialDescriptor = buildClassSerialDescriptor("NamedShape")
+
+        private fun JsonElement.withoutObjectType(): JsonObject =
+            JsonObject(jsonObject.toMutableMap().apply {
+                remove("kind")
+                val alternatePayload = remove("extra")
+                if ("size" !in this && alternatePayload != null) {
+                    put("size", alternatePayload)
+                }
+            })
+
+        private fun JsonElement.withObjectType(objectType: String): JsonObject =
+            JsonObject(jsonObject.toMutableMap().apply {
+                put("kind", JsonPrimitive(objectType))
+            })
+
+        override fun deserialize(decoder: Decoder): NamedShape {
+            val jsonDecoder = decoder as? JsonDecoder
+                ?: throw SerializationException("NamedShape can only be decoded from JSON")
+            val element = jsonDecoder.decodeJsonElement()
+            val objectType = element.jsonObject["kind"]?.jsonPrimitive?.contentOrNull
+            return when (objectType) {
+                "circle" -> jsonDecoder.json.decodeFromJsonElement(Circle.serializer(), element.withoutObjectType())
+                else -> throw SerializationException("Unknown NamedShape discriminator: $objectType")
+            }
+        }
+
+        override fun serialize(encoder: Encoder, value: NamedShape) {
+            val jsonEncoder = encoder as? JsonEncoder
+                ?: throw SerializationException("NamedShape can only be encoded to JSON")
+            when (value) {
+                is Circle -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(Circle.serializer(), value).withObjectType("circle"))
+            }
+        }
+    }
+}

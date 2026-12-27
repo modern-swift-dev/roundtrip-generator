@@ -1128,7 +1128,7 @@ extension ApiModelProperty {
     func kotlinSpringBootProperty(options: KotlinSpringBootGeneratorOptions)
         -> KotlinSpringBootProperty {
         let name = propertyName.kotlinSpringBootPropertyName
-        let needsSerialName = rawName != propertyName
+        let needsSerialName = rawName != name.trimmingCharacters(in: ["`"])
         let patchable = dataType.isKotlinSpringBootPatchableValue
         let serialNameAnnotations =
             needsSerialName ? ["@SerialName(\(rawName.kotlinSpringBootStringLiteral))"] : []

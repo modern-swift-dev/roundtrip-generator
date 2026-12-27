@@ -1452,7 +1452,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/swift-client-tests`: hand-written HTTP and WebSocket tests of the Swift client sample (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
-- `samples/spring`: Kotlin Spring Boot server project. Its `com.example.wire` package is a second contract, `samples/cli/src/SpringWire.swift`, that only the tests serve: they send every kind of body and parameter value to it and compare the raw HTTP exchange.
+- `samples/spring`: Kotlin Spring Boot server project. Its `com.example.wire` package, which the two Kotlin client samples have as well, is a second contract, `samples/cli/src/Wire.swift`, that only the tests use: they send every kind of body and parameter value and compare the raw HTTP exchange.
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
 - `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
@@ -1468,6 +1468,10 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 Generated Swift clients and Vapor servers used to cut JSON dates to whole seconds and to write UUIDs in upper case. After regenerating, the text on the wire changes: `2026-12-24T10:20:40Z` becomes `2026-12-24T10:20:40.123Z`, and `3F2A9C1E-…` becomes `3f2a9c1e-…`. Check peers that compare these as text or cannot read a fraction, such as a client whose `JSONDecoder` uses `.iso8601` on an older platform. See [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire).
 
 Generated Swift clients now require roundtrip-swift 2.2.0.
+
+### Kotlin targets keep every wire name
+
+The Kotlin Multiplatform, Android and Spring Boot targets used to lose the wire name of a property whose contract gives the same `rawName` and `propertyName`, when Kotlin spells that name differently: `created_at` was sent as `createdAt`, and `created_at` was ignored when received. The wire name is now always kept. If you generate both a Kotlin client and a Spring Boot server from such a contract, regenerate and deploy them together.
 
 ### Spring Boot accepts every valid parameter value
 

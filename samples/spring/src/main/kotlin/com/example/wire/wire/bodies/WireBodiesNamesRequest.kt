@@ -1,0 +1,9 @@
+// Generated code. Do not edit.
+package com.example.wire.wire.bodies
+
+import com.example.wire.PatchableValue
+import com.example.wire.wire.bodies.models.Names
+
+data class WireBodiesNamesRequest(
+    val body: Names,
+)

@@ -2,15 +2,19 @@ import Foundation
 import GeneratorModels
 
 extension ApiPackage {
-    /// Operations that only the Spring Boot sample's tests call: they send every kind of value a contract allows and
-    /// compare the raw HTTP exchange. The sample's own application does not serve them.
-    static let springWire = ApiPackage(
+    /// Operations that only the tests of the Kotlin samples call: they send every kind of value a contract allows and
+    /// compare the raw HTTP exchange. The Spring sample's own application does not serve them.
+    private static let wire = ApiPackage(
         name: "Wire",
         targetDirUrl: globalSpring.targetDirUrl,
         modules: [
             ApiModule(name: "Wire", definitions: [.wireBodies, .wireParameters])
         ],
     )
+
+    static let wireSpring = wire.output(to: globalSpring.targetDirUrl)
+    static let wireKotlin = wire.output(to: catalogV1Kotlin.targetDirUrl)
+    static let wireAndroid = wire.output(to: catalogV1Android.targetDirUrl)
 }
 
 private extension ApiService {
@@ -43,8 +47,31 @@ private extension ApiService {
             objectTypes: [("circle", "circle", circle.asRef)],
             supportGarbage: false,
         )
+        let owner = ApiTypeSchema.object(
+            typeName: "NameOwner",
+            properties: [ApiModelProperty(rawName: "full_name", propertyName: "full_name", dataType: .string())],
+        )
+        let created = ApiModelProperty(rawName: "created_at", propertyName: "created_at", dataType: .string())
+        let names = ApiTypeSchema.object(
+            typeName: "Names",
+            properties: [
+                created,
+                ApiModelProperty(rawName: "URL", propertyName: "URL", dataType: .string()),
+                ApiModelProperty(rawName: "class", propertyName: "class", dataType: .string()),
+                ApiModelProperty(rawName: "owned_by", propertyName: "owned_by", dataType: owner),
+                ApiModelProperty(rawName: "phone_number", propertyName: "phone_number", dataType: ApiTypeSchema.string().asPatchable)
+            ],
+        )
+        let namedShape = ApiTypeSchema.dynamicObject(
+            typeName: "NamedShape",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "size",
+            objectTypes: [("circle", "circle", circle.asRef)],
+            supportGarbage: false,
+            extraProperties: [created],
+        )
         func echo(_ name: String, _ path: String, _ type: ApiTypeSchema) -> ApiOperation {
-            .post(name: name, path: .relative("/wire/bodies/\(path)"), security: .unsecured, request: type, response: type)
+            .post(name: name, path: .relative("/wire/bodies/\(path)"), security: .unsecured, request: type, response: type, acceptableStatuses: [200])
         }
         return ApiService(
             name: "Bodies",
@@ -57,9 +84,11 @@ private extension ApiService {
             } + [
                 echo("binaryNullableMap", "binary/nullable-map", .keyedByString(.binary, isOptional: true)),
                 echo("values", "values", object.asRef),
-                echo("shape", "shape", shape.asRef)
+                echo("shape", "shape", shape.asRef),
+                echo("names", "names", names.asRef),
+                echo("namedShape", "named-shape", namedShape.asRef)
             ],
-            references: [level, object, circle, shape],
+            references: [level, object, circle, shape, names, namedShape],
         )
     }()
 

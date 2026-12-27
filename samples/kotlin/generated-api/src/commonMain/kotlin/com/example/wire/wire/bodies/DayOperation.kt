@@ -1,0 +1,37 @@
+// Generated code. Do not edit.
+@file:OptIn(ExperimentalObjCName::class)
+
+package com.example.wire.wire.bodies
+
+import com.example.api.ApiRequest
+import com.example.api.ApiRequestConvertible
+import com.example.api.ApiRequestPath
+import io.ktor.util.reflect.typeInfo
+import kotlinx.datetime.LocalDate
+import kotlin.experimental.ExperimentalObjCName
+import kotlin.native.ObjCName
+
+@ObjCName("WireWireBodiesDayOperation")
+object DayOperation {
+    data class Request(
+        val body: LocalDate,
+    ) : ApiRequestConvertible {
+        override fun toApiRequest(): ApiRequest =
+            ApiRequest(
+                method = "POST",
+                path = requestPath(),
+                queryParameters = queryParameters(),
+                headers = headers(),
+                body = body,
+                bodyType = typeInfo<LocalDate>(),
+                contentType = "application/json",
+                accept = "application/json",
+            )
+
+        private fun requestPath(): ApiRequestPath = ApiRequestPath.Relative(path = "/wire/bodies/day")
+
+        private fun queryParameters(): Map<String, String> = emptyMap()
+
+        private fun headers(): Map<String, String> = emptyMap()
+    }
+}
