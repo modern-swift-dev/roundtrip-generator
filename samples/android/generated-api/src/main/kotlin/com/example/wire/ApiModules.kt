@@ -7,16 +7,20 @@ import com.example.wire.wire.bodies.WireBodiesApi
 import com.example.wire.wire.bodies.WireBodiesApiService
 import com.example.wire.wire.parameters.WireParametersApi
 import com.example.wire.wire.parameters.WireParametersApiService
+import com.example.wire.wire.streams.WireStreamsApi
+import com.example.wire.wire.streams.WireStreamsApiService
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 
 data class WireApiModule(
     val bodiesApi: WireBodiesApi,
     val parametersApi: WireParametersApi,
+    val streamsApi: WireStreamsApi,
 ) {
     constructor(client: RestClient) : this(
         bodiesApi = WireBodiesApiService(client = client),
         parametersApi = WireParametersApiService(client = client),
+        streamsApi = WireStreamsApiService(client = client),
     )
 }
 

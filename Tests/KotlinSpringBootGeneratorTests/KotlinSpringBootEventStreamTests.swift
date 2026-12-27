@@ -71,9 +71,8 @@ struct KotlinSpringBootEventStreamTests {
         #expect(event.contains("import com.example.api.ByteArrayBase64Serializer"))
         #expect(event.contains("""
             data class Chunk(
-                @Serializable(with = ByteArrayBase64Serializer::class)
-                val data: ByteArray,
-            ) : LiveFeedWatchEvent
+                val data: Base64ByteArray,
+            ) : LiveFeedWatchEvent {
         """))
         #expect(event.contains(
             #"is Chunk -> GeneratedWireEvent("chunk", json.encodeToJsonElement(ByteArrayBase64Serializer, data))"#,

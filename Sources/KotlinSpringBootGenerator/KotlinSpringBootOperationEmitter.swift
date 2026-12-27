@@ -107,15 +107,13 @@ struct KotlinSpringBootOperationEmitter {
             guard let dataType = event.dataType else {
                 return "\(header)\n    data object \(event.kotlinSpringBootTypeName) : \(typeName)"
             }
-            let serializerAnnotation = dataType.usesDirectKotlinSpringBootByteArraySerializer
-                ? "\n        @Serializable(with = ByteArrayBase64Serializer::class)"
-                : ""
-            return """
-            \(header)
-                data class \(event.kotlinSpringBootTypeName)(\(serializerAnnotation)
-                    val data: \(dataType.kotlinSpringBootTypeName(options: options).declaration),
-                ) : \(typeName)
-            """
+            let declaration = KotlinSpringBootDataClass(
+                name: event.kotlinSpringBootTypeName,
+                properties: [KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options)],
+                interfaces: [typeName],
+                includeGeneratedComment: false,
+            )
+            return "\(header)\n\(declaration.toString().prepad(1))"
         }
         .joined(separator: "\n\n")
         let wireEvents = stream.events.map { event in
@@ -123,9 +121,7 @@ struct KotlinSpringBootOperationEmitter {
             guard let dataType = event.dataType else {
                 return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name))"
             }
-            let serializer = dataType.usesDirectKotlinSpringBootByteArraySerializer
-                ? "ByteArrayBase64Serializer"
-                : "serializer<\(dataType.kotlinSpringBootTypeName(options: options).declaration)>()"
+            let serializer = dataType.kotlinSpringBootSerializer(options: options).expression
             return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name), json.encodeToJsonElement(\(serializer), data))"
         }
         .joined(separator: "\n            ")
@@ -137,12 +133,8 @@ struct KotlinSpringBootOperationEmitter {
         imports.formUnion(runtimeImports(["GeneratedStreamEvent", "GeneratedWireEvent"]))
         for dataType in stream.events.compactMap(\.dataType) {
             imports.formUnion(importsProvider(dataType, packageName))
-            imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
-            if dataType.usesDirectKotlinSpringBootByteArraySerializer {
-                imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"]))
-            } else {
-                imports.insert("kotlinx.serialization.serializer")
-            }
+            imports.formUnion(KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options).imports)
+            imports.formUnion(dataType.kotlinSpringBootSerializer(options: options).imports)
         }
         let body = """
         @Serializable
@@ -178,23 +170,15 @@ struct KotlinSpringBootOperationEmitter {
             guard let dataType = message.dataType else {
                 return "\(header)\n    data object \(message.kotlinSpringBootTypeName) : \(typeName)"
             }
-            let serializerAnnotation = dataType.usesDirectKotlinSpringBootByteArraySerializer
-                ? "\n        @Serializable(with = ByteArrayBase64Serializer::class)"
-                : ""
-            return """
-            \(header)
-                data class \(message.kotlinSpringBootTypeName)(\(serializerAnnotation)
-                    val data: \(dataType.kotlinSpringBootTypeName(options: options).declaration),
-                ) : \(typeName)
-            """
+            let declaration = KotlinSpringBootDataClass(
+                name: message.kotlinSpringBootTypeName,
+                properties: [KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options)],
+                interfaces: [typeName],
+                includeGeneratedComment: false,
+            )
+            return "\(header)\n\(declaration.toString().prepad(1))"
         }
         .joined(separator: "\n\n")
-    }
-
-    private func messageSerializer(_ dataType: ApiTypeSchema) -> String {
-        dataType.usesDirectKotlinSpringBootByteArraySerializer
-            ? "ByteArrayBase64Serializer"
-            : "serializer<\(dataType.kotlinSpringBootTypeName(options: options).declaration)>()"
     }
 
     private func messageImports(_ messages: [ApiChannelMessage], runtimeTypes: [String]) -> [String] {
@@ -206,12 +190,8 @@ struct KotlinSpringBootOperationEmitter {
         imports.formUnion(runtimeImports(runtimeTypes))
         for dataType in messages.compactMap(\.dataType) {
             imports.formUnion(importsProvider(dataType, packageName))
-            imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
-            if dataType.usesDirectKotlinSpringBootByteArraySerializer {
-                imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"]))
-            } else {
-                imports.insert("kotlinx.serialization.serializer")
-            }
+            imports.formUnion(KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options).imports)
+            imports.formUnion(dataType.kotlinSpringBootSerializer(options: options).imports)
         }
         return Array(imports)
     }
@@ -223,7 +203,7 @@ struct KotlinSpringBootOperationEmitter {
             guard let dataType = message.dataType else {
                 return "\(name) -> \(message.kotlinSpringBootTypeName)"
             }
-            return "\(name) -> \(message.kotlinSpringBootTypeName)(json.decodeFromJsonElement(\(messageSerializer(dataType)), message.requireData()))"
+            return "\(name) -> \(message.kotlinSpringBootTypeName)(json.decodeFromJsonElement(\(dataType.kotlinSpringBootSerializer(options: options).expression), message.requireData()))"
         }
         .joined(separator: "\n                ")
         let body = """
@@ -257,7 +237,7 @@ struct KotlinSpringBootOperationEmitter {
             guard let dataType = message.dataType else {
                 return "is \(message.kotlinSpringBootTypeName) -> GeneratedWireMessage(\(name))"
             }
-            return "is \(message.kotlinSpringBootTypeName) -> GeneratedWireMessage(\(name), json.encodeToJsonElement(\(messageSerializer(dataType)), data))"
+            return "is \(message.kotlinSpringBootTypeName) -> GeneratedWireMessage(\(name), json.encodeToJsonElement(\(dataType.kotlinSpringBootSerializer(options: options).expression), data))"
         }
         .joined(separator: "\n            ")
         let body = """
@@ -691,6 +671,7 @@ struct KotlinSpringBootOperationEmitter {
                                 nullable: false,
                                 defaultValue: nil,
                                 annotations: [],
+                                holdsBinary: type.holdsKotlinSpringBootBinary,
                             ),
                             dataType: type,
                             parameterType: nil,
@@ -704,6 +685,7 @@ struct KotlinSpringBootOperationEmitter {
                         property: KotlinSpringBootProperty(
                             name: "body", typeName: .init("ByteArray"), nullable: false, defaultValue: nil,
                             annotations: [],
+                            holdsBinary: true,
                         ),
                         dataType: nil,
                         parameterType: nil,
@@ -798,7 +780,7 @@ struct KotlinSpringBootOperationEmitter {
     ) -> String {
         let propertyName = item.property.name
         if propertyName == "body", case let .json(type?) = operation.request {
-            return "GeneratedJson.decodeBody(\(type.kotlinSpringBootBodySerializer(options: options).expression), body, servletRequest)"
+            return "GeneratedJson.decodeBody(\(type.kotlinSpringBootSerializer(options: options).expression), body, servletRequest)"
         }
         guard propertyName == "body",
               case let .multiPart(parts) = operation.request else {
@@ -940,7 +922,7 @@ struct KotlinSpringBootOperationEmitter {
             case let .binary(mimeType):
                 "GeneratedResponseEntityEncoder.binary(serviceResponse, MediaType.parseMediaType(\(mimeType.kotlinSpringBootStringLiteral)), validStatusCodes = \(validStatusCodes))"
             case let .json(type):
-                "GeneratedResponseEntityEncoder.json(serviceResponse, \(type?.kotlinSpringBootBodySerializer(options: options).expression ?? "serializer<Unit>()"), validStatusCodes = \(validStatusCodes))"
+                "GeneratedResponseEntityEncoder.json(serviceResponse, \(type?.kotlinSpringBootSerializer(options: options).expression ?? "serializer<Unit>()"), validStatusCodes = \(validStatusCodes))"
             case let .eventStream(stream):
                 "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, validStatusCodes = \(validStatusCodes))"
             case .messageChannel:
@@ -1060,6 +1042,9 @@ struct KotlinSpringBootOperationEmitter {
         var imports: Set<String> = []
         for item in properties {
             imports.formUnion(item.property.imports)
+            if item.property.holdsBinary {
+                imports.formUnion(runtimeImports(["apiContentEquals", "apiContentHashCode"]))
+            }
             imports.formUnion(importsProvider(item.dataType, packageName))
             if let parameterType = item.parameterType {
                 imports.formUnion(parameterImportsProvider(parameterType, packageName))
@@ -1162,10 +1147,10 @@ struct KotlinSpringBootOperationEmitter {
         for operation in routableOperations {
             if case let .json(type?) = operation.request {
                 imports.formUnion(runtimeImports(["GeneratedJson"]))
-                imports.formUnion(type.kotlinSpringBootBodySerializer(options: options).imports)
+                imports.formUnion(type.kotlinSpringBootSerializer(options: options).imports)
             }
             if case let .json(type) = operation.response {
-                imports.formUnion(type?.kotlinSpringBootBodySerializer(options: options).imports ?? ["kotlinx.serialization.serializer"])
+                imports.formUnion(type?.kotlinSpringBootSerializer(options: options).imports ?? ["kotlinx.serialization.serializer"])
             }
             imports.formUnion(importsProvider(operation.request.dataType, packageName))
             imports.formUnion(importsProvider(operation.response.dataType, packageName))

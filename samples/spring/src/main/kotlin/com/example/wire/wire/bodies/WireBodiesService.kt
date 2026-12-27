@@ -2,7 +2,10 @@
 package com.example.wire.wire.bodies
 
 import com.example.wire.GeneratedResponse
+import com.example.wire.LocalizedData
 import com.example.wire.PatchableValue
+import com.example.wire.wire.bodies.models.Binaries
+import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
@@ -91,6 +94,14 @@ interface WireBodiesService {
     suspend fun levelMap(request: WireBodiesLevelMapRequest): GeneratedResponse<Map<String, Level>>
 
     suspend fun binaryNullableMap(request: WireBodiesBinaryNullableMapRequest): GeneratedResponse<Map<String, ByteArray?>>
+
+    suspend fun binaryLists(request: WireBodiesBinaryListsRequest): GeneratedResponse<Map<String, List<ByteArray>>>
+
+    suspend fun binaryLocalized(request: WireBodiesBinaryLocalizedRequest): GeneratedResponse<LocalizedData<ByteArray>>
+
+    suspend fun binaries(request: WireBodiesBinariesRequest): GeneratedResponse<Binaries>
+
+    suspend fun binaryPayload(request: WireBodiesBinaryPayloadRequest): GeneratedResponse<BinaryPayload>
 
     suspend fun values(request: WireBodiesValuesRequest): GeneratedResponse<Values>
 
@@ -213,6 +224,18 @@ class NotImplementedWireBodiesService : WireBodiesService {
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun binaryNullableMap(request: WireBodiesBinaryNullableMapRequest): GeneratedResponse<Map<String, ByteArray?>> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun binaryLists(request: WireBodiesBinaryListsRequest): GeneratedResponse<Map<String, List<ByteArray>>> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun binaryLocalized(request: WireBodiesBinaryLocalizedRequest): GeneratedResponse<LocalizedData<ByteArray>> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun binaries(request: WireBodiesBinariesRequest): GeneratedResponse<Binaries> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun binaryPayload(request: WireBodiesBinaryPayloadRequest): GeneratedResponse<BinaryPayload> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun values(request: WireBodiesValuesRequest): GeneratedResponse<Values> =

@@ -11,13 +11,12 @@ extension KotlinOperationEmitter {
             guard let dataType = event.dataType else {
                 return "data object \(event.kotlinTypeName) : Event"
             }
-            return Block {
-                "data class \(event.kotlinTypeName)("
-                Indentation {
-                    "val data: \(dataType.kotlinTypeDeclaration(mappings: options.typeMappings)),"
-                }
-                ") : Event"
-            }
+            return KotlinDataClass(
+                name: event.kotlinTypeName,
+                properties: [dataProperty(dataType)],
+                interfaces: ["Event"],
+                includeGeneratedComment: false,
+            )
             .toString()
         }
         return Block {

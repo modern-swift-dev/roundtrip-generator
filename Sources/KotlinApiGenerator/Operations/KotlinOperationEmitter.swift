@@ -148,11 +148,15 @@ struct KotlinOperationEmitter {
         return operation.clientAcceptableStatuses.filter { !$0.isHttpBodylessStatus }
     }
 
-    /// The `ApiResponseType` that decodes a JSON body of `dataType`. A bare `ByteArray` is a base64 string in
-    /// JSON, which the serializer kotlinx.serialization derives for `ByteArray` does not read.
+    /// The serializer of a whole JSON value that holds binary data; nil for any other value.
+    func binarySerializer(_ dataType: ApiTypeSchema) -> (expression: String, imports: Set<String>)? {
+        dataType.kotlinBinarySerializer(mappings: options.typeMappings, runtimePackage: options.runtimePackage)
+    }
+
+    /// The `ApiResponseType` that decodes a JSON body of `dataType`.
     func responseTypeExpression(_ dataType: ApiTypeSchema, mimeType: String) -> String {
         let typeDeclaration = dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
-        let serializer = dataType.usesDirectKotlinByteArraySerializer ? "ByteArrayBase64Serializer" : "serializer()"
+        let serializer = binarySerializer(dataType)?.expression ?? "serializer()"
         return "ApiResponseType<\(typeDeclaration)>(typeName = \(typeDeclaration.kotlinStringLiteral), mimeType = \(mimeType.kotlinStringLiteral), serializer = \(serializer))"
     }
 
@@ -317,89 +321,29 @@ struct KotlinOperationEmitter {
     }
 
     private func binaryRequestEqualityMembers() -> String {
-        guard operation.request.isBinary else {
+        guard holdsBinaryBody else {
             return ""
         }
-        let properties = requestComparableProperties()
-        return [
-            requestEqualsFunction(properties: properties),
-            requestHashCodeFunction(properties: properties)
-        ]
+        let runtimePathProperty = operation.path.isRuntime ? [KotlinProperty(name: "requestUrl", typeName: KotlinTypeName("String"))] : []
+        let parameterProperties = operation.expandedParameters.map { parameter in
+            KotlinProperty(
+                name: parameter.propertyName.kotlinPropertyName,
+                typeName: KotlinTypeName(parameter.dataType.kotlinOperationTypeDeclaration(mappings: options.typeMappings)),
+                nullable: !parameter.isRequired || isGeneratedApiKeyParameter(parameter),
+            )
+        }
+        let bodyProperty = KotlinProperty(name: "body", typeName: KotlinTypeName("ByteArray"), holdsBinary: true)
+        let lastEventIdProperty = isResumableEventStream ? [KotlinProperty(name: "lastEventId", typeName: KotlinTypeName("String"), nullable: true)] : []
+        return kotlinContentEqualityMembers(
+            className: "Request",
+            properties: runtimePathProperty + parameterProperties + [bodyProperty] + lastEventIdProperty,
+        )
         .joined(separator: "\n\n")
     }
 
-    private func requestComparableProperties() -> [(
-        name: String,
-        nullable: Bool,
-        isByteArray: Bool,
-    )] {
-        let runtimePathProperty = operation.path.isRuntime
-            ? [(name: "requestUrl", nullable: false, isByteArray: false)] : []
-        let parameterProperties = operation.expandedParameters.map { parameter in
-            (
-                name: parameter.propertyName.kotlinPropertyName,
-                nullable: !parameter.isRequired || isGeneratedApiKeyParameter(parameter),
-                isByteArray: false,
-            )
-        }
-        let lastEventIdProperty = isResumableEventStream ? [(name: "lastEventId", nullable: true, isByteArray: false)] : []
-        return runtimePathProperty + parameterProperties + [(name: "body", nullable: false, isByteArray: true)] + lastEventIdProperty
-    }
-
-    private func requestEqualsFunction(
-        properties: [(name: String, nullable: Bool, isByteArray: Bool)],
-    ) -> String {
-        Block {
-            "override fun equals(other: Any?): Boolean {"
-            Indentation {
-                "if (this === other) return true"
-                "if (other !is Request) return false"
-                for property in properties {
-                    if property.isByteArray {
-                        "if (!\(property.name).contentEquals(other.\(property.name))) return false"
-                    } else {
-                        "if (\(property.name) != other.\(property.name)) return false"
-                    }
-                }
-                "return true"
-            }
-            "}"
-        }
-        .toString()
-    }
-
-    private func requestHashCodeFunction(
-        properties: [(name: String, nullable: Bool, isByteArray: Bool)],
-    ) -> String {
-        guard let firstProperty = properties.first else {
-            return "override fun hashCode(): Int = 0"
-        }
-        let remainingProperties = properties.dropFirst()
-        return Block {
-            "override fun hashCode(): Int {"
-            Indentation {
-                "var result = \(requestHashCodeExpression(firstProperty))"
-                for property in remainingProperties {
-                    "result = 31 * result + \(requestHashCodeExpression(property))"
-                }
-                "return result"
-            }
-            "}"
-        }
-        .toString()
-    }
-
-    private func requestHashCodeExpression(
-        _ property: (name: String, nullable: Bool, isByteArray: Bool),
-    ) -> String {
-        if property.isByteArray {
-            return property.nullable
-                ? "(\(property.name)?.contentHashCode() ?: 0)"
-                : "\(property.name).contentHashCode()"
-        }
-        return property.nullable
-            ? "(\(property.name)?.hashCode() ?: 0)"
-            : "\(property.name).hashCode()"
+    /// Whether `==` would compare the request's body by identity.
+    var holdsBinaryBody: Bool {
+        operation.request.isBinary || operation.request.dataType?.holdsKotlinBinary == true
     }
 
     private func multipartSetters() -> String {
@@ -425,15 +369,26 @@ struct KotlinOperationEmitter {
         .toString()
     }
 
+    /// The JSON of a request body that holds binary data, and what it imports; nil for any other body. Ktor would choose
+    /// the serializer by the type of the body, which cannot say that binary data is base64.
+    var jsonBinaryBody: (expression: String, imports: Set<String>)? {
+        operation.request.dataType.flatMap(binarySerializer).map { serializer in
+            (
+                "Json.encodeToJsonElement(\(serializer.expression), body)",
+                serializer.imports.union(["kotlinx.serialization.json.Json", "kotlinx.serialization.json.JsonElement"])
+            )
+        }
+    }
+
     private func apiRequestConvertible() -> String {
         let body: String
         if case let .multiPart(parts) = operation.request {
             let required = parts.filter { !operation.optionalMultipartParts.contains($0) }.map(\.kotlinStringLiteral)
             body = required.isEmpty ? "body" : "body.requireParts(\(required.joined(separator: ", ")))"
         } else {
-            body = operation.request.hasBody ? "body" : "null"
+            body = operation.request.hasBody ? jsonBinaryBody?.expression ?? "body" : "null"
         }
-        let bodyType = operation.request.bodyTypeExpression(options: options)
+        let bodyType = jsonBinaryBody == nil ? operation.request.bodyTypeExpression(options: options) : "typeInfo<JsonElement>()"
         let contentType = operation.request.hasBody ? operation.request.mimeType.map(\.kotlinStringLiteral) ?? "null" : "null"
         return Block {
             "override fun toApiRequest(): ApiRequest ="

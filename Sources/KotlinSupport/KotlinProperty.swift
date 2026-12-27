@@ -1,4 +1,5 @@
 import Foundation
+import GeneratorModels
 
 package struct KotlinProperty: Hashable {
     package var mutable: Bool
@@ -9,6 +10,8 @@ package struct KotlinProperty: Hashable {
     package var annotations: [String]
     package var modifiers: [String]
     package var additionalImports: Set<String>
+    /// Whether the value is or holds binary data, which `==` compares by identity.
+    package var holdsBinary: Bool
 
     package init(
         mutable: Bool = false,
@@ -19,6 +22,7 @@ package struct KotlinProperty: Hashable {
         annotations: [String] = [],
         modifiers: [String] = [],
         additionalImports: Set<String> = [],
+        holdsBinary: Bool = false,
     ) {
         self.mutable = mutable
         self.name = name
@@ -28,6 +32,34 @@ package struct KotlinProperty: Hashable {
         self.annotations = annotations
         self.modifiers = modifiers
         self.additionalImports = additionalImports
+        self.holdsBinary = holdsBinary
+    }
+
+    /// A property of a serializable class that has the JSON of `dataType`.
+    package init(
+        name: String,
+        dataType: ApiTypeSchema,
+        mappings: [KotlinTypeMapping],
+        runtimePackage: String,
+        nullable: Bool = false,
+        defaultValue: String? = nil,
+        annotations: [String] = [],
+        additionalImports: Set<String> = [],
+    ) {
+        self.init(
+            name: name,
+            typeName: KotlinTypeEmitter(
+                dataType: dataType,
+                mappings: mappings,
+                serializablePropertyRuntimePackage: runtimePackage,
+            ).typeName,
+            nullable: nullable,
+            defaultValue: defaultValue,
+            annotations: annotations,
+            additionalImports: additionalImports
+                .union(dataType.holdsKotlinBinary ? kotlinContentEqualityImports(runtimePackage: runtimePackage) : []),
+            holdsBinary: dataType.holdsKotlinBinary,
+        )
     }
 
     package var imports: Set<String> {
@@ -46,28 +78,5 @@ package struct KotlinProperty: Hashable {
         }
 
         return (annotations + [propertyDeclaration]).joined(separator: "\n")
-    }
-
-    package var isDirectByteArray: Bool {
-        typeName.declaration == "ByteArray"
-    }
-
-    package var hashCodeExpression: String {
-        if isDirectByteArray {
-            return nullable ? "(\(name)?.contentHashCode() ?: 0)" : "\(name).contentHashCode()"
-        }
-        return nullable ? "(\(name)?.hashCode() ?: 0)" : "\(name).hashCode()"
-    }
-
-    package func byteArrayEqualityExpression(otherPrefix: String, otherValueName: String) -> String {
-        if !nullable {
-            return "if (!\(name).contentEquals(\(otherPrefix).\(name))) return false"
-        }
-        return """
-        val \(otherValueName) = \(otherPrefix).\(name)
-        if (\(name) == null) {
-            if (\(otherValueName) != null) return false
-        } else if (\(otherValueName) == null || !\(name).contentEquals(\(otherValueName))) return false
-        """
     }
 }

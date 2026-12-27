@@ -8,9 +8,14 @@ import com.example.api.ApiRequestPath
 import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.ByteArrayBase64Serializer
+import com.example.api.LocalizedData
 import com.example.api.PatchableValue
 import com.example.api.RestClient
 import com.example.api.apiBodySerializer
+import com.example.api.apiContentEquals
+import com.example.api.apiContentHashCode
+import com.example.wire.wire.bodies.models.Binaries
+import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
@@ -19,6 +24,9 @@ import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.serializer
 import kotlin.time.Instant
 
@@ -171,6 +179,22 @@ interface WireBodiesApi {
         body: Map<String, ByteArray?>,
     ): ApiOperationResult<Map<String, ByteArray?>>
 
+    suspend fun binaryLists(
+        body: Map<String, List<ByteArray>>,
+    ): ApiOperationResult<Map<String, List<ByteArray>>>
+
+    suspend fun binaryLocalized(
+        body: LocalizedData<ByteArray>,
+    ): ApiOperationResult<LocalizedData<ByteArray>>
+
+    suspend fun binaries(
+        body: Binaries,
+    ): ApiOperationResult<Binaries>
+
+    suspend fun binaryPayload(
+        body: BinaryPayload,
+    ): ApiOperationResult<BinaryPayload>
+
     suspend fun values(
         body: Values,
     ): ApiOperationResult<Values>
@@ -308,7 +332,7 @@ class WireBodiesApiService(
         val request = BinaryListOperation.Request(body = body)
         return client.execute(
             request = request,
-            responseType = ApiResponseType<List<ByteArray>>(typeName = "List<ByteArray>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<List<ByteArray>>(typeName = "List<ByteArray>", mimeType = "application/json", serializer = ListSerializer(ByteArrayBase64Serializer)),
             validStatusCodes = setOf(200),
         )
     }
@@ -319,7 +343,7 @@ class WireBodiesApiService(
         val request = BinaryMapOperation.Request(body = body)
         return client.execute(
             request = request,
-            responseType = ApiResponseType<Map<String, ByteArray>>(typeName = "Map<String, ByteArray>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<Map<String, ByteArray>>(typeName = "Map<String, ByteArray>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ByteArrayBase64Serializer)),
             validStatusCodes = setOf(200),
         )
     }
@@ -594,7 +618,51 @@ class WireBodiesApiService(
         val request = BinaryNullableMapOperation.Request(body = body)
         return client.execute(
             request = request,
-            responseType = ApiResponseType<Map<String, ByteArray?>>(typeName = "Map<String, ByteArray?>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<Map<String, ByteArray?>>(typeName = "Map<String, ByteArray?>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ByteArrayBase64Serializer.nullable)),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun binaryLists(
+        body: Map<String, List<ByteArray>>,
+    ): ApiOperationResult<Map<String, List<ByteArray>>> {
+        val request = BinaryListsOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Map<String, List<ByteArray>>>(typeName = "Map<String, List<ByteArray>>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ListSerializer(ByteArrayBase64Serializer))),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun binaryLocalized(
+        body: LocalizedData<ByteArray>,
+    ): ApiOperationResult<LocalizedData<ByteArray>> {
+        val request = BinaryLocalizedOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<LocalizedData<ByteArray>>(typeName = "LocalizedData<ByteArray>", mimeType = "application/json", serializer = LocalizedData.serializer(ByteArrayBase64Serializer)),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun binaries(
+        body: Binaries,
+    ): ApiOperationResult<Binaries> {
+        val request = BinariesOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Binaries>(typeName = "Binaries", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun binaryPayload(
+        body: BinaryPayload,
+    ): ApiOperationResult<BinaryPayload> {
+        val request = BinaryPayloadOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<BinaryPayload>(typeName = "BinaryPayload", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

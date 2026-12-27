@@ -156,7 +156,7 @@ struct KotlinRuntimeEmitter {
                 if (path != other.path) return false
                 if (queryParameters != other.queryParameters) return false
                 if (headers != other.headers) return false
-                if (!bodyContentEquals(other.body)) return false
+                if (!body.apiContentEquals(other.body)) return false
                 if (bodyType != other.bodyType) return false
                 if (contentType != other.contentType) return false
                 if (accept != other.accept) return false
@@ -168,31 +168,15 @@ struct KotlinRuntimeEmitter {
                 result = 31 * result + path.hashCode()
                 result = 31 * result + queryParameters.hashCode()
                 result = 31 * result + headers.hashCode()
-                result = 31 * result + bodyContentHashCode()
+                result = 31 * result + body.apiContentHashCode()
                 result = 31 * result + (bodyType?.hashCode() ?: 0)
                 result = 31 * result + (contentType?.hashCode() ?: 0)
                 result = 31 * result + accept.hashCode()
                 return result
             }
-
-            private fun bodyContentEquals(otherBody: Any?): Boolean {
-                val currentBody = body
-                return if (currentBody is ByteArray && otherBody is ByteArray) {
-                    currentBody.contentEquals(otherBody)
-                } else {
-                    currentBody == otherBody
-                }
-            }
-
-            private fun bodyContentHashCode(): Int {
-                val currentBody = body
-                return if (currentBody is ByteArray) {
-                    currentBody.contentHashCode()
-                } else {
-                    currentBody?.hashCode() ?: 0
-                }
-            }
         }
+
+        \(kotlinContentEqualityRuntime)
 
         interface ApiRequestConvertible {
             fun toApiRequest(): ApiRequest
@@ -243,33 +227,15 @@ struct KotlinRuntimeEmitter {
             override fun equals(other: Any?): Boolean {
                 if (this === other) return true
                 if (other !is ApiOperationResult<*>) return false
-                if (!valueContentEquals(other.value)) return false
+                if (!value.apiContentEquals(other.value)) return false
                 if (response != other.response) return false
                 return true
             }
 
             override fun hashCode(): Int {
-                var result = valueContentHashCode()
+                var result = value.apiContentHashCode()
                 result = 31 * result + response.hashCode()
                 return result
-            }
-
-            private fun valueContentEquals(otherValue: Any?): Boolean {
-                val currentValue = value
-                return if (currentValue is ByteArray && otherValue is ByteArray) {
-                    currentValue.contentEquals(otherValue)
-                } else {
-                    currentValue == otherValue
-                }
-            }
-
-            private fun valueContentHashCode(): Int {
-                val currentValue = value
-                return if (currentValue is ByteArray) {
-                    currentValue.contentHashCode()
-                } else {
-                    currentValue?.hashCode() ?: 0
-                }
             }
         }
 
@@ -462,6 +428,11 @@ struct KotlinRuntimeEmitter {
                 const val CARRIAGE_RETURN: Byte = 0x0D
             }
         }
+
+        /** Binary data in a serializable class, which is base64 in JSON. */
+        typealias Base64ByteArray =
+            @Serializable(with = ByteArrayBase64Serializer::class)
+            ByteArray
 
         @OptIn(ExperimentalEncodingApi::class)
         object ByteArrayBase64Serializer : KSerializer<ByteArray> {
@@ -1073,22 +1044,7 @@ struct KotlinRuntimeEmitter {
                 request.contentType?.let { contentType(ContentType.parse(it)) }
                 when (val body = request.body) {
                     null -> Unit
-                    is ByteArray ->
-                        if (request.bodyType != null) {
-                            setBody(
-                                ByteArrayContent(
-                                    ("\\\"" + Base64.Default.encode(body) + "\\\"").encodeToByteArray(),
-                                    ContentType.parse(request.contentType ?: "application/json"),
-                                ),
-                            )
-                        } else {
-                            setBody(
-                                ByteArrayContent(
-                                    body,
-                                    ContentType.parse(request.contentType ?: "application/octet-stream"),
-                                ),
-                            )
-                        }
+                    is ByteArray -> setBody(ByteArrayContent(body, ContentType.parse(request.contentType ?: "application/octet-stream")))
                     is ApiFileContent -> setBody(ByteArrayContent(body.bytes, ContentType.parse(body.contentType)))
                     is MultipartBody ->
                         setBody(

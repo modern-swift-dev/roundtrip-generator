@@ -2,9 +2,11 @@
 package com.example.api.showcase.samplemodels.models
 
 import com.example.api.AuditStamp
-import com.example.api.ByteArrayBase64Serializer
+import com.example.api.Base64ByteArray
 import com.example.api.DateInterval
 import com.example.api.NamedObject
+import com.example.api.apiContentEquals
+import com.example.api.apiContentHashCode
 import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -62,8 +64,7 @@ data class PrimitiveMatrix(
     val businessTime: LocalTime,
     @SerialName("callback_url")
     val callbackUrl: String? = null,
-    @Serializable(with = ByteArrayBase64Serializer::class)
-    val payload: ByteArray,
+    val payload: Base64ByteArray,
     val metadata: Map<String, String?>,
     val aliases: List<String>,
     val steps: List<Int>,
@@ -99,7 +100,7 @@ data class PrimitiveMatrix(
         if (businessDate != other.businessDate) return false
         if (businessTime != other.businessTime) return false
         if (callbackUrl != other.callbackUrl) return false
-        if (!payload.contentEquals(other.payload)) return false
+        if (!payload.apiContentEquals(other.payload)) return false
         if (metadata != other.metadata) return false
         if (aliases != other.aliases) return false
         if (steps != other.steps) return false
@@ -131,7 +132,7 @@ data class PrimitiveMatrix(
         result = 31 * result + businessDate.hashCode()
         result = 31 * result + businessTime.hashCode()
         result = 31 * result + (callbackUrl?.hashCode() ?: 0)
-        result = 31 * result + payload.contentHashCode()
+        result = 31 * result + payload.apiContentHashCode()
         result = 31 * result + metadata.hashCode()
         result = 31 * result + aliases.hashCode()
         result = 31 * result + steps.hashCode()

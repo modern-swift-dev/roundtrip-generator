@@ -1,0 +1,49 @@
+// Generated code. Do not edit.
+package com.example.wire.wire.bodies
+
+import com.example.api.ApiRequest
+import com.example.api.ApiRequestConvertible
+import com.example.api.ApiRequestPath
+import com.example.api.ByteArrayBase64Serializer
+import com.example.api.apiBodySerializer
+import com.example.api.apiContentEquals
+import com.example.api.apiContentHashCode
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.serializer
+
+object BinaryListsOperation {
+    data class Request(
+        val body: Map<String, List<ByteArray>>,
+    ) : ApiRequestConvertible {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Request) return false
+            if (!body.apiContentEquals(other.body)) return false
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = body.apiContentHashCode()
+            return result
+        }
+
+        override fun toApiRequest(): ApiRequest =
+            ApiRequest(
+                method = "POST",
+                path = requestPath(),
+                queryParameters = queryParameters(),
+                headers = headers(),
+                body = body,
+                bodyType = apiBodySerializer(MapSerializer(serializer<String>(), ListSerializer(ByteArrayBase64Serializer))),
+                contentType = "application/json",
+                accept = "application/json",
+            )
+
+        private fun requestPath(): ApiRequestPath = ApiRequestPath.Relative(path = "/wire/bodies/binary/lists")
+
+        private fun queryParameters(): Map<String, String> = emptyMap()
+
+        private fun headers(): Map<String, String> = emptyMap()
+    }
+}

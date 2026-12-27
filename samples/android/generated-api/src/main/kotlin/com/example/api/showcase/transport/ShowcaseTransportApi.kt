@@ -12,6 +12,8 @@ import com.example.api.ApiUploadSource
 import com.example.api.MultipartBody
 import com.example.api.RestClient
 import com.example.api.apiBodySerializer
+import com.example.api.apiContentEquals
+import com.example.api.apiContentHashCode
 import com.example.api.showcase.transport.models.DeleteReceiptRequest
 import com.example.api.showcase.transport.models.UploadReceipt
 import com.example.api.toApiFormValue

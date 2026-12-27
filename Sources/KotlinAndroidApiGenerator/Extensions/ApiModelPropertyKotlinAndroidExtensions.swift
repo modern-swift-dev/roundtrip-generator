@@ -20,13 +20,7 @@ extension ApiModelProperty {
         let encodesDefault = required && !dataType.isKotlinPatchableValue
             && dataType.kotlinDefaultValue(required: true, mappings: options.typeMappings) != nil
         let requiredDefaultAnnotations = encodesDefault ? ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"] : []
-        let serializerAnnotations: [String] = if dataType.usesDirectKotlinByteArraySerializer {
-            ["@Serializable(with = ByteArrayBase64Serializer::class)"]
-        } else if let serializer = dataType.kotlinAndroidStrictIntegerSerializerName {
-            ["@Serializable(with = \(serializer)::class)"]
-        } else {
-            []
-        }
+        let serializerAnnotations = dataType.kotlinAndroidStrictIntegerSerializerName.map { ["@Serializable(with = \($0)::class)"] } ?? []
         var imports: Set<String> = needsSerialName ? ["kotlinx.serialization.SerialName"] : []
         if let serializer = dataType.kotlinAndroidStrictIntegerSerializerName {
             imports.insert("\(options.runtimePackage).\(serializer)")
@@ -37,7 +31,9 @@ extension ApiModelProperty {
 
         return KotlinProperty(
             name: name,
-            typeName: KotlinTypeEmitter(dataType: dataType, mappings: options.typeMappings).typeName,
+            dataType: dataType,
+            mappings: options.typeMappings,
+            runtimePackage: options.runtimePackage,
             nullable: dataType.isKotlinPatchableValue ? false : !required,
             defaultValue: dataType.kotlinDefaultValue(required: required, mappings: options.typeMappings),
             annotations: annotations + patchableAnnotations + requiredDefaultAnnotations + serializerAnnotations,

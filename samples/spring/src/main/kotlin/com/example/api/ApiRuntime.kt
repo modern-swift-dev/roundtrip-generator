@@ -417,6 +417,11 @@ data class DateInterval(
     val end: String,
 )
 
+/** Binary data in a serializable class, which is base64 in JSON. */
+typealias Base64ByteArray =
+    @Serializable(with = ByteArrayBase64Serializer::class)
+    ByteArray
+
 @OptIn(ExperimentalEncodingApi::class)
 object ByteArrayBase64Serializer : KSerializer<ByteArray> {
     override val descriptor: SerialDescriptor =
@@ -429,6 +434,31 @@ object ByteArrayBase64Serializer : KSerializer<ByteArray> {
         encoder.encodeString(Base64.Default.encode(value))
     }
 }
+
+/** Compares by content: binary data by its bytes, also inside lists, maps and the generic types of this file. */
+fun Any?.apiContentEquals(other: Any?): Boolean =
+    when {
+        this is ByteArray && other is ByteArray -> contentEquals(other)
+        this is List<*> && other is List<*> -> size == other.size && indices.all { this[it].apiContentEquals(other[it]) }
+        this is Map<*, *> && other is Map<*, *> -> size == other.size && all { (key, value) -> key in other && value.apiContentEquals(other[key]) }
+        this is PatchableValue.Modified<*> && other is PatchableValue.Modified<*> -> value.apiContentEquals(other.value)
+        this is LocalizedData<*> && other is LocalizedData<*> -> values.apiContentEquals(other.values)
+        this is PagedResults<*> && other is PagedResults<*> ->
+            results.apiContentEquals(other.results) && next == other.next && count == other.count
+        else -> this == other
+    }
+
+/** The hash code that goes with [apiContentEquals]. */
+fun Any?.apiContentHashCode(): Int =
+    when (this) {
+        is ByteArray -> contentHashCode()
+        is List<*> -> fold(1) { result, value -> 31 * result + value.apiContentHashCode() }
+        is Map<*, *> -> entries.sumOf { (key, value) -> key.hashCode() xor value.apiContentHashCode() }
+        is PatchableValue.Modified<*> -> value.apiContentHashCode()
+        is LocalizedData<*> -> values.apiContentHashCode()
+        is PagedResults<*> -> results.apiContentHashCode()
+        else -> hashCode()
+    }
 
 interface Identifiable<out ID> {
     val id: ID

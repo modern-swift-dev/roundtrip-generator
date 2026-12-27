@@ -4,7 +4,10 @@ package com.example.wire.wire.bodies
 import com.example.wire.ByteArrayBase64Serializer
 import com.example.wire.GeneratedJson
 import com.example.wire.GeneratedResponseEntityEncoder
+import com.example.wire.LocalizedData
 import com.example.wire.PatchableValue
+import com.example.wire.wire.bodies.models.Binaries
+import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
@@ -558,6 +561,62 @@ class WireBodiesController(
             )
         val serviceResponse = service.binaryNullableMap(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, MapSerializer(serializer<String>(), ByteArrayBase64Serializer.nullable), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/binary/lists", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun binaryLists(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesBinaryListsRequest(
+                body = GeneratedJson.decodeBody(MapSerializer(serializer<String>(), ListSerializer(ByteArrayBase64Serializer)), body, servletRequest),
+            )
+        val serviceResponse = service.binaryLists(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, MapSerializer(serializer<String>(), ListSerializer(ByteArrayBase64Serializer)), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/binary/localized", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun binaryLocalized(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesBinaryLocalizedRequest(
+                body = GeneratedJson.decodeBody(LocalizedData.serializer(ByteArrayBase64Serializer), body, servletRequest),
+            )
+        val serviceResponse = service.binaryLocalized(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, LocalizedData.serializer(ByteArrayBase64Serializer), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/binaries", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun binaries(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesBinariesRequest(
+                body = GeneratedJson.decodeBody(serializer<Binaries>(), body, servletRequest),
+            )
+        val serviceResponse = service.binaries(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Binaries>(), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/binary-payload", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun binaryPayload(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesBinaryPayloadRequest(
+                body = GeneratedJson.decodeBody(serializer<BinaryPayload>(), body, servletRequest),
+            )
+        val serviceResponse = service.binaryPayload(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<BinaryPayload>(), validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/values", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])

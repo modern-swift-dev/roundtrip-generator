@@ -221,12 +221,7 @@ struct KotlinModelEmitter {
                     : ""
                 let cases = objectTypes.map { objectType -> any Node in
                     let name = objectType.objectTypeName.kotlinTypeName
-                    let payloadType = KotlinTypeEmitter(dataType: objectType.objectType, mappings: options.typeMappings).typeName
-                    let payloadParam = KotlinProperty(
-                        name: "payload",
-                        typeName: payloadType,
-                        annotations: ["@SerialName(\(objectDataPropertyName.kotlinStringLiteral))"],
-                    )
+                    let payloadParam = payloadProperty(objectType.objectType, rawName: objectDataPropertyName)
                     let extraParams = extraFields.map { property in
                         property.kotlinProperty(options: options)
                     }
@@ -449,6 +444,17 @@ struct KotlinModelEmitter {
         .toString()
     }
 
+    /// The payload of a case of a dynamic object.
+    private func payloadProperty(_ dataType: ApiTypeSchema, rawName: String) -> KotlinProperty {
+        KotlinProperty(
+            name: "payload",
+            dataType: dataType,
+            mappings: options.typeMappings,
+            runtimePackage: options.runtimePackage,
+            annotations: ["@SerialName(\(rawName.kotlinStringLiteral))"],
+        )
+    }
+
     private static func dynamicObjectPayloadIDExpression(_ dataType: ApiTypeSchema) -> String {
         switch dataType {
             case .object:
@@ -556,7 +562,7 @@ struct KotlinModelEmitter {
                 let usesCustomSerializer = supportGarbage || objectDataPropertyName == "__self__" || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties
                 let payloadImports = objectTypes
-                    .map { KotlinTypeEmitter(dataType: $0.objectType, mappings: options.typeMappings).typeName.imports }
+                    .map { payloadProperty($0.objectType, rawName: objectDataPropertyName).imports }
                     .reduce(Set<String>()) { $0.union($1) }
                 let extraImports = extraFields
                     .map { $0.kotlinProperty(options: options).imports }

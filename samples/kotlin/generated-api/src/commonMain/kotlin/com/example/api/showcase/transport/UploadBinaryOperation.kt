@@ -6,6 +6,8 @@ package com.example.api.showcase.transport
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
+import com.example.api.apiContentEquals
+import com.example.api.apiContentHashCode
 import com.example.api.toApiFormValue
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
@@ -22,14 +24,14 @@ object UploadBinaryOperation {
             if (other !is Request) return false
             if (contentMd5 != other.contentMd5) return false
             if (apiKey != other.apiKey) return false
-            if (!body.contentEquals(other.body)) return false
+            if (!body.apiContentEquals(other.body)) return false
             return true
         }
 
         override fun hashCode(): Int {
             var result = (contentMd5?.hashCode() ?: 0)
             result = 31 * result + (apiKey?.hashCode() ?: 0)
-            result = 31 * result + body.contentHashCode()
+            result = 31 * result + body.apiContentHashCode()
             return result
         }
 

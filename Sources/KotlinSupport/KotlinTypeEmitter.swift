@@ -4,10 +4,18 @@ import GeneratorModels
 package struct KotlinTypeEmitter {
     package let dataType: ApiTypeSchema
     package let mappings: [KotlinTypeMapping]
+    /// The runtime's package when this is the type of a property of a serializable class. Binary data in it is then a
+    /// `Base64ByteArray`, the runtime's alias of `ByteArray` that names its serializer.
+    package let serializablePropertyRuntimePackage: String?
 
-    package init(dataType: ApiTypeSchema, mappings: [KotlinTypeMapping]) {
+    package init(dataType: ApiTypeSchema, mappings: [KotlinTypeMapping], serializablePropertyRuntimePackage: String? = nil) {
         self.dataType = dataType
         self.mappings = mappings
+        self.serializablePropertyRuntimePackage = serializablePropertyRuntimePackage
+    }
+
+    private func innerTypeName(_ dataType: ApiTypeSchema) -> KotlinTypeName {
+        Self(dataType: dataType, mappings: mappings, serializablePropertyRuntimePackage: serializablePropertyRuntimePackage).typeName
     }
 
     package var typeDeclaration: String {
@@ -53,9 +61,10 @@ package struct KotlinTypeEmitter {
             case .bool:
                 return KotlinTypeName("Boolean")
             case .binary:
-                return KotlinTypeName("ByteArray")
+                return serializablePropertyRuntimePackage
+                    .map { KotlinTypeName("Base64ByteArray", imports: ["\($0).Base64ByteArray"]) } ?? KotlinTypeName("ByteArray")
             case let .keyedByString(type, isOptional):
-                let valueTypeName = Self(dataType: type, mappings: mappings).typeName
+                let valueTypeName = innerTypeName(type)
                 let valueDeclaration = isOptional ? valueTypeName.nullable.declaration : valueTypeName.declaration
                 return KotlinTypeName("Map<String, \(valueDeclaration)>", imports: valueTypeName.imports)
             case let .stringEnum(typeName, _, _, _, _),
@@ -68,17 +77,17 @@ package struct KotlinTypeEmitter {
                 return KotlinTypeName(typeName.kotlinTypeReferenceName)
             case let .reference(typeName, strict, imports, _, dataType):
                 if let dataType {
-                    return Self(dataType: dataType, mappings: mappings).typeName
+                    return innerTypeName(dataType)
                 }
                 if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
                 }
                 return KotlinTypeName(typeName.kotlinTypeReferenceName, imports: strict ? [] : Set(imports.map(\.name)))
             case let .array(type):
-                let itemTypeName = Self(dataType: type, mappings: mappings).typeName
+                let itemTypeName = innerTypeName(type)
                 return KotlinTypeName("List<\(itemTypeName.declaration)>", imports: itemTypeName.imports)
             case let .genericReference(typeName, types):
-                let typeNames = types.map { Self(dataType: $0, mappings: mappings).typeName }
+                let typeNames = types.map(innerTypeName)
                 let genericDeclaration = typeNames.map(\.declaration).joined(separator: ", ")
                 let imports = typeNames.reduce(Set<String>()) { $0.union($1.imports) }
                 if let mapping = mappings.mapping(for: typeName) {

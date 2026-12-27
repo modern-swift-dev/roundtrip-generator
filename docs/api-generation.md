@@ -1469,6 +1469,12 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 
 Generated Swift clients did not compile with a `.date` parameter, or with a `.dateTime` parameter in a query, header or cookie, and sent `.dateTime` path parameters without a time zone, which every generated server refuses. Both now work in every location, in UTC, whatever the locale, calendar and time zone of the device. See [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire).
 
+### Kotlin targets write nested binary data as base64
+
+The Kotlin Multiplatform, Android and Spring Boot targets used to write binary data as a list of numbers, and to refuse base64, everywhere but in a direct property: inside arrays, maps, `PatchableValue`, dynamic objects, stream events and channel messages. They now use base64 everywhere, like the other targets and the OpenAPI document. If you generate both a Kotlin client and a Spring Boot server from a contract with such data, regenerate and deploy them together; also convert JSON you stored in the old form.
+
+In generated models, binary properties now have the type `Base64ByteArray`, an alias of `ByteArray` that needs no change in your code. Models, events and messages that hold binary data at any depth now compare it by content.
+
 ### Swift clients and Vapor servers keep milliseconds and write UUIDs in lower case
 
 Generated Swift clients and Vapor servers used to cut JSON dates to whole seconds and to write UUIDs in upper case. After regenerating, the text on the wire changes: `2026-12-24T10:20:40Z` becomes `2026-12-24T10:20:40.123Z`, and `3F2A9C1E-…` becomes `3f2a9c1e-…`. Check peers that compare these as text or cannot read a fraction, such as a client whose `JSONDecoder` uses `.iso8601` on an older platform. See [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire).

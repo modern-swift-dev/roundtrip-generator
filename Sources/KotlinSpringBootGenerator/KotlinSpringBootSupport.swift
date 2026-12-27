@@ -25,6 +25,8 @@ struct KotlinSpringBootProperty: Hashable {
     var annotations: [String] = []
     var modifiers: [String] = []
     var additionalImports: Set<String> = []
+    /// Whether the value is or holds binary data, which `==` compares by identity.
+    var holdsBinary: Bool = false
 
     var imports: Set<String> {
         typeName.imports.union(additionalImports)
@@ -39,28 +41,31 @@ struct KotlinSpringBootProperty: Hashable {
         return annotations.isEmpty
             ? propertyDeclaration : (annotations + [propertyDeclaration]).joined(separator: "\n")
     }
+}
 
-    var isDirectByteArray: Bool {
-        typeName.declaration == "ByteArray"
-    }
-
-    var hashCodeExpression: String {
-        if isDirectByteArray {
-            return nullable ? "(\(name)?.contentHashCode() ?: 0)" : "\(name).contentHashCode()"
-        }
-        return nullable ? "(\(name)?.hashCode() ?: 0)" : "\(name).hashCode()"
-    }
-
-    func byteArrayEqualityExpression(otherPrefix: String, otherValueName: String) -> String {
-        if !nullable {
-            return "if (!\(name).contentEquals(\(otherPrefix).\(name))) return false"
-        }
-        return """
-        val \(otherValueName) = \(otherPrefix).\(name)
-        if (\(name) == null) {
-            if (\(otherValueName) != null) return false
-        } else if (\(otherValueName) == null || !\(name).contentEquals(\(otherValueName))) return false
-        """
+extension KotlinSpringBootProperty {
+    /// A property of a serializable class that has the JSON of `dataType`.
+    init(
+        serializedName name: String,
+        dataType: ApiTypeSchema,
+        options: KotlinSpringBootGeneratorOptions,
+        nullable: Bool = false,
+        defaultValue: String? = nil,
+        annotations: [String] = [],
+        additionalImports: Set<String> = [],
+    ) {
+        self.init(
+            name: name,
+            typeName: KotlinSpringBootTypeEmitter(dataType: dataType, options: options, isSerializableProperty: true).typeName,
+            nullable: nullable,
+            defaultValue: defaultValue,
+            annotations: annotations,
+            additionalImports: additionalImports.union(
+                dataType.holdsKotlinSpringBootBinary
+                    ? ["apiContentEquals", "apiContentHashCode"].map { "\(options.basePackage).\($0)" } : [],
+            ),
+            holdsBinary: dataType.holdsKotlinSpringBootBinary,
+        )
     }
 }
 
@@ -95,7 +100,7 @@ struct KotlinSpringBootDataClass: Node {
             }.toString()
         }
 
-        let members = nestedDeclarations + byteArrayEqualityMembers()
+        let members = nestedDeclarations + contentEqualityMembers()
         let memberNodes = members.enumerated().flatMap { index, member -> [any Node] in
             var nodes: [any Node] = [member as any Node]
             if index < members.count - 1 {
@@ -124,60 +129,49 @@ struct KotlinSpringBootDataClass: Node {
         .toString()
     }
 
-    private func byteArrayEqualityMembers() -> [String] {
-        guard isDataClass, properties.contains(where: \.isDirectByteArray) else {
+    private func contentEqualityMembers() -> [String] {
+        guard isDataClass, properties.contains(where: \.holdsBinary) else {
             return []
         }
+        let comparisons = properties.map { property in
+            // The parameter of `equals` hides a property of the same name.
+            let name = property.name == "other" ? "this.other" : property.name
+            return property.holdsBinary
+                ? "if (!\(name).apiContentEquals(other.\(property.name))) return false"
+                : "if (\(name) != other.\(property.name)) return false"
+        }
+        let hashCodes = properties.map { property in
+            // So does the local variable of `hashCode`.
+            let name = property.name == "result" ? "this.result" : property.name
+            if property.holdsBinary {
+                return "\(name).apiContentHashCode()"
+            }
+            return property.nullable ? "(\(name)?.hashCode() ?: 0)" : "\(name).hashCode()"
+        }
         return [
-            kotlinSpringBootEqualsFunction(className: name, properties: properties),
-            kotlinSpringBootHashCodeFunction(properties: properties)
+            Block {
+                "override fun equals(other: Any?): Boolean {"
+                Indentation {
+                    "if (this === other) return true"
+                    "if (other !is \(name)) return false"
+                    NodeList(comparisons.map { $0 as any Node })
+                    "return true"
+                }
+                "}"
+            }
+            .toString(),
+            Block {
+                "override fun hashCode(): Int {"
+                Indentation {
+                    "var result = \(hashCodes[0])"
+                    NodeList(hashCodes.dropFirst().map { "result = 31 * result + \($0)" as any Node })
+                    "return result"
+                }
+                "}"
+            }
+            .toString()
         ]
     }
-}
-
-private func kotlinSpringBootEqualsFunction(
-    className: String,
-    properties: [KotlinSpringBootProperty],
-) -> String {
-    Block {
-        "override fun equals(other: Any?): Boolean {"
-        Indentation {
-            "if (this === other) return true"
-            "if (other !is \(className)) return false"
-            for (index, property) in properties.enumerated() {
-                if property.isDirectByteArray {
-                    property.byteArrayEqualityExpression(
-                        otherPrefix: "other",
-                        otherValueName: "otherByteArray\(index)",
-                    )
-                } else {
-                    "if (\(property.name) != other.\(property.name)) return false"
-                }
-            }
-            "return true"
-        }
-        "}"
-    }
-    .toString()
-}
-
-private func kotlinSpringBootHashCodeFunction(properties: [KotlinSpringBootProperty]) -> String {
-    guard let firstProperty = properties.first else {
-        return "override fun hashCode(): Int = 0"
-    }
-    let remainingProperties = properties.dropFirst()
-    return Block {
-        "override fun hashCode(): Int {"
-        Indentation {
-            "var result = \(firstProperty.hashCodeExpression)"
-            for property in remainingProperties {
-                "result = 31 * result + \(property.hashCodeExpression)"
-            }
-            "return result"
-        }
-        "}"
-    }
-    .toString()
 }
 
 struct KotlinSpringBootEnumCase: Hashable {
@@ -301,6 +295,13 @@ enum KotlinSpringBootFileEmitter {
 struct KotlinSpringBootTypeEmitter {
     let dataType: ApiTypeSchema
     let options: KotlinSpringBootGeneratorOptions
+    /// Whether this is the type of a property of a serializable class. Binary data in it is then a `Base64ByteArray`,
+    /// the runtime's alias of `ByteArray` that names its serializer.
+    var isSerializableProperty = false
+
+    private func innerTypeName(_ dataType: ApiTypeSchema) -> KotlinSpringBootTypeName {
+        Self(dataType: dataType, options: options, isSerializableProperty: isSerializableProperty).typeName
+    }
 
     var typeName: KotlinSpringBootTypeName {
         switch dataType {
@@ -337,9 +338,11 @@ struct KotlinSpringBootTypeEmitter {
             case .bool:
                 return .init("Boolean")
             case .binary:
-                return .init("ByteArray")
+                return isSerializableProperty
+                    ? .init("Base64ByteArray", imports: ["\(options.basePackage).Base64ByteArray"])
+                    : .init("ByteArray")
             case let .keyedByString(type, isOptional):
-                let valueTypeName = Self(dataType: type, options: options).typeName
+                let valueTypeName = innerTypeName(type)
                 let valueDeclaration =
                     isOptional ? valueTypeName.nullable.declaration : valueTypeName.declaration
                 return .init("Map<String, \(valueDeclaration)>", imports: valueTypeName.imports)
@@ -353,7 +356,7 @@ struct KotlinSpringBootTypeEmitter {
                 return .init(typeName.kotlinSpringBootTypeReferenceName)
             case let .reference(typeName, strict, imports, _, dataType):
                 if let dataType {
-                    return Self(dataType: dataType, options: options).typeName
+                    return innerTypeName(dataType)
                 }
                 if let mapping = options.mapping(for: typeName) {
                     return .init(mapping.kotlinType, imports: Set(mapping.imports))
@@ -362,10 +365,10 @@ struct KotlinSpringBootTypeEmitter {
                     typeName.kotlinSpringBootTypeReferenceName, imports: strict ? [] : Set(imports.map(\.name)),
                 )
             case let .array(type):
-                let itemTypeName = Self(dataType: type, options: options).typeName
+                let itemTypeName = innerTypeName(type)
                 return .init("List<\(itemTypeName.declaration)>", imports: itemTypeName.imports)
             case let .genericReference(typeName, types):
-                let typeNames = types.map { Self(dataType: $0, options: options).typeName }
+                let typeNames = types.map(innerTypeName)
                 let genericDeclaration = typeNames.map(\.declaration).joined(separator: ", ")
                 let imports = typeNames.reduce(Set<String>()) { $0.union($1.imports) }
                 if let mapping = options.mapping(for: typeName) {
@@ -642,14 +645,7 @@ struct KotlinSpringBootModelEmitter {
                     : ""
                 let cases = objectTypes.map { objectType -> any Node in
                     let name = objectType.objectTypeName.kotlinSpringBootTypeName
-                    let payloadType = KotlinSpringBootTypeEmitter(
-                        dataType: objectType.objectType, options: options,
-                    ).typeName
-                    let payloadParam = KotlinSpringBootProperty(
-                        name: "payload",
-                        typeName: payloadType,
-                        annotations: ["@SerialName(\(objectDataPropertyName.kotlinSpringBootStringLiteral))"],
-                    )
+                    let payloadParam = payloadProperty(objectType.objectType, rawName: objectDataPropertyName)
                     let extraParams = extraFields.map { property in
                         property.kotlinSpringBootProperty(options: options)
                     }
@@ -909,6 +905,16 @@ struct KotlinSpringBootModelEmitter {
         .toString()
     }
 
+    /// The payload of a case of a dynamic object.
+    private func payloadProperty(_ dataType: ApiTypeSchema, rawName: String) -> KotlinSpringBootProperty {
+        KotlinSpringBootProperty(
+            serializedName: "payload",
+            dataType: dataType,
+            options: options,
+            annotations: ["@SerialName(\(rawName.kotlinSpringBootStringLiteral))"],
+        )
+    }
+
     private static func dynamicObjectPayloadIDExpression(_ dataType: ApiTypeSchema) -> String {
         switch dataType {
             case .object:
@@ -1042,9 +1048,7 @@ struct KotlinSpringBootModelEmitter {
                 let extraFields = extraProperties
                 let payloadImports =
                     objectTypes
-                        .map {
-                            KotlinSpringBootTypeEmitter(dataType: $0.objectType, options: options).typeName.imports
-                        }
+                        .map { payloadProperty($0.objectType, rawName: objectDataPropertyName).imports }
                         .reduce(Set<String>()) { $0.union($1) }
                 let extraImports =
                     extraFields
@@ -1133,9 +1137,6 @@ extension ApiModelProperty {
         let serialNameAnnotations =
             needsSerialName ? ["@SerialName(\(rawName.kotlinSpringBootStringLiteral))"] : []
         let patchableAnnotations = patchable ? ["@EncodeDefault(EncodeDefault.Mode.NEVER)"] : []
-        let serializerAnnotations = dataType.usesDirectKotlinSpringBootByteArraySerializer
-            ? ["@Serializable(with = ByteArrayBase64Serializer::class)"]
-            : []
         // kotlinx omits values equal to their default; a required property must always reach clients.
         let encodesDefault = !patchable && required && dataType.kotlinSpringBootDefaultValue(required: true, options: options) != nil
         let encodeDefaultAnnotations = encodesDefault ? ["@EncodeDefault"] : []
@@ -1143,59 +1144,65 @@ extension ApiModelProperty {
         if patchable || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")
         }
-        if dataType.usesDirectKotlinSpringBootByteArraySerializer {
-            imports.insert("\(options.basePackage).ByteArrayBase64Serializer")
-        }
         return KotlinSpringBootProperty(
-            name: name,
-            typeName: KotlinSpringBootTypeEmitter(dataType: dataType, options: options).typeName,
+            serializedName: name,
+            dataType: dataType,
+            options: options,
             nullable: patchable ? false : !required,
             defaultValue: dataType.kotlinSpringBootDefaultValue(required: required, options: options),
-            annotations: serialNameAnnotations + patchableAnnotations + encodeDefaultAnnotations + serializerAnnotations,
+            annotations: serialNameAnnotations + patchableAnnotations + encodeDefaultAnnotations,
             additionalImports: imports,
         )
     }
 }
 
 extension ApiTypeSchema {
-    var usesDirectKotlinSpringBootByteArraySerializer: Bool {
+    /// Whether the value is binary data or holds some in lists, maps and generic types. A model that holds binary data
+    /// does not count: it codes and compares its own properties.
+    var holdsKotlinSpringBootBinary: Bool {
         switch self {
             case .binary:
                 true
+            case let .array(type),
+                 let .keyedByString(type, _):
+                type.holdsKotlinSpringBootBinary
+            case let .genericReference(_, types):
+                types.contains(where: \.holdsKotlinSpringBootBinary)
             case let .reference(_, _, _, _, dataType):
-                dataType?.usesDirectKotlinSpringBootByteArraySerializer ?? false
+                dataType?.holdsKotlinSpringBootBinary ?? false
             default:
                 false
         }
     }
 
-    /// The serializer of a JSON body of this type. `serializer<T>()` would write binary data in it as a list of numbers.
-    func kotlinSpringBootBodySerializer(options: KotlinSpringBootGeneratorOptions) -> (expression: String, imports: Set<String>) {
-        binaryKotlinSpringBootBodySerializer(basePackage: options.basePackage)
-            ?? ("serializer<\(kotlinSpringBootTypeName(options: options).declaration)>()", ["kotlinx.serialization.serializer"])
-    }
-
-    /// The serializer of binary data, or of lists and maps of it; nil for any other type.
-    private func binaryKotlinSpringBootBodySerializer(basePackage: String) -> (expression: String, imports: Set<String>)? {
+    /// The serializer of a whole JSON value of this type, and what it imports. `serializer<T>()` would write binary data
+    /// in it as a list of numbers.
+    func kotlinSpringBootSerializer(options: KotlinSpringBootGeneratorOptions) -> (expression: String, imports: Set<String>) {
         switch self {
             case .binary:
-                ("ByteArrayBase64Serializer", ["\(basePackage).ByteArrayBase64Serializer"])
-            case let .array(type):
-                type.binaryKotlinSpringBootBodySerializer(basePackage: basePackage).map { item in
-                    ("ListSerializer(\(item.expression))", item.imports.union(["kotlinx.serialization.builtins.ListSerializer"]))
+                return ("ByteArrayBase64Serializer", ["\(options.basePackage).ByteArrayBase64Serializer"])
+            case let .array(type) where holdsKotlinSpringBootBinary:
+                let item = type.kotlinSpringBootSerializer(options: options)
+                return ("ListSerializer(\(item.expression))", item.imports.union(["kotlinx.serialization.builtins.ListSerializer"]))
+            case let .keyedByString(type, isOptional) where holdsKotlinSpringBootBinary:
+                let value = type.kotlinSpringBootSerializer(options: options)
+                var imports = value.imports.union(["kotlinx.serialization.builtins.MapSerializer", "kotlinx.serialization.serializer"])
+                if isOptional {
+                    imports.insert("kotlinx.serialization.builtins.nullable")
                 }
-            case let .keyedByString(type, isOptional):
-                type.binaryKotlinSpringBootBodySerializer(basePackage: basePackage).map { value in
-                    var imports = value.imports.union(["kotlinx.serialization.builtins.MapSerializer", "kotlinx.serialization.serializer"])
-                    if isOptional {
-                        imports.insert("kotlinx.serialization.builtins.nullable")
-                    }
-                    return ("MapSerializer(serializer<String>(), \(value.expression)\(isOptional ? ".nullable" : ""))", imports)
-                }
-            case let .reference(_, _, _, _, dataType):
-                dataType?.binaryKotlinSpringBootBodySerializer(basePackage: basePackage)
+                return ("MapSerializer(serializer<String>(), \(value.expression)\(isOptional ? ".nullable" : ""))", imports)
+            case let .genericReference(typeName, types) where holdsKotlinSpringBootBinary:
+                let mapping = options.mapping(for: typeName)
+                let arguments = types.map { $0.kotlinSpringBootSerializer(options: options) }
+                return (
+                    "\(mapping?.kotlinType ?? typeName.kotlinSpringBootTypeReferenceName).serializer(\(arguments.map(\.expression).joined(separator: ", ")))",
+                    arguments.reduce(Set(mapping?.imports ?? [])) { $0.union($1.imports) }
+                )
+            case let .reference(_, _, _, _, dataType?) where holdsKotlinSpringBootBinary:
+                return dataType.kotlinSpringBootSerializer(options: options)
             default:
-                nil
+                let typeName = kotlinSpringBootTypeName(options: options)
+                return ("serializer<\(typeName.declaration)>()", typeName.imports.union(["kotlinx.serialization.serializer"]))
         }
     }
 

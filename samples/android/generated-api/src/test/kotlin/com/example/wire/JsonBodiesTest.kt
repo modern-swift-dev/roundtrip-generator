@@ -2,9 +2,12 @@ package com.example.wire
 
 import com.example.api.ApiKeyProvider
 import com.example.api.BaseUrlProvider
+import com.example.api.LocalizedData
 import com.example.api.PatchableValue
 import com.example.api.createRestClient
 import com.example.wire.wire.bodies.WireBodiesApiService
+import com.example.wire.wire.bodies.models.Binaries
+import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
@@ -16,6 +19,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 
@@ -75,6 +79,85 @@ class JsonBodiesTest {
         ) { namedShape(it).value }
     }
 
+    @Test
+    fun binaryDataIsBase64Everywhere() {
+        val bytes = byteArrayOf(1, 2, 3)
+        assertEchoes(""""AQID"""", bytes) { binary(it).value }
+        assertEchoes("""["AQID",""]""", listOf(bytes, byteArrayOf())) { binaryList(it).value }
+        assertEchoes("""{"a":"AQID"}""", mapOf("a" to bytes)) { binaryMap(it).value }
+        assertEchoes("""{"a":"AQID","b":null}""", mapOf("a" to bytes, "b" to null)) { binaryNullableMap(it).value }
+        assertEchoes("""{"a":["AQID",""],"b":[]}""", mapOf("a" to listOf(bytes, byteArrayOf()), "b" to emptyList())) {
+            binaryLists(it).value
+        }
+        assertEchoes("""{"values":{"en":"AQID"}}""", LocalizedData(mapOf("en" to bytes))) { binaryLocalized(it).value }
+        assertEchoes(
+            """{"result":"r","other":"o","direct":"AQID","optional":"/w==","list":["AQID",""],"map":{"a":"AQID"},"nullable_map":{"a":"AQID","b":null},"lists":{"a":["AQID"]},"patch":"AQID","patch_list":["AQID"],"localized":{"values":{"en":"AQID"}}}""",
+            binaries(),
+        ) {
+            binaries(it).value
+        }
+        assertEchoes<BinaryPayload>(
+            """{"previews":["AQID"],"data":"AQID","kind":"one"}""",
+            BinaryPayload.One(listOf(bytes), bytes),
+        ) {
+            binaryPayload(it).value
+        }
+        assertEchoes<BinaryPayload>(
+            """{"previews":[],"data":["AQID"],"kind":"many"}""",
+            BinaryPayload.Many(emptyList(), listOf(bytes)),
+        ) {
+            binaryPayload(it).value
+        }
+    }
+
+    private fun binaries() =
+        Binaries(
+            result = "r",
+            other = "o",
+            direct = byteArrayOf(1, 2, 3),
+            optional = byteArrayOf(-1),
+            list = listOf(byteArrayOf(1, 2, 3), byteArrayOf()),
+            map = mapOf("a" to byteArrayOf(1, 2, 3)),
+            nullableMap = mapOf("a" to byteArrayOf(1, 2, 3), "b" to null),
+            lists = mapOf("a" to listOf(byteArrayOf(1, 2, 3))),
+            patch = PatchableValue.Modified(byteArrayOf(1, 2, 3)),
+            patchList = PatchableValue.Modified(listOf(byteArrayOf(1, 2, 3))),
+            localized = LocalizedData(mapOf("en" to byteArrayOf(1, 2, 3))),
+        )
+
+    @Test
+    fun modelsWithEqualBinaryDataAreEqual() {
+        val model = binaries()
+        assertEquals(model, model.copy())
+        assertEquals(binaries(), model)
+        assertEquals(binaries().hashCode(), model.hashCode())
+        for (different in listOf(
+            model.copy(result = "x"),
+            model.copy(other = "x"),
+            model.copy(direct = byteArrayOf(1)),
+            model.copy(optional = null),
+            model.copy(list = listOf(byteArrayOf(1, 2, 3), byteArrayOf(1))),
+            model.copy(map = mapOf("b" to byteArrayOf(1, 2, 3))),
+            model.copy(nullableMap = mapOf("a" to byteArrayOf(1, 2, 3), "c" to null)),
+            model.copy(lists = mapOf("a" to listOf(byteArrayOf(1)))),
+            model.copy(patch = PatchableValue.Modified(byteArrayOf(1))),
+            model.copy(patchList = PatchableValue.Unmodified),
+            model.copy(localized = LocalizedData(mapOf("en" to byteArrayOf(1)))),
+        )) {
+            assertNotEquals(model, different)
+        }
+    }
+
+    /** Binary data as a list of its bytes, which `==` compares by content. */
+    private fun content(value: Any?): Any? =
+        when (value) {
+            is ByteArray -> value.toList()
+            is List<*> -> value.map(::content)
+            is Map<*, *> -> value.mapValues { content(it.value) }
+            is LocalizedData<*> -> content(value.values)
+            else -> value
+        }
+
     /** Sends the value, and checks the JSON on the wire and the value read from it. */
     private fun <T> assertEchoes(
         json: String,
@@ -83,6 +166,6 @@ class JsonBodiesTest {
     ) = runBlocking {
         val answer = service.call(value)
         assertEquals(json, received)
-        assertEquals(value, answer)
+        assertEquals(content(value), content(answer))
     }
 }

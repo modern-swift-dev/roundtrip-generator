@@ -2,8 +2,10 @@ package com.example.wire
 
 import com.example.wire.wire.bodies.WireBodiesController
 import com.example.wire.wire.bodies.WireBodiesService
+import com.example.wire.wire.bodies.models.Binaries
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
@@ -114,7 +116,37 @@ class JsonBodiesHttpTest {
     }
 
     @Test
-    fun aMapMayHoldNullsNextToBinaryData() = assertEchoes("binary/nullable-map", """{"a":"AQID","b":null}""")
+    fun binaryDataIsBase64Everywhere() {
+        assertEchoes("binary/nullable-map", """{"a":"AQID","b":null}""")
+        assertEchoes("binary/lists", """{"a":["AQID",""],"b":[]}""")
+        assertEchoes("binary/localized", """{"values":{"en":"AQID"}}""")
+        assertEchoes("binaries", BINARIES)
+        assertEchoes("binary-payload", """{"previews":["AQID"],"data":"AQID","kind":"one"}""")
+        assertEchoes("binary-payload", """{"previews":[],"data":["AQID"],"kind":"many"}""")
+        assertEquals(400, post("binary/lists", """{"a":[[1,2,3]]}""").statusCode())
+    }
+
+    @Test
+    fun modelsWithEqualBinaryDataAreEqual() {
+        val json = GeneratedJson.instance
+        val model = json.decodeFromString<Binaries>(BINARIES)
+        assertEquals(model, model.copy())
+        assertEquals(json.decodeFromString<Binaries>(BINARIES), model)
+        assertEquals(json.decodeFromString<Binaries>(BINARIES).hashCode(), model.hashCode())
+        val byteArray = byteArrayOf(1)
+        for (different in listOf(
+            model.copy(other = "x"),
+            model.copy(direct = byteArray),
+            model.copy(list = listOf(byteArray)),
+            model.copy(nullableMap = mapOf("a" to byteArrayOf(1, 2, 3), "c" to null)),
+            model.copy(lists = mapOf("a" to listOf(byteArray))),
+            model.copy(patch = PatchableValue.Modified(byteArray)),
+            model.copy(patchList = PatchableValue.Unmodified),
+            model.copy(localized = LocalizedData(mapOf("en" to byteArray))),
+        )) {
+            assertNotEquals(model, different)
+        }
+    }
 
     @Test
     fun everyPropertyKeepsItsWireName() {
@@ -146,6 +178,11 @@ class JsonBodiesHttpTest {
     }
 
     companion object {
+        private const val BINARIES =
+            """{"result":"r","other":"o","direct":"AQID","optional":"/w==","list":["AQID",""]""" +
+                ""","map":{"a":"AQID"},"nullable_map":{"a":"AQID","b":null},"lists":{"a":["AQID"]}""" +
+                ""","patch":"AQID","patch_list":["AQID"],"localized":{"values":{"en":"AQID"}}}"""
+
         @Volatile
         private var received: Any? = null
 

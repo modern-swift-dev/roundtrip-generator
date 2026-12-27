@@ -8,7 +8,7 @@ extension ApiPackage {
         name: "Wire",
         targetDirUrl: globalSpring.targetDirUrl,
         modules: [
-            ApiModule(name: "Wire", definitions: [.wireBodies, .wireParameters])
+            ApiModule(name: "Wire", definitions: [.wireBodies, .wireParameters, .wireStreams])
         ],
     )
 
@@ -39,6 +39,7 @@ private extension ApiService {
             typeName: "Values",
             properties: values.map { ApiModelProperty(rawName: $0.name, propertyName: $0.name, dataType: $0.type).optional },
         )
+        let localizedBinary = ApiTypeSchema.genericReference(typeName: "LocalizedData", genericTypes: [.binary])
         let circle = ApiTypeSchema.object(typeName: "CircleSize", properties: [.double("radius")])
         let shape = ApiTypeSchema.dynamicObject(
             typeName: "Shape",
@@ -70,6 +71,31 @@ private extension ApiService {
             supportGarbage: false,
             extraProperties: [created],
         )
+        let blobs = ApiTypeSchema.array(.binary)
+        let binaries = ApiTypeSchema.object(
+            typeName: "Binaries",
+            properties: [
+                .string("result"),
+                .string("other"),
+                ApiModelProperty(rawName: "direct", propertyName: "direct", dataType: .binary),
+                ApiModelProperty(rawName: "optional", propertyName: "optional", dataType: .binary).optional,
+                ApiModelProperty(rawName: "list", propertyName: "list", dataType: blobs),
+                ApiModelProperty(rawName: "map", propertyName: "map", dataType: .keyedByString(.binary)),
+                ApiModelProperty(rawName: "nullable_map", propertyName: "nullableMap", dataType: .keyedByString(.binary, isOptional: true)),
+                ApiModelProperty(rawName: "lists", propertyName: "lists", dataType: .keyedByString(blobs)).optional,
+                ApiModelProperty(rawName: "patch", propertyName: "patch", dataType: ApiTypeSchema.binary.asPatchable),
+                ApiModelProperty(rawName: "patch_list", propertyName: "patchList", dataType: blobs.asPatchable),
+                ApiModelProperty(rawName: "localized", propertyName: "localized", dataType: localizedBinary)
+            ],
+        )
+        let payload = ApiTypeSchema.dynamicObject(
+            typeName: "BinaryPayload",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "data",
+            objectTypes: [("one", "one", .binary), ("many", "many", blobs)],
+            supportGarbage: false,
+            extraProperties: [ApiModelProperty(rawName: "previews", propertyName: "previews", dataType: blobs)],
+        )
         func echo(_ name: String, _ path: String, _ type: ApiTypeSchema) -> ApiOperation {
             .post(name: name, path: .relative("/wire/bodies/\(path)"), security: .unsecured, request: type, response: type, acceptableStatuses: [200])
         }
@@ -83,12 +109,16 @@ private extension ApiService {
                 ]
             } + [
                 echo("binaryNullableMap", "binary/nullable-map", .keyedByString(.binary, isOptional: true)),
+                echo("binaryLists", "binary/lists", .keyedByString(blobs)),
+                echo("binaryLocalized", "binary/localized", localizedBinary),
+                echo("binaries", "binaries", binaries.asRef),
+                echo("binaryPayload", "binary-payload", payload.asRef),
                 echo("values", "values", object.asRef),
                 echo("shape", "shape", shape.asRef),
                 echo("names", "names", names.asRef),
                 echo("namedShape", "named-shape", namedShape.asRef)
             ],
-            references: [level, object, circle, shape, names, namedShape],
+            references: [level, object, circle, shape, names, namedShape, binaries, payload],
         )
     }()
 
@@ -153,6 +183,35 @@ private extension ApiService {
                 )
             ],
             references: [choice],
+        )
+    }()
+
+    /// Values whose JSON the Kotlin targets do not leave to kotlinx.serialization, in stream events and channel messages.
+    static let wireStreams: ApiService = {
+        let values: [(name: String, type: ApiTypeSchema)] = [
+            ("bytes", .binary),
+            ("bytes_list", .array(.binary)),
+            ("bytes_map", .keyedByString(.binary)),
+            ("hour", .time),
+            ("number", .int())
+        ]
+        return ApiService(
+            name: "Streams",
+            operations: [
+                .get(
+                    name: "events",
+                    path: .relative("/wire/streams/events"),
+                    security: .unsecured,
+                    events: .eventStream(events: values.map { ApiStreamEvent($0.name, $0.type) }),
+                ),
+                .webSocket(
+                    name: "channel",
+                    path: .relative("/wire/streams/channel"),
+                    security: .unsecured,
+                    clientMessages: values.map { ApiChannelMessage($0.name, $0.type) },
+                    serverMessages: values.map { ApiChannelMessage($0.name, $0.type) },
+                )
+            ],
         )
     }()
 }

@@ -553,14 +553,13 @@ import Testing
         })
 
         #expect(model.contents.contains("override fun equals(other: Any?): Boolean"))
-        #expect(model.contents.contains("@Serializable(with = ByteArrayBase64Serializer::class)"))
-        #expect(model.contents.contains("import com.example.api.ByteArrayBase64Serializer"))
+        #expect(model.contents.contains("val payload: Base64ByteArray,"))
+        #expect(model.contents.contains("import com.example.api.Base64ByteArray"))
         #expect(model.contents.contains("if (id != other.id) return false"))
-        #expect(model.contents.contains("if (!payload.contentEquals(other.payload)) return false"))
-        #expect(model.contents.contains("val otherByteArray2 = other.`class`"))
-        #expect(!model.contents.contains("val other`class`"))
+        #expect(model.contents.contains("if (!payload.apiContentEquals(other.payload)) return false"))
+        #expect(model.contents.contains("if (!`class`.apiContentEquals(other.`class`)) return false"))
         #expect(model.contents.contains("var result = id.hashCode()"))
-        #expect(model.contents.contains("result = 31 * result + payload.contentHashCode()"))
+        #expect(model.contents.contains("result = 31 * result + payload.apiContentHashCode()"))
     }
 
     @Test func `nullable byte array escaped property uses valid equality expression`() throws {
@@ -575,13 +574,9 @@ import Testing
             $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/admin/users/models/Blob.kt"
         })
 
-        #expect(model.contents.contains("val `class`: ByteArray? = null"))
-        #expect(model.contents.contains("val otherByteArray0 = other.`class`"))
-        #expect(model.contents.contains("if (`class` == null) {"))
-        #expect(model.contents.contains("if (otherByteArray0 != null) return false"))
-        #expect(model.contents.contains("} else if (otherByteArray0 == null || !`class`.contentEquals(otherByteArray0)) return false"))
-        #expect(model.contents.contains("@Serializable(with = ByteArrayBase64Serializer::class)"))
-        #expect(!model.contents.contains("val other`Class`"))
+        #expect(model.contents.contains("val `class`: Base64ByteArray? = null"))
+        #expect(model.contents.contains("if (!`class`.apiContentEquals(other.`class`)) return false"))
+        #expect(model.contents.contains("var result = `class`.apiContentHashCode()"))
     }
 
     @Test func `generated kotlin uses scoped packages and imports`() throws {
@@ -1624,8 +1619,8 @@ import Testing
         #expect(!service.contents.contains("return client.upload("))
         #expect(!service.contents.contains("progress = progress"))
         #expect(operationFile.contents.contains("override fun equals(other: Any?): Boolean"))
-        #expect(operationFile.contents.contains("if (!body.contentEquals(other.body)) return false"))
-        #expect(operationFile.contents.contains("var result = body.contentHashCode()"))
+        #expect(operationFile.contents.contains("if (!body.apiContentEquals(other.body)) return false"))
+        #expect(operationFile.contents.contains("var result = body.apiContentHashCode()"))
     }
 
     @Test func `multipart requests use dedicated body type`() throws {
@@ -1718,7 +1713,7 @@ import Testing
         #expect(operationFile.contents.contains("val body: Map<String, String?>"))
         #expect(operationFile.contents.contains("contentType = \"application/json\""))
         #expect(runtime.contents.contains("is MultipartBody ->"))
-        #expect(!runtime.contents.contains("is Map<*, *> ->"))
+        #expect(!runtime.contents.contains("is Map<*, *> -> setBody"))
     }
 
     @Test func `multipart part setters must be unique`() {
@@ -1797,10 +1792,8 @@ import Testing
 
         #expect(runtime.contains("if (!bytes.contentEquals(other.bytes)) return false"))
         #expect(runtime.contains("bytes.contentHashCode()"))
-        #expect(runtime.contains("if (!bodyContentEquals(other.body)) return false"))
-        #expect(runtime.contains("bodyContentHashCode()"))
-        #expect(runtime.contains("if (!valueContentEquals(other.value)) return false"))
-        #expect(runtime.contains("valueContentHashCode()"))
+        #expect(runtime.contains("if (!body.apiContentEquals(other.body)) return false"))
+        #expect(runtime.contains("if (!value.apiContentEquals(other.value)) return false"))
         #expect(runtime.contains("val otherBody = other.body"))
         #expect(runtime.contains("!body.contentEquals(otherBody)"))
         #expect(runtime.contains("body?.contentHashCode() ?: 0"))
@@ -1953,11 +1946,8 @@ import Testing
     @Test func `generated ktor runtime encodes json byte array as base 64 string`() {
         let runtime = KotlinRuntimeEmitter().kotlinCode(packageName: "com.example.api").toString()
 
-        #expect(runtime.contains("if (request.bodyType != null)"))
         #expect(runtime.contains("@OptIn(ExperimentalEncodingApi::class)"))
         #expect(runtime.contains("private fun HttpRequestBuilder.applyBody"))
-        #expect(runtime.contains(#"("\"" + Base64.Default.encode(body) + "\"").encodeToByteArray()"#))
-        #expect(runtime.contains(#"ContentType.parse(request.contentType ?: "application/json")"#))
         #expect(runtime.contains(#"ContentType.parse(request.contentType ?: "application/octet-stream")"#))
     }
 

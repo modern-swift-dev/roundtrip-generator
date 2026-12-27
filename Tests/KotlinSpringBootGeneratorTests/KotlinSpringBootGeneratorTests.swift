@@ -1998,17 +1998,16 @@ import Testing
         })
 
         #expect(model.contents.contains("override fun equals(other: Any?): Boolean"))
-        #expect(model.contents.contains("@Serializable(with = ByteArrayBase64Serializer::class)"))
-        #expect(model.contents.contains("import com.example.api.ByteArrayBase64Serializer"))
+        #expect(model.contents.contains("val payload: Base64ByteArray,"))
+        #expect(model.contents.contains("import com.example.api.Base64ByteArray"))
         #expect(model.contents.contains("if (id != other.id) return false"))
-        #expect(model.contents.contains("if (!payload.contentEquals(other.payload)) return false"))
-        #expect(model.contents.contains("val otherByteArray2 = other.`class`"))
-        #expect(!model.contents.contains("val other`class`"))
+        #expect(model.contents.contains("if (!payload.apiContentEquals(other.payload)) return false"))
+        #expect(model.contents.contains("if (!`class`.apiContentEquals(other.`class`)) return false"))
         #expect(model.contents.contains("var result = id.hashCode()"))
-        #expect(model.contents.contains("result = 31 * result + payload.contentHashCode()"))
+        #expect(model.contents.contains("result = 31 * result + payload.apiContentHashCode()"))
         #expect(request.contents.contains("override fun equals(other: Any?): Boolean"))
-        #expect(request.contents.contains("if (!body.contentEquals(other.body)) return false"))
-        #expect(request.contents.contains("var result = body.contentHashCode()"))
+        #expect(request.contents.contains("if (!body.apiContentEquals(other.body)) return false"))
+        #expect(request.contents.contains("var result = body.apiContentHashCode()"))
 
         let runtime = try #require(files.first {
             $0.relativePath == "src/main/kotlin/com/example/api/ApiRuntime.kt"

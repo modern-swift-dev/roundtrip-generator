@@ -528,9 +528,6 @@ public struct KotlinAndroidApiPackageGenerator {
         if dataType.needsKotlinAndroidIdentifiableImport {
             imports.formUnion(runtimeImports(["Identifiable"], currentPackage: packageName))
         }
-        if dataType.needsKotlinByteArrayBase64SerializerImport {
-            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: packageName))
-        }
         let contents = KotlinAndroidFileEmitter.render(
             packageName: packageName,
             imports: Array(imports),
@@ -607,12 +604,7 @@ public struct KotlinAndroidApiPackageGenerator {
             imports.formUnion(runtimeImports(["ApiError", "ApiRequest", "ApiRequestConvertible", "ApiRequestPath"], currentPackage: currentPackage))
         }
         let decodedResponseTypes = definition.operations.filter { $0.response.eventStream == nil }.compactMap(\.response.dataType)
-        if decodedResponseTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
-            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
-        }
-        if decodedResponseTypes.contains(where: { !$0.usesDirectKotlinByteArraySerializer }) {
-            imports.insert("kotlinx.serialization.serializer")
-        }
+        imports.formUnion(serializerImports(decodedResponseTypes))
         if definition.operations.contains(where: { $0.response.eventStream != nil }) {
             imports.formUnion(runtimeImports(["StreamMessage"], currentPackage: currentPackage))
             imports.formUnion(["Flow", "emitAll", "flow", "map"].map { "kotlinx.coroutines.flow.\($0)" })
@@ -643,9 +635,14 @@ public struct KotlinAndroidApiPackageGenerator {
         if operation.expandedParameters.contains(where: { $0.location == .cookie }) {
             imports.formUnion(runtimeImports(["toCookieHeader"], currentPackage: currentPackage))
         }
+        let emitter = KotlinAndroidOperationEmitter(operation: operation, options: options)
+        if emitter.holdsBinaryBody {
+            imports.formUnion(kotlinContentEqualityImports(runtimePackage: options.runtimePackage))
+        }
         switch operation.request {
             case let .json(type) where type != nil:
                 imports.formUnion(runtimeImports(["apiBodySerializer"], currentPackage: currentPackage))
+                imports.formUnion(type.flatMap(emitter.binarySerializer)?.imports ?? [])
             case .file:
                 imports.formUnion(runtimeImports(["ApiUploadSource"], currentPackage: currentPackage))
             case .multiPart:
@@ -669,10 +666,10 @@ public struct KotlinAndroidApiPackageGenerator {
             return []
         }
         var imports = runtimeImports(["ApiStreamEventType"], currentPackage: currentPackage)
-        if operation.response.dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
-            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
-        }
+        imports.formUnion(serializerImports(operation.response.dataTypes))
+        let emitter = KotlinAndroidOperationEmitter(operation: operation, options: options)
         for eventType in operation.response.dataTypes {
+            imports.formUnion(emitter.dataProperty(eventType).imports)
             imports.formUnion(eventType.kotlinTypeImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
         }
@@ -684,14 +681,23 @@ public struct KotlinAndroidApiPackageGenerator {
             return []
         }
         var imports: Set = ["kotlinx.serialization.SerialName", "kotlinx.serialization.Serializable"]
-        if channel.dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
-            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
-        }
+        let emitter = KotlinAndroidOperationEmitter(operation: operation, options: options)
         for messageType in channel.dataTypes {
+            imports.formUnion(emitter.dataProperty(messageType).imports)
             imports.formUnion(messageType.kotlinTypeImports(mappings: options.typeMappings))
             imports.formUnion(localTypeImports(for: messageType, currentPackage: currentPackage))
         }
         return Array(imports)
+    }
+
+    /// Imports the serializers of whole values of these types.
+    private func serializerImports(_ dataTypes: [ApiTypeSchema]) -> Set<String> {
+        dataTypes.reduce(into: []) { imports, dataType in
+            imports.formUnion(
+                dataType.kotlinBinarySerializer(mappings: options.typeMappings, runtimePackage: options.runtimePackage)?.imports
+                    ?? ["kotlinx.serialization.serializer"],
+            )
+        }
     }
 
     private func requestRequiresProgress(_ request: ApiRequestBody) -> Bool {

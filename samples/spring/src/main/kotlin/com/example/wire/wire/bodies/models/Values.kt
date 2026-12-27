@@ -1,7 +1,9 @@
 // Generated code. Do not edit.
 package com.example.wire.wire.bodies.models
 
-import com.example.wire.ByteArrayBase64Serializer
+import com.example.wire.Base64ByteArray
+import com.example.wire.apiContentEquals
+import com.example.wire.apiContentHashCode
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
@@ -13,8 +15,7 @@ data class Values(
     val string: String? = null,
     val uuid: String? = null,
     val url: String? = null,
-    @Serializable(with = ByteArrayBase64Serializer::class)
-    val binary: ByteArray? = null,
+    val binary: Base64ByteArray? = null,
     val instant: Instant? = null,
     val day: LocalDate? = null,
     val time: LocalTime? = null,
@@ -30,10 +31,7 @@ data class Values(
         if (string != other.string) return false
         if (uuid != other.uuid) return false
         if (url != other.url) return false
-        val otherByteArray3 = other.binary
-        if (binary == null) {
-            if (otherByteArray3 != null) return false
-        } else if (otherByteArray3 == null || !binary.contentEquals(otherByteArray3)) return false
+        if (!binary.apiContentEquals(other.binary)) return false
         if (instant != other.instant) return false
         if (day != other.day) return false
         if (time != other.time) return false
@@ -49,7 +47,7 @@ data class Values(
         var result = (string?.hashCode() ?: 0)
         result = 31 * result + (uuid?.hashCode() ?: 0)
         result = 31 * result + (url?.hashCode() ?: 0)
-        result = 31 * result + (binary?.contentHashCode() ?: 0)
+        result = 31 * result + binary.apiContentHashCode()
         result = 31 * result + (instant?.hashCode() ?: 0)
         result = 31 * result + (day?.hashCode() ?: 0)
         result = 31 * result + (time?.hashCode() ?: 0)

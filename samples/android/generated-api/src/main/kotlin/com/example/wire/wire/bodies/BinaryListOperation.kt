@@ -4,12 +4,28 @@ package com.example.wire.wire.bodies
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
+import com.example.api.ByteArrayBase64Serializer
 import com.example.api.apiBodySerializer
+import com.example.api.apiContentEquals
+import com.example.api.apiContentHashCode
+import kotlinx.serialization.builtins.ListSerializer
 
 object BinaryListOperation {
     data class Request(
         val body: List<ByteArray>,
     ) : ApiRequestConvertible {
+        override fun equals(other: Any?): Boolean {
+            if (this === other) return true
+            if (other !is Request) return false
+            if (!body.apiContentEquals(other.body)) return false
+            return true
+        }
+
+        override fun hashCode(): Int {
+            var result = body.apiContentHashCode()
+            return result
+        }
+
         override fun toApiRequest(): ApiRequest =
             ApiRequest(
                 method = "POST",
@@ -17,7 +33,7 @@ object BinaryListOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = apiBodySerializer<List<ByteArray>>(),
+                bodyType = apiBodySerializer(ListSerializer(ByteArrayBase64Serializer)),
                 contentType = "application/json",
                 accept = "application/json",
             )

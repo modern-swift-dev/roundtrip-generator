@@ -39,36 +39,60 @@ package extension ApiTypeSchema {
         }
     }
 
-    var usesDirectKotlinByteArraySerializer: Bool {
+    /// Whether the value is binary data or holds some in lists, maps and generic types. A model that holds binary data
+    /// does not count: it codes and compares its own properties.
+    var holdsKotlinBinary: Bool {
         switch self {
             case .binary:
                 true
+            case let .array(type),
+                 let .keyedByString(type, _):
+                type.holdsKotlinBinary
+            case let .genericReference(_, types):
+                types.contains(where: \.holdsKotlinBinary)
             case let .reference(_, _, _, _, dataType):
-                dataType?.usesDirectKotlinByteArraySerializer ?? false
+                dataType?.holdsKotlinBinary ?? false
             default:
                 false
         }
     }
 
-    var needsKotlinByteArrayBase64SerializerImport: Bool {
+    /// The serializer of a whole value that holds binary data, and what it imports; nil for any other value, which
+    /// `serializer()` describes. For binary data, `serializer()` would write a list of numbers.
+    func kotlinBinarySerializer(mappings: [KotlinTypeMapping], runtimePackage: String) -> (expression: String, imports: Set<String>)? {
+        guard holdsKotlinBinary else {
+            return nil
+        }
+        func serializer(of type: ApiTypeSchema) -> (expression: String, imports: Set<String>) {
+            type.kotlinBinarySerializer(mappings: mappings, runtimePackage: runtimePackage) ?? (
+                "serializer<\(type.kotlinTypeDeclaration(mappings: mappings))>()",
+                type.kotlinTypeImports(mappings: mappings).union(["kotlinx.serialization.serializer"])
+            )
+        }
         switch self {
-            case let .object(_, properties, _, _, _, _):
-                properties
-                    .filter(\.publishedAsField)
-                    .contains { $0.dataType.usesDirectKotlinByteArraySerializer || $0.dataType.needsKotlinByteArrayBase64SerializerImport }
-            case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, extraProperties):
-                objectTypes.contains { $0.objectType.needsKotlinByteArrayBase64SerializerImport }
-                    || extraProperties
-                    .contains { $0.dataType.usesDirectKotlinByteArraySerializer || $0.dataType.needsKotlinByteArrayBase64SerializerImport }
+            case .binary:
+                return ("ByteArrayBase64Serializer", ["\(runtimePackage).ByteArrayBase64Serializer"])
+            case let .array(type):
+                let item = serializer(of: type)
+                return ("ListSerializer(\(item.expression))", item.imports.union(["kotlinx.serialization.builtins.ListSerializer"]))
+            case let .keyedByString(type, isOptional):
+                let value = serializer(of: type)
+                var imports = value.imports.union(["kotlinx.serialization.builtins.MapSerializer", "kotlinx.serialization.serializer"])
+                if isOptional {
+                    imports.insert("kotlinx.serialization.builtins.nullable")
+                }
+                return ("MapSerializer(serializer<String>(), \(value.expression)\(isOptional ? ".nullable" : ""))", imports)
+            case let .genericReference(typeName, types):
+                let mapping = mappings.mapping(for: typeName)
+                let arguments = types.map(serializer(of:))
+                return (
+                    "\(mapping?.kotlinType ?? typeName.kotlinTypeReferenceName).serializer(\(arguments.map(\.expression).joined(separator: ", ")))",
+                    arguments.reduce(Set(mapping?.imports ?? [])) { $0.union($1.imports) }
+                )
             case let .reference(_, _, _, _, dataType):
-                dataType?.needsKotlinByteArrayBase64SerializerImport ?? false
-            case let .array(type),
-                 let .keyedByString(type, _):
-                type.needsKotlinByteArrayBase64SerializerImport
-            case let .genericReference(_, types):
-                types.contains { $0.needsKotlinByteArrayBase64SerializerImport }
+                return dataType?.kotlinBinarySerializer(mappings: mappings, runtimePackage: runtimePackage)
             default:
-                false
+                return nil
         }
     }
 }

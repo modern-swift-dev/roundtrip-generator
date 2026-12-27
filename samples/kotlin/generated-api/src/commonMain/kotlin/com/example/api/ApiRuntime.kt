@@ -145,7 +145,7 @@ data class ApiRequest(
         if (path != other.path) return false
         if (queryParameters != other.queryParameters) return false
         if (headers != other.headers) return false
-        if (!bodyContentEquals(other.body)) return false
+        if (!body.apiContentEquals(other.body)) return false
         if (bodyType != other.bodyType) return false
         if (contentType != other.contentType) return false
         if (accept != other.accept) return false
@@ -157,31 +157,38 @@ data class ApiRequest(
         result = 31 * result + path.hashCode()
         result = 31 * result + queryParameters.hashCode()
         result = 31 * result + headers.hashCode()
-        result = 31 * result + bodyContentHashCode()
+        result = 31 * result + body.apiContentHashCode()
         result = 31 * result + (bodyType?.hashCode() ?: 0)
         result = 31 * result + (contentType?.hashCode() ?: 0)
         result = 31 * result + accept.hashCode()
         return result
     }
-
-    private fun bodyContentEquals(otherBody: Any?): Boolean {
-        val currentBody = body
-        return if (currentBody is ByteArray && otherBody is ByteArray) {
-            currentBody.contentEquals(otherBody)
-        } else {
-            currentBody == otherBody
-        }
-    }
-
-    private fun bodyContentHashCode(): Int {
-        val currentBody = body
-        return if (currentBody is ByteArray) {
-            currentBody.contentHashCode()
-        } else {
-            currentBody?.hashCode() ?: 0
-        }
-    }
 }
+
+/** Compares by content: binary data by its bytes, also inside lists, maps and the generic types of this file. */
+fun Any?.apiContentEquals(other: Any?): Boolean =
+    when {
+        this is ByteArray && other is ByteArray -> contentEquals(other)
+        this is List<*> && other is List<*> -> size == other.size && indices.all { this[it].apiContentEquals(other[it]) }
+        this is Map<*, *> && other is Map<*, *> -> size == other.size && all { (key, value) -> key in other && value.apiContentEquals(other[key]) }
+        this is PatchableValue.Modified<*> && other is PatchableValue.Modified<*> -> value.apiContentEquals(other.value)
+        this is LocalizedData<*> && other is LocalizedData<*> -> values.apiContentEquals(other.values)
+        this is PagedResults<*> && other is PagedResults<*> ->
+            results.apiContentEquals(other.results) && next == other.next && count == other.count
+        else -> this == other
+    }
+
+/** The hash code that goes with [apiContentEquals]. */
+fun Any?.apiContentHashCode(): Int =
+    when (this) {
+        is ByteArray -> contentHashCode()
+        is List<*> -> fold(1) { result, value -> 31 * result + value.apiContentHashCode() }
+        is Map<*, *> -> entries.sumOf { (key, value) -> key.hashCode() xor value.apiContentHashCode() }
+        is PatchableValue.Modified<*> -> value.apiContentHashCode()
+        is LocalizedData<*> -> values.apiContentHashCode()
+        is PagedResults<*> -> results.apiContentHashCode()
+        else -> hashCode()
+    }
 
 interface ApiRequestConvertible {
     fun toApiRequest(): ApiRequest
@@ -232,33 +239,15 @@ data class ApiOperationResult<T>(
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
         if (other !is ApiOperationResult<*>) return false
-        if (!valueContentEquals(other.value)) return false
+        if (!value.apiContentEquals(other.value)) return false
         if (response != other.response) return false
         return true
     }
 
     override fun hashCode(): Int {
-        var result = valueContentHashCode()
+        var result = value.apiContentHashCode()
         result = 31 * result + response.hashCode()
         return result
-    }
-
-    private fun valueContentEquals(otherValue: Any?): Boolean {
-        val currentValue = value
-        return if (currentValue is ByteArray && otherValue is ByteArray) {
-            currentValue.contentEquals(otherValue)
-        } else {
-            currentValue == otherValue
-        }
-    }
-
-    private fun valueContentHashCode(): Int {
-        val currentValue = value
-        return if (currentValue is ByteArray) {
-            currentValue.contentHashCode()
-        } else {
-            currentValue?.hashCode() ?: 0
-        }
     }
 }
 
@@ -451,6 +440,11 @@ class ServerSentEventParser {
         const val CARRIAGE_RETURN: Byte = 0x0D
     }
 }
+
+/** Binary data in a serializable class, which is base64 in JSON. */
+typealias Base64ByteArray =
+    @Serializable(with = ByteArrayBase64Serializer::class)
+    ByteArray
 
 @OptIn(ExperimentalEncodingApi::class)
 object ByteArrayBase64Serializer : KSerializer<ByteArray> {
@@ -1062,22 +1056,7 @@ class KtorRestClient(
         request.contentType?.let { contentType(ContentType.parse(it)) }
         when (val body = request.body) {
             null -> Unit
-            is ByteArray ->
-                if (request.bodyType != null) {
-                    setBody(
-                        ByteArrayContent(
-                            ("\"" + Base64.Default.encode(body) + "\"").encodeToByteArray(),
-                            ContentType.parse(request.contentType ?: "application/json"),
-                        ),
-                    )
-                } else {
-                    setBody(
-                        ByteArrayContent(
-                            body,
-                            ContentType.parse(request.contentType ?: "application/octet-stream"),
-                        ),
-                    )
-                }
+            is ByteArray -> setBody(ByteArrayContent(body, ContentType.parse(request.contentType ?: "application/octet-stream")))
             is ApiFileContent -> setBody(ByteArrayContent(body.bytes, ContentType.parse(body.contentType)))
             is MultipartBody ->
                 setBody(

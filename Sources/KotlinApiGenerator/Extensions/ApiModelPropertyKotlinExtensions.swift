@@ -20,9 +20,6 @@ extension ApiModelProperty {
         let encodesDefault = required && !dataType.isKotlinPatchableValue
             && dataType.kotlinDefaultValue(required: true, mappings: options.typeMappings) != nil
         let requiredDefaultAnnotations = encodesDefault ? ["@EncodeDefault(EncodeDefault.Mode.ALWAYS)"] : []
-        let serializerAnnotations = dataType.usesDirectKotlinByteArraySerializer
-            ? ["@Serializable(with = ByteArrayBase64Serializer::class)"]
-            : []
         var imports: Set<String> = needsSerialName ? ["kotlinx.serialization.SerialName"] : []
         if dataType.isKotlinPatchableValue || encodesDefault {
             imports.insert("kotlinx.serialization.EncodeDefault")
@@ -30,10 +27,12 @@ extension ApiModelProperty {
 
         return KotlinProperty(
             name: name,
-            typeName: KotlinTypeEmitter(dataType: dataType, mappings: options.typeMappings).typeName,
+            dataType: dataType,
+            mappings: options.typeMappings,
+            runtimePackage: options.runtimePackage,
             nullable: dataType.isKotlinPatchableValue ? false : !required,
             defaultValue: dataType.kotlinDefaultValue(required: required, mappings: options.typeMappings),
-            annotations: annotations + patchableAnnotations + requiredDefaultAnnotations + serializerAnnotations,
+            annotations: annotations + patchableAnnotations + requiredDefaultAnnotations,
             additionalImports: imports,
         )
     }

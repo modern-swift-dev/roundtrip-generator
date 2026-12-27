@@ -107,9 +107,8 @@ struct KotlinSpringBootMessageChannelTests {
         #expect(client.contains("import com.example.api.ByteArrayBase64Serializer"))
         #expect(client.contains("""
             data class Chunk(
-                @Serializable(with = ByteArrayBase64Serializer::class)
-                val data: ByteArray,
-            ) : LiveRoomsChatClientMessage
+                val data: Base64ByteArray,
+            ) : LiveRoomsChatClientMessage {
         """))
         #expect(client.contains(
             #""chunk" -> Chunk(json.decodeFromJsonElement(ByteArrayBase64Serializer, message.requireData()))"#,

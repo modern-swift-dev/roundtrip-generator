@@ -63,7 +63,7 @@ package struct KotlinDataClass: Node {
             }.toString()
         }
 
-        let members = nestedDeclarations + byteArrayEqualityMembers()
+        let members = nestedDeclarations + (isDataClass ? kotlinContentEqualityMembers(className: name, properties: properties) : [])
         let body = if members.isEmpty {
             declaration
         } else {
@@ -83,59 +83,85 @@ package struct KotlinDataClass: Node {
         }
         .toString()
     }
-
-    private func byteArrayEqualityMembers() -> [String] {
-        guard isDataClass, properties.contains(where: \.isDirectByteArray) else {
-            return []
-        }
-        return [
-            kotlinEqualsFunction(className: name, properties: properties),
-            kotlinHashCodeFunction(properties: properties)
-        ]
-    }
 }
 
-private func kotlinEqualsFunction(className: String, properties: [KotlinProperty]) -> String {
-    Block {
-        "override fun equals(other: Any?): Boolean {"
-        Indentation {
-            "if (this === other) return true"
-            "if (other !is \(className)) return false"
-            for (index, property) in properties.enumerated() {
-                if property.isDirectByteArray {
-                    property.byteArrayEqualityExpression(
-                        otherPrefix: "other",
-                        otherValueName: "otherByteArray\(index)",
-                    )
-                } else {
-                    "if (\(property.name) != other.\(property.name)) return false"
-                }
+/// What `kotlinContentEqualityMembers` calls.
+package func kotlinContentEqualityImports(runtimePackage: String) -> Set<String> {
+    ["\(runtimePackage).apiContentEquals", "\(runtimePackage).apiContentHashCode"]
+}
+
+/// The `equals` and `hashCode` of a data class with binary data; none for a data class whose own compare every value.
+package func kotlinContentEqualityMembers(className: String, properties: [KotlinProperty]) -> [String] {
+    guard properties.contains(where: \.holdsBinary) else {
+        return []
+    }
+    let comparisons = properties.map { property in
+        // The parameter of `equals` hides a property of the same name.
+        let name = property.name == "other" ? "this.other" : property.name
+        return property.holdsBinary
+            ? "if (!\(name).apiContentEquals(other.\(property.name))) return false"
+            : "if (\(name) != other.\(property.name)) return false"
+    }
+    let hashCodes = properties.map { property in
+        // So does the local variable of `hashCode`.
+        let name = property.name == "result" ? "this.result" : property.name
+        if property.holdsBinary {
+            return "\(name).apiContentHashCode()"
+        }
+        return property.nullable ? "(\(name)?.hashCode() ?: 0)" : "\(name).hashCode()"
+    }
+    return [
+        Block {
+            "override fun equals(other: Any?): Boolean {"
+            Indentation {
+                "if (this === other) return true"
+                "if (other !is \(className)) return false"
+                NodeList(comparisons.map { $0 as any Node })
+                "return true"
             }
-            "return true"
+            "}"
         }
-        "}"
-    }
-    .toString()
+        .toString(),
+        Block {
+            "override fun hashCode(): Int {"
+            Indentation {
+                "var result = \(hashCodes[0])"
+                NodeList(hashCodes.dropFirst().map { "result = 31 * result + \($0)" as any Node })
+                "return result"
+            }
+            "}"
+        }
+        .toString()
+    ]
 }
 
-private func kotlinHashCodeFunction(properties: [KotlinProperty]) -> String {
-    guard let firstProperty = properties.first else {
-        return "override fun hashCode(): Int = 0"
+/// The runtime functions that `kotlinContentEqualityMembers` calls.
+package let kotlinContentEqualityRuntime = """
+/** Compares by content: binary data by its bytes, also inside lists, maps and the generic types of this file. */
+fun Any?.apiContentEquals(other: Any?): Boolean =
+    when {
+        this is ByteArray && other is ByteArray -> contentEquals(other)
+        this is List<*> && other is List<*> -> size == other.size && indices.all { this[it].apiContentEquals(other[it]) }
+        this is Map<*, *> && other is Map<*, *> -> size == other.size && all { (key, value) -> key in other && value.apiContentEquals(other[key]) }
+        this is PatchableValue.Modified<*> && other is PatchableValue.Modified<*> -> value.apiContentEquals(other.value)
+        this is LocalizedData<*> && other is LocalizedData<*> -> values.apiContentEquals(other.values)
+        this is PagedResults<*> && other is PagedResults<*> ->
+            results.apiContentEquals(other.results) && next == other.next && count == other.count
+        else -> this == other
     }
-    let remainingProperties = properties.dropFirst()
-    return Block {
-        "override fun hashCode(): Int {"
-        Indentation {
-            "var result = \(firstProperty.hashCodeExpression)"
-            for property in remainingProperties {
-                "result = 31 * result + \(property.hashCodeExpression)"
-            }
-            "return result"
-        }
-        "}"
+
+/** The hash code that goes with [apiContentEquals]. */
+fun Any?.apiContentHashCode(): Int =
+    when (this) {
+        is ByteArray -> contentHashCode()
+        is List<*> -> fold(1) { result, value -> 31 * result + value.apiContentHashCode() }
+        is Map<*, *> -> entries.sumOf { (key, value) -> key.hashCode() xor value.apiContentHashCode() }
+        is PatchableValue.Modified<*> -> value.apiContentHashCode()
+        is LocalizedData<*> -> values.apiContentHashCode()
+        is PagedResults<*> -> results.apiContentHashCode()
+        else -> hashCode()
     }
-    .toString()
-}
+"""
 
 package struct KotlinEnumCase: Hashable {
     package var name: String

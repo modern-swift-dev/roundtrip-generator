@@ -17,22 +17,17 @@ extension KotlinAndroidOperationEmitter {
 
     private func messageTypeDeclaration(name: String, messages: [ApiChannelMessage]) -> String {
         let members = messages.map { message in
-            Block {
-                "@Serializable"
-                "@SerialName(\(message.rawName.kotlinStringLiteral))"
-                if let dataType = message.dataType {
-                    "data class \(message.kotlinTypeName)("
-                    Indentation {
-                        if dataType.usesDirectKotlinByteArraySerializer {
-                            "@Serializable(with = ByteArrayBase64Serializer::class)"
-                        }
-                        "val data: \(dataType.kotlinTypeDeclaration(mappings: options.typeMappings)),"
-                    }
-                    ") : \(name)"
-                } else {
-                    "data object \(message.kotlinTypeName) : \(name)"
-                }
+            let annotations = ["@Serializable", "@SerialName(\(message.rawName.kotlinStringLiteral))"]
+            guard let dataType = message.dataType else {
+                return (annotations + ["data object \(message.kotlinTypeName) : \(name)"]).joined(separator: "\n")
             }
+            return KotlinDataClass(
+                name: message.kotlinTypeName,
+                properties: [dataProperty(dataType)],
+                annotations: annotations,
+                interfaces: [name],
+                includeGeneratedComment: false,
+            )
             .toString()
         }
         return Block {
@@ -44,6 +39,11 @@ extension KotlinAndroidOperationEmitter {
             "}"
         }
         .toString()
+    }
+
+    /// The `data` of an event or message.
+    func dataProperty(_ dataType: ApiTypeSchema) -> KotlinProperty {
+        KotlinProperty(name: "data", dataType: dataType, mappings: options.typeMappings, runtimePackage: options.runtimePackage)
     }
 
     /// Suspends until the server accepts the handshake, then returns the open channel.

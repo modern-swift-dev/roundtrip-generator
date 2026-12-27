@@ -86,11 +86,10 @@ struct KotlinMessageChannelTests {
 
         #expect(operation.contains("""
                 data class Upload(
-                    @Serializable(with = ByteArrayBase64Serializer::class)
-                    val data: ByteArray,
-                ) : ClientMessage
+                    val data: Base64ByteArray,
+                ) : ClientMessage {
         """))
-        #expect(operation.contains("import com.example.api.ByteArrayBase64Serializer"))
+        #expect(operation.contains("import com.example.api.Base64ByteArray"))
     }
 
     @Test func `secured message channels resolve the api key and suspend until the handshake succeeds`() throws {

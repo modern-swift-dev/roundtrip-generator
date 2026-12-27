@@ -687,9 +687,6 @@ public struct KotlinApiPackageGenerator {
         if dataType.needsKotlinIdentifiableImport {
             imports.formUnion(runtimeImports(["Identifiable"], currentPackage: packageName))
         }
-        if dataType.needsKotlinByteArrayBase64SerializerImport {
-            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: packageName))
-        }
         let contents = KotlinFileEmitter.render(
             packageName: packageName,
             imports: Array(imports),
@@ -771,7 +768,7 @@ public struct KotlinApiPackageGenerator {
             imports.insert("com.rickclephas.kmp.nativecoroutines.NativeCoroutines")
         }
         let decodedResponseTypes = definition.operations.filter { $0.response.eventStream == nil }.compactMap(\.response.dataType)
-        imports.formUnion(responseSerializerImports(decodedResponseTypes, currentPackage: currentPackage))
+        imports.formUnion(responseSerializerImports(decodedResponseTypes))
         for operation in definition.operations {
             if let responseType = operation.response.dataType {
                 imports.formUnion(responseType.kotlinTypeImports(mappings: options.typeMappings))
@@ -808,9 +805,14 @@ public struct KotlinApiPackageGenerator {
         if operation.expandedParameters.contains(where: { $0.location == .cookie }) {
             imports.formUnion(runtimeImports(["toCookieHeader"], currentPackage: currentPackage))
         }
+        let emitter = KotlinOperationEmitter(operation: operation, options: options)
+        if emitter.holdsBinaryBody {
+            imports.formUnion(kotlinContentEqualityImports(runtimePackage: options.runtimePackage))
+        }
         switch operation.request {
             case let .json(type) where type != nil:
                 imports.insert("io.ktor.util.reflect.typeInfo")
+                imports.formUnion(emitter.jsonBinaryBody?.imports ?? [])
             case .file:
                 imports.formUnion(runtimeImports(["ApiFileContent"], currentPackage: currentPackage))
             case .multiPart:
@@ -832,17 +834,16 @@ public struct KotlinApiPackageGenerator {
             if stream.events.contains(where: { $0.dataType != nil }) {
                 imports.formUnion(runtimeImports(["ApiResponseType"], currentPackage: currentPackage))
             }
-            imports.formUnion(responseSerializerImports(stream.events.compactMap(\.dataType), currentPackage: currentPackage))
+            imports.formUnion(responseSerializerImports(stream.events.compactMap(\.dataType)))
             for eventType in stream.events.compactMap(\.dataType) {
+                imports.formUnion(emitter.dataProperty(eventType).imports)
                 imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
             }
         }
         if let channel = operation.response.messageChannel {
             imports.formUnion(["kotlinx.serialization.SerialName", "kotlinx.serialization.Serializable"])
-            if channel.dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
-                imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
-            }
             for messageType in channel.dataTypes {
+                imports.formUnion(emitter.dataProperty(messageType).imports)
                 imports.formUnion(localTypeImports(for: messageType, currentPackage: currentPackage))
             }
         }
@@ -860,15 +861,13 @@ public struct KotlinApiPackageGenerator {
     }
 
     /// Imports the serializers that `KotlinOperationEmitter.responseTypeExpression` passes for these types.
-    private func responseSerializerImports(_ dataTypes: [ApiTypeSchema], currentPackage: String) -> Set<String> {
-        var imports: Set<String> = []
-        if dataTypes.contains(where: \.usesDirectKotlinByteArraySerializer) {
-            imports.formUnion(runtimeImports(["ByteArrayBase64Serializer"], currentPackage: currentPackage))
+    private func responseSerializerImports(_ dataTypes: [ApiTypeSchema]) -> Set<String> {
+        dataTypes.reduce(into: []) { imports, dataType in
+            imports.formUnion(
+                dataType.kotlinBinarySerializer(mappings: options.typeMappings, runtimePackage: options.runtimePackage)?.imports
+                    ?? ["kotlinx.serialization.serializer"],
+            )
         }
-        if dataTypes.contains(where: { !$0.usesDirectKotlinByteArraySerializer }) {
-            imports.insert("kotlinx.serialization.serializer")
-        }
-        return imports
     }
 
     private func runtimeImports(_ names: [String], currentPackage: String) -> Set<String> {

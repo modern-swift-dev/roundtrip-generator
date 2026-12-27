@@ -151,7 +151,7 @@ struct KotlinAndroidRuntimeEmitter {
                 if (path != other.path) return false
                 if (queryParameters != other.queryParameters) return false
                 if (headers != other.headers) return false
-                if (!bodyContentEquals(other.body)) return false
+                if (!body.apiContentEquals(other.body)) return false
                 if (bodyType != other.bodyType) return false
                 if (contentType != other.contentType) return false
                 if (accept != other.accept) return false
@@ -163,31 +163,15 @@ struct KotlinAndroidRuntimeEmitter {
                 result = 31 * result + path.hashCode()
                 result = 31 * result + queryParameters.hashCode()
                 result = 31 * result + headers.hashCode()
-                result = 31 * result + bodyContentHashCode()
+                result = 31 * result + body.apiContentHashCode()
                 result = 31 * result + (bodyType?.hashCode() ?: 0)
                 result = 31 * result + (contentType?.hashCode() ?: 0)
                 result = 31 * result + accept.hashCode()
                 return result
             }
-
-            private fun bodyContentEquals(otherBody: Any?): Boolean {
-                val currentBody = body
-                return if (currentBody is ByteArray && otherBody is ByteArray) {
-                    currentBody.contentEquals(otherBody)
-                } else {
-                    currentBody == otherBody
-                }
-            }
-
-            private fun bodyContentHashCode(): Int {
-                val currentBody = body
-                return if (currentBody is ByteArray) {
-                    currentBody.contentHashCode()
-                } else {
-                    currentBody?.hashCode() ?: 0
-                }
-            }
         }
+
+        \(kotlinContentEqualityRuntime)
 
         interface ApiRequestConvertible {
             fun toApiRequest(): ApiRequest
@@ -238,33 +222,15 @@ struct KotlinAndroidRuntimeEmitter {
             override fun equals(other: Any?): Boolean {
                 if (this === other) return true
                 if (other !is ApiOperationResult<*>) return false
-                if (!valueContentEquals(other.value)) return false
+                if (!value.apiContentEquals(other.value)) return false
                 if (response != other.response) return false
                 return true
             }
 
             override fun hashCode(): Int {
-                var result = valueContentHashCode()
+                var result = value.apiContentHashCode()
                 result = 31 * result + response.hashCode()
                 return result
-            }
-
-            private fun valueContentEquals(otherValue: Any?): Boolean {
-                val currentValue = value
-                return if (currentValue is ByteArray && otherValue is ByteArray) {
-                    currentValue.contentEquals(otherValue)
-                } else {
-                    currentValue == otherValue
-                }
-            }
-
-            private fun valueContentHashCode(): Int {
-                val currentValue = value
-                return if (currentValue is ByteArray) {
-                    currentValue.contentHashCode()
-                } else {
-                    currentValue?.hashCode() ?: 0
-                }
             }
         }
 
@@ -370,6 +336,11 @@ struct KotlinAndroidRuntimeEmitter {
                 override fun decode(data: String, json: Json): E = event
             }
         }
+
+        /** Binary data in a serializable class, which is base64 in JSON. */
+        typealias Base64ByteArray =
+            @Serializable(with = ByteArrayBase64Serializer::class)
+            ByteArray
 
         @OptIn(ExperimentalEncodingApi::class)
         object ByteArrayBase64Serializer : KSerializer<ByteArray> {
@@ -631,8 +602,10 @@ struct KotlinAndroidRuntimeEmitter {
             ): MessageChannel<C, S> = throw UnsupportedOperationException("message channels need a RestClient that implements messageChannel")
         }
 
+        inline fun <reified T> apiBodySerializer(): KSerializer<Any?> = apiBodySerializer(serializer<T>())
+
         @Suppress("UNCHECKED_CAST")
-        inline fun <reified T> apiBodySerializer(): KSerializer<Any?> = serializer<T>() as KSerializer<Any?>
+        fun apiBodySerializer(serializer: KSerializer<*>): KSerializer<Any?> = serializer as KSerializer<Any?>
 
         sealed interface ApiUploadSource {
             data class Bytes(val bytes: ByteArray) : ApiUploadSource {
@@ -1024,12 +997,14 @@ struct KotlinAndroidRuntimeEmitter {
                             addFormDataPart(name, part.fileName, UploadRequestBody(part.source, part.contentType?.toMediaType(), uploads))
                         }
                     }.build()
-                    is ByteArray -> if (request.bodyType == null) body.toRequestBody(contentType) else
-                        json.encodeToString(ByteArrayBase64Serializer, body).toRequestBody((request.contentType ?: "application/json").toMediaType())
-                    else -> json.encodeToString(request.bodyType ?: throw ApiError.RequestEncodingFailed, body)
-                        .toRequestBody((request.contentType ?: "application/json").toMediaType())
+                    is ByteArray -> if (request.bodyType == null) body.toRequestBody(contentType) else jsonBody(request)
+                    else -> jsonBody(request)
                 }
             }
+
+            private fun jsonBody(request: ApiRequest): RequestBody =
+                json.encodeToString(request.bodyType ?: throw ApiError.RequestEncodingFailed, request.body)
+                    .toRequestBody((request.contentType ?: "application/json").toMediaType())
         }
 
         private class OkHttpMessageChannel<C : Any, S : Any>(
