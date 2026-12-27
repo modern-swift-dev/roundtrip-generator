@@ -86,6 +86,21 @@ object GeneratedResponseEntityEncoder {
         mediaType: MediaType,
     ): HttpHeaders = HttpHeaders.copyOf(headers).apply { contentType = mediaType }
 
+    // The service chooses the concrete type of a wildcard media type.
+    private fun concreteMediaType(
+        headers: HttpHeaders,
+        mediaType: MediaType,
+    ): MediaType {
+        if (mediaType.isConcrete) {
+            return mediaType
+        }
+        val contentType = headers.contentType
+        require(contentType != null && contentType.isConcrete && mediaType.includes(contentType)) {
+            "Expected a response Content-Type covered by $mediaType, got $contentType"
+        }
+        return contentType
+    }
+
     private fun validateStatus(
         response: GeneratedResponse<*>,
         validStatusCodes: Set<Int>,
@@ -142,7 +157,7 @@ object GeneratedResponseEntityEncoder {
         }
         return ResponseEntity
             .status(response.status)
-            .headers(headersWithContentType(response.headers, mediaType))
+            .headers(headersWithContentType(response.headers, concreteMediaType(response.headers, mediaType)))
             .body(requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" })
     }
 }

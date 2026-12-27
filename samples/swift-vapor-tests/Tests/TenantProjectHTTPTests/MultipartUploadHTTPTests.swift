@@ -79,18 +79,21 @@ struct MultipartUploadHTTPTests {
 
 actor RecordingTransportService: ShowcaseTransportService {
     private(set) var body: ShowcaseTransportUploadMultipartOperationMultipartBody?
+    private(set) var data: [Data] = []
 
     func uploadMultipart(_ request: ShowcaseTransportUploadMultipartOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
         body = request.body
         return GeneratedResponse(value: ShowcaseTransportUploadReceipt(uploadId: UUID(), bytes: 0))
     }
 
-    func uploadFile(_: ShowcaseTransportUploadFileOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
-        throw Abort(.notImplemented)
+    func uploadFile(_ request: ShowcaseTransportUploadFileOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {
+        data.append(request.body)
+        return GeneratedResponse(value: ShowcaseTransportUploadReceipt(uploadId: UUID(), bytes: 0))
     }
 
-    func uploadBinary(_: ShowcaseTransportUploadBinaryOperationRequest) async throws -> GeneratedResponse<Data> {
-        throw Abort(.notImplemented)
+    func uploadBinary(_ request: ShowcaseTransportUploadBinaryOperationRequest) async throws -> GeneratedResponse<Data> {
+        data.append(request.body)
+        return GeneratedResponse(value: Data())
     }
 
     func deleteWithBody(_: ShowcaseTransportDeleteWithBodyOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {

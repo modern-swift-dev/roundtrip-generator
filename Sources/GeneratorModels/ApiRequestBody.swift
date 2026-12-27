@@ -7,7 +7,7 @@ public enum ApiRequestBody: Sendable {
 
     /// `binary`, meaning that the data sent is binary,
     ///
-    /// - parameter mimeType: The mime-type of the body. Defaults to `application/octet-stream`
+    /// - parameter mimeType: The mime-type of the body, or a wildcard such as `image/*`. Defaults to `application/octet-stream`
     case binary(mimeType: String = "application/octet-stream")
 
     /// `file`, meaning that the data sent is binary, but loaded from a file URL

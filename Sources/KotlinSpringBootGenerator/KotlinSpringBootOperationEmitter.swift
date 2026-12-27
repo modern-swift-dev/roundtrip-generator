@@ -611,7 +611,7 @@ struct KotlinSpringBootOperationEmitter {
                 }
             case .binary,
                  .file:
-                parameters.append("@RequestBody body: ByteArray")
+                parameters.append("@RequestBody(required = false) body: ByteArray = ByteArray(0)")
             case let .multiPart(parts):
                 parameters.append(
                     contentsOf: parts.map { part in

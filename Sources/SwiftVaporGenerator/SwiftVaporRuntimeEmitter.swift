@@ -126,7 +126,15 @@ struct SwiftVaporRuntimeEmitter {
                             throw Abort(.internalServerError, reason: "Missing response value")
                         }
                         var headers = response.headers
-                        headers.replaceOrAdd(name: .contentType, value: contentType)
+                        if contentType.hasSuffix("/*") {
+                            // The service chooses the concrete type of a wildcard.
+                            guard let concrete = headers.contentType, concrete.type != "*", concrete.subType != "*",
+                                  GeneratedBodyReader.isContentType(concrete.serialize(), coveredBy: contentType) else {
+                                throw Abort(.internalServerError, reason: "Expected a response Content-Type covered by \\(contentType)")
+                            }
+                        } else {
+                            headers.replaceOrAdd(name: .contentType, value: contentType)
+                        }
                         return Response(status: response.status, headers: headers, body: .init(data: value))
                     }
                     """,
@@ -962,8 +970,9 @@ struct SwiftVaporRuntimeEmitter {
                     """
                     public static func data(from request: Request, expectedContentType: String? = nil) throws -> Data {
                         try validateContentType(request.headers.first(name: .contentType), expectedContentType: expectedContentType)
+                        // Vapor has no body data for an empty body, which is a valid file.
                         guard var buffer = request.body.data else {
-                            throw Abort(.badRequest, reason: "Missing request body")
+                            return Data()
                         }
                         return buffer.readData(length: buffer.readableBytes) ?? Data()
                     }
@@ -975,13 +984,19 @@ struct SwiftVaporRuntimeEmitter {
                         guard let expectedContentType else {
                             return
                         }
-                        let actualContentType = value?
-                            .split(separator: ";", maxSplits: 1)
-                            .first
-                            .map { String($0).trimmingCharacters(in: .whitespacesAndNewlines) }
-                        guard actualContentType?.caseInsensitiveCompare(expectedContentType) == .orderedSame else {
+                        guard isContentType(value ?? "", coveredBy: expectedContentType) else {
                             throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: \\(expectedContentType)")
                         }
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// Whether a content type is the declared one, which may be a wildcard such as `image/*`. Parameters are ignored.
+                    fileprivate static func isContentType(_ value: String, coveredBy declared: String) -> Bool {
+                        let actual = (value.components(separatedBy: ";").first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                        let declared = declared.lowercased()
+                        return declared == "*/*" || actual == declared || declared.hasSuffix("/*") && actual.hasPrefix(declared.dropLast())
                     }
                     """,
                 )
@@ -1042,14 +1057,17 @@ struct SwiftVaporRuntimeEmitter {
                         }
                         var parts: [(name: String, part: GeneratedMultipartPart)] = []
                         var part = MultipartPart(body: ByteBuffer())
+                        var isPartOpen = false
                         let parser = MultipartParser(boundary: boundary)
                         parser.onHeader = { name, value in
+                            isPartOpen = true
                             part.headers.replaceOrAdd(name: name, value: value)
                         }
                         parser.onBody = { chunk in
                             part.body.writeBuffer(&chunk)
                         }
                         parser.onPartComplete = {
+                            isPartOpen = false
                             if let name = part.name {
                                 parts.append((name: name, part: GeneratedMultipartPart(part: part)))
                             }
@@ -1059,6 +1077,11 @@ struct SwiftVaporRuntimeEmitter {
                             try parser.execute(body)
                         } catch {
                             throw Abort(.badRequest, reason: "Invalid multipart body")
+                        }
+                        // The parser does not report a body that ends early, which would lose its last part.
+                        let closingBoundary = Data("\\r\\n--\\(boundary)--".utf8)
+                        guard !isPartOpen, Data(buffer: body).range(of: closingBoundary, options: .backwards) != nil else {
+                            throw Abort(.badRequest, reason: "Incomplete multipart body")
                         }
                         self.parts = parts
                     }

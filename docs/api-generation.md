@@ -300,6 +300,13 @@ upload
 
 Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
 
+The media type of a `.binary(mimeType:)` body can be a wildcard, such as `image/*`:
+
+- **Request.** Vapor, Spring Boot and the TypeScript backend accept every type the wildcard covers, and answer an error to any other.
+- **Response.** The service chooses the type: it sets a concrete `Content-Type`, such as `image/png`, in the headers of the response it returns. Vapor and Spring Boot answer `500` when it is missing or not covered by the wildcard.
+
+Vapor and Spring Boot pass an empty binary or file body to the service as empty data.
+
 Useful path forms:
 
 - `.relative("/users/{user_id}")`: relative API path with generated path substitution.
@@ -1166,7 +1173,7 @@ An unsecured operation without header or cookie parameters ignores both.
 
 ### Vapor request bodies
 
-JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Multipart operations answer `400` to a request without a boundary.
+JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit.
 
 ### Vapor event streams
 

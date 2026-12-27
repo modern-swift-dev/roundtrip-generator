@@ -7,7 +7,7 @@ public enum ApiResponseBody: Sendable {
 
     /// `binary`, meaning that the data received is binary, and of expected mime-type
     ///
-    /// - parameter mimeType: The mime-type of the body.
+    /// - parameter mimeType: The mime-type of the body, or a wildcard such as `image/*` when the service chooses the type.
     case binary(mimeType: String)
 
     /// `json` meaning that the data-type is plain old JSON codable

@@ -63,7 +63,7 @@ class ShowcaseTransportController(
     suspend fun uploadFile(
         servletRequest: HttpServletRequest,
         @RequestHeader("Authorization", required = false) apiKey: String?,
-        @RequestBody body: ByteArray,
+        @RequestBody(required = false) body: ByteArray = ByteArray(0),
     ): ResponseEntity<UploadReceipt> {
         security.authorize(servletRequest, "Showcase.Transport.UploadFile")
         val serviceRequest =
@@ -81,7 +81,7 @@ class ShowcaseTransportController(
         servletRequest: HttpServletRequest,
         @RequestHeader("Content-MD5", required = false) contentMd5: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String?,
-        @RequestBody body: ByteArray,
+        @RequestBody(required = false) body: ByteArray = ByteArray(0),
     ): ResponseEntity<ByteArray> {
         security.authorize(servletRequest, "Showcase.Transport.UploadBinary")
         val serviceRequest =
