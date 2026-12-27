@@ -56,6 +56,7 @@ struct TypeScriptOperationFileEmitter {
             decodePagedResults,
             decodeStreamMessage,
             encodeFormValue,
+            encodePatchableValue,
             makeCookieHeader,
             parseEventData
         } from \(options.runtimeModule.tsStringLiteral);

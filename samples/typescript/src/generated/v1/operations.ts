@@ -27,6 +27,7 @@ import {
     decodePagedResults,
     decodeStreamMessage,
     encodeFormValue,
+    encodePatchableValue,
     makeCookieHeader,
     parseEventData
 } from "../runtime.js";

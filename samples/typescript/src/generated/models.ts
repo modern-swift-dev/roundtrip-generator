@@ -249,36 +249,42 @@ export function decodePatchedUser(value: unknown): PatchedUser {
     const object = (value ?? {}) as Record<string, unknown>;
 
     return {
-        firstName: object["first_name"] as PatchableValue<string>,
-        lastName: object["last_name"] as PatchableValue<string>,
-        username: object["username"] as PatchableValue<string>,
-        email: object["email"] == null ? null : object["email"] as PatchableValue<string>,
-        phone: object["phone"] == null ? null : object["phone"] as PatchableValue<string>,
-        hireDate: object["hire_date"] == null ? null : object["hire_date"] as PatchableValue<Date>,
-        birthDate: object["birth_date"] == null ? null : object["birth_date"] as PatchableValue<Date>,
-        picture: object["picture"] == null ? null : object["picture"] as PatchableValue<URL>,
+        firstName: runtime.decodePatchableValue(object["first_name"], (item) => String(item)),
+        lastName: runtime.decodePatchableValue(object["last_name"], (item) => String(item)),
+        username: runtime.decodePatchableValue(object["username"], (item) => String(item)),
+        email: runtime.decodePatchableValue(object["email"], (item) => String(item)),
+        phone: runtime.decodePatchableValue(object["phone"], (item) => String(item)),
+        hireDate: runtime.decodePatchableValue(object["hire_date"], (item) => runtime.decodeDate(item)),
+        birthDate: runtime.decodePatchableValue(object["birth_date"], (item) => runtime.decodeDate(item)),
+        picture: runtime.decodePatchableValue(object["picture"], (item) => runtime.decodeUrl(item)),
     };
 }
 
 export function encodePatchedUser(value: PatchedUser): unknown {
     const output: Record<string, unknown> = {};
-    output["first_name"] = runtime.encodeJsonValue(value.firstName);
-    output["last_name"] = runtime.encodeJsonValue(value.lastName);
-    output["username"] = runtime.encodeJsonValue(value.username);
-    if (value.email !== undefined) {
-        output["email"] = value.email === null ? null : runtime.encodeJsonValue(value.email);
+    if (value.firstName !== undefined && value.firstName?.state !== "unmodified") {
+        output["first_name"] = runtime.encodePatchableValue(value.firstName, (item) => runtime.encodeJsonValue(item));
     }
-    if (value.phone !== undefined) {
-        output["phone"] = value.phone === null ? null : runtime.encodeJsonValue(value.phone);
+    if (value.lastName !== undefined && value.lastName?.state !== "unmodified") {
+        output["last_name"] = runtime.encodePatchableValue(value.lastName, (item) => runtime.encodeJsonValue(item));
     }
-    if (value.hireDate !== undefined) {
-        output["hire_date"] = value.hireDate === null ? null : runtime.encodeJsonValue(value.hireDate);
+    if (value.username !== undefined && value.username?.state !== "unmodified") {
+        output["username"] = runtime.encodePatchableValue(value.username, (item) => runtime.encodeJsonValue(item));
     }
-    if (value.birthDate !== undefined) {
-        output["birth_date"] = value.birthDate === null ? null : runtime.encodeJsonValue(value.birthDate);
+    if (value.email !== undefined && value.email?.state !== "unmodified") {
+        output["email"] = value.email === null ? null : runtime.encodePatchableValue(value.email, (item) => runtime.encodeJsonValue(item));
     }
-    if (value.picture !== undefined) {
-        output["picture"] = value.picture === null ? null : runtime.encodeJsonValue(value.picture);
+    if (value.phone !== undefined && value.phone?.state !== "unmodified") {
+        output["phone"] = value.phone === null ? null : runtime.encodePatchableValue(value.phone, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.hireDate !== undefined && value.hireDate?.state !== "unmodified") {
+        output["hire_date"] = value.hireDate === null ? null : runtime.encodePatchableValue(value.hireDate, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.birthDate !== undefined && value.birthDate?.state !== "unmodified") {
+        output["birth_date"] = value.birthDate === null ? null : runtime.encodePatchableValue(value.birthDate, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.picture !== undefined && value.picture?.state !== "unmodified") {
+        output["picture"] = value.picture === null ? null : runtime.encodePatchableValue(value.picture, (item) => runtime.encodeJsonValue(item));
     }
     return output;
 }
@@ -354,13 +360,15 @@ export function decodePatchedRole(value: unknown): PatchedRole {
     const object = (value ?? {}) as Record<string, unknown>;
 
     return {
-        name: object["name"] as PatchableValue<string>,
+        name: runtime.decodePatchableValue(object["name"], (item) => String(item)),
     };
 }
 
 export function encodePatchedRole(value: PatchedRole): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = runtime.encodeJsonValue(value.name);
+    if (value.name !== undefined && value.name?.state !== "unmodified") {
+        output["name"] = runtime.encodePatchableValue(value.name, (item) => runtime.encodeJsonValue(item));
+    }
     return output;
 }
 
@@ -435,13 +443,15 @@ export function decodePatchedGroup(value: unknown): PatchedGroup {
     const object = (value ?? {}) as Record<string, unknown>;
 
     return {
-        name: object["name"] as PatchableValue<string>,
+        name: runtime.decodePatchableValue(object["name"], (item) => String(item)),
     };
 }
 
 export function encodePatchedGroup(value: PatchedGroup): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = runtime.encodeJsonValue(value.name);
+    if (value.name !== undefined && value.name?.state !== "unmodified") {
+        output["name"] = runtime.encodePatchableValue(value.name, (item) => runtime.encodeJsonValue(item));
+    }
     return output;
 }
 
@@ -523,15 +533,19 @@ export function decodePatchedStructure(value: unknown): PatchedStructure {
     const object = (value ?? {}) as Record<string, unknown>;
 
     return {
-        name: object["name"] as PatchableValue<string>,
-        type_: object["type"] as PatchableValue<StructureType>,
+        name: runtime.decodePatchableValue(object["name"], (item) => String(item)),
+        type_: runtime.decodePatchableValue(object["type"], (item) => decodeStructureType(item)),
     };
 }
 
 export function encodePatchedStructure(value: PatchedStructure): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = runtime.encodeJsonValue(value.name);
-    output["type"] = runtime.encodeJsonValue(value.type_);
+    if (value.name !== undefined && value.name?.state !== "unmodified") {
+        output["name"] = runtime.encodePatchableValue(value.name, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.type_ !== undefined && value.type_?.state !== "unmodified") {
+        output["type"] = runtime.encodePatchableValue(value.type_, (item) => encodeStructureType(item));
+    }
     return output;
 }
 
@@ -1349,19 +1363,27 @@ export function decodePatchedProject(value: unknown): PatchedProject {
     const object = (value ?? {}) as Record<string, unknown>;
 
     return {
-        name: object["name"] as PatchableValue<string>,
-        status: object["status"] as PatchableValue<TenantStatus>,
-        owners: object["owners"] as PatchableValue<NamedObject[]>,
-        labels: object["labels"] as PatchableValue<Record<string, string | null>>,
+        name: runtime.decodePatchableValue(object["name"], (item) => String(item)),
+        status: runtime.decodePatchableValue(object["status"], (item) => decodeTenantStatus(item)),
+        owners: runtime.decodePatchableValue(object["owners"], (item) => ((item ?? []) as unknown[]).map((item) => decodeNamedObject(item))),
+        labels: runtime.decodePatchableValue(object["labels"], (item) => Object.fromEntries(Object.entries((item ?? {}) as Record<string, unknown>).map(([key, item]) => [key, item == null ? null : String(item)]))),
     };
 }
 
 export function encodePatchedProject(value: PatchedProject): unknown {
     const output: Record<string, unknown> = {};
-    output["name"] = runtime.encodeJsonValue(value.name);
-    output["status"] = runtime.encodeJsonValue(value.status);
-    output["owners"] = runtime.encodeJsonValue(value.owners);
-    output["labels"] = runtime.encodeJsonValue(value.labels);
+    if (value.name !== undefined && value.name?.state !== "unmodified") {
+        output["name"] = runtime.encodePatchableValue(value.name, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.status !== undefined && value.status?.state !== "unmodified") {
+        output["status"] = runtime.encodePatchableValue(value.status, (item) => encodeTenantStatus(item));
+    }
+    if (value.owners !== undefined && value.owners?.state !== "unmodified") {
+        output["owners"] = runtime.encodePatchableValue(value.owners, (item) => item.map((item) => encodeNamedObject(item)));
+    }
+    if (value.labels !== undefined && value.labels?.state !== "unmodified") {
+        output["labels"] = runtime.encodePatchableValue(value.labels, (item) => Object.fromEntries(Object.entries(item).map(([key, item]) => [key, item == null ? null : runtime.encodeJsonValue(item)])));
+    }
     return output;
 }
 
@@ -1465,23 +1487,27 @@ export function decodePatchedTask(value: unknown): PatchedTask {
     const object = (value ?? {}) as Record<string, unknown>;
 
     return {
-        title: object["title"] as PatchableValue<string>,
-        details: object["details"] == null ? null : object["details"] as PatchableValue<string>,
-        dueAt: object["due_at"] == null ? null : object["due_at"] as PatchableValue<Date>,
-        done: object["done"] as PatchableValue<boolean>,
+        title: runtime.decodePatchableValue(object["title"], (item) => String(item)),
+        details: runtime.decodePatchableValue(object["details"], (item) => String(item)),
+        dueAt: runtime.decodePatchableValue(object["due_at"], (item) => runtime.decodeDate(item)),
+        done: runtime.decodePatchableValue(object["done"], (item) => Boolean(item)),
     };
 }
 
 export function encodePatchedTask(value: PatchedTask): unknown {
     const output: Record<string, unknown> = {};
-    output["title"] = runtime.encodeJsonValue(value.title);
-    if (value.details !== undefined) {
-        output["details"] = value.details === null ? null : runtime.encodeJsonValue(value.details);
+    if (value.title !== undefined && value.title?.state !== "unmodified") {
+        output["title"] = runtime.encodePatchableValue(value.title, (item) => runtime.encodeJsonValue(item));
     }
-    if (value.dueAt !== undefined) {
-        output["due_at"] = value.dueAt === null ? null : runtime.encodeJsonValue(value.dueAt);
+    if (value.details !== undefined && value.details?.state !== "unmodified") {
+        output["details"] = value.details === null ? null : runtime.encodePatchableValue(value.details, (item) => runtime.encodeJsonValue(item));
     }
-    output["done"] = runtime.encodeJsonValue(value.done);
+    if (value.dueAt !== undefined && value.dueAt?.state !== "unmodified") {
+        output["due_at"] = value.dueAt === null ? null : runtime.encodePatchableValue(value.dueAt, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.done !== undefined && value.done?.state !== "unmodified") {
+        output["done"] = runtime.encodePatchableValue(value.done, (item) => runtime.encodeJsonValue(item));
+    }
     return output;
 }
 

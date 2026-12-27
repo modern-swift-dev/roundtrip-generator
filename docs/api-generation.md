@@ -373,6 +373,18 @@ Default generated operations:
 - `GET /project/{project_id}`: get.
 - `GET /project`: list.
 
+A patch sends only what changes: an unmodified field is left out, a deleted one is `null`, and a modified one is its plain value in the usual wire form. The clients wrap each field of the generated `Patched…` model in a `PatchableValue` with those states. In TypeScript, where an optional field may also be left out when it is unmodified:
+
+```ts
+await api.adminModule.projectApi.patch({
+    projectId: 1,
+    body: {
+        name: { state: "modified", value: "Apollo" },
+        description: { state: "modified", value: null }
+    }
+});
+```
+
 For paged list operations, the generated response is `PagedResults<IdentifiedResource>`. For non-paged lists, the response is `[IdentifiedResource]`.
 
 Conventional resource operations remain unsecured by default. Set `security: .secured` on a resource to add authorization parameters to its conventional operations. Custom `subOperations` keep all their own settings, such as security, `.backendOnly()`, public errors and multipart options. They are generated under the resource id path unless they use an absolute or runtime path, which inherits no path parameters.
@@ -1398,7 +1410,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project.
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
-- `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample over the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
+- `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP and WebSocket tests of the Vapor sample's event streams and message channels (not generated).

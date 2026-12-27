@@ -143,6 +143,96 @@ import Testing
         try runNpm(["exec", "--", "node", "test.mjs"], in: root)
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_TYPESCRIPT_RUNTIME_TEST"] != nil))
+    func `patched fields travel as their plain values`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let address = ApiTypeSchema.object(typeName: "Address", properties: [
+            .string("zip_code", propertyName: "zipCode"),
+            .date("moved_at", propertyName: "movedAt")
+        ])
+        let level = ApiTypeSchema.stringEnum(typeName: "Level", values: [(name: "topTier", rawName: "top-tier")])
+        let rank = ApiTypeSchema.intEnum(typeName: "Rank", values: [(name: "first", rawValue: 1)])
+        let resource = ApiRestResource(
+            name: "Person",
+            dataType: .object(typeName: "Person", properties: [
+                .string("first_name", propertyName: "firstName"),
+                .date("born_at", propertyName: "bornAt").optional,
+                .url("home_page", propertyName: "homePage").omittable,
+                .binary("avatar"),
+                .ref("level", of: level),
+                .ref("rank", of: rank),
+                .ref("main_address", propertyName: "mainAddress", of: address),
+                .arrayOfRef("addresses", of: address),
+                .keyedByString("notes", valueType: .string(), valueOptional: true),
+                .array("keys", of: .binary)
+            ]),
+            identifierProperty: .int64("id"),
+            identifierPathParamType: .int64(),
+            operationTypes: [.patch],
+            references: [address, level, rank],
+        )
+        let package = ApiPackage(name: "Patching", targetDirUrl: root, modules: [
+            ApiRestResourceGroup(name: "Admin", resources: [resource]).module()
+        ])
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for file in try TypeScriptApiPackageGenerator(package: package).generatedFiles() {
+            try file.write(to: root)
+        }
+        try """
+        import assert from "node:assert/strict";
+        import { decodePatchedPerson, encodePatchedPerson } from "./dist/generated/models.js";
+
+        const fields = ["firstName", "bornAt", "homePage", "avatar", "level", "rank", "mainAddress", "addresses", "notes", "keys"];
+        const wireNames = ["first_name", "born_at", "home_page", "avatar", "level", "rank", "main_address", "addresses", "notes", "keys"];
+        const all = (state) => Object.fromEntries(fields.map((field) => [field, state]));
+        const unmodified = { state: "unmodified" };
+        const deleted = { state: "modified", value: null };
+
+        assert.deepEqual(encodePatchedPerson(all(unmodified)), {});
+        assert.deepEqual(decodePatchedPerson({}), all(unmodified));
+
+        const deletions = Object.fromEntries(wireNames.map((name) => [name, null]));
+        assert.deepEqual(encodePatchedPerson(all(deleted)), deletions);
+        assert.deepEqual(decodePatchedPerson(deletions), all(deleted));
+
+        const movedAt = new Date("2026-01-02T03:04:05.000Z");
+        const patch = Object.fromEntries(Object.entries({
+            firstName: "Ada",
+            bornAt: new Date("1815-12-10T00:00:00.000Z"),
+            homePage: new URL("https://example.com/ada"),
+            avatar: new Uint8Array([1, 2, 3]).buffer,
+            level: "top-tier",
+            rank: 1,
+            mainAddress: { zipCode: "H2X", movedAt },
+            addresses: [{ zipCode: "H3A", movedAt }],
+            notes: { kept: "yes", cleared: null },
+            keys: [new Uint8Array([255]).buffer]
+        }).map(([field, value]) => [field, { state: "modified", value }]));
+        const wire = {
+            first_name: "Ada",
+            born_at: "1815-12-10T00:00:00.000Z",
+            home_page: "https://example.com/ada",
+            avatar: "AQID",
+            level: "top-tier",
+            rank: 1,
+            main_address: { zip_code: "H2X", moved_at: "2026-01-02T03:04:05.000Z" },
+            addresses: [{ zip_code: "H3A", moved_at: "2026-01-02T03:04:05.000Z" }],
+            notes: { kept: "yes", cleared: null },
+            keys: ["/w=="]
+        };
+        assert.deepEqual(encodePatchedPerson(patch), wire);
+        assert.deepEqual(decodePatchedPerson(JSON.parse(JSON.stringify(wire))), patch);
+        // An optional field may also be left out, or be null to delete it.
+        assert.deepEqual(encodePatchedPerson({ ...all(unmodified), bornAt: undefined }), {});
+        assert.deepEqual(encodePatchedPerson({ ...all(unmodified), bornAt: null }), { born_at: null });
+        """.write(to: root.appendingPathComponent("test.mjs"), atomically: true, encoding: .utf8)
+
+        try runNpm(["install", "--ignore-scripts", "--package-lock=false"], in: root)
+        try runNpm(["run", "build"], in: root)
+        try runNpm(["exec", "--", "node", "test.mjs"], in: root)
+    }
+
     @Test func `models reach runtime helpers through a namespace so model names cannot clash with them`() throws {
         let files = try runtimeNameClashFiles()
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)

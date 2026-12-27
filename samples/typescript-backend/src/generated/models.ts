@@ -5,11 +5,13 @@ import {
     decodeValidBase64,
     isValidBase64,
     isValidISODate,
+    isValidURL,
     isValidUUID,
     lazySchema,
     parseDouble,
     parseNarrowInteger,
     serializeDate,
+    serializeURL,
     uint8ArrayToBase64
 } from "./runtime.js";
 
@@ -733,5 +735,225 @@ export function encodeChatMember(value: ChatMember): unknown {
 export function encodeUnvalidatedChatMember(value: ChatMember): Record<string, unknown> {
     return {
         "nickname": value.nickname,
+    };
+}
+
+export interface User {
+    firstName: string;
+    lastName: string;
+    username: string;
+    email?: string | null;
+    phone?: string | null;
+    hireDate?: Date | null;
+    birthDate?: Date | null;
+    picture?: URL | null;
+}
+
+export const UserWireSchema = lazySchema(() => z.object({
+    "first_name": z.string(),
+    "last_name": z.string(),
+    "username": z.string(),
+    "email": z.string().nullable().optional(),
+    "phone": z.string().nullable().optional(),
+    "hire_date": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    "birth_date": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    "picture": z.string().refine((value) => isValidURL(value)).nullable().optional(),
+}));
+
+export function decodeUser(value: unknown): User {
+    return decodeValidatedUser(UserWireSchema().parse(value));
+}
+
+/** Decodes a value that `UserWireSchema` has already parsed. */
+export function decodeValidatedUser(value: unknown): User {
+    const object = value as Record<string, unknown>;
+    return {
+        firstName: object["first_name"] as string,
+        lastName: object["last_name"] as string,
+        username: object["username"] as string,
+        email: (object["email"] == null ? object["email"] : object["email"] as string),
+        phone: (object["phone"] == null ? object["phone"] : object["phone"] as string),
+        hireDate: (object["hire_date"] == null ? object["hire_date"] : new Date(object["hire_date"] as string)),
+        birthDate: (object["birth_date"] == null ? object["birth_date"] : new Date(object["birth_date"] as string)),
+        picture: (object["picture"] == null ? object["picture"] : new URL(object["picture"] as string)),
+    };
+}
+
+export function encodeUser(value: User): unknown {
+    return UserWireSchema().parse(encodeUnvalidatedUser(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `UserWireSchema`. */
+export function encodeUnvalidatedUser(value: User): Record<string, unknown> {
+    return {
+        "first_name": value.firstName,
+        "last_name": value.lastName,
+        "username": value.username,
+        "email": (value.email == null ? value.email : value.email),
+        "phone": (value.phone == null ? value.phone : value.phone),
+        "hire_date": (value.hireDate == null ? value.hireDate : serializeDate(value.hireDate)),
+        "birth_date": (value.birthDate == null ? value.birthDate : serializeDate(value.birthDate)),
+        "picture": (value.picture == null ? value.picture : serializeURL(value.picture)),
+    };
+}
+
+export interface IdentifiedUser {
+    id: bigint;
+    firstName: string;
+    lastName: string;
+    username: string;
+    email?: string | null;
+    phone?: string | null;
+    hireDate?: Date | null;
+    birthDate?: Date | null;
+    picture?: URL | null;
+    creationDate: Date;
+    lastUpdateDate: Date;
+}
+
+export const IdentifiedUserWireSchema = lazySchema(() => z.object({
+    "id": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "first_name": z.string(),
+    "last_name": z.string(),
+    "username": z.string(),
+    "email": z.string().nullable().optional(),
+    "phone": z.string().nullable().optional(),
+    "hire_date": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    "birth_date": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    "picture": z.string().refine((value) => isValidURL(value)).nullable().optional(),
+    "creation_date": z.string().refine((value) => isValidISODate(value)),
+    "last_update_date": z.string().refine((value) => isValidISODate(value)),
+}));
+
+export function decodeIdentifiedUser(value: unknown): IdentifiedUser {
+    return decodeValidatedIdentifiedUser(IdentifiedUserWireSchema().parse(value));
+}
+
+/** Decodes a value that `IdentifiedUserWireSchema` has already parsed. */
+export function decodeValidatedIdentifiedUser(value: unknown): IdentifiedUser {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as bigint,
+        firstName: object["first_name"] as string,
+        lastName: object["last_name"] as string,
+        username: object["username"] as string,
+        email: (object["email"] == null ? object["email"] : object["email"] as string),
+        phone: (object["phone"] == null ? object["phone"] : object["phone"] as string),
+        hireDate: (object["hire_date"] == null ? object["hire_date"] : new Date(object["hire_date"] as string)),
+        birthDate: (object["birth_date"] == null ? object["birth_date"] : new Date(object["birth_date"] as string)),
+        picture: (object["picture"] == null ? object["picture"] : new URL(object["picture"] as string)),
+        creationDate: new Date(object["creation_date"] as string),
+        lastUpdateDate: new Date(object["last_update_date"] as string),
+    };
+}
+
+export function encodeIdentifiedUser(value: IdentifiedUser): unknown {
+    return IdentifiedUserWireSchema().parse(encodeUnvalidatedIdentifiedUser(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `IdentifiedUserWireSchema`. */
+export function encodeUnvalidatedIdentifiedUser(value: IdentifiedUser): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "first_name": value.firstName,
+        "last_name": value.lastName,
+        "username": value.username,
+        "email": (value.email == null ? value.email : value.email),
+        "phone": (value.phone == null ? value.phone : value.phone),
+        "hire_date": (value.hireDate == null ? value.hireDate : serializeDate(value.hireDate)),
+        "birth_date": (value.birthDate == null ? value.birthDate : serializeDate(value.birthDate)),
+        "picture": (value.picture == null ? value.picture : serializeURL(value.picture)),
+        "creation_date": serializeDate(value.creationDate),
+        "last_update_date": serializeDate(value.lastUpdateDate),
+    };
+}
+
+export interface IdUser {
+    id: bigint;
+}
+
+export const IdUserWireSchema = lazySchema(() => z.object({
+    "id": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+}));
+
+export function decodeIdUser(value: unknown): IdUser {
+    return decodeValidatedIdUser(IdUserWireSchema().parse(value));
+}
+
+/** Decodes a value that `IdUserWireSchema` has already parsed. */
+export function decodeValidatedIdUser(value: unknown): IdUser {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as bigint,
+    };
+}
+
+export function encodeIdUser(value: IdUser): unknown {
+    return IdUserWireSchema().parse(encodeUnvalidatedIdUser(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `IdUserWireSchema`. */
+export function encodeUnvalidatedIdUser(value: IdUser): Record<string, unknown> {
+    return {
+        "id": value.id,
+    };
+}
+
+export interface PatchedUser {
+    firstName?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    lastName?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    username?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    email?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    phone?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    hireDate?: { state: "unmodified" } | { state: "modified"; value: Date | null };
+    birthDate?: { state: "unmodified" } | { state: "modified"; value: Date | null };
+    picture?: { state: "unmodified" } | { state: "modified"; value: URL | null };
+}
+
+export const PatchedUserWireSchema = lazySchema(() => z.object({
+    "first_name": z.string().nullable().optional(),
+    "last_name": z.string().nullable().optional(),
+    "username": z.string().nullable().optional(),
+    "email": z.string().nullable().optional(),
+    "phone": z.string().nullable().optional(),
+    "hire_date": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    "birth_date": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    "picture": z.string().refine((value) => isValidURL(value)).nullable().optional(),
+}));
+
+export function decodePatchedUser(value: unknown): PatchedUser {
+    return decodeValidatedPatchedUser(PatchedUserWireSchema().parse(value));
+}
+
+/** Decodes a value that `PatchedUserWireSchema` has already parsed. */
+export function decodeValidatedPatchedUser(value: unknown): PatchedUser {
+    const object = value as Record<string, unknown>;
+    return {
+        firstName: (object["first_name"] === undefined ? undefined : (() => { const patchValue = object["first_name"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+        lastName: (object["last_name"] === undefined ? undefined : (() => { const patchValue = object["last_name"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+        username: (object["username"] === undefined ? undefined : (() => { const patchValue = object["username"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+        email: (object["email"] === undefined ? undefined : (() => { const patchValue = object["email"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+        phone: (object["phone"] === undefined ? undefined : (() => { const patchValue = object["phone"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+        hireDate: (object["hire_date"] === undefined ? undefined : (() => { const patchValue = object["hire_date"]; return { state: "modified", value: patchValue == null ? null : new Date(patchValue as string) }; })()),
+        birthDate: (object["birth_date"] === undefined ? undefined : (() => { const patchValue = object["birth_date"]; return { state: "modified", value: patchValue == null ? null : new Date(patchValue as string) }; })()),
+        picture: (object["picture"] === undefined ? undefined : (() => { const patchValue = object["picture"]; return { state: "modified", value: patchValue == null ? null : new URL(patchValue as string) }; })()),
+    };
+}
+
+export function encodePatchedUser(value: PatchedUser): unknown {
+    return PatchedUserWireSchema().parse(encodeUnvalidatedPatchedUser(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `PatchedUserWireSchema`. */
+export function encodeUnvalidatedPatchedUser(value: PatchedUser): Record<string, unknown> {
+    return {
+        "first_name": (value.firstName === undefined || String(value.firstName.state) === "unmodified" ? undefined : (value.firstName.state === "unmodified" ? undefined : value.firstName.value == null ? null : value.firstName.value)),
+        "last_name": (value.lastName === undefined || String(value.lastName.state) === "unmodified" ? undefined : (value.lastName.state === "unmodified" ? undefined : value.lastName.value == null ? null : value.lastName.value)),
+        "username": (value.username === undefined || String(value.username.state) === "unmodified" ? undefined : (value.username.state === "unmodified" ? undefined : value.username.value == null ? null : value.username.value)),
+        "email": (value.email === undefined || String(value.email.state) === "unmodified" ? undefined : (value.email.state === "unmodified" ? undefined : value.email.value == null ? null : value.email.value)),
+        "phone": (value.phone === undefined || String(value.phone.state) === "unmodified" ? undefined : (value.phone.state === "unmodified" ? undefined : value.phone.value == null ? null : value.phone.value)),
+        "hire_date": (value.hireDate === undefined || String(value.hireDate.state) === "unmodified" ? undefined : (value.hireDate.state === "unmodified" ? undefined : value.hireDate.value == null ? null : serializeDate(value.hireDate.value))),
+        "birth_date": (value.birthDate === undefined || String(value.birthDate.state) === "unmodified" ? undefined : (value.birthDate.state === "unmodified" ? undefined : value.birthDate.value == null ? null : serializeDate(value.birthDate.value))),
+        "picture": (value.picture === undefined || String(value.picture.state) === "unmodified" ? undefined : (value.picture.state === "unmodified" ? undefined : value.picture.value == null ? null : serializeURL(value.picture.value))),
     };
 }

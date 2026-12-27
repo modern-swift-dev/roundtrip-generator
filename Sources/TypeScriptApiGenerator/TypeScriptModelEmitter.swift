@@ -100,39 +100,9 @@ struct TypeScriptModelEmitter {
     private func objectDeclaration(typeName: String, properties: [ApiModelProperty]) -> String {
         let name = typeName.tsTypeName
         let fields = properties.map(propertyDeclaration).joined(separator: "\n")
-        let nullChecks = properties
-            .filter { $0.presence == .optionalNonNullable }
-            .map { property in
-                nullCheck(for: property, value: "object[\(property.rawName.tsStringLiteral)]")
-            }
-            .joined(separator: "\n")
-        let decodes = properties.map { property in
-            let value = "object[\(property.rawName.tsStringLiteral)]"
-            let decoded = decodeExpression(for: property.dataType, value: value, optional: property.presence == .optionalNullable)
-            let expression = property.presence == .optionalNonNullable
-                ? "\(value) === undefined ? undefined : \(decoded)"
-                : decoded
-            return "\(property.propertyName.tsPropertyName): \(expression),"
-        }
-        .joined(separator: "\n")
-        let encodes = properties.map { property in
-            let prop = "value.\(property.propertyName.tsPropertyName)"
-            if property.required {
-                return "output[\(property.rawName.tsStringLiteral)] = \(encodeExpression(for: property.dataType, value: prop));"
-            }
-            let nullCheck = property.presence == .optionalNonNullable
-                ? "\(nullCheck(for: property, value: prop))\n    "
-                : ""
-            let encoded = property.presence == .optionalNullable
-                ? "\(prop) === null ? null : \(encodeExpression(for: property.dataType, value: prop))"
-                : encodeExpression(for: property.dataType, value: prop)
-            return """
-            if (\(prop) !== undefined) {
-                \(nullCheck)output[\(property.rawName.tsStringLiteral)] = \(encoded);
-            }
-            """
-        }
-        .joined(separator: "\n")
+        let nullChecks = decodedNullChecks(for: properties)
+        let decodes = properties.map(propertyDecode).joined(separator: "\n")
+        let encodes = properties.map(propertyEncode).joined(separator: "\n")
 
         return """
         export interface \(name) {
@@ -227,20 +197,8 @@ struct TypeScriptModelEmitter {
         let typeUnion = cases.joined(separator: "\n    | ")
 
         let decoderCases = objectTypes.map { objectType in
-            let nullChecks = extraProperties
-                .filter { $0.presence == .optionalNonNullable }
-                .map { property in
-                    nullCheck(for: property, value: "object[\(property.rawName.tsStringLiteral)]")
-                }
-                .joined(separator: "\n")
-            let extraDecodes = extraProperties.map { property in
-                let value = "object[\(property.rawName.tsStringLiteral)]"
-                let decoded = decodeExpression(for: property.dataType, value: value, optional: property.presence == .optionalNullable)
-                let expression = property.presence == .optionalNonNullable
-                    ? "\(value) === undefined ? undefined : \(decoded)"
-                    : decoded
-                return "\(property.propertyName.tsPropertyName): \(expression),"
-            }.joined(separator: "\n")
+            let nullChecks = decodedNullChecks(for: extraProperties)
+            let extraDecodes = extraProperties.map(propertyDecode).joined(separator: "\n")
             let payloadSource = objectDataPropertyName == "__self__"
                 ? "value"
                 : "(object[\(objectDataPropertyName.tsStringLiteral)] ?? object[\(alternateObjectDataPropertyName.tsStringLiteral)])"
@@ -261,24 +219,7 @@ struct TypeScriptModelEmitter {
             : "throw new Error(`Unknown \(name) discriminator: ${String(objectType)}`);"
 
         let encoderCases = objectTypes.map { objectType in
-            let extraEncodes = extraProperties.map { property in
-                let prop = "value.\(property.propertyName.tsPropertyName)"
-                if property.required {
-                    return "output[\(property.rawName.tsStringLiteral)] = \(encodeExpression(for: property.dataType, value: prop));"
-                }
-                let nullCheck = property.presence == .optionalNonNullable
-                    ? "\(nullCheck(for: property, value: prop))\n    "
-                    : ""
-                let encoded = property.presence == .optionalNullable
-                    ? "\(prop) === null ? null : \(encodeExpression(for: property.dataType, value: prop))"
-                    : encodeExpression(for: property.dataType, value: prop)
-                return """
-                if (\(prop) !== undefined) {
-                    \(nullCheck)output[\(property.rawName.tsStringLiteral)] = \(encoded);
-                }
-                """
-            }
-            .joined(separator: "\n")
+            let extraEncodes = extraProperties.map(propertyEncode).joined(separator: "\n")
             let payloadEncode = encodeExpression(for: objectType.objectType, value: "value.payload")
             let payloadLine = objectDataPropertyName == "__self__"
                 ? "Object.assign(output, \(payloadEncode));"
@@ -438,6 +379,9 @@ struct TypeScriptModelEmitter {
                 }
                 return options.mapping(for: typeName) == nil ? "\(destination.codecPrefix)check\(typeName.tsTypeName)" : "\(destination.runtimePrefix)checkJsonAny"
             case let .genericReference(typeName, types):
+                if let patchedType = patchedType(of: dataType) {
+                    return "\(destination.runtimePrefix)checkJsonNullable(\(checkExpression(for: patchedType)))"
+                }
                 guard typeName == "PagedResults", let first = types.first else {
                     // Other generic types are not decoded either.
                     return "\(destination.runtimePrefix)checkJsonAny"
@@ -451,6 +395,58 @@ struct TypeScriptModelEmitter {
         let optional = property.required ? "" : "?"
         let nullable = property.presence == .optionalNullable ? " | null" : ""
         return "\(property.propertyName.tsPropertyName)\(optional): \(type)\(nullable);"
+    }
+
+    /// Refuses a wire `null` for the optional properties that do not take one. A patched field does: it deletes the value.
+    private func decodedNullChecks(for properties: [ApiModelProperty]) -> String {
+        properties
+            .filter { $0.presence == .optionalNonNullable && patchedType(of: $0.dataType) == nil }
+            .map { nullCheck(for: $0, value: "object[\($0.rawName.tsStringLiteral)]") }
+            .joined(separator: "\n")
+    }
+
+    /// The field of the decoded object literal.
+    private func propertyDecode(for property: ApiModelProperty) -> String {
+        let value = "object[\(property.rawName.tsStringLiteral)]"
+        let isPatched = patchedType(of: property.dataType) != nil
+        let decoded = decodeExpression(for: property.dataType, value: value, optional: property.presence == .optionalNullable && !isPatched)
+        let expression = property.presence == .optionalNonNullable && !isPatched
+            ? "\(value) === undefined ? undefined : \(decoded)"
+            : decoded
+        return "\(property.propertyName.tsPropertyName): \(expression),"
+    }
+
+    /// The statement that writes the property to the `output` object, unless it is absent or an unmodified patched field.
+    private func propertyEncode(for property: ApiModelProperty) -> String {
+        let prop = "value.\(property.propertyName.tsPropertyName)"
+        let isPatched = patchedType(of: property.dataType) != nil
+        if property.required, !isPatched {
+            return "output[\(property.rawName.tsStringLiteral)] = \(encodeExpression(for: property.dataType, value: prop));"
+        }
+        let nullCheck = property.presence == .optionalNonNullable
+            ? "\(nullCheck(for: property, value: prop))\n    "
+            : ""
+        let encoded = property.presence == .optionalNullable
+            ? "\(prop) === null ? null : \(encodeExpression(for: property.dataType, value: prop))"
+            : encodeExpression(for: property.dataType, value: prop)
+        return """
+        if (\(prop) !== undefined\(isPatched ? " && \(prop)?.state !== \"unmodified\"" : "")) {
+            \(nullCheck)output[\(property.rawName.tsStringLiteral)] = \(encoded);
+        }
+        """
+    }
+
+    /// The type a `PatchableValue` patches, or `nil` for any other type and when an option maps `PatchableValue` to another type.
+    private func patchedType(of dataType: ApiTypeSchema) -> ApiTypeSchema? {
+        switch dataType {
+            case let .genericReference(typeName, types)
+            where typeName == "PatchableValue" && options.mapping(for: typeName)?.typeScriptType == typeName:
+                types.first
+            case let .reference(_, _, _, _, referencedDataType):
+                referencedDataType.flatMap(patchedType)
+            default:
+                nil
+        }
     }
 
     private func nullCheck(for property: ApiModelProperty, value: String) -> String {
@@ -513,6 +509,9 @@ struct TypeScriptModelEmitter {
                 if typeName == "PagedResults", let first = types.first {
                     let item = decodeExpression(for: first, value: "item")
                     expression = "\(destination.runtimePrefix)decodePagedResults(\(value), (item) => \(item))"
+                } else if let patchedType = patchedType(of: dataType) {
+                    let item = decodeExpression(for: patchedType, value: "item")
+                    expression = "\(destination.runtimePrefix)decodePatchableValue(\(value), (item) => \(item))"
                 } else {
                     expression = "\(value) as \(TypeScriptTypeEmitter(dataType: dataType, options: options).declaration)"
                 }
@@ -549,6 +548,12 @@ struct TypeScriptModelEmitter {
                     return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
                 }
                 return "\(destination.codecPrefix)encode\(typeName.tsTypeName)(\(value))"
+            case .genericReference:
+                guard let patchedType = patchedType(of: dataType) else {
+                    return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
+                }
+                let item = encodeExpression(for: patchedType, value: "item")
+                return "\(destination.runtimePrefix)encodePatchableValue(\(value), (item) => \(item))"
             default:
                 return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
         }

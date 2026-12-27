@@ -184,7 +184,9 @@ extension ApiPackage {
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
                     )
                 ]),
-                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets])
+                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets]),
+                // The client sample patches a user of this backend.
+                ApiRestResourceGroup(name: "Admin", resources: [.user]).module()
             ],
         )
     }()

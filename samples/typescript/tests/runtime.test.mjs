@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { decodePatchedProject, encodePatchedProject } from "../dist/generated/models.js";
 import { arrayBufferToBase64, base64ToArrayBuffer } from "../dist/generated/runtime.js";
 
 test("base64 encoding preserves padding and bytes across chunk boundaries", () => {
@@ -591,4 +592,19 @@ test("the app picks the newest major the server reports", async () => {
 
     assert.equal(await withCatalogServer([1], productName), "Lamp (v1)");
     assert.equal(await withCatalogServer([1, 2], productName), "Lamp (v2)");
+});
+
+test("patched fields convert nested objects, enums and dictionaries to their wire form and back", () => {
+    const patch = {
+        name: { state: "unmodified" },
+        status: { state: "modified", value: "active" },
+        owners: { state: "modified", value: [{ id: 1, name: "Ada" }] },
+        labels: { state: "modified", value: { team: "core", old: null } }
+    };
+    const wire = { status: "active", owners: [{ id: 1, name: "Ada" }], labels: { team: "core", old: null } };
+    assert.deepEqual(encodePatchedProject(patch), wire);
+    assert.deepEqual(decodePatchedProject(wire), patch);
+    const deletion = { ...patch, owners: { state: "modified", value: null } };
+    assert.deepEqual(encodePatchedProject(deletion), { ...wire, owners: null });
+    assert.deepEqual(decodePatchedProject({ ...wire, owners: null }), deletion);
 });

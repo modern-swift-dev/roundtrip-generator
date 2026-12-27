@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
     lazySchema,
     parseParameterArray,
+    parseParameterBigInt,
     parseParameterString,
     parseJsonBody,
     readRequestParameter,
@@ -25,15 +26,22 @@ import {
     ChatMessageWireSchema,
     ChatReceiptWireSchema,
     ChatRejectionWireSchema,
+    IdentifiedUserWireSchema,
     NotificationEnvelopeWireSchema,
+    PagedResultsWireSchema,
     ReportFailureWireSchema,
     ReportProgressWireSchema,
     ReportRowWireSchema,
     ReportSummaryWireSchema,
+    UserWireSchema,
     decodeChatDraft,
     decodeLedgerBatch,
+    decodePatchedUser,
     decodeProfilePatch,
     decodeReportRequest,
+    decodeUser,
+    encodeIdUser,
+    encodeIdentifiedUser,
     encodeLedgerBatch,
     encodeNotificationEnvelope,
     encodePhotoReceipt,
@@ -43,6 +51,7 @@ import {
     encodeUnvalidatedChatMessage,
     encodeUnvalidatedChatReceipt,
     encodeUnvalidatedChatRejection,
+    encodeUnvalidatedIdentifiedUser,
     encodeUnvalidatedReportFailure,
     encodeUnvalidatedReportProgress,
     encodeUnvalidatedReportRow,
@@ -52,8 +61,12 @@ import {
     type ChatMessage,
     type ChatReceipt,
     type ChatRejection,
+    type IdUser,
+    type IdentifiedUser,
     type LedgerBatch,
     type NotificationEnvelope,
+    type PagedResults,
+    type PatchedUser,
     type PhotoReceipt,
     type Profile,
     type ProfilePatch,
@@ -61,8 +74,11 @@ import {
     type ReportProgress,
     type ReportRequest,
     type ReportRow,
-    type ReportSummary
+    type ReportSummary,
+    type User
 } from "./models.js";
+
+const generatedSchema1 = lazySchema(() => PagedResultsWireSchema(IdentifiedUserWireSchema()));
 
 export type GeneratedOperationId =
     | "Future.Profiles.GetProfile"
@@ -72,7 +88,13 @@ export type GeneratedOperationId =
     | "Future.Profiles.RawReceipts"
     | "Showcase.EventStreams.WatchNotifications"
     | "Showcase.EventStreams.GenerateReport"
-    | "Showcase.WebSockets.Chat";
+    | "Showcase.WebSockets.Chat"
+    | "Admin.User.Create"
+    | "Admin.User.Update"
+    | "Admin.User.Patch"
+    | "Admin.User.Delete"
+    | "Admin.User.List"
+    | "Admin.User.Get";
 
 export type GeneratedSchemaBinding<Output = unknown, Input = unknown> = z.ZodType<Output, Input>;
 
@@ -240,6 +262,12 @@ export interface GeneratedSchemaBindings {
     showcaseEventStreamsWatchNotifications?: GeneratedEventStreamBinding<{ notification: NotificationEnvelope }>;
     showcaseEventStreamsGenerateReport?: GeneratedEventStreamBinding<{ progress: ReportProgress; rowReady: ReportRow; completed: ReportSummary; failed: ReportFailure }>;
     showcaseWebSocketsChat?: GeneratedMessageChannelBinding;
+    adminUserCreate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
+    adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
+    adminUserPatch?: GeneratedOperationBinding<unknown, unknown, IdUser>;
+    adminUserDelete?: GeneratedOperationBinding<unknown, unknown, unknown>;
+    adminUserList?: GeneratedOperationBinding<unknown, unknown, PagedResults<IdentifiedUser>>;
+    adminUserGet?: GeneratedOperationBinding<unknown, unknown, IdentifiedUser>;
 }
 
 export type GeneratedHandlerInput<Binding, Default> = Binding extends { input?: infer Schema }
@@ -462,6 +490,36 @@ export function encodeShowcaseWebSocketsChatServerMessage(value: ShowcaseWebSock
 }
 export type ShowcaseWebSocketsChatHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>, context: GeneratedHandlerContext<Integration, "secured">, incoming: AsyncIterable<ShowcaseWebSocketsChatClientMessage>, signal: AbortSignal) => GeneratedMaybePromise<AsyncIterable<ShowcaseWebSocketsChatServerMessage>>;
 
+
+export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], IdUser>;
+export interface AdminUserUpdateInput {
+    userId: bigint;
+    body: User;
+}
+
+export type AdminUserUpdateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserUpdate"], AdminUserUpdateInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserUpdate"], IdUser>;
+export interface AdminUserPatchInput {
+    userId: bigint;
+    body: PatchedUser;
+}
+
+export type AdminUserPatchHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserPatch"], AdminUserPatchInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserPatch"], IdUser>;
+export interface AdminUserDeleteInput {
+    userId: bigint;
+}
+
+export type AdminUserDeleteHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserDelete"], AdminUserDeleteInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserDelete"], void>;
+export interface AdminUserListInput {
+    text?: string;
+}
+
+export type AdminUserListHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserList"], AdminUserListInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserList"], PagedResults<IdentifiedUser>>;
+export interface AdminUserGetInput {
+    userId: bigint;
+}
+
+export type AdminUserGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserGet"], AdminUserGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserGet"], IdentifiedUser>;
+
 export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
     futureProfilesGetProfile?: FutureProfilesGetProfileHandler<Bindings, Integration>;
     futureProfilesPatchProfile?: FutureProfilesPatchProfileHandler<Bindings, Integration>;
@@ -471,6 +529,12 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseEventStreamsWatchNotifications?: ShowcaseEventStreamsWatchNotificationsHandler<Bindings, Integration>;
     showcaseEventStreamsGenerateReport?: ShowcaseEventStreamsGenerateReportHandler<Bindings, Integration>;
     showcaseWebSocketsChat?: ShowcaseWebSocketsChatHandler<Bindings, Integration>;
+    adminUserCreate?: AdminUserCreateHandler<Bindings, Integration>;
+    adminUserUpdate?: AdminUserUpdateHandler<Bindings, Integration>;
+    adminUserPatch?: AdminUserPatchHandler<Bindings, Integration>;
+    adminUserDelete?: AdminUserDeleteHandler<Bindings, Integration>;
+    adminUserList?: AdminUserListHandler<Bindings, Integration>;
+    adminUserGet?: AdminUserGetHandler<Bindings, Integration>;
 }
 
 export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
@@ -1277,6 +1341,569 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Future.Profiles.PatchProfile", "output", failure));
+                        }
+                    });
+    }
+    const handler_adminUserUpdate = handlers.adminUserUpdate;
+    if (handler_adminUserUpdate) {
+
+
+
+                    const sendPublicError_adminUserUpdate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.put("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserUpdate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: AdminUserUpdateInput;
+                            try {
+                                        const raw_userId = readRequestParameter(request, "path", "user_id");
+                                    const parsed_userId = parseParameterBigInt(raw_userId, "user_id", true, -9223372036854775808n, 9223372036854775807n);
+                                    const body = decodeUser(parseJsonBody(request.body));
+                                    decodedInput = {
+                                        userId: parsed_userId,
+                                        body,
+                                    } as AdminUserUpdateInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.User.Update", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminUserUpdate"], AdminUserUpdateInput>;
+                            try {
+                                input = (bindings?.adminUserUpdate?.input ? bindings.adminUserUpdate.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserUpdate"], AdminUserUpdateInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Update", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminUserUpdate(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_adminUserUpdate(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserUpdate"], IdUser>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminUserUpdate?.output ? bindings.adminUserUpdate.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserUpdate"], IdUser>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Update", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeIdUser(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    for (const [name, value] of Object.entries(output.headers)) {
+                                                        response.setHeader(name, value);
+                                                    }
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.User.Update", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = {
+                                kind: "generated-response" as const,
+                                status: mapped.status,
+                                headers: { ...mapped.headers },
+                                value: false ? undefined : mapped.value,
+                            };
+                            if (!sendPublicError_adminUserUpdate(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.User.Update", "output", failure));
+                        }
+                    });
+    }
+    const handler_adminUserPatch = handlers.adminUserPatch;
+    if (handler_adminUserPatch) {
+
+
+
+                    const sendPublicError_adminUserPatch = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.patch("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: AdminUserPatchInput;
+                            try {
+                                        const raw_userId = readRequestParameter(request, "path", "user_id");
+                                    const parsed_userId = parseParameterBigInt(raw_userId, "user_id", true, -9223372036854775808n, 9223372036854775807n);
+                                    const body = decodePatchedUser(parseJsonBody(request.body));
+                                    decodedInput = {
+                                        userId: parsed_userId,
+                                        body,
+                                    } as AdminUserPatchInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.User.Patch", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminUserPatch"], AdminUserPatchInput>;
+                            try {
+                                input = (bindings?.adminUserPatch?.input ? bindings.adminUserPatch.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserPatch"], AdminUserPatchInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Patch", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminUserPatch(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_adminUserPatch(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserPatch"], IdUser>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminUserPatch?.output ? bindings.adminUserPatch.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserPatch"], IdUser>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Patch", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeIdUser(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    for (const [name, value] of Object.entries(output.headers)) {
+                                                        response.setHeader(name, value);
+                                                    }
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.User.Patch", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = {
+                                kind: "generated-response" as const,
+                                status: mapped.status,
+                                headers: { ...mapped.headers },
+                                value: false ? undefined : mapped.value,
+                            };
+                            if (!sendPublicError_adminUserPatch(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.User.Patch", "output", failure));
+                        }
+                    });
+    }
+    const handler_adminUserDelete = handlers.adminUserDelete;
+    if (handler_adminUserDelete) {
+
+
+
+                    const sendPublicError_adminUserDelete = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.delete("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserDelete ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: AdminUserDeleteInput;
+                            try {
+                                        const raw_userId = readRequestParameter(request, "path", "user_id");
+                                    const parsed_userId = parseParameterBigInt(raw_userId, "user_id", true, -9223372036854775808n, 9223372036854775807n);
+
+                                    decodedInput = {
+                                        userId: parsed_userId,
+                                    } as AdminUserDeleteInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.User.Delete", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminUserDelete"], AdminUserDeleteInput>;
+                            try {
+                                input = (bindings?.adminUserDelete?.input ? bindings.adminUserDelete.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserDelete"], AdminUserDeleteInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Delete", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminUserDelete(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 204, 205]);
+                                                        if (sendPublicError_adminUserDelete(output, response)) { return; }
+                                                    if (output.value !== undefined) {
+                                                        throw new Error("Bodyless response cannot include a response value");
+                                                    }
+
+                                                    for (const [name, value] of Object.entries(output.headers)) {
+                                                        response.setHeader(name, value);
+                                                    }
+                                                    response.status(output.status).end();
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.User.Delete", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = {
+                                kind: "generated-response" as const,
+                                status: mapped.status,
+                                headers: { ...mapped.headers },
+                                value: false ? undefined : mapped.value,
+                            };
+                            if (!sendPublicError_adminUserDelete(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.User.Delete", "output", failure));
+                        }
+                    });
+    }
+    const handler_adminUserGet = handlers.adminUserGet;
+    if (handler_adminUserGet) {
+
+
+
+                    const sendPublicError_adminUserGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: AdminUserGetInput;
+                            try {
+                                        const raw_userId = readRequestParameter(request, "path", "user_id");
+                                    const parsed_userId = parseParameterBigInt(raw_userId, "user_id", true, -9223372036854775808n, 9223372036854775807n);
+
+                                    decodedInput = {
+                                        userId: parsed_userId,
+                                    } as AdminUserGetInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.User.Get", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminUserGet"], AdminUserGetInput>;
+                            try {
+                                input = (bindings?.adminUserGet?.input ? bindings.adminUserGet.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserGet"], AdminUserGetInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Get", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminUserGet(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_adminUserGet(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserGet"], IdentifiedUser>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminUserGet?.output ? bindings.adminUserGet.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserGet"], IdentifiedUser>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Get", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeIdentifiedUser(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    for (const [name, value] of Object.entries(output.headers)) {
+                                                        response.setHeader(name, value);
+                                                    }
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.User.Get", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = {
+                                kind: "generated-response" as const,
+                                status: mapped.status,
+                                headers: { ...mapped.headers },
+                                value: false ? undefined : mapped.value,
+                            };
+                            if (!sendPublicError_adminUserGet(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.User.Get", "output", failure));
+                        }
+                    });
+    }
+    const handler_adminUserCreate = handlers.adminUserCreate;
+    if (handler_adminUserCreate) {
+
+
+
+                    const sendPublicError_adminUserCreate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: User;
+                            try {
+                                        decodedInput = decodeUser(parseJsonBody(request.body));
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.User.Create", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminUserCreate"], User>;
+                            try {
+                                input = (bindings?.adminUserCreate?.input ? bindings.adminUserCreate.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserCreate"], User>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Create", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminUserCreate(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 201]);
+                                                        if (sendPublicError_adminUserCreate(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserCreate"], IdUser>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminUserCreate?.output ? bindings.adminUserCreate.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserCreate"], IdUser>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Create", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeIdUser(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    for (const [name, value] of Object.entries(output.headers)) {
+                                                        response.setHeader(name, value);
+                                                    }
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.User.Create", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = {
+                                kind: "generated-response" as const,
+                                status: mapped.status,
+                                headers: { ...mapped.headers },
+                                value: false ? undefined : mapped.value,
+                            };
+                            if (!sendPublicError_adminUserCreate(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.User.Create", "output", failure));
+                        }
+                    });
+    }
+    const handler_adminUserList = handlers.adminUserList;
+    if (handler_adminUserList) {
+                    if (!bindings?.adminUserList?.output) { throw new Error("Missing schema binding for adminUserList output"); }
+
+
+                    const sendPublicError_adminUserList = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserList ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: AdminUserListInput;
+                            try {
+                                        const raw_text = readRequestParameter(request, "query", "text");
+                                    const parsed_text = parseParameterString(raw_text, "text", false);
+
+                                    decodedInput = {
+                                        text: parsed_text,
+                                    } as AdminUserListInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.User.List", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminUserList"], AdminUserListInput>;
+                            try {
+                                input = (bindings?.adminUserList?.input ? bindings.adminUserList.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserList"], AdminUserListInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.List", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminUserList(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_adminUserList(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserList"], PagedResults<IdentifiedUser>>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminUserList?.output ? bindings.adminUserList.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserList"], PagedResults<IdentifiedUser>>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.List", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = generatedSchema1().parse({ results: publicOutput.results.map((item) => encodeUnvalidatedIdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    for (const [name, value] of Object.entries(output.headers)) {
+                                                        response.setHeader(name, value);
+                                                    }
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.User.List", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = {
+                                kind: "generated-response" as const,
+                                status: mapped.status,
+                                headers: { ...mapped.headers },
+                                value: false ? undefined : mapped.value,
+                            };
+                            if (!sendPublicError_adminUserList(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.User.List", "output", failure));
                         }
                     });
     }

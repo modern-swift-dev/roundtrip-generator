@@ -4,6 +4,7 @@ import { createApp as createGeneratedApp } from "./app.js";
 import { setTimeout as sleep } from "node:timers/promises";
 import { generatedResponse, GeneratedValidationError } from "./generated/runtime.js";
 import type { GeneratedMessageChannelOptions, StreamMessage } from "./generated/runtime.js";
+import type { PatchedUser } from "./generated/models.js";
 import type {
     GeneratedHandlers,
     ShowcaseEventStreamsWatchNotificationsEvent,
@@ -163,6 +164,8 @@ export const multipart: Multipart = {
 /** What the notification stream observed, for the HTTP test. */
 export const notificationStreamProbe = { cancelled: false, finished: false };
 export const patchHandlerCalls = { count: 0 };
+/** The last patch a user received, for the test with the generated client. */
+export const userPatchProbe = { body: undefined as PatchedUser | undefined };
 
 async function* watchNotifications(
     channel: string | undefined,
@@ -309,6 +312,10 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
             }
             yield { type: "completed" as const, data: { rowCount: rowLimit, completedAt: new Date("2026-09-21T12:34:56Z") } };
         })();
+    },
+    adminUserPatch: async (input) => {
+        userPatchProbe.body = input.body;
+        return { id: input.userId };
     },
     showcaseWebSocketsChat: async (input, context, incoming, signal) => {
         context.order.push("handler");

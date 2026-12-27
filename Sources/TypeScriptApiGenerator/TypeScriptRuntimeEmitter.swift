@@ -68,6 +68,7 @@ struct TypeScriptRuntimeEmitter {
         /** Decodes a declared event, or returns `undefined` to skip an undeclared one. */
         export type ServerSentEventDecoder<T> = (serverSentEvent: ServerSentEvent) => T | undefined;
 
+        /** A field of a patch. On the wire, an unmodified field is absent, `null` deletes the value, and a value replaces it. */
         export type PatchableValue<T> =
             | { state: "unmodified" }
             | { state: "modified"; value: T | null };
@@ -470,6 +471,21 @@ struct TypeScriptRuntimeEmitter {
                 next: object.next ?? null,
                 count: object.count ?? null
             };
+        }
+
+        export function decodePatchableValue<T>(value: unknown, decoder: JsonDecoder<T>): PatchableValue<T> {
+            if (value === undefined) {
+                return { state: "unmodified" };
+            }
+            return { state: "modified", value: value === null ? null : decoder(value) };
+        }
+
+        /** Returns `undefined` for an unmodified field, which JSON leaves out. */
+        export function encodePatchableValue<T>(patch: PatchableValue<T>, encoder: JsonEncoder<T>): unknown {
+            if (patch.state === "unmodified") {
+                return undefined;
+            }
+            return patch.value === null ? null : encoder(patch.value);
         }
 
         /**
