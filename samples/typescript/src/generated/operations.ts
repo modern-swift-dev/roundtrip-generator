@@ -200,6 +200,17 @@ export interface ShowcaseWebSocketsChatRequest {
     apiKey?: string | null;
 }
 
+export interface ShowcaseParametersEchoDatesRequest {
+    pathDay: string;
+    pathInstant: Date;
+    queryDay: string;
+    queryInstant?: Date | null;
+    headerDay?: string | null;
+    headerInstant: Date;
+    cookieDay: string;
+    cookieInstant?: Date | null;
+}
+
 export interface MetaInfoGetRequest {
 
 }
@@ -976,6 +987,48 @@ export function buildShowcaseWebSocketsChatRequest(request: ShowcaseWebSocketsCh
     };
 }
 
+export function buildShowcaseParametersEchoDatesRequest(request: ShowcaseParametersEchoDatesRequest): ApiRequest {
+    let requestPath = "/showcase/parameters/dates/{path_day}/{path_instant}";
+    requestPath = requestPath.replace(
+        "{path_day}",
+        encodePathValue(encodeFormValue(request.pathDay))
+    );
+    requestPath = requestPath.replace(
+        "{path_instant}",
+        encodePathValue(encodeFormValue(request.pathInstant))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    appendQueryParameter(queryParameters, "query_day", request.queryDay);
+    if (request.queryInstant !== undefined && request.queryInstant !== null) {
+        appendQueryParameter(queryParameters, "query_instant", request.queryInstant);
+    }
+    const headers: Record<string, string> = {};
+    if (request.headerDay !== undefined && request.headerDay !== null) {
+        appendQueryParameter(headers, "X-Day", request.headerDay);
+    }
+    appendQueryParameter(headers, "X-Instant", request.headerInstant);
+    const cookies: Record<string, string> = {};
+    appendQueryParameter(cookies, "cookie_day", request.cookieDay);
+    if (request.cookieInstant !== undefined && request.cookieInstant !== null) {
+        appendQueryParameter(cookies, "cookie_instant", request.cookieInstant);
+    }
+    const cookieHeader = makeCookieHeader(cookies);
+    if (cookieHeader) {
+        headers.Cookie = cookieHeader;
+    }
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
 export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -1628,6 +1681,19 @@ export class ShowcaseWebSocketsApiService implements ShowcaseWebSocketsApi {
     }
 }
 
+export interface ShowcaseParametersApi {
+    echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>>;
+}
+
+export class ShowcaseParametersApiService implements ShowcaseParametersApi {
+    constructor(private readonly client: ApiClient) {}
+
+    async echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>> {
+
+        return this.client.execute(buildShowcaseParametersEchoDatesRequest(request), [200], ModelCodecs.decodeDateEcho, signal);
+    }
+}
+
 export interface MetaInfoApi {
     get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
@@ -1765,12 +1831,14 @@ export class ShowcaseApiModule {
     transportApi: ShowcaseTransportApi;
     eventStreamsApi: ShowcaseEventStreamsApi;
     webSocketsApi: ShowcaseWebSocketsApi;
+    parametersApi: ShowcaseParametersApi;
 
     constructor(client: ApiClient) {
         this.sampleModelsApi = new ShowcaseSampleModelsApiService(client);
         this.transportApi = new ShowcaseTransportApiService(client);
         this.eventStreamsApi = new ShowcaseEventStreamsApiService(client);
         this.webSocketsApi = new ShowcaseWebSocketsApiService(client);
+        this.parametersApi = new ShowcaseParametersApiService(client);
     }
 }
 

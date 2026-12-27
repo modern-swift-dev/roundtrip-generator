@@ -158,6 +158,8 @@ Every target writes and reads the same forms in JSON, whether in bodies, stream 
 - An instant (`.date` in `ApiTypeSchema`) is written in ISO 8601 in UTC and keeps at least its milliseconds, such as `2026-12-24T10:20:40.123Z`. Every target reads instants with and without a fraction. A target may leave out a fraction that is zero, so compare instants, not their text.
 - A UUID is written in lower case, such as `3f2a9c1e-5b7d-4e8f-a6c0-9d1b2e3f4a5b`, as RFC 9562 asks, and read in any case. The Swift client and Vapor models hold a `UUID`; every other target holds the string it received and passes it on unchanged.
 
+Parameters use the same forms. A `.dateTime` parameter is an instant, and a `.date` parameter is a day such as `2026-12-24`, in paths, queries, headers and cookies. The Swift client and Vapor hold a day as a `Date`, midnight in UTC: a `Date` made for midnight in another time zone may name the day before, so build it from a calendar set to `.gmt`.
+
 UUIDs have no parameter type: they travel as strings in paths, queries, headers and cookies, exactly as your code passes them. In Swift, pass `id.uuidString.lowercased()`, because `uuidString` is in upper case.
 
 The Swift client and Vapor write milliseconds in place of the `.iso8601` date strategy of `JSONEncoder`, which drops them. `.iso8601` is the default of both `RestClient` and Vapor. A client or server whose encoder has any other date strategy keeps it, so set one, such as `.formatted` or `.custom`, if a peer cannot read fractions.
@@ -1462,6 +1464,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Swift clients send date parameters
+
+Generated Swift clients did not compile with a `.date` parameter, or with a `.dateTime` parameter in a query, header or cookie, and sent `.dateTime` path parameters without a time zone, which every generated server refuses. Both now work in every location, in UTC, whatever the locale, calendar and time zone of the device. See [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire).
 
 ### Swift clients and Vapor servers keep milliseconds and write UUIDs in lower case
 

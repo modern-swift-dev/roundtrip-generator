@@ -1169,6 +1169,24 @@ export function checkChatMember(value: unknown, path: string): void {
     });
 }
 
+export interface DateEcho {
+    dates: Date[];
+}
+
+export function decodeDateEcho(value: unknown): DateEcho {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        dates: ((object["dates"] ?? []) as unknown[]).map((item) => runtime.decodeDate(item)),
+    };
+}
+
+export function encodeDateEcho(value: DateEcho): unknown {
+    const output: Record<string, unknown> = {};
+    output["dates"] = value.dates.map((item) => runtime.encodeJsonValue(item));
+    return output;
+}
+
 export interface ApiMeta {
     majors: number[];
 }

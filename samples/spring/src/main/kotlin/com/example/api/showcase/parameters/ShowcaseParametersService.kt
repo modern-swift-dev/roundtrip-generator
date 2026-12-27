@@ -1,0 +1,20 @@
+// Generated code. Do not edit.
+package com.example.api.showcase.parameters
+
+import com.example.api.GeneratedResponse
+import com.example.api.showcase.parameters.models.DateEcho
+import org.springframework.context.annotation.Fallback
+import org.springframework.http.HttpStatus
+import org.springframework.stereotype.Service
+import org.springframework.web.server.ResponseStatusException
+
+interface ShowcaseParametersService {
+    suspend fun echoDates(request: ShowcaseParametersEchoDatesRequest): GeneratedResponse<DateEcho>
+}
+
+@Fallback
+@Service
+class NotImplementedShowcaseParametersService : ShowcaseParametersService {
+    override suspend fun echoDates(request: ShowcaseParametersEchoDatesRequest): GeneratedResponse<DateEcho> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+}

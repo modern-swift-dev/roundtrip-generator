@@ -60,14 +60,15 @@ package enum SwiftJSONWireValue {
                     }
 
                     /// The date in ISO 8601 form in GMT with milliseconds, such as `2025-01-31T14:30:00.250Z`.
-                    private static func text(of date: Date) throws -> String {
+                    static func text(of date: Date) -> String {
+                        let style = Date.ISO8601FormatStyle()
                         // Rounded first: formatting a `Double` can turn `.123` into `.122`.
                         guard let milliseconds = Int64(exactly: (date.timeIntervalSince1970 * 1000).rounded()) else {
-                            throw EncodingError.invalidValue(date, .init(codingPath: [], debugDescription: "The date is not finite"))
+                            return style.format(date)
                         }
                         let fraction = (milliseconds % 1000 + 1000) % 1000
                         let wholeSeconds = Date(timeIntervalSince1970: TimeInterval((milliseconds - fraction) / 1000))
-                        let text = Date.ISO8601FormatStyle().format(wholeSeconds)
+                        let text = style.format(wholeSeconds)
                         return "\\(text.dropLast()).\\(String(1000 + fraction).dropFirst())Z"
                     }
                 }

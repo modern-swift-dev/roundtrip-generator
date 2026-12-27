@@ -1044,6 +1044,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NotificationEnvelope"
+  "/showcase/parameters/dates/{path_day}/{path_instant}":
+    get:
+      operationId: "ShowcaseParametersEchoDates"
+      summary: "EchoDates"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        - {}
+      parameters:
+        -
+          name: "path_day"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "path_instant"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "date-time"
+        -
+          name: "query_day"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "query_instant"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+        -
+          name: "X-Day"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "X-Instant"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "date-time"
+        -
+          name: "cookie_day"
+          in: "cookie"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "cookie_instant"
+          in: "cookie"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DateEcho"
   "/showcase/rooms/{room_id}/chat":
     get:
       operationId: "ShowcaseWebSocketsChat"
@@ -2368,6 +2440,16 @@ components:
           type: "string"
       required:
         - "nickname"
+    DateEcho:
+      type: "object"
+      properties:
+        dates:
+          type: "array"
+          items:
+            type: "string"
+            format: "date-time"
+      required:
+        - "dates"
     ApiMeta:
       type: "object"
       properties:

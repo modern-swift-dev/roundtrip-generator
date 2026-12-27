@@ -25,6 +25,7 @@ import com.example.api.catalog.products.CatalogProductsApi
 import com.example.api.location.structure.LocationStructureApi
 import com.example.api.meta.info.MetaInfoApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
+import com.example.api.showcase.parameters.ShowcaseParametersApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.transport.ShowcaseTransportApi
 import com.example.api.showcase.websockets.ShowcaseWebSocketsApi
@@ -33,6 +34,8 @@ import com.example.api.tenant.projecttask.TenantProjectTaskApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
 
 class AdminUserApiMock : AdminUserApi {
     val createCalls = mutableListOf<com.example.api.admin.user.CreateOperation.Request>()
@@ -784,6 +787,34 @@ class ShowcaseWebSocketsApiMock : ShowcaseWebSocketsApi {
     }
 }
 
+class ShowcaseParametersApiMock : ShowcaseParametersApi {
+    val echoDatesCalls = mutableListOf<com.example.api.showcase.parameters.EchoDatesOperation.Request>()
+
+    var echoDatesHandler: suspend (com.example.api.showcase.parameters.EchoDatesOperation.Request) -> ApiOperationResult<com.example.api.showcase.parameters.models.DateEcho> = {
+        error("No mock handler for echoDates")
+    }
+
+    override suspend fun echoDates(
+        pathDay: LocalDate,
+        pathInstant: Instant,
+        queryDay: LocalDate,
+        queryInstant: Instant?,
+        headerDay: LocalDate?,
+        headerInstant: Instant,
+        cookieDay: LocalDate,
+        cookieInstant: Instant?,
+    ): ApiOperationResult<com.example.api.showcase.parameters.models.DateEcho> {
+            val request = com.example.api.showcase.parameters.EchoDatesOperation.Request(pathDay = pathDay, pathInstant = pathInstant, queryDay = queryDay, queryInstant = queryInstant, headerDay = headerDay, headerInstant = headerInstant, cookieDay = cookieDay, cookieInstant = cookieInstant)
+        echoDatesCalls += request
+        return echoDatesHandler(request)
+    }
+
+    fun resetMock() {
+        echoDatesCalls.clear()
+        echoDatesHandler = { error("No mock handler for echoDates") }
+    }
+}
+
 class MetaInfoApiMock : MetaInfoApi {
     val getCalls = mutableListOf<com.example.api.meta.info.GetOperation.Request>()
 
@@ -1088,6 +1119,7 @@ class ApiModulesMocks {
     lateinit var showcaseTransportApi: ShowcaseTransportApiMock
     lateinit var showcaseEventStreamsApi: ShowcaseEventStreamsApiMock
     lateinit var showcaseWebSocketsApi: ShowcaseWebSocketsApiMock
+    lateinit var showcaseParametersApi: ShowcaseParametersApiMock
     lateinit var metaInfoApi: MetaInfoApiMock
     lateinit var catalogProductsApi: CatalogProductsApiMock
     lateinit var tenantProjectApi: TenantProjectApiMock
@@ -1109,13 +1141,14 @@ class ApiModulesMocks {
         showcaseTransportApi = ShowcaseTransportApiMock()
         showcaseEventStreamsApi = ShowcaseEventStreamsApiMock()
         showcaseWebSocketsApi = ShowcaseWebSocketsApiMock()
+        showcaseParametersApi = ShowcaseParametersApiMock()
         metaInfoApi = MetaInfoApiMock()
         catalogProductsApi = CatalogProductsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
         adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
-        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi)
+        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi)
         metaModule = MetaApiModule(infoApi = metaInfoApi)
         catalogModule = CatalogApiModule(productsApi = catalogProductsApi)
         tenantModule = TenantApiModule(projectApi = tenantProjectApi, projectTaskApi = tenantProjectTaskApi)
@@ -1131,6 +1164,7 @@ class ApiModulesMocks {
         showcaseTransportApi.resetMock()
         showcaseEventStreamsApi.resetMock()
         showcaseWebSocketsApi.resetMock()
+        showcaseParametersApi.resetMock()
         metaInfoApi.resetMock()
         catalogProductsApi.resetMock()
         tenantProjectApi.resetMock()

@@ -156,7 +156,16 @@ public struct ApiPackageGenerator {
         if operations.contains(where: { $0.response.messageChannel != nil }) {
             try MessageChannelSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
         }
-        if operations.contains(where: { $0.request.isJson || $0.response.messageChannel != nil }) {
+        let usesWireValue = operations.contains { operation in
+            operation.request.isJson || operation.response.messageChannel != nil || operation.expandedParameters.contains {
+                if case .dateTime = $0.dataType {
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        if usesWireValue {
             try JSONWireValueSupportGenerator().write(to: tempUrl)
         }
 

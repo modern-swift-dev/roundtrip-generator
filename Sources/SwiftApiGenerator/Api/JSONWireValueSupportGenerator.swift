@@ -4,7 +4,7 @@ import GeneratorModels
 import SwiftSyntax
 import SwiftSyntaxBuilder
 
-/// Generates `JSONWireValue`, which request bodies and channel messages are encoded with.
+/// Generates `JSONWireValue`, which request bodies, channel messages and date parameters are encoded with.
 struct JSONWireValueSupportGenerator {
     static let fileName = "JSONWireValue.generated.swift"
 

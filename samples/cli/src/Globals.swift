@@ -293,7 +293,8 @@ extension ApiModule {
             .sampleModels,
             .transport,
             .eventStreams,
-            .webSockets
+            .webSockets,
+            .parameters
         ],
         references: [
             .predefined.sampleVisibility,
@@ -475,7 +476,41 @@ extension ApiService {
     )
 }
 
+extension ApiService {
+    /// Parameters of the types whose text form targets must agree on, in every location.
+    static let parameters = ApiService(
+        name: "Parameters",
+        operations: [
+            .get(
+                name: "echoDates",
+                path: .relative("/showcase/parameters/dates/{path_day}/{path_instant}"),
+                security: .unsecured,
+                parameters: [
+                    .path("path_day", .date, propertyName: "pathDay"),
+                    .path("path_instant", .dateTime, propertyName: "pathInstant"),
+                    .query("query_day", .date, propertyName: "queryDay"),
+                    .query("query_instant", .dateTime, propertyName: "queryInstant").optional,
+                    .header("X-Day", .date, propertyName: "headerDay").optional,
+                    .header("X-Instant", .dateTime, propertyName: "headerInstant"),
+                    .cookie("cookie_day", .date, propertyName: "cookieDay"),
+                    .cookie("cookie_instant", .dateTime, propertyName: "cookieInstant").optional
+                ],
+                response: .predefined.dateEcho.asRef,
+                acceptableStatuses: [200],
+            )
+        ],
+        references: [
+            .predefined.dateEcho
+        ],
+    )
+}
+
 extension ApiTypeSchema.predefined {
+    /// The date parameters a server received, in the contract's order. A day is midnight in UTC.
+    static let dateEcho: ApiTypeSchema = .object(typeName: "DateEcho", properties: [
+        .array("dates", of: .date())
+    ])
+
     static let idObject: ApiTypeSchema = .object(typeName: "IdObject", properties: [
         .int64("id", equatable: true, hashable: true)
     ])

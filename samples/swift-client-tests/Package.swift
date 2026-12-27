@@ -9,6 +9,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../swift-client"),
+        .package(path: "../swift-vapor"),
         .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.2.0"),
         .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4")
     ],
@@ -45,6 +46,16 @@ let package = Package(
             dependencies: [
                 .product(name: "Api", package: "swift-client"),
                 .product(name: "ApiV1", package: "swift-client"),
+                .product(name: "RoundTrip", package: "roundtrip-swift"),
+                .product(name: "RoundTripREST", package: "roundtrip-swift"),
+                .product(name: "Vapor", package: "vapor")
+            ]
+        ),
+        .testTarget(
+            name: "DateParameterTests",
+            dependencies: [
+                .product(name: "Api", package: "swift-client"),
+                .product(name: "App", package: "swift-vapor"),
                 .product(name: "RoundTrip", package: "roundtrip-swift"),
                 .product(name: "RoundTripREST", package: "roundtrip-swift"),
                 .product(name: "Vapor", package: "vapor")

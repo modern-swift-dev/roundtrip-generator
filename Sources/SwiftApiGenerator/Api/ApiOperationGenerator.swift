@@ -939,7 +939,7 @@ struct ApiOperationGenerator {
                 checkEmpty = true
                 valueExpression = "\(sourceValue).map { $0.rawValue.formEncodableValue() }.joined(separator: \",\")"
             case .date:
-                valueExpression = "DateFormatter.isoDateFormatter.string(from: \(sourceValue))"
+                valueExpression = Self.dayText(sourceValue)
             case .time:
                 if param.location == .header {
                     valueExpression = "String(\(sourceValue).formEncodableValue())"
@@ -947,7 +947,7 @@ struct ApiOperationGenerator {
                     valueExpression = sourceValue
                 }
             case .dateTime:
-                valueExpression = "DateFormatter.iso8601WithoutFractionalSeconds.string(from: \(sourceValue))"
+                valueExpression = Self.instantText(sourceValue)
         }
         let assignation = "values[\(rawNameLiteral)] = \(valueExpression)"
 
@@ -1019,6 +1019,16 @@ struct ApiOperationGenerator {
         }
     }
 
+    /// The expression for the UTC day of a date, `yyyy-MM-dd`. The style ignores the locale, calendar and time zone of the device.
+    private static func dayText(_ date: String) -> String {
+        "Date.ISO8601FormatStyle().year().month().day().format(\(date))"
+    }
+
+    /// The expression for a date as ISO 8601 text in UTC with milliseconds.
+    private static func instantText(_ date: String) -> String {
+        "JSONWireValue.text(of: \(date))"
+    }
+
     /// The expression for the text of a path parameter, before percent-encoding.
     private static func pathValueSource(for param: ApiParameter) -> String {
         let propertyValue = "self.\(param.propertyName)"
@@ -1055,9 +1065,9 @@ struct ApiOperationGenerator {
             case .intEnumArray:
                 "\(propertyValue).map({ String($0.rawValue) }).joined(separator: \",\")"
             case .dateTime:
-                "\(propertyValue).formEncodableValue()"
+                instantText(propertyValue)
             case .date:
-                "DateFormatter.isoDateFormatter.string(from: \(propertyValue))"
+                dayText(propertyValue)
             case .time:
                 "String(\(propertyValue).formEncodableValue())"
         }

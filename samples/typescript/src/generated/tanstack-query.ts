@@ -35,6 +35,8 @@ import type {
     LocationStructureUpdateRequest,
     MetaInfoApi,
     MetaInfoGetRequest,
+    ShowcaseParametersApi,
+    ShowcaseParametersEchoDatesRequest,
     ShowcaseSampleModelsApi,
     ShowcaseSampleModelsCreateNotificationRequest,
     ShowcaseSampleModelsFollowRuntimeUrlRequest,
@@ -313,6 +315,17 @@ export function showcaseTransportDeleteWithBodyMutationOptions(api: ShowcaseTran
     return mutationOptions({
         mutationKey: ["ShowcaseTransportApi", "deleteWithBody"] as const,
         mutationFn: (request: ShowcaseTransportDeleteWithBodyRequest) => api.deleteWithBody(request)
+    });
+}
+
+export function showcaseParametersEchoDatesKey(request: ShowcaseParametersEchoDatesRequest) {
+    return ["ShowcaseParametersApi", "echoDates", request] as const;
+}
+
+export function showcaseParametersEchoDatesQueryOptions(api: ShowcaseParametersApi, request: ShowcaseParametersEchoDatesRequest) {
+    return queryOptions({
+        queryKey: showcaseParametersEchoDatesKey(request),
+        queryFn: ({ signal }) => api.echoDates(request, signal)
     });
 }
 

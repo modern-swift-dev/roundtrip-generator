@@ -173,10 +173,10 @@ public struct ApiParameter: Sendable {
         /// > Note that the values are separated by a comma in the `query`, `header`. Like this: `?offset=0&limit=100&value=0,1`
         case intEnumArray(type: ApiTypeSchema, defaultValues: [Int]? = nil)
 
-        /// A date data-type, that output time in the iso 8601 format. i.e.: `yyyy/MM/ddTHH:mm:ssZ`, or `2022/11/30T21:38:59Z`
+        /// An instant, sent in ISO 8601 form with a time zone, such as `2022-11-30T21:38:59.123Z`.
         case dateTime
 
-        /// A date data-type, that output time in the iso date format. i.e.: `yyyy/MM/dd`, or `2022/11/30`
+        /// A day without a time, sent as `yyyy-MM-dd`, such as `2022-11-30`. Swift reads and writes it as midnight in UTC.
         case date
 
         /// A time data-type, that output time in the iso time format. i.e.: `HH:mm:ss`, or `21:38:59`
