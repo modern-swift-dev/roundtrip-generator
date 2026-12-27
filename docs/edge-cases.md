@@ -1,6 +1,6 @@
 # Edge-case contracts
 
-Edge-case contracts are small contracts with unusual but valid input: uncommon names, types and shapes. One command generates each of them for the Swift client, Vapor, the TypeScript client with TanStack Query helpers, Express and OpenAPI. It then compiles the generated code and lints the OpenAPI documents. CI runs it on every pull request.
+Edge-case contracts are small contracts with unusual but valid input: uncommon names, types and shapes. One command generates each of them for every target: the Swift client, Vapor, the TypeScript client with TanStack Query helpers, Express, OpenAPI, the Kotlin Multiplatform client, the Android client and Spring Boot. It then compiles the generated code and lints the OpenAPI documents. CI runs it on every pull request.
 
 Add a contract whenever you fix a contract that did not generate, did not compile, or should have been refused.
 
@@ -15,9 +15,13 @@ swift run --package-path samples/cli edge-cases vapor                   # all co
 swift run --package-path samples/cli edge-cases multipartUploads vapor  # one contract, one target
 ```
 
-Name as many contracts and targets as you like. The targets are `swift`, `vapor`, `typescript`, `express` and `openapi`.
+Name as many contracts and targets as you like. The targets are `swift`, `vapor`, `typescript`, `express`, `openapi`, `kotlin` (Kotlin Multiplatform), `android` and `spring`.
 
-The command needs Node.js, and installs the npm packages of `samples/typescript` and `samples/typescript-backend` when they are missing. The first run builds Vapor, which takes minutes. Later runs only compile what changed. While you work on one target, name it: only `swift` and `vapor` need the Swift build.
+The command needs Node.js and JDK 21 or later, but no Android SDK. It installs the npm packages of `samples/typescript` and `samples/typescript-backend` when they are missing. The first run with `swift` or `vapor` builds Vapor, which takes minutes.
+
+A check that passed is not compiled again until its generated files change, or the dependencies or the compile steps do. To compile everything again, delete `build/edge-cases/.passed`. The whole folder `build/edge-cases` takes about 1.5 GB, most of it for Vapor; delete it when you are done.
+
+The Kotlin targets are compiled for the JVM, against the same library versions as the samples. The samples cover the Android build and the Apple frameworks.
 
 A failure names the contract and the target, followed by the errors:
 
@@ -25,7 +29,7 @@ A failure names the contract and the target, followed by the errors:
 ✗ multipartUploads vapor
 …/build/edge-cases/vapor/multipartUploads/Sources/…/UploadController.swift:12:9: error: …
 
-39 checks, 1 failed
+63 checks, 1 failed
 ✗ multipartUploads vapor
 ```
 
@@ -66,12 +70,24 @@ extension EdgeCase {
 Leave out a target that does not support the shape, and say why in a comment:
 
 ```swift
-static let dateParameters = EdgeCase(
+static let decimals = EdgeCase(
     ApiPackage(…) { … },
-    // The Swift client does not compile date parameters yet.
-    targets: [.vapor, .typescript, .express, .openapi],
+    // The Swift client does not compile decimals yet.
+    targets: .all(except: .swift),
 )
 ```
+
+### Switch on parts of the Kotlin clients
+
+By default the Kotlin clients have neither a Koin module nor mocks, and a runtime of their own. Switch the optional parts on per contract:
+
+```swift
+static let restResources = EdgeCase(ApiPackage(…) { … }, kotlinFeatures: [.koinModule, .mocks])
+```
+
+- `.koinModule`: the Koin module, for `kotlin` and `android`.
+- `.mocks`: the service mocks, for `android`.
+- `.sharedRuntime`: the client uses the runtime of another client, through `runtimePackage`, for `kotlin` and `android`.
 
 ### Expect an error
 

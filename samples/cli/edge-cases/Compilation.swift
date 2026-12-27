@@ -15,11 +15,28 @@ struct Compiler {
     /// How many processes run at the same time.
     let jobs = min(ProcessInfo.processInfo.activeProcessorCount, 6)
 
+    /// The files that decide how generated code is compiled, and with which dependencies.
+    var inputs: [URL] {
+        [
+            "samples/swift-client-tests/Package.resolved",
+            "samples/typescript/package-lock.json",
+            "samples/typescript-backend/package-lock.json",
+            "samples/kotlin/gradle/libs.versions.toml",
+            "samples/android/gradle/libs.versions.toml",
+            "samples/spring/gradle/libs.versions.toml",
+            "samples/cli/edge-cases/gradle/build.gradle.kts",
+            "samples/cli/edge-cases/Compilation.swift"
+        ].map(repository.appendingPathComponent)
+    }
+
     /// Compiles the Swift clients and Vapor servers in one package, with one module per contract and target.
     ///
     /// A build stops at the first module that fails. That module is then left out and the rest is built again, so that every
     /// failure is found and every other module is known to compile.
     func compileSwift(_ checks: [Check]) async throws -> Failures {
+        guard !checks.isEmpty else {
+            return [:]
+        }
         var failures: Failures = [:]
         // Sorted, so that the manifest only changes when the checks do.
         var remaining = checks.sorted { $0.path < $1.path }
@@ -34,16 +51,42 @@ struct Compiler {
             if build.succeeded {
                 break
             }
-            let errors = build.output.split(separator: "\n").filter { $0.contains(": error: ") }
-            let failed = remaining.filter { check in errors.contains { $0.contains("/\(check.path)/") } }
-            guard !failed.isEmpty else {
-                throw HarnessError(description: "The Swift build failed outside the contracts:\n\(build.output)")
-            }
-            for check in failed {
-                let own = errors.filter { $0.contains("/\(check.path)/") }
-                failures[check] = Set(own).sorted().joined(separator: "\n")
-            }
-            remaining.removeAll(where: failed.contains)
+            let found = try attribute(build, to: remaining) { $0.contains(": error: ") }
+            failures.merge(found) { first, _ in first }
+            remaining.removeAll { found[$0] != nil }
+        }
+        return failures
+    }
+
+    /// Compiles the Kotlin code in one Gradle build, with one project per contract and target.
+    func compileKotlin(_ checks: [Check]) async throws -> Failures {
+        guard !checks.isEmpty else {
+            return [:]
+        }
+        // Compiled code is not compiled again, so keeping the output would only take space.
+        defer { try? FileManager.default.removeItem(at: output.appendingPathComponent(".gradle-build")) }
+        let build = try await run(
+            repository.appendingPathComponent("samples/kotlin/gradlew").path,
+            "-p", repository.appendingPathComponent("samples/cli/edge-cases/gradle").path,
+            "--project-cache-dir", output.appendingPathComponent(".gradle").path,
+            "-Pkotlin.project.persistent.dir=\(output.appendingPathComponent(".kotlin").path)",
+            "-Pchecks=\(checks.map(\.path).sorted().joined(separator: ","))",
+            "--max-workers", "\(jobs)", "--console", "plain", "--continue", "compileContract",
+            in: output,
+        )
+        return build.succeeded ? [:] : try attribute(build, to: checks) { $0.hasPrefix("e: ") }
+    }
+
+    /// The compiler errors of a failed build, by the check whose generated file they name.
+    private func attribute(_ build: CommandResult, to checks: [Check], isError: (Substring) -> Bool) throws -> Failures {
+        let errors = Set(build.output.split(separator: "\n").filter(isError)).sorted()
+        var failures: Failures = [:]
+        for check in checks {
+            let own = errors.filter { $0.contains("/\(check.path)/") }
+            failures[check] = own.isEmpty ? nil : own.joined(separator: "\n")
+        }
+        guard !failures.isEmpty else {
+            throw HarnessError(description: "A build failed outside the contracts:\n\(build.output)")
         }
         return failures
     }
@@ -97,7 +140,7 @@ struct Compiler {
         let link = output.appendingPathComponent("\(target)/node_modules")
         try? FileManager.default.removeItem(at: link)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: modules)
-        return try await runEach(checks) { [link.appendingPathComponent(".bin/tsc").path, "-p", $0.path] }
+        return try await runEach(checks) { [link.appendingPathComponent(".bin/tsc").path, "-p", $0.path, "--noEmit"] }
     }
 
     func lintOpenApi(_ checks: [Check]) async throws -> Failures {
@@ -176,7 +219,7 @@ private func run(_ arguments: [String], in directory: URL) async throws -> Comma
                 let output = pipe.fileHandleForReading.readDataToEndOfFile()
                 process.waitUntilExit()
                 // SwiftPM asks the compiler for colors even when it does not write to a terminal.
-                let text = String(decoding: output, as: UTF8.self).replacing(/\u{1B}\[[0-9;]*m/, with: "")
+                let text = (String(bytes: output, encoding: .utf8) ?? "The output is not UTF-8.").replacing(/\u{1B}\[[0-9;]*m/, with: "")
                 return CommandResult(succeeded: process.terminationStatus == 0, output: text)
             })
         }

@@ -15,18 +15,21 @@ private let project = ApiTypeSchema.object("Project") {
 
 extension EdgeCase {
     /// REST resources whose model refers to string and integer enums, with every kind of identifier.
-    static let restResources = EdgeCase(ApiPackage(name: "Example", targetDirUrl: .unused) {
-        ApiRestResourceGroup(name: "Work", references: [status, priority], resources: [
-            ApiRestResource(dataType: project, identifier: .uuid(), metadataProperties: [.date("created_at", propertyName: "createdAt")])
-        ]).module()
-        ApiRestResourceGroup(name: "Teams", resources: [
-            ApiRestResource(
-                dataType: .object("Team") { ApiModelProperty.string("name") },
-                identifier: .int64(),
-                operationTypes: [.create, .retrieve, .list(pagination: .array)],
-                security: .secured,
-            ),
-            ApiRestResource(dataType: .object("Label") { ApiModelProperty.string("text") }, identifier: .string("key"), operationTypes: .readOnly)
-        ]).module()
-    })
+    static let restResources = EdgeCase(
+        ApiPackage(name: "Example", targetDirUrl: .unused) {
+            ApiRestResourceGroup(name: "Work", references: [status, priority], resources: [
+                ApiRestResource(dataType: project, identifier: .uuid(), metadataProperties: [.date("created_at", propertyName: "createdAt")])
+            ]).module()
+            ApiRestResourceGroup(name: "Teams", resources: [
+                ApiRestResource(
+                    dataType: .object("Team") { ApiModelProperty.string("name") },
+                    identifier: .int64(),
+                    operationTypes: [.create, .retrieve, .list(pagination: .array)],
+                    security: .secured,
+                ),
+                ApiRestResource(dataType: .object("Label") { ApiModelProperty.string("text") }, identifier: .string("key"), operationTypes: .readOnly)
+            ]).module()
+        },
+        kotlinFeatures: [.koinModule, .mocks],
+    )
 }

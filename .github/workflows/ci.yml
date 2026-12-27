@@ -47,13 +47,20 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        targets: [swift vapor, typescript express openapi]
+        targets: [swift vapor, typescript express openapi, kotlin android spring]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v7
         if: contains(matrix.targets, 'typescript')
         with:
           node-version: '26'
+      - uses: actions/setup-java@v6
+        if: contains(matrix.targets, 'kotlin')
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+        if: contains(matrix.targets, 'kotlin')
       - name: Restore the built dependencies
         uses: actions/cache@v5
         with:
@@ -85,6 +92,25 @@ jobs:
         run: node --test samples/typescript-e2e/*.test.mjs
       - name: Lint the OpenAPI samples
         run: npx --yes @redocly/cli@2.87.0 lint --extends minimal samples/openapi/*/openapi.yaml
+
+  kotlin-sample:
+    # The Apple frameworks only link on macOS.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Restore the Kotlin/Native compiler
+        uses: actions/cache@v5
+        with:
+          path: ~/.konan
+          key: konan-${{ hashFiles('samples/kotlin/gradle/libs.versions.toml') }}
+      - name: Build and test the Kotlin Multiplatform sample
+        # `build` also links the release frameworks, which takes more than twice as long and checks no other code.
+        run: ./samples/kotlin/gradlew -p samples/kotlin check linkDebugFrameworkIosArm64 linkDebugFrameworkIosSimulatorArm64
 
   android-sample:
     runs-on: ubuntu-latest

@@ -37,6 +37,6 @@ extension EdgeCase {
             }
         },
         // The TypeScript client does not compile whole bodies of dates, or of maps of plain values, yet.
-        targets: [.swift, .vapor, .express, .openapi],
+        targets: .all(except: .typescript),
     )
 }

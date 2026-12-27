@@ -37,6 +37,7 @@ let package = Package(
             name: "edge-cases",
             dependencies: generators,
             path: "edge-cases",
+            exclude: ["gradle"],
             plugins: ["ListContracts"],
         ),
         .plugin(

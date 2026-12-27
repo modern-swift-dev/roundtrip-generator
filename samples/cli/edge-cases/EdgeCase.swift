@@ -10,15 +10,24 @@ struct EdgeCase {
     let targets: Set<Target>
     /// The targets that must refuse the contract, each with a part of the expected error.
     let refusals: [Target: String]
+    /// The optional parts of the Kotlin clients to generate.
+    let kotlinFeatures: Set<KotlinFeature>
 
     /// - Parameters:
     ///   - package: The contract, with the `targetDirUrl` ``Foundation/URL/unused``.
     ///   - targets: The targets the contract is for. Say in a comment why a target is left out.
     ///   - refusals: The targets that must refuse the contract, whether or not `targets` has them, and a part of their error.
-    init(_ package: ApiPackage, targets: Set<Target> = Set(Target.allCases), refusals: [Target: String] = [:]) {
+    ///   - kotlinFeatures: The optional parts of the Kotlin clients to generate.
+    init(
+        _ package: ApiPackage,
+        targets: Set<Target> = Set(Target.allCases),
+        refusals: [Target: String] = [:],
+        kotlinFeatures: Set<KotlinFeature> = [],
+    ) {
         self.package = package
         self.targets = targets.subtracting(refusals.keys)
         self.refusals = refusals
+        self.kotlinFeatures = kotlinFeatures
     }
 }
 
@@ -34,6 +43,29 @@ enum Target: String, CaseIterable {
     case typescript
     case express
     case openapi
+    /// The Kotlin Multiplatform client.
+    case kotlin
+    /// The native Android client.
+    case android
+    /// The Spring Boot server.
+    case spring
+}
+
+extension Set<Target> {
+    /// Every target except these.
+    static func all(except excluded: Target...) -> Self {
+        Set(Target.allCases).subtracting(excluded)
+    }
+}
+
+/// An optional part of the generated Kotlin clients.
+enum KotlinFeature {
+    /// The Koin module, for Kotlin Multiplatform and Android.
+    case koinModule
+    /// The service mocks, for Android.
+    case mocks
+    /// A client without a runtime of its own, which uses the runtime of another client, for Kotlin Multiplatform and Android.
+    case sharedRuntime
 }
 
 extension [Target: String] {
