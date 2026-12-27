@@ -108,7 +108,13 @@ struct NextPageSupportGenerator {
                             directory.percentEncodedPath += "/"
                             directory.query = nil
                             directory.fragment = nil
-                            return URL(string: absoluteString, relativeTo: directory.url)?.absoluteURL
+                            guard let url = URL(string: absoluteString, relativeTo: directory.url)?.absoluteURL,
+                                  var resolved = URLComponents(url: url, resolvingAgainstBaseURL: true) else {
+                                return nil
+                            }
+                            // On Linux, `URLSession` supports a scheme in lower case only.
+                            resolved.scheme = resolved.scheme?.lowercased()
+                            return resolved.url
                         }
 
                         func hasOrigin(of other: URL) -> Bool {
