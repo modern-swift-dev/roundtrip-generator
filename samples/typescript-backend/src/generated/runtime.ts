@@ -616,6 +616,8 @@ export interface GeneratedUpgrade {
     readonly socket: Duplex;
     readonly head: Buffer;
     readonly response: ServerResponse;
+    /** Stops watching for the client leaving, so another reader can take the socket. */
+    readonly release: () => void;
 }
 
 const generatedUpgrades = new WeakMap<IncomingMessage, GeneratedUpgrade>();
@@ -639,9 +641,28 @@ export function attachGeneratedWebSockets(server: Server, app: (request: Incomin
         response.shouldKeepAlive = false;
         response.assignSocket(socket as Socket);
         response.once("finish", () => socket.end());
-        generatedUpgrades.set(request, { request, socket, head, response });
+        generatedUpgrades.set(request, { request, socket, head, response, release: destroyWhenClientLeaves(socket) });
         app(request, response);
     });
+}
+
+/**
+ * Destroys the socket of an `upgrade` request when the client leaves. Node no longer reads that socket, so nothing else
+ * would notice. Bytes the client already sent stay in the socket for its next reader.
+ */
+function destroyWhenClientLeaves(socket: Duplex): () => void {
+    const readEnd = () => {
+        if (socket.readableLength === 0) {
+            socket.read();
+        }
+    };
+    const destroy = () => socket.destroy();
+    socket.on("readable", readEnd);
+    socket.once("end", destroy);
+    return () => {
+        socket.off("readable", readEnd);
+        socket.off("end", destroy);
+    };
 }
 
 /** The WebSocket upgrade of `request`, if `attachGeneratedWebSockets` received it. Each upgrade is taken once. */
@@ -762,6 +783,7 @@ function isGeneratedChannelMessageEnvelope(value: unknown): value is GeneratedCh
 
 /**
  * Runs a message-channel handler and, once it returns its server messages, completes the WebSocket upgrade.
+ * The handler is not called for a client that already left, and its signal aborts when the client leaves.
  *
  * It rejects before the upgrade, with the handler's error or when the handler does not return an `AsyncIterable`,
  * so the route answers with an ordinary HTTP error. After the upgrade it resolves, and the channel runs on its own:
@@ -775,8 +797,14 @@ export async function serveGeneratedMessageChannel<Client, Server>(
     decode: (message: GeneratedChannelMessageEnvelope) => Client | undefined,
     encode: (message: Server) => string
 ): Promise<void> {
+    const { request, socket, head, response, release } = upgrade;
+    if (socket.destroyed) {
+        return;
+    }
     const incoming = new GeneratedIncomingChannelMessages<Client>(channels.bufferSize);
     const controller = new AbortController();
+    const abort = () => controller.abort();
+    socket.once("close", abort);
     const outgoing = await handle(incoming, controller.signal);
     if (!isAsyncIterable(outgoing)) {
         throw new GeneratedValidationError(operationId, "output", new Error("Message channel handler must return an AsyncIterable"));
@@ -787,12 +815,13 @@ export async function serveGeneratedMessageChannel<Client, Server>(
         incoming.finish(new GeneratedMessageChannelClosedError(1006, ""));
         void Promise.resolve().then(() => iterator.return?.()).catch(() => undefined);
     };
-    const { request, socket, head, response } = upgrade;
+    socket.off("close", abort);
     response.detachSocket(socket as Socket);
     if (socket.destroyed) {
         cancel();
         return;
     }
+    release();
     // `ws` destroys the socket without calling back when the handshake fails or the client already left.
     socket.once("close", cancel);
     channels.webSocketServer.handleUpgrade(request, socket, head, (webSocket) => {

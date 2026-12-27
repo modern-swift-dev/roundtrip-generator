@@ -3077,6 +3077,131 @@ extension TypeScriptBackendGeneratedPackageTests {
         """#)
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package cancels message channels whose client left before the upgrade`() throws {
+        let package = ApiPackage(name: "Leaving", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Live", definitions: [ApiService(name: "Rooms", operations: [
+                ApiOperation.webSocket(
+                    name: "chat",
+                    path: .relative("/chat"),
+                    security: .unsecured,
+                    clientMessages: [ApiChannelMessage("say", .string())],
+                    serverMessages: [ApiChannelMessage("echo", .string())],
+                )
+            ])])
+        ])
+        try runRuntimeTest(package: package, script: #"""
+        import assert from "node:assert/strict";
+        import express from "express";
+        import net from "node:net";
+        import { setTimeout as sleep } from "node:timers/promises";
+        import { attachGeneratedWebSockets } from "./dist/generated/runtime.js";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+
+        const counts = { requests: 0, called: 0, aborted: 0, returned: 0, closed: 0 };
+        const reset = () => Object.keys(counts).forEach((key) => { counts[key] = 0; });
+        const gates = {};
+        const close = (name) => {
+            let open;
+            gates[name] = new Promise((resolve) => { open = resolve; });
+            return open;
+        };
+        const app = express();
+        registerGeneratedRoutes(app, {
+            liveRoomsChat: async (_input, _context, incoming, signal) => {
+                counts.called += 1;
+                signal.addEventListener("abort", () => { counts.aborted += 1; }, { once: true });
+                await gates.handler;
+                const messages = incoming[Symbol.asyncIterator]();
+                return {
+                    [Symbol.asyncIterator]: () => ({
+                        next: async () => {
+                            const { value, done } = await messages.next();
+                            return done ? { value: undefined, done } : { value: { type: "echo", data: value.data }, done };
+                        },
+                        return: async () => {
+                            counts.returned += 1;
+                            return { value: undefined, done: true };
+                        }
+                    })
+                };
+            }
+        }, undefined, {
+            integration: { unsecured: { context: async () => { counts.requests += 1; await gates.policy; } } }
+        });
+        const server = app.listen(0, "127.0.0.1");
+        await new Promise((resolve) => server.once("listening", resolve));
+        server.on("connection", (socket) => socket.once("close", () => { counts.closed += 1; }));
+        attachGeneratedWebSockets(server, app);
+
+        const handshake = [
+            "GET /chat HTTP/1.1", "Host: x", "Connection: Upgrade", "Upgrade: websocket",
+            "Sec-WebSocket-Version: 13", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==", "", ""
+        ].join("\r\n");
+        const open = () => new Promise((resolve) => {
+            const socket = net.connect({ port: server.address().port, host: "127.0.0.1", allowHalfOpen: true }, () => {
+                socket.write(handshake);
+                resolve(socket);
+            });
+            socket.on("error", () => undefined);
+        });
+        async function waitFor(condition) {
+            for (let attempt = 0; attempt < 200 && !condition(); attempt += 1) {
+                await sleep(10);
+            }
+            assert.ok(condition(), JSON.stringify(counts));
+        }
+        /** The ways a client can leave. */
+        const departures = { closes: (socket) => socket.destroy(), resets: (socket) => socket.resetAndDestroy(), ends: (socket) => socket.end() };
+
+        try {
+            for (const [name, leave] of Object.entries(departures)) {
+                // While the policy runs: the handler is never called.
+                reset();
+                const finishPolicy = close("policy");
+                const early = await open();
+                await waitFor(() => counts.requests === 1);
+                leave(early);
+                await waitFor(() => counts.closed === 1);
+                finishPolicy();
+                await sleep(50);
+                assert.equal(counts.called, 0, name);
+
+                // While the handler prepares the channel: its signal aborts at once, and its messages are returned unread.
+                reset();
+                const finishHandler = close("handler");
+                const late = await open();
+                await waitFor(() => counts.called === 1);
+                leave(late);
+                await waitFor(() => counts.aborted === 1);
+                finishHandler();
+                await waitFor(() => counts.returned === 1);
+                early.destroy();
+                late.destroy();
+            }
+
+            // A message sent before the server answers still reaches the handler.
+            reset();
+            const finishPolicy = close("policy");
+            const eager = await open();
+            await waitFor(() => counts.requests === 1);
+            const payload = Buffer.from('{"type":"say","data":"hi"}');
+            eager.write(Buffer.concat([Buffer.from([0x81, 0x80 | payload.length, 0, 0, 0, 0]), payload]));
+            let received = "";
+            eager.on("data", (chunk) => { received += chunk.toString("latin1"); });
+            await sleep(50);
+            finishPolicy();
+            await waitFor(() => received.endsWith('{"type":"echo","data":"hi"}'));
+            assert.ok(received.startsWith("HTTP/1.1 101 "));
+            eager.destroy();
+            await waitFor(() => counts.returned === 1);
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+        }
+        """#)
+    }
+
     /// Generates `package`, compiles it and runs `script` as a Node module next to it.
     private func runRuntimeTest(package: ApiPackage, script: String) throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
