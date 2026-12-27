@@ -344,11 +344,17 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     /// Creates the handler's signal, which the runtime aborts when the client disconnects before the stream ends.
+    /// The handler is not called for a client that already left.
     private func eventStreamCancellationSource() -> String {
         guard eventStream != nil else {
             return ""
         }
-        return "const eventStreamController = createGeneratedEventStreamAbortController(response);"
+        return """
+        const eventStreamController = createGeneratedEventStreamAbortController(response);
+        if (eventStreamController.signal.aborted) {
+            return;
+        }
+        """
     }
 
     private func publicErrorSerializerSource() -> String {

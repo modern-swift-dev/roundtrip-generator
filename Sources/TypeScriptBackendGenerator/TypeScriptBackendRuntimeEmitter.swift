@@ -134,10 +134,14 @@ struct TypeScriptBackendRuntimeEmitter {
         }
 
         /**
-         * Creates the signal controller for an event stream route. Closing the response before it ends aborts it.
+         * Creates the signal controller for an event stream route. Closing the response before it ends aborts it, also when the
+         * client already left.
          */
         export function createGeneratedEventStreamAbortController(response: ServerResponse): AbortController {
             const controller = new AbortController();
+            if (response.destroyed) {
+                controller.abort();
+            }
             response.once("close", () => {
                 if (!response.writableEnded) {
                     controller.abort();
@@ -152,6 +156,8 @@ struct TypeScriptBackendRuntimeEmitter {
          * It rejects only before the headers are sent, when the response value is not an `AsyncIterable`.
          * Afterwards, a handler error or an event that fails validation aborts the connection. A client
          * disconnect (which aborts `controller`) or an aborted stream also calls `return()` on the iterator.
+         * When nobody can read the stream, because the client already left or the request is a `HEAD`, it does so
+         * without reading any event.
          */
         export async function sendGeneratedEventStream<Item>(
             response: ServerResponse,
@@ -164,6 +170,14 @@ struct TypeScriptBackendRuntimeEmitter {
                 throw new Error("Event stream response value must be an AsyncIterable");
             }
             const iterator = (output.value as AsyncIterable<Item>)[Symbol.asyncIterator]();
+            const cancel = () => {
+                controller.abort();
+                void Promise.resolve().then(() => iterator.return?.()).catch(() => undefined);
+            };
+            if (controller.signal.aborted) {
+                cancel();
+                return;
+            }
             for (const [name, value] of Object.entries(output.headers)) {
                 response.setHeader(name, value);
             }
@@ -171,6 +185,11 @@ struct TypeScriptBackendRuntimeEmitter {
             response.setHeader("Content-Type", "text/event-stream");
             response.setHeader("Cache-Control", "no-cache");
             response.setHeader("X-Accel-Buffering", "no");
+            if (response.req.method === "HEAD") {
+                response.end();
+                cancel();
+                return;
+            }
             response.flushHeaders();
 
             const closed = new Promise<void>((resolve) => response.once("close", () => resolve()));
@@ -209,8 +228,7 @@ struct TypeScriptBackendRuntimeEmitter {
                 response.end();
                 return;
             }
-            controller.abort();
-            void Promise.resolve().then(() => iterator.return?.()).catch(() => undefined);
+            cancel();
             // Close the connection without ending the response once the events already written are flushed,
             // so clients receive them and then see a transport error.
             await Promise.race([flushed, closed]);

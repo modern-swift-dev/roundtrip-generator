@@ -24,6 +24,7 @@ The implementation specification is tracked in [issue #17](https://github.com/mo
 
 - The pre-stream boundary is the handler returning its sequence, not the first event. Servers commit the success status and stream headers as soon as the handler returns, so an error thrown by the sequence, or an invalid first event, aborts the connection instead of producing an ordinary error response. Holding the headers until the first event would leave clients of an idle live stream waiting for a response.
 - The Swift client rejects event streams on multipart and file-upload operations at generation time, because roundtrip-swift's `serverSentEvents(request:validStatusCode:)` entry point does not send upload bodies. Every other target allows any request body kind.
-- Vapor and Spring Boot notice a client disconnect on their next write. On an idle stream that is the next keep-alive comment, so cancellation can lag by up to one keep-alive interval. The Express backend cancels as soon as the connection closes.
+- Vapor and Spring Boot notice a client disconnect on their next write. On an idle stream that is the next keep-alive comment, so cancellation can lag by up to one keep-alive interval. The Express backend cancels as soon as the connection closes, and does not call the handler when it closed before.
+- Express answers `HEAD` with the `GET` route. The Express backend calls the handler for its status and headers, then ends the response and cancels the stream without reading it.
 - Event wire names must fit on one `event:` line: model validation rejects empty names and names containing a line break.
 - Clients treat an empty `id:` field as no ID (`id` is absent or null), and never send an empty `Last-Event-ID` header.

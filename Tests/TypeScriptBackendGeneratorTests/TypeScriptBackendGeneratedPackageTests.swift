@@ -2937,6 +2937,146 @@ extension TypeScriptBackendGeneratedPackageTests {
         """)
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package ends event streams that nobody reads`() throws {
+        let failure = ApiTypeSchema.object(typeName: "Failure", properties: [.string("code")])
+        let package = ApiPackage(name: "Unread", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [
+                ApiOperation.get(
+                    name: "watch",
+                    path: .relative("/watch"),
+                    security: .unsecured,
+                    parameters: [.query("mode", .string())],
+                    events: .eventStream { ApiStreamEvent("tick") },
+                    publicErrors: [.init(status: 409, response: .json(failure.asRef))],
+                ),
+                ApiOperation.get(name: "ping", path: .relative("/ping"), security: .unsecured, response: .string())
+            ], references: [failure])])
+        ])
+        try runRuntimeTest(package: package, script: #"""
+        import assert from "node:assert/strict";
+        import express from "express";
+        import net from "node:net";
+        import { setTimeout as sleep } from "node:timers/promises";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+        import { generatedResponse } from "./dist/generated/runtime.js";
+
+        const counts = { requests: 0, called: 0, running: 0, abortedAtReturn: 0, read: 0, returned: 0 };
+        const reset = () => Object.keys(counts).forEach((key) => { counts[key] = 0; });
+        // What the policy and the handler wait for before they continue.
+        const gates = { context: undefined, handler: undefined };
+        const close = (name) => {
+            let open;
+            gates[name] = new Promise((resolve) => { open = resolve; });
+            return open;
+        };
+        // Never waits, so reading it for nobody would block the event loop.
+        const endless = () => ({
+            [Symbol.asyncIterator]: () => ({
+                next: async () => {
+                    counts.read += 1;
+                    assert.ok(counts.read < 100_000, "the stream runs without a reader");
+                    return { value: { type: "tick" }, done: false };
+                },
+                return: async () => {
+                    counts.returned += 1;
+                    return { value: undefined, done: true };
+                }
+            })
+        });
+        const app = express();
+        registerGeneratedRoutes(app, {
+            liveFeedWatch: async (input, _context, signal) => {
+                counts.called += 1;
+                counts.running += 1;
+                signal.addEventListener("abort", () => { counts.running -= 1; }, { once: true });
+                if (input.mode === "conflict") return generatedResponse({ code: "CONFLICT" }, { status: 409 });
+                await gates.handler;
+                counts.abortedAtReturn += signal.aborted ? 1 : 0;
+                return generatedResponse(endless(), { headers: { "x-stream": "yes" } });
+            },
+            liveFeedPing: () => "pong"
+        }, undefined, {
+            integration: { unsecured: { context: async () => { counts.requests += 1; await gates.context; } } },
+            eventStreamKeepAliveIntervalMs: 60_000
+        });
+        const server = app.listen(0, "127.0.0.1");
+        await new Promise((resolve) => server.once("listening", resolve));
+        const port = server.address().port;
+        let connections = 0;
+        server.on("connection", (socket) => {
+            connections += 1;
+            socket.once("close", () => { connections -= 1; });
+        });
+        const timers = () => process.getActiveResourcesInfo().filter((name) => name === "Timeout").length;
+        async function waitFor(condition) {
+            for (let attempt = 0; attempt < 200 && !condition(); attempt += 1) {
+                await sleep(10);
+            }
+            assert.ok(condition(), JSON.stringify(counts));
+        }
+        /** Sends a request on each of `count` connections and closes them all once `arrived` holds. */
+        async function leaveEarly(count, arrived) {
+            const sockets = await Promise.all(Array.from({ length: count }, () => new Promise((resolve, reject) => {
+                const socket = net.connect(port, "127.0.0.1", () => {
+                    socket.write("GET /watch?mode=endless HTTP/1.1\r\nHost: x\r\n\r\n");
+                    resolve(socket);
+                }).once("error", reject);
+            })));
+            await waitFor(arrived);
+            sockets.forEach((socket) => socket.destroy());
+            await waitFor(() => connections === 0);
+            assert.equal(counts.read, 0);
+        }
+
+        try {
+            const idleTimers = timers();
+
+            // The clients leave while the policy runs: the handler is never called.
+            const finishPolicy = close("context");
+            await leaveEarly(200, () => counts.requests === 200);
+            finishPolicy();
+            await sleep(100);
+            assert.deepEqual(counts, { requests: 200, called: 0, running: 0, abortedAtReturn: 0, read: 0, returned: 0 });
+            assert.equal(timers(), idleTimers);
+
+            // The clients leave while the handler prepares the stream: its signal aborts and the stream is returned unread.
+            reset();
+            const finishHandler = close("handler");
+            await leaveEarly(200, () => counts.called === 200);
+            finishHandler();
+            await waitFor(() => counts.returned === 200);
+            assert.deepEqual(counts, { requests: 200, called: 200, running: 0, abortedAtReturn: 200, read: 0, returned: 200 });
+            assert.equal(timers(), idleTimers);
+
+            // HEAD answers with the headers of the stream and leaves the connection to the next request.
+            reset();
+            const socket = net.connect(port, "127.0.0.1");
+            let received = "";
+            socket.setEncoding("utf8").on("data", (chunk) => { received += chunk; });
+            const send = async (method, path, end) => {
+                received = "";
+                socket.write(`${method} ${path} HTTP/1.1\r\nHost: x\r\n\r\n`);
+                await waitFor(() => received.endsWith(end));
+                return received;
+            };
+            const head = await send("HEAD", "/watch?mode=endless", "\r\n\r\n");
+            assert.match(head, /^HTTP\/1\.1 200 OK\r\n/);
+            for (const header of ["x-stream: yes", "Content-Type: text/event-stream", "Cache-Control: no-cache", "X-Accel-Buffering: no"]) {
+                assert.ok(head.includes(`\r\n${header}\r\n`), header);
+            }
+            await waitFor(() => counts.returned === 1);
+            assert.deepEqual(counts, { requests: 1, called: 1, running: 0, abortedAtReturn: 0, read: 0, returned: 1 });
+            assert.match(await send("GET", "/ping", '"pong"'), /^HTTP\/1\.1 200 OK\r\n/);
+            assert.match(await send("HEAD", "/watch?mode=conflict", "\r\n\r\n"), /^HTTP\/1\.1 409 Conflict\r\n/);
+            socket.destroy();
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+        }
+        """#)
+    }
+
     /// Generates `package`, compiles it and runs `script` as a Node module next to it.
     private func runRuntimeTest(package: ApiPackage, script: String) throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)

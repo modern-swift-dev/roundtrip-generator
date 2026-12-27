@@ -523,6 +523,9 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
 
                                         const eventStreamController = createGeneratedEventStreamAbortController(response);
+                                    if (eventStreamController.signal.aborted) {
+                                        return;
+                                    }
                             try {
                                 const handlerOutput = await handler_showcaseEventStreamsWatchNotifications(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request), eventStreamController.signal);
                                 try {
@@ -624,6 +627,9 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
 
                                         const eventStreamController = createGeneratedEventStreamAbortController(response);
+                                    if (eventStreamController.signal.aborted) {
+                                        return;
+                                    }
                             try {
                                 const handlerOutput = await handler_showcaseEventStreamsGenerateReport(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request), eventStreamController.signal);
                                 try {
