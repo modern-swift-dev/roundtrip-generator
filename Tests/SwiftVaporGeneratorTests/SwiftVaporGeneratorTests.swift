@@ -461,7 +461,6 @@ import Testing
         #expect(runtime.contents.contains("public var count: Int?"))
         #expect(runtime.contents.contains("public var hasNext: Bool"))
         #expect(runtime.contents.contains("extension GeneratedResponse: Sendable where Value: Sendable"))
-        #expect(runtime.contents.contains("part.split(separator: \"=\", maxSplits: 1, omittingEmptySubsequences: false)"))
         #expect(runtime.contents.contains("private static let dateFormatters = DateFormatters()"))
         #expect(runtime.contents.contains("DateFormatter"))
         #expect(runtime.contents.contains("ISO8601DateFormatter"))
@@ -482,8 +481,8 @@ import Testing
         #expect(output.contains("let body = try GeneratedBodyReader.data(from: req, expectedContentType: \"application/octet-stream\")"))
         #expect(output.contains("let body = try GeneratedBodyReader.data(from: req)\n"))
         #expect(output.contains("let multipartForm = try GeneratedMultipartForm(request: req)"))
-        #expect(output.contains("let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: \"Authorization\"), name: \"Authorization\")"))
-        #expect(!output.contains("apiKey = (GeneratedRequestValueParser.optionalString(req.headers.first(name: \"Authorization\"))) ?? \"\""))
+        #expect(output.contains("let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders[\"Authorization\"], name: \"Authorization\")"))
+        #expect(!output.contains("apiKey = (GeneratedRequestValueParser.optionalString(requestHeaders[\"Authorization\"])) ?? \"\""))
         #expect(!output.contains("GeneratedResponseEncoder.yaml"))
         #expect(output.contains("try GeneratedResponseEncoder.binary(serviceResponse, contentType: \"application/zip\", validStatusCodes: [200, 201, 204])"))
         #expect(output.contains("try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])"))
@@ -720,7 +719,6 @@ import Testing
         #expect(!runtime.contents.contains("public var values: [Value]"))
         #expect(runtime.contents.contains("public var value: Value?"))
         #expect(runtime.contents.contains("public init(status: HTTPResponseStatus, headers: HTTPHeaders = HTTPHeaders())"))
-        #expect(runtime.contents.contains("headerValues[header.name.lowercased()] = header.value"))
         #expect(runtime.contents.contains("return Response(status: response.status, headers: response.headers)"))
         #expect(!runtime.contents.contains("import Yams"))
         #expect(!runtime.contents.contains("public static func yaml"))
@@ -835,10 +833,12 @@ import Testing
                 $0.relativePath == "Sources/App/Generated/Controllers/AdminUsersController.generated.swift"
             },
         )
-        let securityRequestRange = try #require(controller.contents.range(of: "let securityRequest = GeneratedSecurityRequest(request: req, operationID: \"Admin.Users.Get\")"))
+        let securityRequestRange = try #require(controller.contents
+            .range(of: "let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: \"Admin.Users.Get\")"))
         let authorizationRange = try #require(controller.contents.range(of: "try await security.requireAuthorization(securityRequest)"))
         let pathDecodeRange = try #require(controller.contents.range(of: "let userId = try GeneratedRequestValueParser.required(req.parameters.get(\"user_id\"), name: \"user_id\", as: Int64.self)"))
-        let createSecurityRequestRange = try #require(controller.contents.range(of: "let securityRequest = GeneratedSecurityRequest(request: req, operationID: \"Admin.Users.Create\")"))
+        let createSecurityRequestRange = try #require(controller.contents
+            .range(of: "let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: \"Admin.Users.Create\")"))
         let optionalAuthorizationRange = try #require(controller.contents.range(of: "try await security.authorizeOptional(securityRequest)"))
         let bodyDecodeRange = try #require(controller.contents.range(of: "let body = try GeneratedBodyReader.json(AdminUsersUser.self, from: req)"))
 
@@ -1045,7 +1045,8 @@ import Testing
             security: .unsecured,
             parameters: [
                 .query("service_response", .string(), propertyName: "serviceResponse"),
-                .header("security_request", .string(), propertyName: "securityRequest")
+                .header("security_request", .string(), propertyName: "securityRequest"),
+                .cookie("request_headers", .string(), propertyName: "requestHeaders")
             ],
             response: nil,
         )
@@ -1069,7 +1070,8 @@ import Testing
         )
 
         #expect(controller.contents.contains("let serviceResponseValue = try GeneratedRequestValueParser.requiredString(req.query[String.self, at: \"service_response\"], name: \"service_response\")"))
-        #expect(controller.contents.contains("let securityRequestValue = try GeneratedRequestValueParser.requiredString(req.headers.first(name: \"security_request\"), name: \"security_request\")"))
+        #expect(controller.contents.contains("let securityRequestValue = try GeneratedRequestValueParser.requiredString(requestHeaders[\"security_request\"], name: \"security_request\")"))
+        #expect(controller.contents.contains("let requestHeadersValue = try GeneratedRequestValueParser.requiredString(requestHeaders.cookies[\"request_headers\"], name: \"request_headers\")"))
         #expect(controller.contents.contains("serviceResponse: serviceResponseValue"))
         #expect(controller.contents.contains("securityRequest: securityRequestValue"))
     }

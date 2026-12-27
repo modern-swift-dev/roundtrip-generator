@@ -19,7 +19,8 @@ public struct TenantProjectController: Sendable {
 
     }
     private func create(req: Request) async throws -> Response {
-            let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let body = try GeneratedBodyReader.json(TenantProjectProject.self, from: req)
             let serviceRequest = TenantProjectCreateOperationRequest(
                 tenantId: tenantId,
@@ -29,7 +30,8 @@ public struct TenantProjectController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func update(req: Request) async throws -> Response {
-            let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let body = try GeneratedBodyReader.json(TenantProjectProject.self, from: req)
             let serviceRequest = TenantProjectUpdateOperationRequest(
@@ -41,7 +43,8 @@ public struct TenantProjectController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func delete(req: Request) async throws -> Response {
-            let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let serviceRequest = TenantProjectDeleteOperationRequest(
                 tenantId: tenantId,
@@ -51,7 +54,8 @@ public struct TenantProjectController: Sendable {
             return try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])
     }
     private func list(req: Request) async throws -> Response {
-            let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let status = (try GeneratedRequestValueParser.optionalStringRawEnumArray(req.query[String.self, at: "status"], name: "status", as: TenantStatus.self)) ?? [.active]
             let includeArchived = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "include_archived"], name: "include_archived", as: Bool.self)) ?? false
             let serviceRequest = TenantProjectListOperationRequest(
@@ -63,7 +67,8 @@ public struct TenantProjectController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
-            let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let serviceRequest = TenantProjectGetOperationRequest(
                 tenantId: tenantId,
@@ -73,13 +78,14 @@ public struct TenantProjectController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func archive(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Tenant.Project.Archive")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Tenant.Project.Archive")
             try await security.requireAuthorization(securityRequest)
-            let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
+            let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let cascade = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "cascade"], name: "cascade", as: Bool.self)) ?? false
-            let idempotencyKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Idempotency-Key"), name: "Idempotency-Key")
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let idempotencyKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Idempotency-Key"], name: "Idempotency-Key")
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let serviceRequest = TenantProjectArchiveOperationRequest(
                 tenantId: tenantId,
                 projectId: projectId,

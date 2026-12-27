@@ -17,10 +17,11 @@ public struct ShowcaseTransportController: Sendable {
 
     }
     private func uploadMultipart(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.Transport.UploadMultipart")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadMultipart")
             try await security.requireAuthorization(securityRequest)
             let compress = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "compress"], name: "compress", as: Bool.self)) ?? false
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let multipartForm = try GeneratedMultipartForm(request: req)
             let body = ShowcaseTransportUploadMultipartOperationMultipartBody(
                 file: multipartForm.part("file"),
@@ -36,9 +37,10 @@ public struct ShowcaseTransportController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func uploadFile(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.Transport.UploadFile")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadFile")
             try await security.requireAuthorization(securityRequest)
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let body = try GeneratedBodyReader.data(from: req)
             let serviceRequest = ShowcaseTransportUploadFileOperationRequest(
                 apiKey: apiKey,
@@ -48,10 +50,11 @@ public struct ShowcaseTransportController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func uploadBinary(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.Transport.UploadBinary")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadBinary")
             try await security.requireAuthorization(securityRequest)
-            let contentMd5 = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Content-MD5"))
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let contentMd5 = GeneratedRequestValueParser.optionalString(requestHeaders["Content-MD5"])
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let body = try GeneratedBodyReader.data(from: req, expectedContentType: "application/octet-stream")
             let serviceRequest = ShowcaseTransportUploadBinaryOperationRequest(
                 contentMd5: contentMd5,
@@ -62,9 +65,10 @@ public struct ShowcaseTransportController: Sendable {
             return try GeneratedResponseEncoder.binary(serviceResponse, contentType: "application/zip", validStatusCodes: [200, 202])
     }
     private func deleteWithBody(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.Transport.DeleteWithBody")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.DeleteWithBody")
             try await security.requireAuthorization(securityRequest)
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let body = try GeneratedBodyReader.json(ShowcaseTransportDeleteReceiptRequest.self, from: req)
             let serviceRequest = ShowcaseTransportDeleteWithBodyOperationRequest(
                 apiKey: apiKey,

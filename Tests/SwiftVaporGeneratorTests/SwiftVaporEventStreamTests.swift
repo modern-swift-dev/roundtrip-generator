@@ -74,7 +74,7 @@ struct SwiftVaporEventStreamTests {
             "-> GeneratedResponse<AsyncThrowingStream<StreamMessage<LiveFeedWatchOperationEvent>, any Error>>",
         ))
         #expect(request.contains("public var lastEventId: String?"))
-        #expect(controller.contains("let lastEventId = GeneratedRequestValueParser.optionalString(req.headers.first(name: \"Last-Event-ID\"))"))
+        #expect(controller.contains("let lastEventId = GeneratedRequestValueParser.optionalString(requestHeaders[\"Last-Event-ID\"])"))
         #expect(controller.contains("lastEventId: lastEventId"))
     }
 

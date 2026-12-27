@@ -84,7 +84,7 @@ struct SwiftVaporMessageChannelTests {
         #expect(controller.contains("routes.on(.GET, .constant(\"chat\"), .parameter(\"room_id\"), use: chat)"))
         let channelLine = "let messageChannel = try GeneratedMessageChannel<LiveRoomsChatOperationClientMessage, LiveRoomsChatOperationServerMessage>(request: req)"
         let securityLine = "try await security.requireAuthorization(securityRequest)"
-        let headerLine = "let clientVersion = GeneratedRequestValueParser.optionalString(req.headers.first(name: \"X-Client-Version\"))"
+        let headerLine = "let clientVersion = GeneratedRequestValueParser.optionalString(requestHeaders[\"X-Client-Version\"])"
         let serviceLine = "let serviceResponse = try await service.chat(serviceRequest, messages: messageChannel.clientMessages)"
         let upgradeLine = "return messageChannel.upgrade(serverMessages: serviceResponse)"
         let lines = [channelLine, securityLine, headerLine, serviceLine, upgradeLine]

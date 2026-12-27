@@ -15,12 +15,13 @@ public struct ShowcaseWebSocketsController: Sendable {
     }
     private func chat(req: Request) async throws -> Response {
             let messageChannel = try GeneratedMessageChannel<ShowcaseWebSocketsChatOperationClientMessage, ShowcaseWebSocketsChatOperationServerMessage>(request: req)
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.WebSockets.Chat")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.WebSockets.Chat")
             try await security.requireAuthorization(securityRequest)
             let roomId = try GeneratedRequestValueParser.requiredString(req.parameters.get("room_id"), name: "room_id")
             let nickname = GeneratedRequestValueParser.optionalString(req.query[String.self, at: "nickname"])
-            let clientVersion = GeneratedRequestValueParser.optionalString(req.headers.first(name: "X-Client-Version"))
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let clientVersion = GeneratedRequestValueParser.optionalString(requestHeaders["X-Client-Version"])
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let serviceRequest = ShowcaseWebSocketsChatOperationRequest(
                 roomId: roomId,
                 nickname: nickname,

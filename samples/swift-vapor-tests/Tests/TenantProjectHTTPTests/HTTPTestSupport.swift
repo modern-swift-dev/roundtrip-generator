@@ -25,12 +25,10 @@ struct TestServer {
     }
 
     /// Repeated headers are sent as separate lines, in order.
-    func status(_ method: HTTPMethod, _ path: String, headers: KeyValuePairs<String, String> = [:], body: String = "") async throws -> HTTPResponseStatus {
+    func status(_ method: HTTPMethod, _ path: String, headers: HTTPHeaders = [:], body: String = "") async throws -> HTTPResponseStatus {
         var request = HTTPClientRequest(url: baseURL + path)
         request.method = method
-        for (name, value) in headers {
-            request.headers.add(name: name, value: value)
-        }
+        request.headers = headers
         if !body.isEmpty {
             request.body = .bytes(ByteBuffer(string: body))
         }

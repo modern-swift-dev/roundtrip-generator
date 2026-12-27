@@ -1153,6 +1153,15 @@ try routes(app, services: services, security: TokenSecurity())
 
 `AllowAllGeneratedSecurityMiddleware()` accepts every request. Pass it explicitly only when something in front of the application already authenticates requests, or in tests.
 
+Security and the service read headers and cookies from the same `GeneratedRequestHeaders`, so the value your middleware checks is the value the service receives:
+
+- `request.headers["Authorization"]` finds a header whatever the case of its name.
+- A request that repeats `Authorization` gets a `400` before the middleware runs.
+- The values of any other repeated header are joined with a comma, in the order they were sent.
+- `request.cookies["session"]` is percent-decoded once and has no surrounding quotes. A value that is not valid percent-encoding is passed on unchanged. The first of several cookies with the same name wins.
+
+An unsecured operation without header or cookie parameters ignores both.
+
 ### Vapor request bodies
 
 JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Multipart operations answer `400` to a request without a boundary.
@@ -1385,6 +1394,16 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Vapor security and services see the same headers and cookies
+
+In a generated Vapor server, `GeneratedSecurityRequest` and the service request used to read repeated headers and cookies in different ways. They now share one `GeneratedRequestHeaders`. Regenerate the server, then check your `GeneratedSecurityMiddleware`:
+
+- `request.headers` is no longer a dictionary. Reading a header by name works as before and now ignores case; code that iterates over the headers has to name the ones it needs.
+- Cookie values, in the middleware and in the service, are already percent-decoded. Remove your own decoding.
+- `GeneratedSecurityRequest` is created with `init(request:headers:operationID:)`, which matters only to tests that build one.
+
+A request that repeats `Authorization` gets a `400`. See [Vapor security](#vapor-security).
 
 ### Vapor servers check the media type of JSON bodies
 

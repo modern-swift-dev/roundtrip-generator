@@ -15,8 +15,9 @@ public struct ShowcaseEventStreamsController: Sendable {
 
     }
     private func watchNotifications(req: Request) async throws -> Response {
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
             let channel = GeneratedRequestValueParser.optionalString(req.query[String.self, at: "channel"])
-            let lastEventId = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Last-Event-ID"))
+            let lastEventId = GeneratedRequestValueParser.optionalString(requestHeaders["Last-Event-ID"])
             let serviceRequest = ShowcaseEventStreamsWatchNotificationsOperationRequest(
                 channel: channel,
                 lastEventId: lastEventId
@@ -25,9 +26,10 @@ public struct ShowcaseEventStreamsController: Sendable {
             return try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: [200])
     }
     private func generateReport(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.EventStreams.GenerateReport")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.EventStreams.GenerateReport")
             try await security.requireAuthorization(securityRequest)
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let body = try GeneratedBodyReader.json(ShowcaseEventStreamsReportRequest.self, from: req)
             let serviceRequest = ShowcaseEventStreamsGenerateReportOperationRequest(
                 apiKey: apiKey,

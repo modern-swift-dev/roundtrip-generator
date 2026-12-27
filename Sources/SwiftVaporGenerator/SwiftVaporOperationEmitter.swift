@@ -377,7 +377,7 @@ struct SwiftVaporOperationEmitter {
         let channelLines = messageChannelLines(operation)
         let messagesArgument = channelLines.isEmpty ? "" : ", messages: \(Self.messageChannelLocalName).clientMessages"
 
-        let body = (channelLines + securityLines + paramLines + bodyLines + lastEventIdLines + [
+        let body = (channelLines + requestHeadersLines(operation) + securityLines + paramLines + bodyLines + lastEventIdLines + [
             "        let serviceRequest = \(serviceRequestSource)",
             "        let serviceResponse = try await service.\(operation.swiftVaporOperationName)(serviceRequest\(messagesArgument))",
             "        return \(responseLine)"
@@ -492,7 +492,7 @@ struct SwiftVaporOperationEmitter {
         guard operation.response.eventStream?.resumable == true, let localName else {
             return []
         }
-        return ["        let \(localName) = GeneratedRequestValueParser.optionalString(req.headers.first(name: \"Last-Event-ID\"))"]
+        return ["        let \(localName) = GeneratedRequestValueParser.optionalString(\(Self.requestHeadersLocalName)[\"Last-Event-ID\"])"]
     }
 
     static let messageChannelLocalName = "messageChannel"
@@ -511,6 +511,7 @@ struct SwiftVaporOperationEmitter {
             Self.messageChannelLocalName,
             "multipartForm",
             "req",
+            Self.requestHeadersLocalName,
             "securityRequest",
             "serviceRequest",
             "serviceResponse"
@@ -601,15 +602,27 @@ struct SwiftVaporOperationEmitter {
             case .query:
                 "req.query[String.self, at: \(parameter.rawName.swiftVaporStringLiteral)]"
             case .header:
-                "req.headers.first(name: \(parameter.rawName.swiftVaporStringLiteral))"
+                "\(Self.requestHeadersLocalName)[\(parameter.rawName.swiftVaporStringLiteral)]"
             case .cookie:
-                "req.cookies[\(parameter.rawName.swiftVaporStringLiteral)]?.string"
+                "\(Self.requestHeadersLocalName).cookies[\(parameter.rawName.swiftVaporStringLiteral)]"
         }
     }
 
-    /// Unsecured operations skip building a `GeneratedSecurityRequest`: it copies every header and parses cookies.
+    static let requestHeadersLocalName = "requestHeaders"
+
+    /// Security and the parameters read headers and cookies from the same `GeneratedRequestHeaders`. Operations that
+    /// read neither skip building it: it copies every header and parses cookies.
+    private func requestHeadersLines(_ operation: ApiOperation) -> [String] {
+        let readsHeaders = operation.expandedParameters.contains { $0.location == .header || $0.location == .cookie }
+            || operation.response.eventStream?.resumable == true
+        guard operation.security != .unsecured || readsHeaders else {
+            return []
+        }
+        return ["        let \(Self.requestHeadersLocalName) = try GeneratedRequestHeaders(request: req)"]
+    }
+
     private func securityLines(_ operation: ApiOperation) -> [String] {
-        let securityRequest = "        let securityRequest = GeneratedSecurityRequest(request: req, operationID: \(operationID(operation).swiftVaporStringLiteral))"
+        let securityRequest = "        let securityRequest = GeneratedSecurityRequest(request: req, headers: \(Self.requestHeadersLocalName), operationID: \(operationID(operation).swiftVaporStringLiteral))"
         return switch operation.security {
             case .secured:
                 [securityRequest, "        try await security.requireAuthorization(securityRequest)"]

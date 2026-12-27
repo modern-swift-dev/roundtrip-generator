@@ -502,38 +502,67 @@ public struct AllowAllGeneratedSecurityMiddleware: GeneratedSecurityMiddleware {
     }
 }
 
+/// The headers and cookies of a request. Security and the service both read them from here, so the values
+/// security checks are the values the service receives.
+public struct GeneratedRequestHeaders: Sendable {
+    private let values: [String: String]
+    /// The cookies by name, percent-decoded. The first of several cookies with the same name wins.
+    public let cookies: [String: String]
+    /// Refuses a request that repeats `Authorization`.
+    public init(request: Request) throws {
+        var lines: [String: [String]] = [:]
+        for header in request.headers {
+            lines[header.name.lowercased(), default: []].append(header.value)
+        }
+        guard lines["authorization", default: []].count <= 1 else {
+            throw Abort(.badRequest, reason: "Repeated Authorization header")
+        }
+        lines["cookie"] = lines["cookie"].map {
+            [$0.joined(separator: "; ")]
+        }
+        values = lines.mapValues {
+            $0.joined(separator: ", ")
+        }
+        cookies = Self.cookies(from: values["cookie"] ?? "")
+    }
+    /// The value of a header, whatever the case of its name. The values of a repeated header are joined
+    /// with a comma.
+    public subscript(name: String) -> String? {
+        values[name.lowercased()]
+    }
+    private static func cookies(from header: String) -> [String: String] {
+        var cookies: [String: String] = [:]
+        for pair in header.split(separator: ";") {
+            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                .map {
+                $0.trimmingCharacters(in: .whitespaces)
+            }
+            guard parts.count == 2, cookies[parts[0]] == nil else {
+                continue
+            }
+            var value = parts[1]
+            if value.count >= 2, value.hasPrefix("\""), value.hasSuffix("\"") {
+                value = String(value.dropFirst().dropLast())
+            }
+            cookies[parts[0]] = value.removingPercentEncoding ?? value
+        }
+        return cookies
+    }
+}
+
 public struct GeneratedSecurityRequest: Sendable {
     public var operationID: String
     public var method: String
     public var path: String
-    public var headers: [String: String]
-    public var cookies: [String: String]
-    public init(request: Request, operationID: String) {
+    public var headers: GeneratedRequestHeaders
+    public var cookies: [String: String] {
+        headers.cookies
+    }
+    public init(request: Request, headers: GeneratedRequestHeaders, operationID: String) {
         self.operationID = operationID
         method = request.method.rawValue
         path = request.url.path
-        var headerValues: [String: String] = [:]
-        for header in request.headers {
-            headerValues[header.name] = header.value
-            headerValues[header.name.lowercased()] = header.value
-        }
-        headers = headerValues
-        cookies = Self.cookieValues(from: request.headers.first(name: .cookie))
-    }
-    private static func cookieValues(from header: String?) -> [String: String] {
-        guard let header else {
-            return [:]
-        }
-        var values: [String: String] = [:]
-        for part in header.split(separator: ";") {
-            let pair = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map {
-                String($0).trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-            if pair.count == 2 {
-                values[pair[0]] = pair[1]
-            }
-        }
-        return values
+        self.headers = headers
     }
 }
 

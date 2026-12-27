@@ -15,15 +15,16 @@ public struct ShowcaseSampleModelsController: Sendable {
             // Skipped followRuntimeUrl: runtime paths cannot be registered by a backend.
     }
     private func getMatrix(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.SampleModels.GetMatrix")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.SampleModels.GetMatrix")
             try await security.authorizeOptional(securityRequest)
             let matrixId = try GeneratedRequestValueParser.requiredString(req.parameters.get("matrix_id"), name: "matrix_id")
             let visible = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "visible"], name: "visible", as: Bool.self)) ?? true
             let visibility = (try GeneratedRequestValueParser.optionalStringRawEnum(req.query[String.self, at: "visibility"], name: "visibility", as: ShowcaseSampleVisibility.self)) ?? .`public`
             let scores = (try GeneratedRequestValueParser.optionalIntRawEnumArray(req.query[String.self, at: "scores"], name: "scores", as: ShowcaseSampleModelsPrimitiveMatrixSampleScore.self)) ?? [.high]
-            let traceId = GeneratedRequestValueParser.optionalString(req.headers.first(name: "X-Trace-Id"))
-            let sampleSession = GeneratedRequestValueParser.optionalString(req.cookies["sample_session"]?.string)
-            let apiKey = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Authorization"))
+            let traceId = GeneratedRequestValueParser.optionalString(requestHeaders["X-Trace-Id"])
+            let sampleSession = GeneratedRequestValueParser.optionalString(requestHeaders.cookies["sample_session"])
+            let apiKey = GeneratedRequestValueParser.optionalString(requestHeaders["Authorization"])
             let serviceRequest = ShowcaseSampleModelsGetMatrixOperationRequest(
                 matrixId: matrixId,
                 visible: visible,
@@ -37,10 +38,11 @@ public struct ShowcaseSampleModelsController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func createNotification(req: Request) async throws -> Response {
-            let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.SampleModels.CreateNotification")
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.SampleModels.CreateNotification")
             try await security.requireAuthorization(securityRequest)
-            let idempotencyKey = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Idempotency-Key"))
-            let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
+            let idempotencyKey = GeneratedRequestValueParser.optionalString(requestHeaders["Idempotency-Key"])
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let body = try GeneratedBodyReader.json(ShowcaseNotificationEnvelope.self, from: req)
             let serviceRequest = ShowcaseSampleModelsCreateNotificationOperationRequest(
                 idempotencyKey: idempotencyKey,

@@ -9,7 +9,7 @@ import Vapor
     @Test(arguments: unusableBoundaries)
     func `a multipart operation refuses an empty or missing boundary and keeps serving`(contentType: String) async throws {
         try await TestServer.run(registerMultipart) { server in
-            let headers = { (contentType: String) -> KeyValuePairs<String, String> in ["Authorization": "Bearer sample", "Content-Type": contentType] }
+            let headers = { (contentType: String) -> HTTPHeaders in ["Authorization": "Bearer sample", "Content-Type": contentType] }
             let refused = try await server.status(.POST, "/showcase/uploads/multipart", headers: headers(contentType), body: "x")
             #expect(refused == .badRequest)
 
