@@ -43,12 +43,12 @@ class ShowcaseWebSocketsController(
         val serviceRequest =
             ShowcaseWebSocketsChatRequest(
                 roomId = servletRequest.pathVariable("room_id"),
-                nickname = servletRequest.getParameter("nickname"),
-                clientVersion = servletRequest.getHeader("X-Client-Version"),
+                nickname = servletRequest.parameterValues("nickname")?.joinToString(","),
+                clientVersion = servletRequest.headerValues("X-Client-Version")?.joinToString(","),
                 apiKey =
                     GeneratedHandshakeRequest.required(
                         "Authorization",
-                        servletRequest.getHeader("Authorization"),
+                        servletRequest.headerValues("Authorization")?.joinToString(","),
                     ),
             )
         return service.chat(serviceRequest, incoming)

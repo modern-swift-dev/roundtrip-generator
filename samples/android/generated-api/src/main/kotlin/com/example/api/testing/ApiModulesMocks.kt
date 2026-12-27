@@ -813,9 +813,43 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         return echoDatesHandler(request)
     }
 
+    val echoValuesCalls = mutableListOf<com.example.api.showcase.parameters.EchoValuesOperation.Request>()
+
+    var echoValuesHandler: suspend (com.example.api.showcase.parameters.EchoValuesOperation.Request) -> ApiOperationResult<com.example.api.showcase.parameters.models.ValueEcho> = {
+        error("No mock handler for echoValues")
+    }
+
+    override suspend fun echoValues(
+        pathNumbers: List<Long>,
+        count: Int,
+        signed: Int?,
+        unsigned: UInt?,
+        wide: ULong?,
+        flag: Boolean?,
+        visibility: com.example.api.showcase.shared.SampleVisibility?,
+        text: String?,
+        filterName: String?,
+        numbers: List<Long>?,
+        unsignedNumbers: List<UInt>?,
+        texts: List<String>?,
+        defaulted: List<String>?,
+        headerNumber: Int?,
+        headerText: String?,
+        headerNumbers: List<Long>?,
+        headerTexts: List<String>?,
+        cookieNumber: Int?,
+        cookieNumbers: List<Long>?,
+    ): ApiOperationResult<com.example.api.showcase.parameters.models.ValueEcho> {
+            val request = com.example.api.showcase.parameters.EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
+        echoValuesCalls += request
+        return echoValuesHandler(request)
+    }
+
     fun resetMock() {
         echoDatesCalls.clear()
         echoDatesHandler = { error("No mock handler for echoDates") }
+        echoValuesCalls.clear()
+        echoValuesHandler = { error("No mock handler for echoValues") }
     }
 }
 

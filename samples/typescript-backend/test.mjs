@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import http from "node:http";
 import { setTimeout as sleep } from "node:timers/promises";
 import { setFlagsFromString } from "node:v8";
@@ -495,6 +496,25 @@ try {
         customServer.closeAllConnections();
         await new Promise((resolve, reject) => customServer.close((error) => error ? reject(error) : resolve()));
     }
+
+    // Every generated server reads these requests the same way.
+    const parameterCases = JSON.parse(await readFile(new URL("../parameter-cases.json", import.meta.url), "utf8"));
+    const failedCases = [];
+    for (const { name, target, headers = [], status, expected = {} } of parameterCases) {
+        const lines = {};
+        for (const [header, value] of headers) {
+            (lines[header] ??= []).push(value);
+        }
+        const response = await rawGet(`http://127.0.0.1:${server.address().port}${target}`, lines);
+        const body = response.status === 200 ? JSON.parse(response.text) : {};
+        const received = Object.fromEntries(Object.keys(expected).map((key) => [key, body[key] ?? null]));
+        try {
+            assert.deepEqual({ status: response.status, ...received }, { status, ...expected });
+        } catch (error) {
+            failedCases.push(`${name}: ${error.message}`);
+        }
+    }
+    assert.deepEqual(failedCases, []);
 } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

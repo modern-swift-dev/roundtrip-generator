@@ -889,7 +889,7 @@ import Testing
         #expect(!output.contains("suspend fun followRuntimeUrl"))
         #expect(!output.contains("FollowRuntimeUrlRequest"))
 
-        #expect(output.contains("@PathVariable(\"user_id\") userId: Long"))
+        #expect(output.contains("@PathVariable(\"user_id\") userId: String"))
         #expect(
             output.contains("@RequestParam(\"visibility\", required = false) visibility: String? = null"),
         )
@@ -908,8 +908,8 @@ import Testing
                 "apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, \"Missing Authorization header\")",
             ),
         )
-        #expect(output.contains("visibility = visibility?.let { this.badRequestOnParse { Visibility.fromValue(it) } }"))
-        #expect(output.contains("createdAt = createdAt?.let { this.badRequestOnParse { Instant.parse(it) } }"))
+        #expect(output.contains("visibility = visibility?.ifEmpty { null }?.let { this.badRequestOnParse { Visibility.fromValue(it) } }"))
+        #expect(output.contains("createdAt = createdAt?.ifEmpty { null }?.let { this.badRequestOnParse { Instant.parse(it) } }"))
         #expect(output.contains("body = GeneratedJson.decodeBody(serializer<User>(), body, servletRequest)"))
         #expect(output.contains("@RequestBody(required = false) body: ByteArray = ByteArray(0)"))
         #expect(output.contains("import jakarta.servlet.http.Part"))
@@ -988,7 +988,8 @@ import Testing
         .map(\.contents)
         .joined(separator: "\n")
 
-        #expect(output.contains(#"@RequestParam("api_key", required = false) apiKey: String = "demo""#))
+        #expect(output.contains(#"@RequestParam("api_key", required = false) apiKey: String? = null,"#))
+        #expect(output.contains(#"apiKey = apiKey ?: "demo","#))
         #expect(output.contains(#"val apiKey: String = "demo","#))
     }
 
@@ -1061,13 +1062,13 @@ import Testing
         )
         #expect(
             controller.contents.contains(
-                "visibility = visibility?.let { this.badRequestOnParse { Visibility.fromValue(it) } }",
+                "visibility = visibility?.ifEmpty { null }?.let { this.badRequestOnParse { Visibility.fromValue(it) } }",
             ),
         )
-        #expect(controller.contents.contains("score = this.badRequestOnParse { Score.fromValue(score) }"))
+        #expect(controller.contents.contains("score = this.badRequestOnParse { Score.fromValue(score.toInt()) }"))
         #expect(
             controller.contents.contains(
-                "createdAt = createdAt?.let { this.badRequestOnParse { Instant.parse(it) } }",
+                "createdAt = createdAt?.ifEmpty { null }?.let { this.badRequestOnParse { Instant.parse(it) } }",
             ),
         )
         #expect(controller.contents.contains("localDate = this.badRequestOnParse { LocalDate.parse(localDate) }"))
@@ -1126,16 +1127,16 @@ import Testing
         #expect(
             controller.contents.contains(
                 """
-                        @RequestParam("fields", required = false) fields: List<String> = listOf(
-                            "identifier",
+                                fields = fields?.parameterItems() ?: listOf(
+                                    "identifier",
                 """,
             ),
         )
         #expect(
             controller.contents.contains(
                 """
-                            "visibility",
-                        ),
+                                    "visibility",
+                                ),
                 """,
             ),
         )

@@ -1,6 +1,7 @@
 package com.example.api
 
 import com.example.api.catalog.products.CatalogProductsApiService
+import com.example.api.showcase.parameters.ShowcaseParametersApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.tenant.projecttask.TenantProjectTaskApiService
 import kotlinx.coroutines.runBlocking
@@ -128,6 +129,40 @@ class RequestTargetTest {
     fun cookiesMayBeEmptyOrDots() {
         assertEquals("a=; b=.; c=..", mapOf("a" to "", "b" to ".", "c" to "..").toCookieHeader())
     }
+
+    @Test
+    fun emptyArraysAreSent() =
+        runBlocking {
+            runCatching {
+                ShowcaseParametersApiService(client).echoValues(
+                    pathNumbers = listOf(1),
+                    count = 1,
+                    numbers = emptyList(),
+                    defaulted = emptyList(),
+                    headerTexts = emptyList(),
+                    cookieNumbers = emptyList(),
+                )
+            }
+
+            val sent = api.received().single()
+            assertEquals("/api/v1/showcase/parameters/values/1?count=1&numbers=&defaulted=", sent.path)
+            assertEquals("", sent.getHeader("X-Texts"))
+            assertEquals("cookie_numbers=", sent.getHeader("Cookie"))
+            assertNull(sent.getHeader("X-Numbers"))
+        }
+
+    @Test
+    fun headerValuesThatAreNotPrintableAsciiAreRefused() =
+        runBlocking {
+            for (value in listOf("é", "日本", "a\r\nX-Other: b", "\u007f")) {
+                val failure =
+                    runCatching {
+                        ShowcaseParametersApiService(client).echoValues(pathNumbers = listOf(1), count = 1, headerText = value)
+                    }.exceptionOrNull()
+                assertEquals(ApiError.InvalidHeaderValue("X-Text"), failure)
+            }
+            assertEquals(0, api.requestCount)
+        }
 
     private class NextPage(
         val next: String,

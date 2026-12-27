@@ -395,33 +395,27 @@ struct KotlinSpringBootOperationEmitter {
         .toString()
     }
 
-    /// Reads a parameter from the handshake request like Spring MVC binds it: missing required parameters and values
-    /// that do not parse answer `400 Bad Request`.
+    /// Reads a parameter from the handshake request like the controller reads the one Spring binds: missing required
+    /// parameters and values that do not parse answer `400 Bad Request`.
     private func handshakeParameterExpression(_ parameter: ApiParameter) -> String {
         let name = parameter.rawName.kotlinSpringBootStringLiteral
-        let isArray = parameter.dataType.kotlinSpringBootTypeName(options: options).declaration.hasPrefix("List<")
-        let conversion = handshakeParameterConversion(parameter.dataType)
-        let parse: (String) -> String = { value in
-            conversion.map { "GeneratedHandshakeRequest.parse(\(name)) { \($0.replacingOccurrences(of: "$0", with: value)) }" } ?? value
+        let parse: (String) -> String = { "GeneratedHandshakeRequest.parse(\(name)) { \($0) }" }
+        let values = switch parameter.location {
+            case .path:
+                "listOf(servletRequest.pathVariable(\(name)))"
+            case .query,
+                 .cookie:
+                "servletRequest.parameterValues(\(name))"
+            case .header:
+                "servletRequest.headerValues(\(name))"
         }
         if parameter.location == .path {
-            return parse("servletRequest.pathVariable(\(name))\(isArray ? ".split(',')" : "")")
+            let raw = parameter.dataType.isKotlinSpringBootArray ? values : "servletRequest.pathVariable(\(name))"
+            return parameterValueExpression(parameter, raw: raw, isMissable: false, parse: parse)
         }
-        let raw = switch (parameter.location, isArray) {
-            case (.header, false):
-                "servletRequest.getHeader(\(name))"
-            case (.header, true):
-                "servletRequest.headerValues(\(name))"
-            case (_, false):
-                "servletRequest.getParameter(\(name))"
-            case (_, true):
-                "servletRequest.parameterValues(\(name))"
-        }
-        let value = conversion == nil ? raw : "\(raw)?.let { \(parse("it")) }"
-        if let defaultValue = parameterDefaultValue(parameter) {
-            return "\(value) ?: \(defaultValue)"
-        }
-        guard parameter.isRequired else {
+        let raw = parameter.dataType.isKotlinSpringBootArray ? values : "\(values)?.joinToString(\",\")"
+        let value = parameterValueExpression(parameter, raw: raw, isMissable: true, parse: parse)
+        guard parameter.isRequired, parameterDefaultValue(parameter) == nil else {
             return value
         }
         return """
@@ -432,57 +426,84 @@ struct KotlinSpringBootOperationEmitter {
         """
     }
 
-    /// Converts a raw parameter value, `$0`, to the parameter's Kotlin type; nil for strings, which need no conversion.
-    private func handshakeParameterConversion(_ dataType: ApiParameter.DataType) -> String? {
-        let element: String? = switch dataType {
+    /// The value the service receives for a parameter, from its text, or from the texts of an array. A parameter that may
+    /// be missing has a nullable `raw`; an empty text then counts as missing, except for strings and arrays.
+    private func parameterValueExpression(
+        _ parameter: ApiParameter,
+        raw: String,
+        isMissable: Bool,
+        parse: (String) -> String,
+    ) -> String {
+        let access = isMissable ? "?" : ""
+        var text = raw
+        if parameter.dataType.isKotlinSpringBootArray {
+            text += "\(access).parameterItems()"
+        } else if isMissable, parameterConversion(parameter.dataType) != nil {
+            text += "?.ifEmpty { null }"
+        }
+        let value = switch parameterConversion(parameter.dataType) {
+            case nil:
+                text
+            case let conversion? where isMissable:
+                "\(text)?.let { \(parse(conversion("it"))) }"
+            case let conversion?:
+                parse(conversion(text))
+        }
+        guard isMissable, let defaultValue = parameterDefaultValue(parameter) else {
+            return value
+        }
+        return "\(value) ?: \(defaultValue)"
+    }
+
+    /// Converts the text of a parameter, or the items of an array, to the parameter's Kotlin type; nil for strings, which
+    /// need no conversion.
+    private func parameterConversion(_ dataType: ApiParameter.DataType) -> ((String) -> String)? {
+        let element: ((String) -> String)? = switch dataType {
             case .string,
                  .stringArray:
                 nil
             case .bool,
                  .boolArray:
-                "$0.toBooleanStrict()"
+                { "\($0).toBooleanStrict()" }
             case .int,
                  .int32,
                  .intArray,
                  .int32Array:
-                "$0.toInt()"
+                { "\($0).toInt()" }
             case .int16,
                  .int16Array:
-                "$0.toShort()"
+                { "\($0).toShort()" }
             case .int64,
                  .int64Array:
-                "$0.toLong()"
+                { "\($0).toLong()" }
             case .uint,
                  .uint32,
                  .uintArray,
                  .uint32Array:
-                "$0.toUInt()"
+                { "\($0).toUInt()" }
             case .uint16,
                  .uint16Array:
-                "$0.toUShort()"
+                { "\($0).toUShort()" }
             case .uint64,
                  .uint64Array:
-                "$0.toULong()"
+                { "\($0).toULong()" }
             case let .stringEnumValue(type, _),
                  let .stringEnumArray(type, _):
-                "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue($0)"
+                { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0))" }
             case let .intEnumValue(type, _),
                  let .intEnumArray(type, _):
-                "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue($0.toInt())"
+                { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0).toInt())" }
             case .dateTime:
-                "Instant.parse($0)"
+                { "Instant.parse(\($0))" }
             case .date:
-                "LocalDate.parse($0)"
+                { "LocalDate.parse(\($0))" }
             case .time:
-                "LocalTime.parse($0)"
+                { "LocalTime.parse(\($0))" }
         }
-        guard let element else {
-            return nil
-        }
-        guard dataType.kotlinSpringBootTypeName(options: options).declaration.hasPrefix("List<") else {
+        guard let element, dataType.isKotlinSpringBootArray else {
             return element
         }
-        return "$0.map { \(element.replacingOccurrences(of: "$0", with: "it")) }"
+        return { "\($0).map { \(element("it")) }" }
     }
 
     private func routeMethodDeclaration(_ operation: ApiOperation) -> String {
@@ -611,39 +632,37 @@ struct KotlinSpringBootOperationEmitter {
             // Optional here, so that a request without it reaches the security middleware, which decides its status.
             return "@RequestHeader(\(parameter.rawName.kotlinSpringBootStringLiteral), required = false) \(parameter.propertyName.kotlinSpringBootPropertyName): String?"
         }
-        let propertyName = parameter.propertyName.kotlinSpringBootPropertyName
-        let typeName = parameter.dataType.kotlinSpringBootBindingTypeName(options: options)
-        let defaultValue = parameter.dataType.kotlinSpringBootBindingDefaultValue(options: options)
-        let nullable = parameter.isRequired || defaultValue != nil ? "" : "?"
-        let typeDeclaration = "\(typeName.declaration)\(nullable)"
-        let required = parameter.isRequired && defaultValue == nil ? "" : ", required = false"
-        let defaultDeclaration =
-            defaultValue.map { " = \($0)" } ?? (!parameter.isRequired ? " = null" : "")
-
-        switch parameter.location {
+        // Every parameter is bound as text: Spring's own conversions differ from one type to the next, for empty values,
+        // spaces and repeated values.
+        let isMissable = isMissable(parameter)
+        let typeName = parameter.dataType.isKotlinSpringBootArray ? "List<String>" : "String"
+        let required = isMissable && parameter.location != .path ? ", required = false" : ""
+        let annotation = switch parameter.location {
             case .path:
-                return
-                    "@PathVariable(\(parameter.rawName.kotlinSpringBootStringLiteral)) \(propertyName): \(typeDeclaration)\(defaultDeclaration)"
+                "@PathVariable"
             case .query:
-                return
-                    "@RequestParam(\(parameter.rawName.kotlinSpringBootStringLiteral)\(required)) \(propertyName): \(typeDeclaration)\(defaultDeclaration)"
+                "@RequestParam"
             case .header:
-                return
-                    "@RequestHeader(\(parameter.rawName.kotlinSpringBootStringLiteral)\(required)) \(propertyName): \(typeDeclaration)\(defaultDeclaration)"
+                "@RequestHeader"
             case .cookie:
-                return
-                    "@CookieValue(\(parameter.rawName.kotlinSpringBootStringLiteral)\(required)) \(propertyName): \(typeDeclaration)\(defaultDeclaration)"
+                "@CookieValue"
         }
+        return "\(annotation)(\(parameter.rawName.kotlinSpringBootStringLiteral)\(required)) "
+            + "\(parameter.propertyName.kotlinSpringBootPropertyName): \(typeName)\(isMissable ? "? = null" : "")"
+    }
+
+    private func isMissable(_ parameter: ApiParameter) -> Bool {
+        !parameter.isRequired || parameterDefaultValue(parameter) != nil
     }
 
     private func requestProperties(_ operation: ApiOperation) -> [(
         property: KotlinSpringBootProperty, dataType: ApiTypeSchema?,
-        parameterType: ApiParameter.DataType?,
+        parameter: ApiParameter?,
     )] {
         var properties:
             [(
                 property: KotlinSpringBootProperty, dataType: ApiTypeSchema?,
-                parameterType: ApiParameter.DataType?,
+                parameter: ApiParameter?,
             )] = operation.expandedParameters.map { parameter in
                 let typeName = parameter.dataType.kotlinSpringBootTypeName(options: options)
                 let defaultValue = parameterDefaultValue(parameter)
@@ -656,7 +675,7 @@ struct KotlinSpringBootOperationEmitter {
                         annotations: [],
                     ),
                     dataType: nil as ApiTypeSchema?,
-                    parameterType: parameter.dataType,
+                    parameter: parameter,
                 )
             }
 
@@ -674,7 +693,7 @@ struct KotlinSpringBootOperationEmitter {
                                 holdsBinary: type.holdsKotlinSpringBootBinary,
                             ),
                             dataType: type,
-                            parameterType: nil,
+                            parameter: nil,
                         ),
                     )
                 }
@@ -688,7 +707,7 @@ struct KotlinSpringBootOperationEmitter {
                             holdsBinary: true,
                         ),
                         dataType: nil,
-                        parameterType: nil,
+                        parameter: nil,
                     ),
                 )
             case .multiPart:
@@ -707,7 +726,7 @@ struct KotlinSpringBootOperationEmitter {
                             annotations: [],
                         ),
                         dataType: nil,
-                        parameterType: nil,
+                        parameter: nil,
                     ),
                 )
             case .none:
@@ -721,7 +740,7 @@ struct KotlinSpringBootOperationEmitter {
                         annotations: [],
                     ),
                     dataType: nil,
-                    parameterType: nil,
+                    parameter: nil,
                 ),
             )
         }
@@ -774,7 +793,7 @@ struct KotlinSpringBootOperationEmitter {
     private func serviceRequestValueExpression(
         item: (
             property: KotlinSpringBootProperty, dataType: ApiTypeSchema?,
-            parameterType: ApiParameter.DataType?,
+            parameter: ApiParameter?,
         ),
         operation: ApiOperation,
     ) -> String {
@@ -784,10 +803,8 @@ struct KotlinSpringBootOperationEmitter {
         }
         guard propertyName == "body",
               case let .multiPart(parts) = operation.request else {
-            return item.parameterType.map {
-                serviceRequestParameterValueExpression(
-                    propertyName: propertyName, dataType: $0, nullable: item.property.nullable,
-                )
+            return item.parameter.map {
+                parameterValueExpression($0, raw: propertyName, isMissable: isMissable($0), parse: parseBadRequestExpression)
             } ?? propertyName
         }
         let entries = parts.map { part in
@@ -806,73 +823,6 @@ struct KotlinSpringBootOperationEmitter {
             return "mapOf(\(entries.joined(separator: ", ")))"
         }
         return "\n    mapOf(\n\(entries.map { "        \($0),\n" }.joined())    )"
-    }
-
-    private func serviceRequestParameterValueExpression(
-        propertyName: String,
-        dataType: ApiParameter.DataType,
-        nullable: Bool,
-    ) -> String {
-        switch dataType {
-            case let .stringEnumValue(type, _):
-                let typeDeclaration = type.kotlinSpringBootTypeName(options: options).declaration
-                return nullable
-                    ? "\(propertyName)?.let { \(parseBadRequestExpression("\(typeDeclaration).fromValue(it)")) }"
-                    : parseBadRequestExpression("\(typeDeclaration).fromValue(\(propertyName))")
-            case let .intEnumValue(type, _):
-                let typeDeclaration = type.kotlinSpringBootTypeName(options: options).declaration
-                return nullable
-                    ? "\(propertyName)?.let { \(parseBadRequestExpression("\(typeDeclaration).fromValue(it)")) }"
-                    : parseBadRequestExpression("\(typeDeclaration).fromValue(\(propertyName))")
-            case let .stringEnumArray(type, _):
-                let typeDeclaration = type.kotlinSpringBootTypeName(options: options).declaration
-                return nullable
-                    ? "\(propertyName)?.map { \(parseBadRequestExpression("\(typeDeclaration).fromValue(it)")) }"
-                    : "\(propertyName).map { \(parseBadRequestExpression("\(typeDeclaration).fromValue(it)")) }"
-            case let .intEnumArray(type, _):
-                let typeDeclaration = type.kotlinSpringBootTypeName(options: options).declaration
-                return nullable
-                    ? "\(propertyName)?.map { \(parseBadRequestExpression("\(typeDeclaration).fromValue(it)")) }"
-                    : "\(propertyName).map { \(parseBadRequestExpression("\(typeDeclaration).fromValue(it)")) }"
-            case .dateTime:
-                return nullable
-                    ? "\(propertyName)?.let { \(parseBadRequestExpression("Instant.parse(it)")) }"
-                    : parseBadRequestExpression("Instant.parse(\(propertyName))")
-            case .date:
-                return nullable
-                    ? "\(propertyName)?.let { \(parseBadRequestExpression("LocalDate.parse(it)")) }"
-                    : parseBadRequestExpression("LocalDate.parse(\(propertyName))")
-            case .time:
-                return nullable
-                    ? "\(propertyName)?.let { \(parseBadRequestExpression("LocalTime.parse(it)")) }"
-                    : parseBadRequestExpression("LocalTime.parse(\(propertyName))")
-            case .uint,
-                 .uint32:
-                return unsignedValueExpression("toUInt()", propertyName: propertyName, nullable: nullable)
-            case .uint16:
-                return unsignedValueExpression("toUShort()", propertyName: propertyName, nullable: nullable)
-            case .uint64:
-                return unsignedValueExpression("toULong()", propertyName: propertyName, nullable: nullable)
-            case .uintArray,
-                 .uint32Array:
-                return unsignedArrayExpression("toUInt()", propertyName: propertyName, nullable: nullable)
-            case .uint16Array:
-                return unsignedArrayExpression("toUShort()", propertyName: propertyName, nullable: nullable)
-            case .uint64Array:
-                return unsignedArrayExpression("toULong()", propertyName: propertyName, nullable: nullable)
-            default:
-                return propertyName
-        }
-    }
-
-    private func unsignedValueExpression(_ conversion: String, propertyName: String, nullable: Bool) -> String {
-        nullable
-            ? "\(propertyName)?.let { \(parseBadRequestExpression("it.\(conversion)")) }"
-            : parseBadRequestExpression("\(propertyName).\(conversion)")
-    }
-
-    private func unsignedArrayExpression(_ conversion: String, propertyName: String, nullable: Bool) -> String {
-        "\(propertyName)\(nullable ? "?" : "").map { \(parseBadRequestExpression("it.\(conversion)")) }"
     }
 
     private func parseBadRequestExpression(_ expression: String) -> String {
@@ -896,7 +846,7 @@ struct KotlinSpringBootOperationEmitter {
     private var needsParseBadRequestHelper: Bool {
         routableOperations.contains { operation in
             operation.response.messageChannel == nil && operation.expandedParameters.contains { parameter in
-                parameter.dataType.needsSpringBootParseBadRequestHelper
+                parameterConversion(parameter.dataType) != nil
             }
         }
     }
@@ -1036,7 +986,7 @@ struct KotlinSpringBootOperationEmitter {
         _: ApiOperation,
         properties: [(
             property: KotlinSpringBootProperty, dataType: ApiTypeSchema?,
-            parameterType: ApiParameter.DataType?,
+            parameter: ApiParameter?,
         )],
     ) -> [String] {
         var imports: Set<String> = []
@@ -1046,9 +996,9 @@ struct KotlinSpringBootOperationEmitter {
                 imports.formUnion(runtimeImports(["apiContentEquals", "apiContentHashCode"]))
             }
             imports.formUnion(importsProvider(item.dataType, packageName))
-            if let parameterType = item.parameterType {
-                imports.formUnion(parameterImportsProvider(parameterType, packageName))
-                imports.formUnion(parameterType.kotlinSpringBootTypeName(options: options).imports)
+            if let dataType = item.parameter?.dataType {
+                imports.formUnion(parameterImportsProvider(dataType, packageName))
+                imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
             }
         }
         return Array(imports)
@@ -1162,10 +1112,10 @@ struct KotlinSpringBootOperationEmitter {
             )
             for parameter in operation.expandedParameters {
                 imports.formUnion(parameterImportsProvider(parameter.dataType, packageName))
-                imports.formUnion(
-                    parameter.dataType.kotlinSpringBootBindingTypeName(options: options).imports,
-                )
                 imports.formUnion(parameter.dataType.kotlinSpringBootTypeName(options: options).imports)
+                if parameter.dataType.isKotlinSpringBootArray {
+                    imports.formUnion(runtimeImports(["parameterItems"]))
+                }
             }
         }
         return Array(imports)
@@ -1208,31 +1158,6 @@ private extension ApiParameter {
             return true
         }
         return false
-    }
-}
-
-private extension ApiParameter.DataType {
-    var needsSpringBootParseBadRequestHelper: Bool {
-        switch self {
-            case .stringEnumValue,
-                 .stringEnumArray,
-                 .intEnumValue,
-                 .intEnumArray,
-                 .dateTime,
-                 .date,
-                 .time,
-                 .uint,
-                 .uintArray,
-                 .uint16,
-                 .uint16Array,
-                 .uint32,
-                 .uint32Array,
-                 .uint64,
-                 .uint64Array:
-                true
-            default:
-                false
-        }
     }
 }
 

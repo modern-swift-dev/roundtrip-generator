@@ -215,6 +215,20 @@ test("event streams decode every declared event into the event union", async () 
     assert.deepEqual(JSON.parse(received.body), { query: "sales", row_limit: 10 });
 });
 
+test("header values that are not printable ASCII are refused before a request is sent", async () => {
+    let requests = 0;
+    await withStubServer((_request, response) => {
+        requests += 1;
+        openStream(response);
+        response.end();
+    }, async (api) => {
+        for (const lastEventId of ["é", "日本", "a\r\nX-Other: b", "\u007f"]) {
+            await assert.rejects(api.watchNotifications({ lastEventId }), { name: "ApiError", message: "The value of the header Last-Event-ID is not printable ASCII" });
+        }
+    });
+    assert.equal(requests, 0);
+});
+
 test("resumable streams resolve on headers and yield data-less events with carried-forward ids", async () => {
     const release = deferred();
     let received;

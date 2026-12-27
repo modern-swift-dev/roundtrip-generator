@@ -1261,69 +1261,37 @@ extension ApiTypeSchema {
 }
 
 extension ApiParameter.DataType {
-    func kotlinSpringBootBindingTypeName(options: KotlinSpringBootGeneratorOptions)
-        -> KotlinSpringBootTypeName {
+    var isKotlinSpringBootArray: Bool {
         switch self {
-            case .stringEnumValue:
-                .init("String")
-            case .stringEnumArray:
-                .init("List<String>")
-            case .intEnumValue:
-                .init("Int")
-            case .intEnumArray:
-                .init("List<Int>")
-            case .dateTime,
-                 .date,
-                 .time:
-                .init("String")
-            // Spring would bind an unsigned type as the signed type it is compiled to.
-            case .uint,
-                 .uint16,
-                 .uint32,
-                 .uint64:
-                .init("String")
-            case .uintArray,
+            case .boolArray,
+                 .stringArray,
+                 .intArray,
+                 .int16Array,
+                 .int32Array,
+                 .int64Array,
+                 .uintArray,
                  .uint16Array,
                  .uint32Array,
-                 .uint64Array:
-                .init("List<String>")
-            default:
-                kotlinSpringBootTypeName(options: options)
-        }
-    }
-
-    var kotlinSpringBootBindingDefaultValue: String? {
-        kotlinSpringBootBindingDefaultValue(options: .init())
-    }
-
-    func kotlinSpringBootBindingDefaultValue(options: KotlinSpringBootGeneratorOptions) -> String? {
-        switch self {
-            case let .stringEnumValue(_, value):
-                value?.kotlinSpringBootStringLiteral
-            case let .stringEnumArray(_, values):
-                values.map { kotlinSpringBootListLiteral($0.map(\.kotlinSpringBootStringLiteral)) }
-            case let .intEnumValue(_, value):
-                value.map(String.init)
-            case let .intEnumArray(_, values):
-                values.map { kotlinSpringBootListLiteral($0.map(String.init)) }
-            case let .uint(value):
-                value.map { String($0).kotlinSpringBootStringLiteral }
-            case let .uint16(value):
-                value.map { String($0).kotlinSpringBootStringLiteral }
-            case let .uint32(value):
-                value.map { String($0).kotlinSpringBootStringLiteral }
-            case let .uint64(value):
-                value.map { String($0).kotlinSpringBootStringLiteral }
-            case let .uintArray(values):
-                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
-            case let .uint16Array(values):
-                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
-            case let .uint32Array(values):
-                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
-            case let .uint64Array(values):
-                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
-            default:
-                kotlinSpringBootDefaultValue(options: options)
+                 .uint64Array,
+                 .stringEnumArray,
+                 .intEnumArray:
+                true
+            case .bool,
+                 .string,
+                 .int,
+                 .int16,
+                 .int32,
+                 .int64,
+                 .uint,
+                 .uint16,
+                 .uint32,
+                 .uint64,
+                 .stringEnumValue,
+                 .intEnumValue,
+                 .dateTime,
+                 .date,
+                 .time:
+                false
         }
     }
 

@@ -18,10 +18,11 @@ public struct ShowcaseSampleModelsController: Sendable {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.SampleModels.GetMatrix")
             try await security.authorizeOptional(securityRequest)
+            let requestQuery = GeneratedRequestQuery(request: req)
             let matrixId = try GeneratedRequestValueParser.requiredString(req.parameters.get("matrix_id"), name: "matrix_id")
-            let visible = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "visible"], name: "visible", as: Bool.self)) ?? true
-            let visibility = (try GeneratedRequestValueParser.optionalStringRawEnum(req.query[String.self, at: "visibility"], name: "visibility", as: ShowcaseSampleVisibility.self)) ?? .`public`
-            let scores = (try GeneratedRequestValueParser.optionalIntRawEnumArray(req.query[String.self, at: "scores"], name: "scores", as: ShowcaseSampleModelsPrimitiveMatrixSampleScore.self)) ?? [.high]
+            let visible = (try GeneratedRequestValueParser.optional(requestQuery.value("visible"), name: "visible", as: Bool.self)) ?? true
+            let visibility = (try GeneratedRequestValueParser.optionalStringRawEnum(requestQuery.value("visibility"), name: "visibility", as: ShowcaseSampleVisibility.self)) ?? .`public`
+            let scores = (try GeneratedRequestValueParser.optionalIntRawEnumArray(requestQuery.value("scores"), name: "scores", as: ShowcaseSampleModelsPrimitiveMatrixSampleScore.self)) ?? [.high]
             let traceId = GeneratedRequestValueParser.optionalString(requestHeaders["X-Trace-Id"])
             let sampleSession = GeneratedRequestValueParser.optionalString(requestHeaders.cookies["sample_session"])
             let apiKey = GeneratedRequestValueParser.optionalString(requestHeaders["Authorization"])

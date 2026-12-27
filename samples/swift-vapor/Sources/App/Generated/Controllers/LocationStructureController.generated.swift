@@ -55,8 +55,9 @@ public struct LocationStructureController: Sendable {
             return try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])
     }
     private func list(req: Request) async throws -> Response {
-            let text = GeneratedRequestValueParser.optionalString(req.query[String.self, at: "text"])
-            let type = try GeneratedRequestValueParser.requiredStringRawEnumArray(req.query[String.self, at: "type"], name: "type", as: StructureType.self)
+            let requestQuery = GeneratedRequestQuery(request: req)
+            let text = try GeneratedRequestValueParser.optionalString(requestQuery.value("text"))
+            let type = try GeneratedRequestValueParser.requiredStringRawEnumArray(requestQuery.value("type"), name: "type", as: StructureType.self)
             let serviceRequest = LocationStructureListOperationRequest(
                 text: text,
                 type: type

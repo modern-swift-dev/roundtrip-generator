@@ -2,7 +2,10 @@
 package com.example.api.showcase.parameters
 
 import com.example.api.GeneratedResponseEntityEncoder
+import com.example.api.parameterItems
 import com.example.api.showcase.parameters.models.DateEcho
+import com.example.api.showcase.parameters.models.ValueEcho
+import com.example.api.showcase.shared.SampleVisibility
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.datetime.LocalDate
 import kotlinx.serialization.serializer
@@ -53,13 +56,63 @@ class ShowcaseParametersController(
                 pathDay = this.badRequestOnParse { LocalDate.parse(pathDay) },
                 pathInstant = this.badRequestOnParse { Instant.parse(pathInstant) },
                 queryDay = this.badRequestOnParse { LocalDate.parse(queryDay) },
-                queryInstant = queryInstant?.let { this.badRequestOnParse { Instant.parse(it) } },
-                headerDay = headerDay?.let { this.badRequestOnParse { LocalDate.parse(it) } },
+                queryInstant = queryInstant?.ifEmpty { null }?.let { this.badRequestOnParse { Instant.parse(it) } },
+                headerDay = headerDay?.ifEmpty { null }?.let { this.badRequestOnParse { LocalDate.parse(it) } },
                 headerInstant = this.badRequestOnParse { Instant.parse(headerInstant) },
                 cookieDay = this.badRequestOnParse { LocalDate.parse(cookieDay) },
-                cookieInstant = cookieInstant?.let { this.badRequestOnParse { Instant.parse(it) } },
+                cookieInstant = cookieInstant?.ifEmpty { null }?.let { this.badRequestOnParse { Instant.parse(it) } },
             )
         val serviceResponse = service.echoDates(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<DateEcho>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/showcase/parameters/values/{path_numbers}", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun echoValues(
+        servletRequest: HttpServletRequest,
+        @PathVariable("path_numbers") pathNumbers: List<String>,
+        @RequestParam("count") count: String,
+        @RequestParam("signed", required = false) signed: String? = null,
+        @RequestParam("unsigned", required = false) unsigned: String? = null,
+        @RequestParam("wide", required = false) wide: String? = null,
+        @RequestParam("flag", required = false) flag: String? = null,
+        @RequestParam("visibility", required = false) visibility: String? = null,
+        @RequestParam("text", required = false) text: String? = null,
+        @RequestParam("filter[name]", required = false) filterName: String? = null,
+        @RequestParam("numbers", required = false) numbers: List<String>? = null,
+        @RequestParam("unsigned_numbers", required = false) unsignedNumbers: List<String>? = null,
+        @RequestParam("texts", required = false) texts: List<String>? = null,
+        @RequestParam("defaulted", required = false) defaulted: List<String>? = null,
+        @RequestHeader("X-Number", required = false) headerNumber: String? = null,
+        @RequestHeader("X-Text", required = false) headerText: String? = null,
+        @RequestHeader("X-Numbers", required = false) headerNumbers: List<String>? = null,
+        @RequestHeader("X-Texts", required = false) headerTexts: List<String>? = null,
+        @CookieValue("cookie_number", required = false) cookieNumber: String? = null,
+        @CookieValue("cookie_numbers", required = false) cookieNumbers: List<String>? = null,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            ShowcaseParametersEchoValuesRequest(
+                pathNumbers = this.badRequestOnParse { pathNumbers.parameterItems().map { it.toLong() } },
+                count = this.badRequestOnParse { count.toInt() },
+                signed = signed?.ifEmpty { null }?.let { this.badRequestOnParse { it.toInt() } },
+                unsigned = unsigned?.ifEmpty { null }?.let { this.badRequestOnParse { it.toUInt() } },
+                wide = wide?.ifEmpty { null }?.let { this.badRequestOnParse { it.toULong() } },
+                flag = flag?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } },
+                visibility = visibility?.ifEmpty { null }?.let { this.badRequestOnParse { SampleVisibility.fromValue(it) } },
+                text = text,
+                filterName = filterName,
+                numbers = numbers?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toLong() } } },
+                unsignedNumbers = unsignedNumbers?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toUInt() } } },
+                texts = texts?.parameterItems(),
+                defaulted = defaulted?.parameterItems() ?: listOf("a", "b"),
+                headerNumber = headerNumber?.ifEmpty { null }?.let { this.badRequestOnParse { it.toInt() } },
+                headerText = headerText,
+                headerNumbers = headerNumbers?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toLong() } } },
+                headerTexts = headerTexts?.parameterItems(),
+                cookieNumber = cookieNumber?.ifEmpty { null }?.let { this.badRequestOnParse { it.toInt() } },
+                cookieNumbers = cookieNumbers?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toLong() } } },
+            )
+        val serviceResponse = service.echoValues(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<ValueEcho>(), validStatusCodes = setOf(200))
     }
 }

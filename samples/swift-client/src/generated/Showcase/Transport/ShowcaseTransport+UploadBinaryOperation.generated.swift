@@ -46,9 +46,7 @@ public extension ShowcaseTransportApi {
                     if !hasExplicitAccept {
                         request.accept(mimeType: "application/zip")
                     }
-                for (key, value) in httpHeaders {
-                    request.addHeader(value, name: key)
-                }
+                try request.addHeaders(httpHeaders)
                 request.contentType(mimeType: "application/octet-stream")
                 request.httpBody = body
                     return request

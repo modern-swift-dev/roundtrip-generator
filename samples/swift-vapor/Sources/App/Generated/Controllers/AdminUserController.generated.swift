@@ -55,7 +55,8 @@ public struct AdminUserController: Sendable {
             return try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])
     }
     private func list(req: Request) async throws -> Response {
-            let text = GeneratedRequestValueParser.optionalString(req.query[String.self, at: "text"])
+            let requestQuery = GeneratedRequestQuery(request: req)
+            let text = try GeneratedRequestValueParser.optionalString(requestQuery.value("text"))
             let serviceRequest = AdminUserListOperationRequest(
                 text: text
             )

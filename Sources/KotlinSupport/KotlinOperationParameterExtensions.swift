@@ -162,26 +162,6 @@ package extension ApiParameter.DataType {
         }
     }
 
-    var isKotlinOperationCollection: Bool {
-        switch self {
-            case .boolArray,
-                 .stringArray,
-                 .intArray,
-                 .int16Array,
-                 .int32Array,
-                 .int64Array,
-                 .uintArray,
-                 .uint16Array,
-                 .uint32Array,
-                 .uint64Array,
-                 .stringEnumArray,
-                 .intEnumArray:
-                true
-            default:
-                false
-        }
-    }
-
     func kotlinOperationFormValueExpression(_ expression: String) -> String {
         switch self {
             case .stringEnumValue,

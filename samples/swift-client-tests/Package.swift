@@ -52,7 +52,7 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "DateParameterTests",
+            name: "ParameterTests",
             dependencies: [
                 .product(name: "Api", package: "swift-client"),
                 .product(name: "App", package: "swift-vapor"),

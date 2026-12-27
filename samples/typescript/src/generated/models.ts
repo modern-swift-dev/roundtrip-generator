@@ -1187,6 +1187,112 @@ export function encodeDateEcho(value: DateEcho): unknown {
     return output;
 }
 
+export interface ValueEcho {
+    pathNumbers: number[];
+    count: number;
+    signed?: number | null;
+    unsigned?: number | null;
+    wide?: number | null;
+    flag?: boolean | null;
+    visibility?: SampleVisibility | null;
+    text?: string | null;
+    filterName?: string | null;
+    numbers?: number[] | null;
+    unsignedNumbers?: number[] | null;
+    texts?: string[] | null;
+    defaulted?: string[] | null;
+    headerNumber?: number | null;
+    headerText?: string | null;
+    headerNumbers?: number[] | null;
+    headerTexts?: string[] | null;
+    cookieNumber?: number | null;
+    cookieNumbers?: number[] | null;
+}
+
+export function decodeValueEcho(value: unknown): ValueEcho {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        pathNumbers: ((object["path_numbers"] ?? []) as unknown[]).map((item) => Number(item)),
+        count: Number(object["count"]),
+        signed: object["signed"] == null ? null : Number(object["signed"]),
+        unsigned: object["unsigned"] == null ? null : Number(object["unsigned"]),
+        wide: object["wide"] == null ? null : Number(object["wide"]),
+        flag: object["flag"] == null ? null : Boolean(object["flag"]),
+        visibility: object["visibility"] == null ? null : decodeSampleVisibility(object["visibility"]),
+        text: object["text"] == null ? null : String(object["text"]),
+        filterName: object["filter_name"] == null ? null : String(object["filter_name"]),
+        numbers: object["numbers"] == null ? null : ((object["numbers"] ?? []) as unknown[]).map((item) => Number(item)),
+        unsignedNumbers: object["unsigned_numbers"] == null ? null : ((object["unsigned_numbers"] ?? []) as unknown[]).map((item) => Number(item)),
+        texts: object["texts"] == null ? null : ((object["texts"] ?? []) as unknown[]).map((item) => String(item)),
+        defaulted: object["defaulted"] == null ? null : ((object["defaulted"] ?? []) as unknown[]).map((item) => String(item)),
+        headerNumber: object["header_number"] == null ? null : Number(object["header_number"]),
+        headerText: object["header_text"] == null ? null : String(object["header_text"]),
+        headerNumbers: object["header_numbers"] == null ? null : ((object["header_numbers"] ?? []) as unknown[]).map((item) => Number(item)),
+        headerTexts: object["header_texts"] == null ? null : ((object["header_texts"] ?? []) as unknown[]).map((item) => String(item)),
+        cookieNumber: object["cookie_number"] == null ? null : Number(object["cookie_number"]),
+        cookieNumbers: object["cookie_numbers"] == null ? null : ((object["cookie_numbers"] ?? []) as unknown[]).map((item) => Number(item)),
+    };
+}
+
+export function encodeValueEcho(value: ValueEcho): unknown {
+    const output: Record<string, unknown> = {};
+    output["path_numbers"] = value.pathNumbers.map((item) => runtime.encodeJsonValue(item));
+    output["count"] = runtime.encodeJsonValue(value.count);
+    if (value.signed !== undefined) {
+        output["signed"] = value.signed === null ? null : runtime.encodeJsonValue(value.signed);
+    }
+    if (value.unsigned !== undefined) {
+        output["unsigned"] = value.unsigned === null ? null : runtime.encodeJsonValue(value.unsigned);
+    }
+    if (value.wide !== undefined) {
+        output["wide"] = value.wide === null ? null : runtime.encodeJsonValue(value.wide);
+    }
+    if (value.flag !== undefined) {
+        output["flag"] = value.flag === null ? null : runtime.encodeJsonValue(value.flag);
+    }
+    if (value.visibility !== undefined) {
+        output["visibility"] = value.visibility === null ? null : encodeSampleVisibility(value.visibility);
+    }
+    if (value.text !== undefined) {
+        output["text"] = value.text === null ? null : runtime.encodeJsonValue(value.text);
+    }
+    if (value.filterName !== undefined) {
+        output["filter_name"] = value.filterName === null ? null : runtime.encodeJsonValue(value.filterName);
+    }
+    if (value.numbers !== undefined) {
+        output["numbers"] = value.numbers === null ? null : value.numbers.map((item) => runtime.encodeJsonValue(item));
+    }
+    if (value.unsignedNumbers !== undefined) {
+        output["unsigned_numbers"] = value.unsignedNumbers === null ? null : value.unsignedNumbers.map((item) => runtime.encodeJsonValue(item));
+    }
+    if (value.texts !== undefined) {
+        output["texts"] = value.texts === null ? null : value.texts.map((item) => runtime.encodeJsonValue(item));
+    }
+    if (value.defaulted !== undefined) {
+        output["defaulted"] = value.defaulted === null ? null : value.defaulted.map((item) => runtime.encodeJsonValue(item));
+    }
+    if (value.headerNumber !== undefined) {
+        output["header_number"] = value.headerNumber === null ? null : runtime.encodeJsonValue(value.headerNumber);
+    }
+    if (value.headerText !== undefined) {
+        output["header_text"] = value.headerText === null ? null : runtime.encodeJsonValue(value.headerText);
+    }
+    if (value.headerNumbers !== undefined) {
+        output["header_numbers"] = value.headerNumbers === null ? null : value.headerNumbers.map((item) => runtime.encodeJsonValue(item));
+    }
+    if (value.headerTexts !== undefined) {
+        output["header_texts"] = value.headerTexts === null ? null : value.headerTexts.map((item) => runtime.encodeJsonValue(item));
+    }
+    if (value.cookieNumber !== undefined) {
+        output["cookie_number"] = value.cookieNumber === null ? null : runtime.encodeJsonValue(value.cookieNumber);
+    }
+    if (value.cookieNumbers !== undefined) {
+        output["cookie_numbers"] = value.cookieNumbers === null ? null : value.cookieNumbers.map((item) => runtime.encodeJsonValue(item));
+    }
+    return output;
+}
+
 export interface ApiMeta {
     majors: number[];
 }

@@ -325,7 +325,18 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
         chatProbe.finished = false;
         signal.addEventListener("abort", () => { chatProbe.cancelled = true; }, { once: true });
         return chat(input.nickname, incoming);
-    }
+    },
+    showcaseParametersEchoDates: async (input) => {
+        const startOfDay = (day: string | undefined) => day === undefined ? undefined : new Date(`${day}T00:00:00Z`);
+        const dates = [
+            startOfDay(input.pathDay), input.pathInstant,
+            startOfDay(input.queryDay), input.queryInstant,
+            startOfDay(input.headerDay), input.headerInstant,
+            startOfDay(input.cookieDay), input.cookieInstant
+        ];
+        return { dates: dates.filter((date) => date !== undefined) };
+    },
+    showcaseParametersEchoValues: async (input) => input
 };
 
 export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChannels?: GeneratedMessageChannelOptions) {

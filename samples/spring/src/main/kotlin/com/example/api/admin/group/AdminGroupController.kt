@@ -11,6 +11,7 @@ import com.example.api.admin.group.models.IdentifiedGroup
 import com.example.api.admin.group.models.PatchedGroup
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.serialization.serializer
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -25,11 +26,19 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @RestController
 class AdminGroupController(
     private val service: AdminGroupService,
 ) {
+    private fun <T> badRequestOnParse(block: () -> T): T =
+        try {
+            block()
+        } catch (exception: Exception) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, exception.message, exception)
+        }
+
     @PostMapping("/group", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun create(
         servletRequest: HttpServletRequest,
@@ -47,13 +56,13 @@ class AdminGroupController(
     @PutMapping("/group/{group_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun update(
         servletRequest: HttpServletRequest,
-        @PathVariable("group_id") groupId: Long,
+        @PathVariable("group_id") groupId: String,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminGroupUpdateRequest(
-                groupId = groupId,
+                groupId = this.badRequestOnParse { groupId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<Group>(), body, servletRequest),
             )
         val serviceResponse = service.update(serviceRequest)
@@ -63,13 +72,13 @@ class AdminGroupController(
     @PatchMapping("/group/{group_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun patch(
         servletRequest: HttpServletRequest,
-        @PathVariable("group_id") groupId: Long,
+        @PathVariable("group_id") groupId: String,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminGroupPatchRequest(
-                groupId = groupId,
+                groupId = this.badRequestOnParse { groupId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<PatchedGroup>(), body, servletRequest),
             )
         val serviceResponse = service.patch(serviceRequest)
@@ -79,12 +88,12 @@ class AdminGroupController(
     @DeleteMapping("/group/{group_id}")
     suspend fun delete(
         servletRequest: HttpServletRequest,
-        @PathVariable("group_id") groupId: Long,
+        @PathVariable("group_id") groupId: String,
     ): ResponseEntity<Unit> {
 
         val serviceRequest =
             AdminGroupDeleteRequest(
-                groupId = groupId,
+                groupId = this.badRequestOnParse { groupId.toLong() },
             )
         val serviceResponse = service.delete(serviceRequest)
         return GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = setOf(200, 204, 205))
@@ -107,12 +116,12 @@ class AdminGroupController(
     @GetMapping("/group/{group_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun `get`(
         servletRequest: HttpServletRequest,
-        @PathVariable("group_id") groupId: Long,
+        @PathVariable("group_id") groupId: String,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminGroupGetRequest(
-                groupId = groupId,
+                groupId = this.badRequestOnParse { groupId.toLong() },
             )
         val serviceResponse = service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedGroup>(), validStatusCodes = setOf(200))

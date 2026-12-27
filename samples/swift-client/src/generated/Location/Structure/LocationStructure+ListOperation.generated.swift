@@ -19,11 +19,9 @@ public extension LocationStructureApi {
                     values["text"] = __api0TextValue
                 }
                 let __api1TypeValue = self.type
-                if !__api1TypeValue.isEmpty {
-                    values["type"] = __api1TypeValue.map {
+                values["type"] = __api1TypeValue.map {
                     $0.rawValue.formEncodableValue()
                 } .joined(separator: ",")
-                }
                 return values
             }
             public init(text: String? = nil, type: [StructureType]) {

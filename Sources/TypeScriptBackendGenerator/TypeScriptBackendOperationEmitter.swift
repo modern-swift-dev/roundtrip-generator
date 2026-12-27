@@ -735,7 +735,7 @@ struct TypeScriptBackendOperationEmitter {
                 let item = parameterValueExpression(dataType: dataType.arrayItemDataType, name: name, value: "item", required: true)
                 return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => \(item))"
             case let .stringEnumValue(type, _):
-                let parsed = parameterValueExpression(dataType: .string(), name: name, value: value, required: required)
+                let parsed = "parseParameterText(\(value), \(name.backendStringLiteral), \(requiredLiteral))"
                 return required ? "decode\(enumTypeName(type))(\(parsed))" : "(() => { const value = \(parsed); return value === undefined ? undefined : decode\(enumTypeName(type))(value); })()"
             case let .stringEnumArray(type, _):
                 return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => decode\(enumTypeName(type))(item))"
@@ -1099,7 +1099,7 @@ struct TypeScriptBackendRoutesEmitter {
             "isValidLocalTime", "isValidURL", "isValidUUID", "lazySchema", "parseParameterArray",
             "parseParameterBigInt", "parseParameterBoolean", "parseParameterDate",
             "parseParameterDateTime", "parseParameterNarrowInteger",
-            "parseParameterString", "parseParameterTime", "parseDate", "parseDouble",
+            "parseParameterString", "parseParameterText", "parseParameterTime", "parseDate", "parseDouble",
             "dictionaryEntries", "parseInteger", "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
             "generatedResponse", "generatedResponseHasBody", "normalizeGeneratedResponse", "setGeneratedResponseHeaders", "serializeDate",
             "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64",

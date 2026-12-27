@@ -213,6 +213,28 @@ export interface ShowcaseParametersEchoDatesRequest {
     cookieInstant?: Date | null;
 }
 
+export interface ShowcaseParametersEchoValuesRequest {
+    pathNumbers: number[];
+    count: number;
+    signed?: number | null;
+    unsigned?: number | null;
+    wide?: number | null;
+    flag?: boolean | null;
+    visibility?: Models.SampleVisibility | null;
+    text?: string | null;
+    filterName?: string | null;
+    numbers?: number[] | null;
+    unsignedNumbers?: number[] | null;
+    texts?: string[] | null;
+    defaulted?: string[] | null;
+    headerNumber?: number | null;
+    headerText?: string | null;
+    headerNumbers?: number[] | null;
+    headerTexts?: string[] | null;
+    cookieNumber?: number | null;
+    cookieNumbers?: number[] | null;
+}
+
 export interface MetaInfoGetRequest {
 
 }
@@ -1042,6 +1064,84 @@ export function buildShowcaseParametersEchoDatesRequest(request: ShowcaseParamet
     };
 }
 
+export function buildShowcaseParametersEchoValuesRequest(request: ShowcaseParametersEchoValuesRequest): ApiRequest {
+    let requestPath = "/showcase/parameters/values/{path_numbers}";
+    requestPath = requestPath.replace(
+        "{path_numbers}",
+        encodePathValue(encodeFormValue(request.pathNumbers))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    appendQueryParameter(queryParameters, "count", request.count);
+    if (request.signed !== undefined && request.signed !== null) {
+        appendQueryParameter(queryParameters, "signed", request.signed);
+    }
+    if (request.unsigned !== undefined && request.unsigned !== null) {
+        appendQueryParameter(queryParameters, "unsigned", request.unsigned);
+    }
+    if (request.wide !== undefined && request.wide !== null) {
+        appendQueryParameter(queryParameters, "wide", request.wide);
+    }
+    if (request.flag !== undefined && request.flag !== null) {
+        appendQueryParameter(queryParameters, "flag", request.flag);
+    }
+    if (request.visibility !== undefined && request.visibility !== null) {
+        appendQueryParameter(queryParameters, "visibility", request.visibility);
+    }
+    if (request.text !== undefined && request.text !== null) {
+        appendQueryParameter(queryParameters, "text", request.text);
+    }
+    if (request.filterName !== undefined && request.filterName !== null) {
+        appendQueryParameter(queryParameters, "filter[name]", request.filterName);
+    }
+    if (request.numbers !== undefined && request.numbers !== null) {
+        appendQueryParameter(queryParameters, "numbers", request.numbers);
+    }
+    if (request.unsignedNumbers !== undefined && request.unsignedNumbers !== null) {
+        appendQueryParameter(queryParameters, "unsigned_numbers", request.unsignedNumbers);
+    }
+    if (request.texts !== undefined && request.texts !== null) {
+        appendQueryParameter(queryParameters, "texts", request.texts);
+    }
+    if ((request.defaulted ?? ["a", "b"]) !== undefined && (request.defaulted ?? ["a", "b"]) !== null) {
+        appendQueryParameter(queryParameters, "defaulted", (request.defaulted ?? ["a", "b"]));
+    }
+    const headers: Record<string, string> = {};
+    if (request.headerNumber !== undefined && request.headerNumber !== null) {
+        appendQueryParameter(headers, "X-Number", request.headerNumber);
+    }
+    if (request.headerText !== undefined && request.headerText !== null) {
+        appendQueryParameter(headers, "X-Text", request.headerText);
+    }
+    if (request.headerNumbers !== undefined && request.headerNumbers !== null) {
+        appendQueryParameter(headers, "X-Numbers", request.headerNumbers);
+    }
+    if (request.headerTexts !== undefined && request.headerTexts !== null) {
+        appendQueryParameter(headers, "X-Texts", request.headerTexts);
+    }
+    const cookies: Record<string, string> = {};
+    if (request.cookieNumber !== undefined && request.cookieNumber !== null) {
+        appendQueryParameter(cookies, "cookie_number", request.cookieNumber);
+    }
+    if (request.cookieNumbers !== undefined && request.cookieNumbers !== null) {
+        appendQueryParameter(cookies, "cookie_numbers", request.cookieNumbers);
+    }
+    const cookieHeader = makeCookieHeader(cookies);
+    if (cookieHeader) {
+        headers.Cookie = cookieHeader;
+    }
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
 export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -1696,6 +1796,7 @@ export class ShowcaseWebSocketsApiService implements ShowcaseWebSocketsApi {
 
 export interface ShowcaseParametersApi {
     echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>>;
+    echoValues(request: ShowcaseParametersEchoValuesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ValueEcho>>;
 }
 
 export class ShowcaseParametersApiService implements ShowcaseParametersApi {
@@ -1704,6 +1805,11 @@ export class ShowcaseParametersApiService implements ShowcaseParametersApi {
     async echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>> {
 
         return this.client.execute(buildShowcaseParametersEchoDatesRequest(request), [200], ModelCodecs.decodeDateEcho, signal);
+    }
+
+    async echoValues(request: ShowcaseParametersEchoValuesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ValueEcho>> {
+
+        return this.client.execute(buildShowcaseParametersEchoValuesRequest(request), [200], ModelCodecs.decodeValueEcho, signal);
     }
 }
 

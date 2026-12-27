@@ -10,6 +10,7 @@ import com.example.api.location.structure.models.IdStructure
 import com.example.api.location.structure.models.IdentifiedStructure
 import com.example.api.location.structure.models.PatchedStructure
 import com.example.api.location.structure.models.Structure
+import com.example.api.parameterItems
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.serialization.serializer
 import org.springframework.http.HttpStatus
@@ -57,13 +58,13 @@ class LocationStructureController(
     @PutMapping("/structure/{structure_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun update(
         servletRequest: HttpServletRequest,
-        @PathVariable("structure_id") structureId: Long,
+        @PathVariable("structure_id") structureId: String,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructureUpdateRequest(
-                structureId = structureId,
+                structureId = this.badRequestOnParse { structureId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<Structure>(), body, servletRequest),
             )
         val serviceResponse = service.update(serviceRequest)
@@ -73,13 +74,13 @@ class LocationStructureController(
     @PatchMapping("/structure/{structure_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun patch(
         servletRequest: HttpServletRequest,
-        @PathVariable("structure_id") structureId: Long,
+        @PathVariable("structure_id") structureId: String,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructurePatchRequest(
-                structureId = structureId,
+                structureId = this.badRequestOnParse { structureId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<PatchedStructure>(), body, servletRequest),
             )
         val serviceResponse = service.patch(serviceRequest)
@@ -89,12 +90,12 @@ class LocationStructureController(
     @DeleteMapping("/structure/{structure_id}")
     suspend fun delete(
         servletRequest: HttpServletRequest,
-        @PathVariable("structure_id") structureId: Long,
+        @PathVariable("structure_id") structureId: String,
     ): ResponseEntity<Unit> {
 
         val serviceRequest =
             LocationStructureDeleteRequest(
-                structureId = structureId,
+                structureId = this.badRequestOnParse { structureId.toLong() },
             )
         val serviceResponse = service.delete(serviceRequest)
         return GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = setOf(200, 204, 205))
@@ -110,7 +111,7 @@ class LocationStructureController(
         val serviceRequest =
             LocationStructureListRequest(
                 text = text,
-                type = type.map { this.badRequestOnParse { StructureType.fromValue(it) } },
+                type = this.badRequestOnParse { type.parameterItems().map { StructureType.fromValue(it) } },
             )
         val serviceResponse = service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedStructure>>(), validStatusCodes = setOf(200))
@@ -119,12 +120,12 @@ class LocationStructureController(
     @GetMapping("/structure/{structure_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun `get`(
         servletRequest: HttpServletRequest,
-        @PathVariable("structure_id") structureId: Long,
+        @PathVariable("structure_id") structureId: String,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             LocationStructureGetRequest(
-                structureId = structureId,
+                structureId = this.badRequestOnParse { structureId.toLong() },
             )
         val serviceResponse = service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedStructure>(), validStatusCodes = setOf(200))

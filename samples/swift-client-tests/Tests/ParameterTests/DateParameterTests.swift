@@ -1,13 +1,6 @@
 import Api
-import App
 import Foundation
-import RoundTrip
-import RoundTripREST
 import Testing
-import Vapor
-#if canImport(Combine)
-    import Combine
-#endif
 
 /// Date parameters of the generated Swift client in every location, as text and as a generated Vapor server reads them.
 @Suite(.timeLimit(.minutes(1))) struct DateParameterTests {
@@ -40,24 +33,12 @@ import Vapor
     }
 
     @Test func `a generated server reads the dates the client sent`() async throws {
-        let app = try await Application.make(.testing)
-        do {
-            try ShowcaseParametersController(service: EchoingService(), security: AllowAllGeneratedSecurityMiddleware()).register(routes: app)
-            try await app.server.start(address: .hostname("127.0.0.1", port: 0))
-            let port = try #require(app.http.server.shared.localAddress?.port)
-            let baseURL = try #require(URL(string: "http://127.0.0.1:\(port)"))
-
-            let response = try await ShowcaseParametersApi(client: makeClient(baseURL: baseURL)).echoDates(request: Self.request(optional: Self.instant))
+        try await withEchoServer { client in
+            let response = try await ShowcaseParametersApi(client: client).echoDates(request: Self.request(optional: Self.instant))
 
             let expected = [Self.day, Self.instant, Self.day, Self.instant, Self.day, Self.instant, Self.day, Self.instant]
             #expect(response.value.dates.map(milliseconds) == expected.map(milliseconds))
-        } catch {
-            await app.server.shutdown()
-            try? await app.asyncShutdown()
-            throw error
         }
-        await app.server.shutdown()
-        try await app.asyncShutdown()
     }
 
     private static func request(optional: Date?) -> ShowcaseParametersApi.EchoDatesOperation.Request {
@@ -76,43 +57,4 @@ import Vapor
     private func milliseconds(_ date: Date) -> Int64 {
         Int64((date.timeIntervalSince1970 * 1000).rounded())
     }
-}
-
-private struct EchoingService: ShowcaseParametersService {
-    func echoDates(_ request: ShowcaseParametersEchoDatesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersDateEcho> {
-        let dates = [
-            request.pathDay, request.pathInstant,
-            request.queryDay, request.queryInstant,
-            request.headerDay, request.headerInstant,
-            request.cookieDay, request.cookieInstant
-        ]
-        return GeneratedResponse(value: ShowcaseParametersDateEcho(dates: dates.compactMap(\.self)))
-    }
-}
-
-private struct FixedBaseURL: BaseURLProvider {
-    let baseURL: URL?
-}
-
-private struct NoApiKey: ApiKeyProvider {
-    let apiKey: String? = nil
-}
-
-private func makeClient(baseURL: URL) -> RestClient {
-    #if canImport(Combine)
-        RestClient(
-            baseURLProvider: FixedBaseURL(baseURL: baseURL),
-            apiKeyProvider: NoApiKey(),
-            service: NetworkService(configuration: .ephemeral),
-            headerProvider: nil,
-            errorSubject: PassthroughSubject(),
-        )
-    #else
-        RestClient(
-            baseURLProvider: FixedBaseURL(baseURL: baseURL),
-            apiKeyProvider: NoApiKey(),
-            service: NetworkService(configuration: .ephemeral),
-            headerProvider: nil,
-        )
-    #endif
 }

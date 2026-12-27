@@ -9,6 +9,8 @@ import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.RestClient
 import com.example.api.showcase.parameters.models.DateEcho
+import com.example.api.showcase.parameters.models.ValueEcho
+import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
 import com.example.api.toApiPathSegment
 import com.example.api.toCookieHeader
@@ -27,6 +29,28 @@ interface ShowcaseParametersApi {
         cookieDay: LocalDate,
         cookieInstant: Instant? = null,
     ): ApiOperationResult<DateEcho>
+
+    suspend fun echoValues(
+        pathNumbers: List<Long>,
+        count: Int,
+        signed: Int? = null,
+        unsigned: UInt? = null,
+        wide: ULong? = null,
+        flag: Boolean? = null,
+        visibility: SampleVisibility? = null,
+        text: String? = null,
+        filterName: String? = null,
+        numbers: List<Long>? = null,
+        unsignedNumbers: List<UInt>? = null,
+        texts: List<String>? = null,
+        defaulted: List<String>? = listOf("a", "b"),
+        headerNumber: Int? = null,
+        headerText: String? = null,
+        headerNumbers: List<Long>? = null,
+        headerTexts: List<String>? = null,
+        cookieNumber: Int? = null,
+        cookieNumbers: List<Long>? = null,
+    ): ApiOperationResult<ValueEcho>
 }
 
 
@@ -47,6 +71,35 @@ class ShowcaseParametersApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<DateEcho>(typeName = "DateEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun echoValues(
+        pathNumbers: List<Long>,
+        count: Int,
+        signed: Int?,
+        unsigned: UInt?,
+        wide: ULong?,
+        flag: Boolean?,
+        visibility: SampleVisibility?,
+        text: String?,
+        filterName: String?,
+        numbers: List<Long>?,
+        unsignedNumbers: List<UInt>?,
+        texts: List<String>?,
+        defaulted: List<String>?,
+        headerNumber: Int?,
+        headerText: String?,
+        headerNumbers: List<Long>?,
+        headerTexts: List<String>?,
+        cookieNumber: Int?,
+        cookieNumbers: List<Long>?,
+    ): ApiOperationResult<ValueEcho> {
+        val request = EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<ValueEcho>(typeName = "ValueEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

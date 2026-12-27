@@ -23,7 +23,7 @@ public extension TenantProjectApi {
             }
             public var queryParameters: [String: any FormEncodable] {
                 var values: [String: any FormEncodable] = [:]
-                if let __api0StatusValue = self.status, !__api0StatusValue.isEmpty {
+                if let __api0StatusValue = self.status {
                     values["status"] = __api0StatusValue.map {
                     $0.rawValue.formEncodableValue()
                 } .joined(separator: ",")
@@ -55,9 +55,7 @@ public extension TenantProjectApi {
                     if !hasExplicitAccept {
                         request.accept(mimeType: "application/json")
                     }
-                for (key, value) in httpHeaders {
-                    request.addHeader(value, name: key)
-                }
+                try request.addHeaders(httpHeaders)
 
 
                     return request

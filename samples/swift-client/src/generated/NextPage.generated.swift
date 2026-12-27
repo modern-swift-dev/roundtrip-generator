@@ -28,8 +28,10 @@ extension RestClientProtocol {
         if !hasExplicitAccept {
             request.accept(mimeType: "application/json")
         }
-        for (key, value) in headers {
-            request.addHeader(value, name: key)
+        do {
+            try request.addHeaders(headers)
+        } catch {
+            return try await execute(request: NextPageRequest(request: .failure(error)), validStatusCode: validStatusCode)
         }
         if isSameOrigin {
             return try await execute(request: NextPageRequest(request: .success(request)), validStatusCode: validStatusCode)

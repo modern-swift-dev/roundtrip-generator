@@ -43,9 +43,7 @@ object GetMatrixOperation {
             val values = mutableMapOf<String, String>()
             values["visible"] = visible.toApiFormValue()
             values["visibility"] = visibility.rawValue.toApiFormValue()
-            scores?.takeIf { it.isNotEmpty() }?.let {
-                values["scores"] = it.joinToString(",") { it.rawValue.toApiFormValue() }
-            }
+            scores?.let { values["scores"] = it.joinToString(",") { it.rawValue.toApiFormValue() } }
             return values
         }
 

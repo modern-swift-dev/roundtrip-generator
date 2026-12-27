@@ -138,16 +138,11 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                         return variables?.get(name) ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing path variable '$name'")
                     }
 
-                    /** The comma-separated or repeated values of a query parameter, or null when it is absent. */
-                    fun parameterValues(name: String): List<String>? = getParameterValues(name)?.flatMap { it.split(',') }
+                    /** The values of a query parameter, or null when it is absent. */
+                    fun parameterValues(name: String): List<String>? = getParameterValues(name)?.toList()
 
-                    /** The comma-separated or repeated values of a header, or null when it is absent. */
-                    fun headerValues(name: String): List<String>? =
-                        getHeaders(name)
-                            .toList()
-                            .flatMap { it.split(',') }
-                            .map { it.trim() }
-                            .ifEmpty { null }
+                    /** The values of a header, or null when it is absent. */
+                    fun headerValues(name: String): List<String>? = getHeaders(name).toList().ifEmpty { null }
 
                     private fun decode(entry: String): Pair<String, String>? {
                         val parts = entry.split('.')

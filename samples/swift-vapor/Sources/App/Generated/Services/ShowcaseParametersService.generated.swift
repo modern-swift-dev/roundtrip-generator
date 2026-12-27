@@ -4,12 +4,16 @@ import Vapor
 
 public protocol ShowcaseParametersService: Sendable {
     func echoDates(_ request: ShowcaseParametersEchoDatesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersDateEcho>
+    func echoValues(_ request: ShowcaseParametersEchoValuesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersValueEcho>
 }
 
 public struct NotImplementedShowcaseParametersService: ShowcaseParametersService {
     public init() {
     }
     public func echoDates(_: ShowcaseParametersEchoDatesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersDateEcho> {
+        throw Abort(.notImplemented)
+    }
+    public func echoValues(_: ShowcaseParametersEchoValuesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersValueEcho> {
         throw Abort(.notImplemented)
     }
 }

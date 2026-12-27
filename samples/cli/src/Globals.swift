@@ -184,7 +184,7 @@ extension ApiPackage {
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
                     )
                 ]),
-                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets]),
+                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters]),
                 // The client sample patches a user of this backend.
                 ApiRestResourceGroup(name: "Admin", resources: [.user]).module()
             ],
@@ -501,10 +501,39 @@ extension ApiService {
                 ],
                 response: .predefined.dateEcho.asRef,
                 acceptableStatuses: [200],
+            ),
+            .get(
+                name: "echoValues",
+                path: .relative("/showcase/parameters/values/{path_numbers}"),
+                security: .unsecured,
+                parameters: [
+                    .path("path_numbers", .int64Array(), propertyName: "pathNumbers"),
+                    .query("count", .int32()),
+                    .query("signed", .int32()).optional,
+                    .query("unsigned", .uint32()).optional,
+                    .query("wide", .uint64()).optional,
+                    .query("flag", .bool()).optional,
+                    .query("visibility", .stringEnumValue(type: .predefined.sampleVisibility.asRef)).optional,
+                    .query("text", .string()).optional,
+                    .query("filter[name]", .string(), propertyName: "filterName").optional,
+                    .query("numbers", .int64Array()).optional,
+                    .query("unsigned_numbers", .uint32Array(), propertyName: "unsignedNumbers").optional,
+                    .query("texts", .stringArray()).optional,
+                    .query("defaulted", .stringArray(["a", "b"])).optional,
+                    .header("X-Number", .int32(), propertyName: "headerNumber").optional,
+                    .header("X-Text", .string(), propertyName: "headerText").optional,
+                    .header("X-Numbers", .int64Array(), propertyName: "headerNumbers").optional,
+                    .header("X-Texts", .stringArray(), propertyName: "headerTexts").optional,
+                    .cookie("cookie_number", .int32(), propertyName: "cookieNumber").optional,
+                    .cookie("cookie_numbers", .int64Array(), propertyName: "cookieNumbers").optional
+                ],
+                response: .predefined.valueEcho.asRef,
+                acceptableStatuses: [200],
             )
         ],
         references: [
-            .predefined.dateEcho
+            .predefined.dateEcho,
+            .predefined.valueEcho
         ],
     )
 }
@@ -513,6 +542,29 @@ extension ApiTypeSchema.predefined {
     /// The date parameters a server received, in the contract's order. A day is midnight in UTC.
     static let dateEcho: ApiTypeSchema = .object(typeName: "DateEcho", properties: [
         .array("dates", of: .date())
+    ])
+
+    /// The parameters a server received. `parameter-cases.json` lists requests and what every server reads from them.
+    static let valueEcho: ApiTypeSchema = .object(typeName: "ValueEcho", properties: [
+        .array("path_numbers", propertyName: "pathNumbers", of: .int64()),
+        .int32("count"),
+        .int32("signed").optional,
+        .uint32("unsigned").optional,
+        .uint64("wide").optional,
+        .bool("flag").optional,
+        .ref("visibility", of: .predefined.sampleVisibility).optional,
+        .string("text").optional,
+        .string("filter_name", propertyName: "filterName").optional,
+        .array("numbers", of: .int64()).optional,
+        .array("unsigned_numbers", propertyName: "unsignedNumbers", of: .uint32()).optional,
+        .array("texts", of: .string()).optional,
+        .array("defaulted", of: .string()).optional,
+        .int32("header_number", propertyName: "headerNumber").optional,
+        .string("header_text", propertyName: "headerText").optional,
+        .array("header_numbers", propertyName: "headerNumbers", of: .int64()).optional,
+        .array("header_texts", propertyName: "headerTexts", of: .string()).optional,
+        .int32("cookie_number", propertyName: "cookieNumber").optional,
+        .array("cookie_numbers", propertyName: "cookieNumbers", of: .int64()).optional
     ])
 
     static let idObject: ApiTypeSchema = .object(typeName: "IdObject", properties: [

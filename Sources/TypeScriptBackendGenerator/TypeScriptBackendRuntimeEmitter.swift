@@ -462,6 +462,12 @@ struct TypeScriptBackendRuntimeEmitter {
             return value;
         }
 
+        /** The text of a parameter that is not a string: an empty value is missing. */
+        export function parseParameterText(value: string | undefined, name: string, required: boolean): string | undefined {
+            return parseParameterString(value === "" ? undefined : value, name, required);
+        }
+
+        /** The comma-separated items of an array, without the spaces and tabs around them. Empty items are ignored. */
         export function parseParameterArray(value: string | undefined, name: string, required: boolean): string[] | undefined {
             if (value === undefined) {
                 if (required) {
@@ -469,11 +475,11 @@ struct TypeScriptBackendRuntimeEmitter {
                 }
                 return undefined;
             }
-            return value === "" ? [] : value.split(",");
+            return value.split(",").map((item) => item.replace(/^[ \\t]+|[ \\t]+$/g, "")).filter((item) => item !== "");
         }
 
         export function parseParameterBoolean(value: string | undefined, name: string, required: boolean): boolean | undefined {
-            const text = parseParameterString(value, name, required);
+            const text = parseParameterText(value, name, required);
             if (text === undefined) {
                 return undefined;
             }
@@ -493,7 +499,7 @@ struct TypeScriptBackendRuntimeEmitter {
             minimum?: bigint,
             maximum?: bigint
         ): bigint | undefined {
-            const text = parseParameterString(value, name, required);
+            const text = parseParameterText(value, name, required);
             if (text === undefined || !/^[+-]?\\d+$/.test(text)) {
                 if (text === undefined) {
                     return undefined;
@@ -518,7 +524,7 @@ struct TypeScriptBackendRuntimeEmitter {
             minimum: number,
             maximum: number
         ): number | undefined {
-            const text = parseParameterString(value, name, required);
+            const text = parseParameterText(value, name, required);
             if (text === undefined) {
                 return undefined;
             }
@@ -533,12 +539,12 @@ struct TypeScriptBackendRuntimeEmitter {
         }
 
         export function parseParameterDateTime(value: string | undefined, name: string, required: boolean): Date | undefined {
-            const text = parseParameterString(value, name, required);
+            const text = parseParameterText(value, name, required);
             return text === undefined ? undefined : parseDate(text);
         }
 
         export function parseParameterDate(value: string | undefined, name: string, required: boolean): string | undefined {
-            const text = parseParameterString(value, name, required);
+            const text = parseParameterText(value, name, required);
             if (text !== undefined && !isValidCalendarDate(text)) {
                 throw new Error(`Invalid date parameter: ${name}`);
             }
@@ -546,7 +552,7 @@ struct TypeScriptBackendRuntimeEmitter {
         }
 
         export function parseParameterTime(value: string | undefined, name: string, required: boolean): string | undefined {
-            const text = parseParameterString(value, name, required);
+            const text = parseParameterText(value, name, required);
             if (text !== undefined && !isValidLocalTime(text)) {
                 throw new Error(`Invalid time parameter: ${name}`);
             }

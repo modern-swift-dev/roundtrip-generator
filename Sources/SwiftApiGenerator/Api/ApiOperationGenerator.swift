@@ -723,15 +723,7 @@ struct ApiOperationGenerator {
         } else {
             "encoder _: JSONEncoder"
         }
-        let headerSource = if hasHeaders {
-            """
-            for (key, value) in httpHeaders {
-                request.addHeader(value, name: key)
-            }
-            """
-        } else {
-            ""
-        }
+        let headerSource = hasHeaders ? "try request.addHeaders(httpHeaders)" : ""
         let contentTypeSource = if hasBody, let mimeType = operation.request.mimeType {
             "request.contentType(mimeType: \(mimeType.debugDescription))"
         } else {
@@ -892,16 +884,12 @@ struct ApiOperationGenerator {
     /// Generate accessor for one parameter
     /// - parameter for: the api parameter
     private func generateParameterAccessor(for param: ApiParameter, index: Int) -> String {
-        var checkEmpty = false
         let rawNameLiteral = param.rawName.debugDescription
         let sourceValue = "__api\(index)\(param.propertyName.replacingOccurrences(of: "`", with: "").capitalCased)Value"
         let propertyValue = "self.\(param.propertyName)"
-        let valueExpression: String
-        switch param.dataType {
+        let valueExpression: String = switch param.dataType {
             case .string:
-                // An empty `Last-Event-ID` means no event to resume after, so it is never sent.
-                checkEmpty = operation.isLastEventIdHeader(param)
-                valueExpression = sourceValue
+                sourceValue
             case .int,
                  .int16,
                  .int32,
@@ -910,9 +898,9 @@ struct ApiOperationGenerator {
                  .uint16,
                  .uint32,
                  .uint64:
-                valueExpression = "String(describing: \(sourceValue))"
+                "String(describing: \(sourceValue))"
             case .bool:
-                valueExpression = "String(describing: \(sourceValue))"
+                "String(describing: \(sourceValue))"
             case .intArray,
                  .int16Array,
                  .int32Array,
@@ -922,48 +910,37 @@ struct ApiOperationGenerator {
                  .uint32Array,
                  .uint64Array,
                  .boolArray:
-                checkEmpty = true
-                valueExpression = "\(sourceValue).map { String(describing: $0) }.joined(separator: \",\")"
+                "\(sourceValue).map { String(describing: $0) }.joined(separator: \",\")"
             case .stringArray:
-                checkEmpty = true
-                valueExpression = "\(sourceValue).joined(separator: \",\")"
+                "\(sourceValue).joined(separator: \",\")"
             case .stringEnumValue,
                  .intEnumValue:
                 if param.location == .header {
-                    valueExpression = "String(describing: \(sourceValue).rawValue)"
+                    "String(describing: \(sourceValue).rawValue)"
                 } else {
-                    valueExpression = "\(sourceValue).rawValue"
+                    "\(sourceValue).rawValue"
                 }
             case .stringEnumArray,
                  .intEnumArray:
-                checkEmpty = true
-                valueExpression = "\(sourceValue).map { $0.rawValue.formEncodableValue() }.joined(separator: \",\")"
+                "\(sourceValue).map { $0.rawValue.formEncodableValue() }.joined(separator: \",\")"
             case .date:
-                valueExpression = Self.dayText(sourceValue)
+                Self.dayText(sourceValue)
             case .time:
                 if param.location == .header {
-                    valueExpression = "String(\(sourceValue).formEncodableValue())"
+                    "String(\(sourceValue).formEncodableValue())"
                 } else {
-                    valueExpression = sourceValue
+                    sourceValue
                 }
             case .dateTime:
-                valueExpression = Self.instantText(sourceValue)
+                Self.instantText(sourceValue)
         }
         let assignation = "values[\(rawNameLiteral)] = \(valueExpression)"
 
         if !param.isRequired {
-            let emptyCheck = checkEmpty ? ", !\(sourceValue).isEmpty" : ""
+            // An empty `Last-Event-ID` means no event to resume after, so it is never sent.
+            let emptyCheck = operation.isLastEventIdHeader(param) ? ", !\(sourceValue).isEmpty" : ""
             return """
             if let \(sourceValue) = \(propertyValue)\(emptyCheck) {
-                \(assignation)
-            }
-            """
-        }
-
-        if checkEmpty {
-            return """
-            let \(sourceValue) = \(propertyValue)
-            if !\(sourceValue).isEmpty {
                 \(assignation)
             }
             """

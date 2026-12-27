@@ -164,6 +164,20 @@ UUIDs have no parameter type: they travel as strings in paths, queries, headers 
 
 The Swift client and Vapor write milliseconds in place of the `.iso8601` date strategy of `JSONEncoder`, which drops them. `.iso8601` is the default of both `RestClient` and Vapor. A client or server whose encoder has any other date strategy keeps it, so set one, such as `.formatted` or `.custom`, if a peer cannot read fractions.
 
+### Parameter values on the wire
+
+Every generated server reads the text of a path, query, header or cookie parameter by the same rules, and every generated client writes text that follows them:
+
+- **Arrays** are one value with a comma between the items: `?ids=1,2,3`. Spaces and tabs around an item are removed and empty items are ignored, so `X-Ids: 1, 2,,3` is `[1, 2, 3]`. A repeated query parameter or header is one array: `?ids=1&ids=2,3` is also `[1, 2, 3]`.
+- **An empty array** is an empty value, `?ids=`. It is not a missing parameter: the service receives an empty array even if the parameter has a default. Clients send an empty array when you pass one, and leave the parameter out when you pass `nil`, `null` or `undefined`. In a path, clients refuse an empty array, because it would call another endpoint.
+- **An empty string** stays an empty string. An empty value of any other type, such as `?limit=`, counts as missing: an optional parameter is absent or gets its default, and a required one is answered with `400`.
+- **Numbers** are decimal digits with an optional sign, **booleans** are `true` or `false`. Anything else is answered with `400`, and so is a number or boolean that is repeated.
+- **Names** are matched exactly, also when they contain brackets: `filter[name]` is an ordinary name.
+
+A string item of an array cannot contain a comma, be empty, or start or end with a space, because servers could not tell it from two items, none, or a shorter one. Send such strings in a request body.
+
+**Header values must be printable ASCII.** Browsers, HTTP libraries and servers disagree on the encoding of other characters, so generated clients refuse them before sending anything: `InvalidHeaderValueError` in Swift, `ApiError.InvalidHeaderValue` in Kotlin, and an `ApiError` in TypeScript, each naming the header. This includes the event ID a client resumes a stream from, which travels in `Last-Event-ID`: servers must use ASCII event IDs. The Swift client does not check the default headers of its `DefaultHttpHeaderProvider`. Encode other text, for example with percent-encoding or Base64, or send it in the query or the body.
+
 ### Unknown enum values and fields
 
 Clients and servers meet peers that are older and newer than themselves, so adding an enum value or an object field must not break either side.
@@ -866,7 +880,7 @@ Routes are registered most specific first, whatever the declaration order, becau
 
 Application middleware, context resolvers, and endpoint handlers retain their original thrown errors. Express would continue with the request when the thrown value is empty (such as `undefined` or `null`), and skip the route when it is `"route"` or `"router"`, so these reach the error boundary as an `Error` with the thrown value as its `cause`. Generated input and output validation failures reach the Express error boundary as `GeneratedValidationError`, with `operationId`, `phase` (`"input"` or `"output"`), and `cause`. Install application error middleware after generated route registration to choose status codes, error codes, validation mappings, and response envelopes. Generated output is fully validated and serialized before its response headers are applied, and all headers are checked before the first one is set, so an error response carries none of them.
 
-Operations with declared route parameters receive a typed input object containing each mapped parameter property and, when present, a `body` property. Path, query, header, and cookie values are read using their declared wire names; header lookup is case-insensitive. Cookies are matched by name first; only the matching value is read, without surrounding quotes, and percent-decoded once. Required values, scalar ranges, booleans, dates, times, enums, and comma-separated arrays are validated before the handler runs. Query, header, and cookie arrays use the same comma-separated encoding as the generated Swift client. That client omits an empty optional array; the backend also accepts an explicit empty string defensively as an empty array. An omitted optional value is `undefined`, and commas inside string elements are not distinguishable from separators. Swift client initializer defaults are not applied when an HTTP parameter is omitted; only the declared requiredness controls whether omission is rejected or yields `undefined`.
+Operations with declared route parameters receive a typed input object containing each mapped parameter property and, when present, a `body` property. Path, query, header, and cookie values are read using their declared wire names; header lookup is case-insensitive. Cookies are matched by name first; only the matching value is read, without surrounding quotes, and percent-decoded once. Required values, scalar ranges, booleans, dates, times, enums, and comma-separated arrays are validated before the handler runs. Arrays and empty values follow [the rules of every generated server](#parameter-values-on-the-wire). An omitted optional value is `undefined`. Swift client initializer defaults are not applied when an HTTP parameter is omitted; only the declared requiredness controls whether omission is rejected or yields `undefined`.
 
 Generated routes use `express.raw({ type: "application/json" })` and the generated `lossless-json` runtime so wide integer fields remain exact JSON numbers. Register the generated routes before installing a broad `app.use(express.json())` middleware; an earlier ordinary JSON parser would already have rounded wide integers. Narrow integer fields are range-checked before conversion to `number`. Every integer field accepts a number with a zero fraction, such as `1.0`. A body that is not valid UTF-8 is refused.
 
@@ -1463,7 +1477,8 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project. Its `com.example.wire` package, which the two Kotlin client samples have as well, is a second contract, `samples/cli/src/Wire.swift`, that only the tests use: they send every kind of body and parameter value and compare the raw HTTP exchange.
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
-- `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
+- `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user, sends parameters and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
+- `samples/parameter-cases.json`: requests and the [parameter values](#parameter-values-on-the-wire) read from them (not generated). The tests of the Vapor, Spring Boot and Express samples all run it.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP and WebSocket tests of the Vapor sample's event streams and message channels (not generated).
@@ -1471,6 +1486,16 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Every server reads parameters by the same rules
+
+Generated servers used to disagree on spaces and empty items in arrays, repeated parameters, and empty values. They now follow [one set of rules](#parameter-values-on-the-wire). After regenerating, check these changes:
+
+- **Clients** send an empty array as an empty value. The Swift, Kotlin and TypeScript clients used to leave an optional one out, so a server with a default used the default instead.
+- **Clients** refuse header values that are not printable ASCII.
+- **Vapor** servers read query names with brackets, such as `filter[name]`, which were always missing before. They answer `400` to a query value that is not valid percent-encoded UTF-8, and to a repeated number. An empty value of an optional array is now an empty array, no longer `nil` or the default.
+- **Spring Boot** controllers take every parameter as a `String` or a `List<String>` and convert it themselves, which only matters if you call controller methods directly. Spring's own forms are answered with `400`: booleans such as `yes`, `on` or `1`, hexadecimal numbers, and numbers with spaces around them. An empty value of an optional unsigned number, enum or date is now missing instead of a `400`.
+- **Express** servers treat an empty value of an optional number, boolean, enum or date as missing instead of a `400`, and drop spaces around array items.
 
 ### Swift clients send date parameters
 

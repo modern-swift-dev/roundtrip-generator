@@ -168,6 +168,12 @@ public struct ApiPackageGenerator {
         if usesWireValue {
             try JSONWireValueSupportGenerator().write(to: tempUrl)
         }
+        let setsHeaders = operations.contains { operation in
+            operation.returnsPagedResults || operation.swiftRequestParameters.contains { $0.location == .header || $0.location == .cookie }
+        }
+        if setsHeaders {
+            try HeaderValueSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
+        }
         if operations.contains(where: \.returnsPagedResults) {
             try NextPageSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
         }

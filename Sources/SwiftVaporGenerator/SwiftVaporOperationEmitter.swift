@@ -377,7 +377,7 @@ struct SwiftVaporOperationEmitter {
         let channelLines = messageChannelLines(operation)
         let messagesArgument = channelLines.isEmpty ? "" : ", messages: \(Self.messageChannelLocalName).clientMessages"
 
-        let body = (channelLines + requestHeadersLines(operation) + securityLines + paramLines + bodyLines + lastEventIdLines + [
+        let body = (channelLines + requestHeadersLines(operation) + securityLines + requestQueryLines(operation) + paramLines + bodyLines + lastEventIdLines + [
             "        let serviceRequest = \(serviceRequestSource)",
             "        let serviceResponse = try await service.\(operation.swiftVaporOperationName)(serviceRequest\(messagesArgument))",
             "        return \(responseLine)"
@@ -512,6 +512,7 @@ struct SwiftVaporOperationEmitter {
             "multipartForm",
             "req",
             Self.requestHeadersLocalName,
+            Self.requestQueryLocalName,
             "securityRequest",
             "serviceRequest",
             "serviceResponse"
@@ -541,15 +542,17 @@ struct SwiftVaporOperationEmitter {
     private func parserExpression(parameter: ApiParameter, rawValue: String) -> String {
         let defaultExpression = parameter.swiftVaporDefaultExpression(registry: registry)
         let required = parameter.isRequired && defaultExpression == nil
+        // Reading any query value can fail; the parsers below that never throw need `try` only for that.
+        let throwing = parameter.location == .query ? "try " : ""
         let parsed: String = switch parameter.dataType {
             case .string:
                 required
                     ? "try GeneratedRequestValueParser.requiredString(\(rawValue), name: \(parameter.rawName.swiftVaporStringLiteral))"
-                    : "GeneratedRequestValueParser.optionalString(\(rawValue))"
+                    : "\(throwing)GeneratedRequestValueParser.optionalString(\(rawValue))"
             case .stringArray:
                 required
                     ? "try GeneratedRequestValueParser.requiredStringArray(\(rawValue), name: \(parameter.rawName.swiftVaporStringLiteral))"
-                    : "GeneratedRequestValueParser.optionalStringArray(\(rawValue))"
+                    : "\(throwing)GeneratedRequestValueParser.optionalStringArray(\(rawValue))"
             case .date:
                 required
                     ? "try GeneratedRequestValueParser.requiredDateOnly(\(rawValue), name: \(parameter.rawName.swiftVaporStringLiteral))"
@@ -600,7 +603,7 @@ struct SwiftVaporOperationEmitter {
             case .path:
                 "req.parameters.get(\(parameter.rawName.swiftVaporStringLiteral))"
             case .query:
-                "req.query[String.self, at: \(parameter.rawName.swiftVaporStringLiteral)]"
+                "\(Self.requestQueryLocalName).value(\(parameter.rawName.swiftVaporStringLiteral))"
             case .header:
                 "\(Self.requestHeadersLocalName)[\(parameter.rawName.swiftVaporStringLiteral)]"
             case .cookie:
@@ -609,6 +612,7 @@ struct SwiftVaporOperationEmitter {
     }
 
     static let requestHeadersLocalName = "requestHeaders"
+    static let requestQueryLocalName = "requestQuery"
 
     /// Security and the parameters read headers and cookies from the same `GeneratedRequestHeaders`. Operations that
     /// read neither skip building it: it copies every header and parses cookies.
@@ -619,6 +623,13 @@ struct SwiftVaporOperationEmitter {
             return []
         }
         return ["        let \(Self.requestHeadersLocalName) = try GeneratedRequestHeaders(request: req)"]
+    }
+
+    private func requestQueryLines(_ operation: ApiOperation) -> [String] {
+        guard operation.expandedParameters.contains(where: { $0.location == .query }) else {
+            return []
+        }
+        return ["        let \(Self.requestQueryLocalName) = GeneratedRequestQuery(request: req)"]
     }
 
     private func securityLines(_ operation: ApiOperation) -> [String] {

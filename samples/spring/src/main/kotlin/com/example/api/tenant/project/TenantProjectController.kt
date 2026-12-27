@@ -8,6 +8,7 @@ import com.example.api.GeneratedSecurityMiddleware
 import com.example.api.IdObject
 import com.example.api.NamedObject
 import com.example.api.authorize
+import com.example.api.parameterItems
 import com.example.api.tenant.project.models.IdProject
 import com.example.api.tenant.project.models.IdentifiedProject
 import com.example.api.tenant.project.models.Project
@@ -97,15 +98,15 @@ class TenantProjectController(
     suspend fun list(
         servletRequest: HttpServletRequest,
         @RequestHeader("X-Tenant-Id") tenantId: String,
-        @RequestParam("status", required = false) status: List<String> = listOf("active"),
-        @RequestParam("include_archived", required = false) includeArchived: Boolean = false,
+        @RequestParam("status", required = false) status: List<String>? = null,
+        @RequestParam("include_archived", required = false) includeArchived: String? = null,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectListRequest(
                 tenantId = tenantId,
-                status = status.map { this.badRequestOnParse { TenantStatus.fromValue(it) } },
-                includeArchived = includeArchived,
+                status = status?.parameterItems()?.let { this.badRequestOnParse { it.map { TenantStatus.fromValue(it) } } } ?: listOf(TenantStatus.fromValue("active")),
+                includeArchived = includeArchived?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: false,
             )
         val serviceResponse = service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<IdentifiedProject>>(), validStatusCodes = setOf(200))
@@ -133,7 +134,7 @@ class TenantProjectController(
         servletRequest: HttpServletRequest,
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
-        @RequestParam("cascade", required = false) cascade: Boolean = false,
+        @RequestParam("cascade", required = false) cascade: String? = null,
         @RequestHeader("Idempotency-Key") idempotencyKey: String,
         @RequestHeader("Authorization", required = false) apiKey: String?,
     ): ResponseEntity<ByteArray> {
@@ -142,7 +143,7 @@ class TenantProjectController(
             TenantProjectArchiveRequest(
                 tenantId = tenantId,
                 projectId = projectId,
-                cascade = cascade,
+                cascade = cascade?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: false,
                 idempotencyKey = idempotencyKey,
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
             )

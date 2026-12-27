@@ -47,9 +47,10 @@ public struct TenantProjectTaskController: Sendable {
     }
     private func list(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let requestQuery = GeneratedRequestQuery(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
-            let done = try GeneratedRequestValueParser.optional(req.query[String.self, at: "done"], name: "done", as: Bool.self)
+            let done = try GeneratedRequestValueParser.optional(requestQuery.value("done"), name: "done", as: Bool.self)
             let serviceRequest = TenantProjectTaskListOperationRequest(
                 tenantId: tenantId,
                 projectId: projectId,
@@ -75,10 +76,11 @@ public struct TenantProjectTaskController: Sendable {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Tenant.ProjectTask.Complete")
             try await security.authorizeOptional(securityRequest)
+            let requestQuery = GeneratedRequestQuery(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let taskId = try GeneratedRequestValueParser.requiredString(req.parameters.get("task_id"), name: "task_id")
-            let notify = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "notify"], name: "notify", as: Bool.self)) ?? true
+            let notify = (try GeneratedRequestValueParser.optional(requestQuery.value("notify"), name: "notify", as: Bool.self)) ?? true
             let apiKey = GeneratedRequestValueParser.optionalString(requestHeaders["Authorization"])
             let body = try GeneratedBodyReader.json(TenantProjectTaskCompleteTaskRequest.self, from: req)
             let serviceRequest = TenantProjectTaskCompleteOperationRequest(

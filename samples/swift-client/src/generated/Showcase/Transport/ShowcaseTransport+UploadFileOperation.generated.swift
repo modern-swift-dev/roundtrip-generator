@@ -41,9 +41,7 @@ public extension ShowcaseTransportApi {
                     if !hasExplicitAccept {
                         request.accept(mimeType: "application/json")
                     }
-                for (key, value) in httpHeaders {
-                    request.addHeader(value, name: key)
-                }
+                try request.addHeaders(httpHeaders)
 
 
                     return request

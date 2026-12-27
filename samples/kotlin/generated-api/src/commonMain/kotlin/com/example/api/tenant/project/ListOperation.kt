@@ -34,9 +34,7 @@ object ListOperation {
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            status?.takeIf { it.isNotEmpty() }?.let {
-                values["status"] = it.joinToString(",") { it.rawValue.toApiFormValue() }
-            }
+            status?.let { values["status"] = it.joinToString(",") { it.rawValue.toApiFormValue() } }
             includeArchived?.let { values["include_archived"] = it.toApiFormValue() }
             return values
         }

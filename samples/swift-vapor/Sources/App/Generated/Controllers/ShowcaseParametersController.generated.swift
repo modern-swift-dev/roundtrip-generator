@@ -11,14 +11,16 @@ public struct ShowcaseParametersController: Sendable {
     }
     public func register(routes: RoutesBuilder) throws {
             routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("dates"), .parameter("path_day"), .parameter("path_instant"), use: echoDates)
+            routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("values"), .parameter("path_numbers"), use: echoValues)
 
     }
     private func echoDates(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let requestQuery = GeneratedRequestQuery(request: req)
             let pathDay = try GeneratedRequestValueParser.requiredDateOnly(req.parameters.get("path_day"), name: "path_day")
             let pathInstant = try GeneratedRequestValueParser.requiredDate(req.parameters.get("path_instant"), name: "path_instant")
-            let queryDay = try GeneratedRequestValueParser.requiredDateOnly(req.query[String.self, at: "query_day"], name: "query_day")
-            let queryInstant = try GeneratedRequestValueParser.optionalDate(req.query[String.self, at: "query_instant"], name: "query_instant")
+            let queryDay = try GeneratedRequestValueParser.requiredDateOnly(requestQuery.value("query_day"), name: "query_day")
+            let queryInstant = try GeneratedRequestValueParser.optionalDate(requestQuery.value("query_instant"), name: "query_instant")
             let headerDay = try GeneratedRequestValueParser.optionalDateOnly(requestHeaders["X-Day"], name: "X-Day")
             let headerInstant = try GeneratedRequestValueParser.requiredDate(requestHeaders["X-Instant"], name: "X-Instant")
             let cookieDay = try GeneratedRequestValueParser.requiredDateOnly(requestHeaders.cookies["cookie_day"], name: "cookie_day")
@@ -34,6 +36,52 @@ public struct ShowcaseParametersController: Sendable {
                 cookieInstant: cookieInstant
             )
             let serviceResponse = try await service.echoDates(serviceRequest)
+            return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
+    }
+    private func echoValues(req: Request) async throws -> Response {
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let requestQuery = GeneratedRequestQuery(request: req)
+            let pathNumbers = try GeneratedRequestValueParser.requiredArray(req.parameters.get("path_numbers"), name: "path_numbers", as: Int64.self)
+            let count = try GeneratedRequestValueParser.required(requestQuery.value("count"), name: "count", as: Int32.self)
+            let signed = try GeneratedRequestValueParser.optional(requestQuery.value("signed"), name: "signed", as: Int32.self)
+            let unsigned = try GeneratedRequestValueParser.optional(requestQuery.value("unsigned"), name: "unsigned", as: UInt32.self)
+            let wide = try GeneratedRequestValueParser.optional(requestQuery.value("wide"), name: "wide", as: UInt64.self)
+            let flag = try GeneratedRequestValueParser.optional(requestQuery.value("flag"), name: "flag", as: Bool.self)
+            let visibility = try GeneratedRequestValueParser.optionalStringRawEnum(requestQuery.value("visibility"), name: "visibility", as: ShowcaseSampleVisibility.self)
+            let text = try GeneratedRequestValueParser.optionalString(requestQuery.value("text"))
+            let filterName = try GeneratedRequestValueParser.optionalString(requestQuery.value("filter[name]"))
+            let numbers = try GeneratedRequestValueParser.optionalArray(requestQuery.value("numbers"), name: "numbers", as: Int64.self)
+            let unsignedNumbers = try GeneratedRequestValueParser.optionalArray(requestQuery.value("unsigned_numbers"), name: "unsigned_numbers", as: UInt32.self)
+            let texts = try GeneratedRequestValueParser.optionalStringArray(requestQuery.value("texts"))
+            let defaulted = (try GeneratedRequestValueParser.optionalStringArray(requestQuery.value("defaulted"))) ?? ["a", "b"]
+            let headerNumber = try GeneratedRequestValueParser.optional(requestHeaders["X-Number"], name: "X-Number", as: Int32.self)
+            let headerText = GeneratedRequestValueParser.optionalString(requestHeaders["X-Text"])
+            let headerNumbers = try GeneratedRequestValueParser.optionalArray(requestHeaders["X-Numbers"], name: "X-Numbers", as: Int64.self)
+            let headerTexts = GeneratedRequestValueParser.optionalStringArray(requestHeaders["X-Texts"])
+            let cookieNumber = try GeneratedRequestValueParser.optional(requestHeaders.cookies["cookie_number"], name: "cookie_number", as: Int32.self)
+            let cookieNumbers = try GeneratedRequestValueParser.optionalArray(requestHeaders.cookies["cookie_numbers"], name: "cookie_numbers", as: Int64.self)
+            let serviceRequest = ShowcaseParametersEchoValuesOperationRequest(
+                pathNumbers: pathNumbers,
+                count: count,
+                signed: signed,
+                unsigned: unsigned,
+                wide: wide,
+                flag: flag,
+                visibility: visibility,
+                text: text,
+                filterName: filterName,
+                numbers: numbers,
+                unsignedNumbers: unsignedNumbers,
+                texts: texts,
+                defaulted: defaulted,
+                headerNumber: headerNumber,
+                headerText: headerText,
+                headerNumbers: headerNumbers,
+                headerTexts: headerTexts,
+                cookieNumber: cookieNumber,
+                cookieNumbers: cookieNumbers
+            )
+            let serviceResponse = try await service.echoValues(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

@@ -357,6 +357,9 @@ struct KotlinSpringBootRuntimeEmitter {
                     }
                 }
 
+                /** The comma-separated items of an array parameter, without the spaces and tabs around them. Empty items are ignored. */
+                fun List<String>.parameterItems(): List<String> = flatMap { it.split(',') }.map { it.trim(' ', '\\t') }.filter { it.isNotEmpty() }
+
                 data class GeneratedSecurityRequest(
                     val request: HttpServletRequest,
                     val operationId: String,

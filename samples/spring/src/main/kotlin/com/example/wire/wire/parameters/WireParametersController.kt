@@ -4,6 +4,7 @@ package com.example.wire.wire.parameters
 import com.example.wire.GeneratedHandshakeRequest
 import com.example.wire.GeneratedMessageChannels
 import com.example.wire.GeneratedResponseEntityEncoder
+import com.example.wire.parameterItems
 import com.example.wire.wire.parameters.models.Choice
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.coroutines.flow.Flow
@@ -74,10 +75,10 @@ class WireParametersController(
 
         val serviceRequest =
             WireParametersUintListRequest(
-                inPath = inPath.map { this.badRequestOnParse { it.toUInt() } },
-                inQuery = inQuery.map { this.badRequestOnParse { it.toUInt() } },
-                xInHeader = xInHeader.map { this.badRequestOnParse { it.toUInt() } },
-                inCookie = inCookie.map { this.badRequestOnParse { it.toUInt() } },
+                inPath = this.badRequestOnParse { inPath.parameterItems().map { it.toUInt() } },
+                inQuery = this.badRequestOnParse { inQuery.parameterItems().map { it.toUInt() } },
+                xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toUInt() } },
+                inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toUInt() } },
             )
         val serviceResponse = service.uintList(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
@@ -114,10 +115,10 @@ class WireParametersController(
 
         val serviceRequest =
             WireParametersUint16ListRequest(
-                inPath = inPath.map { this.badRequestOnParse { it.toUShort() } },
-                inQuery = inQuery.map { this.badRequestOnParse { it.toUShort() } },
-                xInHeader = xInHeader.map { this.badRequestOnParse { it.toUShort() } },
-                inCookie = inCookie.map { this.badRequestOnParse { it.toUShort() } },
+                inPath = this.badRequestOnParse { inPath.parameterItems().map { it.toUShort() } },
+                inQuery = this.badRequestOnParse { inQuery.parameterItems().map { it.toUShort() } },
+                xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toUShort() } },
+                inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toUShort() } },
             )
         val serviceResponse = service.uint16List(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
@@ -154,10 +155,10 @@ class WireParametersController(
 
         val serviceRequest =
             WireParametersUint32ListRequest(
-                inPath = inPath.map { this.badRequestOnParse { it.toUInt() } },
-                inQuery = inQuery.map { this.badRequestOnParse { it.toUInt() } },
-                xInHeader = xInHeader.map { this.badRequestOnParse { it.toUInt() } },
-                inCookie = inCookie.map { this.badRequestOnParse { it.toUInt() } },
+                inPath = this.badRequestOnParse { inPath.parameterItems().map { it.toUInt() } },
+                inQuery = this.badRequestOnParse { inQuery.parameterItems().map { it.toUInt() } },
+                xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toUInt() } },
+                inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toUInt() } },
             )
         val serviceResponse = service.uint32List(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
@@ -194,10 +195,10 @@ class WireParametersController(
 
         val serviceRequest =
             WireParametersUint64ListRequest(
-                inPath = inPath.map { this.badRequestOnParse { it.toULong() } },
-                inQuery = inQuery.map { this.badRequestOnParse { it.toULong() } },
-                xInHeader = xInHeader.map { this.badRequestOnParse { it.toULong() } },
-                inCookie = inCookie.map { this.badRequestOnParse { it.toULong() } },
+                inPath = this.badRequestOnParse { inPath.parameterItems().map { it.toULong() } },
+                inQuery = this.badRequestOnParse { inQuery.parameterItems().map { it.toULong() } },
+                xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toULong() } },
+                inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toULong() } },
             )
         val serviceResponse = service.uint64List(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
@@ -208,16 +209,16 @@ class WireParametersController(
         servletRequest: HttpServletRequest,
         @RequestParam("optional", required = false) optional: String? = null,
         @RequestParam("optional_list", required = false) optionalList: List<String>? = null,
-        @RequestParam("defaulted", required = false) defaulted: String = "4000000000",
-        @RequestParam("defaulted_list", required = false) defaultedList: List<String> = listOf("1", "18446744073709551615"),
+        @RequestParam("defaulted", required = false) defaulted: String? = null,
+        @RequestParam("defaulted_list", required = false) defaultedList: List<String>? = null,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             WireParametersDefaultsRequest(
-                optional = optional?.let { this.badRequestOnParse { it.toUInt() } },
-                optionalList = optionalList?.map { this.badRequestOnParse { it.toULong() } },
-                defaulted = this.badRequestOnParse { defaulted.toUInt() },
-                defaultedList = defaultedList.map { this.badRequestOnParse { it.toULong() } },
+                optional = optional?.ifEmpty { null }?.let { this.badRequestOnParse { it.toUInt() } },
+                optionalList = optionalList?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toULong() } } },
+                defaulted = defaulted?.ifEmpty { null }?.let { this.badRequestOnParse { it.toUInt() } } ?: 4000000000u,
+                defaultedList = defaultedList?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toULong() } } } ?: listOf(1uL, 18446744073709551615uL),
             )
         val serviceResponse = service.defaults(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
@@ -259,7 +260,7 @@ class WireParametersController(
         val serviceRequest =
             WireParametersChannelRequest(
                 text = servletRequest.pathVariable("text"),
-                ids = GeneratedHandshakeRequest.parse("ids") { servletRequest.pathVariable("ids").split(',').map { it.toUInt() } },
+                ids = GeneratedHandshakeRequest.parse("ids") { listOf(servletRequest.pathVariable("ids")).parameterItems().map { it.toUInt() } },
             )
         return service.channel(serviceRequest, incoming)
     }

@@ -34,11 +34,18 @@ class ShowcaseTransportController(
     private val service: ShowcaseTransportService,
     private val security: GeneratedSecurityMiddleware,
 ) {
+    private fun <T> badRequestOnParse(block: () -> T): T =
+        try {
+            block()
+        } catch (exception: Exception) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, exception.message, exception)
+        }
+
     @GeneratedSecuredOperation("Showcase.Transport.UploadMultipart")
     @PostMapping("/showcase/uploads/multipart", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun uploadMultipart(
         servletRequest: HttpServletRequest,
-        @RequestParam("compress", required = false) compress: Boolean = false,
+        @RequestParam("compress", required = false) compress: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestPart("file", required = false) `file`: Part?,
         @RequestPart("metadata", required = false) metadata: Part?,
@@ -47,7 +54,7 @@ class ShowcaseTransportController(
         security.authorize(servletRequest, "Showcase.Transport.UploadMultipart")
         val serviceRequest =
             ShowcaseTransportUploadMultipartRequest(
-                compress = compress,
+                compress = compress?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: false,
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body =
                     mapOf(

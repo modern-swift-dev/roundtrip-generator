@@ -59,7 +59,7 @@ public extension ShowcaseSampleModelsApi {
                 values["visible"] = String(describing: __api0VisibleValue)
                 let __api1VisibilityValue = self.visibility
                 values["visibility"] = __api1VisibilityValue.rawValue
-                if let __api2ScoresValue = self.scores, !__api2ScoresValue.isEmpty {
+                if let __api2ScoresValue = self.scores {
                     values["scores"] = __api2ScoresValue.map {
                     $0.rawValue.formEncodableValue()
                 } .joined(separator: ",")
@@ -102,9 +102,7 @@ public extension ShowcaseSampleModelsApi {
                     if !hasExplicitAccept {
                         request.accept(mimeType: "application/json")
                     }
-                for (key, value) in httpHeaders {
-                    request.addHeader(value, name: key)
-                }
+                try request.addHeaders(httpHeaders)
 
 
                     return request

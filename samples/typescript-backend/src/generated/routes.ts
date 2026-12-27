@@ -6,7 +6,12 @@ import {
     lazySchema,
     parseParameterArray,
     parseParameterBigInt,
+    parseParameterBoolean,
+    parseParameterDate,
+    parseParameterDateTime,
+    parseParameterNarrowInteger,
     parseParameterString,
+    parseParameterText,
     parseJsonBody,
     readRequestParameter,
     generatedResponse,
@@ -41,7 +46,9 @@ import {
     decodePatchedUser,
     decodeProfilePatch,
     decodeReportRequest,
+    decodeSampleVisibility,
     decodeUser,
+    encodeDateEcho,
     encodeIdUser,
     encodeIdentifiedUser,
     encodeLedgerBatch,
@@ -58,11 +65,13 @@ import {
     encodeUnvalidatedReportProgress,
     encodeUnvalidatedReportRow,
     encodeUnvalidatedReportSummary,
+    encodeValueEcho,
     type ChatDraft,
     type ChatMember,
     type ChatMessage,
     type ChatReceipt,
     type ChatRejection,
+    type DateEcho,
     type IdUser,
     type IdentifiedUser,
     type LedgerBatch,
@@ -77,7 +86,9 @@ import {
     type ReportRequest,
     type ReportRow,
     type ReportSummary,
-    type User
+    type SampleVisibility,
+    type User,
+    type ValueEcho
 } from "./models.js";
 
 const generatedSchema1 = lazySchema(() => PagedResultsWireSchema(IdentifiedUserWireSchema()));
@@ -91,6 +102,8 @@ export type GeneratedOperationId =
     | "Showcase.EventStreams.WatchNotifications"
     | "Showcase.EventStreams.GenerateReport"
     | "Showcase.WebSockets.Chat"
+    | "Showcase.Parameters.EchoDates"
+    | "Showcase.Parameters.EchoValues"
     | "Admin.User.Create"
     | "Admin.User.Update"
     | "Admin.User.Patch"
@@ -264,6 +277,8 @@ export interface GeneratedSchemaBindings {
     showcaseEventStreamsWatchNotifications?: GeneratedEventStreamBinding<{ notification: NotificationEnvelope }>;
     showcaseEventStreamsGenerateReport?: GeneratedEventStreamBinding<{ progress: ReportProgress; rowReady: ReportRow; completed: ReportSummary; failed: ReportFailure }>;
     showcaseWebSocketsChat?: GeneratedMessageChannelBinding;
+    showcaseParametersEchoDates?: GeneratedOperationBinding<unknown, unknown, DateEcho>;
+    showcaseParametersEchoValues?: GeneratedOperationBinding<unknown, unknown, ValueEcho>;
     adminUserCreate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
     adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
     adminUserPatch?: GeneratedOperationBinding<unknown, unknown, IdUser>;
@@ -491,6 +506,41 @@ export function encodeShowcaseWebSocketsChatServerMessage(value: ShowcaseWebSock
     }
 }
 export type ShowcaseWebSocketsChatHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>, context: GeneratedHandlerContext<Integration, "secured">, incoming: AsyncIterable<ShowcaseWebSocketsChatClientMessage>, signal: AbortSignal) => GeneratedMaybePromise<AsyncIterable<ShowcaseWebSocketsChatServerMessage>>;
+export interface ShowcaseParametersEchoDatesInput {
+    pathDay: string;
+    pathInstant: Date;
+    queryDay: string;
+    queryInstant?: Date;
+    headerDay?: string;
+    headerInstant: Date;
+    cookieDay: string;
+    cookieInstant?: Date;
+}
+
+export type ShowcaseParametersEchoDatesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoDates"], ShowcaseParametersEchoDatesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoDates"], DateEcho>;
+export interface ShowcaseParametersEchoValuesInput {
+    pathNumbers: bigint[];
+    count: number;
+    signed?: number;
+    unsigned?: number;
+    wide?: bigint;
+    flag?: boolean;
+    visibility?: SampleVisibility;
+    text?: string;
+    filterName?: string;
+    numbers?: bigint[];
+    unsignedNumbers?: number[];
+    texts?: string[];
+    defaulted?: string[];
+    headerNumber?: number;
+    headerText?: string;
+    headerNumbers?: bigint[];
+    headerTexts?: string[];
+    cookieNumber?: number;
+    cookieNumbers?: bigint[];
+}
+
+export type ShowcaseParametersEchoValuesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoValues"], ShowcaseParametersEchoValuesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoValues"], ValueEcho>;
 
 
 export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], IdUser>;
@@ -531,6 +581,8 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseEventStreamsWatchNotifications?: ShowcaseEventStreamsWatchNotificationsHandler<Bindings, Integration>;
     showcaseEventStreamsGenerateReport?: ShowcaseEventStreamsGenerateReportHandler<Bindings, Integration>;
     showcaseWebSocketsChat?: ShowcaseWebSocketsChatHandler<Bindings, Integration>;
+    showcaseParametersEchoDates?: ShowcaseParametersEchoDatesHandler<Bindings, Integration>;
+    showcaseParametersEchoValues?: ShowcaseParametersEchoValuesHandler<Bindings, Integration>;
     adminUserCreate?: AdminUserCreateHandler<Bindings, Integration>;
     adminUserUpdate?: AdminUserUpdateHandler<Bindings, Integration>;
     adminUserPatch?: AdminUserPatchHandler<Bindings, Integration>;
@@ -580,6 +632,8 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     if (bindings?.showcaseWebSocketsChat?.output) { throw new Error("Message channel operation showcaseWebSocketsChat does not support an output schema binding"); }
                     if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
     }
+    const handler_showcaseParametersEchoDates = handlers.showcaseParametersEchoDates;
+    const handler_showcaseParametersEchoValues = handlers.showcaseParametersEchoValues;
     const handler_adminUserCreate = handlers.adminUserCreate;
     const handler_adminUserUpdate = handlers.adminUserUpdate;
     const handler_adminUserPatch = handlers.adminUserPatch;
@@ -590,6 +644,251 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     }
     const handler_adminUserGet = handlers.adminUserGet;
     app.use(generatedPathNormalizer);
+    if (handler_showcaseParametersEchoDates) {
+                    const sendPublicError_showcaseParametersEchoDates = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/showcase/parameters/dates/:path_day/:path_instant", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoDates ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseParametersEchoDatesInput;
+                            try {
+                                        const raw_pathDay = readRequestParameter(request, "path", "path_day");
+                                    const parsed_pathDay = parseParameterDate(raw_pathDay, "path_day", true);
+                                    const raw_pathInstant = readRequestParameter(request, "path", "path_instant");
+                                    const parsed_pathInstant = parseParameterDateTime(raw_pathInstant, "path_instant", true);
+                                    const raw_queryDay = readRequestParameter(request, "query", "query_day");
+                                    const parsed_queryDay = parseParameterDate(raw_queryDay, "query_day", true);
+                                    const raw_queryInstant = readRequestParameter(request, "query", "query_instant");
+                                    const parsed_queryInstant = parseParameterDateTime(raw_queryInstant, "query_instant", false);
+                                    const raw_headerDay = readRequestParameter(request, "header", "X-Day");
+                                    const parsed_headerDay = parseParameterDate(raw_headerDay, "X-Day", false);
+                                    const raw_headerInstant = readRequestParameter(request, "header", "X-Instant");
+                                    const parsed_headerInstant = parseParameterDateTime(raw_headerInstant, "X-Instant", true);
+                                    const raw_cookieDay = readRequestParameter(request, "cookie", "cookie_day");
+                                    const parsed_cookieDay = parseParameterDate(raw_cookieDay, "cookie_day", true);
+                                    const raw_cookieInstant = readRequestParameter(request, "cookie", "cookie_instant");
+                                    const parsed_cookieInstant = parseParameterDateTime(raw_cookieInstant, "cookie_instant", false);
+
+                                    decodedInput = {
+                                        pathDay: parsed_pathDay,
+                                        pathInstant: parsed_pathInstant,
+                                        queryDay: parsed_queryDay,
+                                        queryInstant: parsed_queryInstant,
+                                        headerDay: parsed_headerDay,
+                                        headerInstant: parsed_headerInstant,
+                                        cookieDay: parsed_cookieDay,
+                                        cookieInstant: parsed_cookieInstant,
+                                    } as ShowcaseParametersEchoDatesInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Parameters.EchoDates", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseParametersEchoDates"], ShowcaseParametersEchoDatesInput>;
+                            try {
+                                input = (bindings?.showcaseParametersEchoDates?.input ? bindings.showcaseParametersEchoDates.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseParametersEchoDates"], ShowcaseParametersEchoDatesInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoDates", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseParametersEchoDates(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseParametersEchoDates(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoDates"], DateEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseParametersEchoDates?.output ? bindings.showcaseParametersEchoDates.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoDates"], DateEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoDates", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeDateEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Parameters.EchoDates", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseParametersEchoDates(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Parameters.EchoDates", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseParametersEchoValues) {
+                    const sendPublicError_showcaseParametersEchoValues = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/showcase/parameters/values/:path_numbers", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoValues ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseParametersEchoValuesInput;
+                            try {
+                                        const raw_pathNumbers = readRequestParameter(request, "path", "path_numbers");
+                                    const parsed_pathNumbers = parseParameterArray(raw_pathNumbers, "path_numbers", true)?.map((item) => parseParameterBigInt(item, "path_numbers", true, -9223372036854775808n, 9223372036854775807n));
+                                    const raw_count = readRequestParameter(request, "query", "count");
+                                    const parsed_count = parseParameterNarrowInteger(raw_count, "count", true, -2147483648, 2147483647);
+                                    const raw_signed = readRequestParameter(request, "query", "signed");
+                                    const parsed_signed = parseParameterNarrowInteger(raw_signed, "signed", false, -2147483648, 2147483647);
+                                    const raw_unsigned = readRequestParameter(request, "query", "unsigned");
+                                    const parsed_unsigned = parseParameterNarrowInteger(raw_unsigned, "unsigned", false, 0, 4294967295);
+                                    const raw_wide = readRequestParameter(request, "query", "wide");
+                                    const parsed_wide = parseParameterBigInt(raw_wide, "wide", false, 0n, 18446744073709551615n);
+                                    const raw_flag = readRequestParameter(request, "query", "flag");
+                                    const parsed_flag = parseParameterBoolean(raw_flag, "flag", false);
+                                    const raw_visibility = readRequestParameter(request, "query", "visibility");
+                                    const parsed_visibility = (() => { const value = parseParameterText(raw_visibility, "visibility", false); return value === undefined ? undefined : decodeSampleVisibility(value); })();
+                                    const raw_text = readRequestParameter(request, "query", "text");
+                                    const parsed_text = parseParameterString(raw_text, "text", false);
+                                    const raw_filterName = readRequestParameter(request, "query", "filter[name]");
+                                    const parsed_filterName = parseParameterString(raw_filterName, "filter[name]", false);
+                                    const raw_numbers = readRequestParameter(request, "query", "numbers");
+                                    const parsed_numbers = parseParameterArray(raw_numbers, "numbers", false)?.map((item) => parseParameterBigInt(item, "numbers", true, -9223372036854775808n, 9223372036854775807n));
+                                    const raw_unsignedNumbers = readRequestParameter(request, "query", "unsigned_numbers");
+                                    const parsed_unsignedNumbers = parseParameterArray(raw_unsignedNumbers, "unsigned_numbers", false)?.map((item) => parseParameterNarrowInteger(item, "unsigned_numbers", true, 0, 4294967295));
+                                    const raw_texts = readRequestParameter(request, "query", "texts");
+                                    const parsed_texts = parseParameterArray(raw_texts, "texts", false)?.map((item) => parseParameterString(item, "texts", true));
+                                    const raw_defaulted = readRequestParameter(request, "query", "defaulted");
+                                    const parsed_defaulted = parseParameterArray(raw_defaulted, "defaulted", false)?.map((item) => parseParameterString(item, "defaulted", true));
+                                    const raw_headerNumber = readRequestParameter(request, "header", "X-Number");
+                                    const parsed_headerNumber = parseParameterNarrowInteger(raw_headerNumber, "X-Number", false, -2147483648, 2147483647);
+                                    const raw_headerText = readRequestParameter(request, "header", "X-Text");
+                                    const parsed_headerText = parseParameterString(raw_headerText, "X-Text", false);
+                                    const raw_headerNumbers = readRequestParameter(request, "header", "X-Numbers");
+                                    const parsed_headerNumbers = parseParameterArray(raw_headerNumbers, "X-Numbers", false)?.map((item) => parseParameterBigInt(item, "X-Numbers", true, -9223372036854775808n, 9223372036854775807n));
+                                    const raw_headerTexts = readRequestParameter(request, "header", "X-Texts");
+                                    const parsed_headerTexts = parseParameterArray(raw_headerTexts, "X-Texts", false)?.map((item) => parseParameterString(item, "X-Texts", true));
+                                    const raw_cookieNumber = readRequestParameter(request, "cookie", "cookie_number");
+                                    const parsed_cookieNumber = parseParameterNarrowInteger(raw_cookieNumber, "cookie_number", false, -2147483648, 2147483647);
+                                    const raw_cookieNumbers = readRequestParameter(request, "cookie", "cookie_numbers");
+                                    const parsed_cookieNumbers = parseParameterArray(raw_cookieNumbers, "cookie_numbers", false)?.map((item) => parseParameterBigInt(item, "cookie_numbers", true, -9223372036854775808n, 9223372036854775807n));
+
+                                    decodedInput = {
+                                        pathNumbers: parsed_pathNumbers,
+                                        count: parsed_count,
+                                        signed: parsed_signed,
+                                        unsigned: parsed_unsigned,
+                                        wide: parsed_wide,
+                                        flag: parsed_flag,
+                                        visibility: parsed_visibility,
+                                        text: parsed_text,
+                                        filterName: parsed_filterName,
+                                        numbers: parsed_numbers,
+                                        unsignedNumbers: parsed_unsignedNumbers,
+                                        texts: parsed_texts,
+                                        defaulted: parsed_defaulted,
+                                        headerNumber: parsed_headerNumber,
+                                        headerText: parsed_headerText,
+                                        headerNumbers: parsed_headerNumbers,
+                                        headerTexts: parsed_headerTexts,
+                                        cookieNumber: parsed_cookieNumber,
+                                        cookieNumbers: parsed_cookieNumbers,
+                                    } as ShowcaseParametersEchoValuesInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Parameters.EchoValues", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseParametersEchoValues"], ShowcaseParametersEchoValuesInput>;
+                            try {
+                                input = (bindings?.showcaseParametersEchoValues?.input ? bindings.showcaseParametersEchoValues.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseParametersEchoValues"], ShowcaseParametersEchoValuesInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoValues", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseParametersEchoValues(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseParametersEchoValues(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoValues"], ValueEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseParametersEchoValues?.output ? bindings.showcaseParametersEchoValues.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoValues"], ValueEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoValues", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeValueEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Parameters.EchoValues", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseParametersEchoValues(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Parameters.EchoValues", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseEventStreamsWatchNotifications) {
                     const sendPublicError_showcaseEventStreamsWatchNotifications = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 

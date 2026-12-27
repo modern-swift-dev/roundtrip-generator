@@ -410,6 +410,9 @@ struct KotlinAndroidRuntimeEmitter {
             data object ApiKeyRequired : ApiError("API key is required")
             data object InvalidUrl : ApiError("Invalid URL")
             data object RequestEncodingFailed : ApiError("Request encoding failed")
+
+            /** The value of the header [name] is not printable ASCII, which servers would not all read as it was sent. */
+            data class InvalidHeaderValue(val name: String) : ApiError("The value of the header $name is not printable ASCII")
             class InvalidRequest(cause: Throwable) : ApiError("Invalid request", cause)
             class Transport(cause: Throwable) : ApiError("HTTP transport failed", cause)
             class Decoding(cause: Throwable) : ApiError("Response decoding failed", cause)
@@ -950,6 +953,7 @@ struct KotlinAndroidRuntimeEmitter {
                 apiRequest.queryParameters.forEach { (name, value) -> url.addQueryParameter(name, value) }
                 val headers = linkedMapOf<String, String>()
                 fun addHeader(name: String, value: String) {
+                    if (!value.isHeaderValue()) throw ApiError.InvalidHeaderValue(name)
                     headers.keys.firstOrNull { it.equals(name, ignoreCase = true) }?.let { headers.remove(it) }
                     headers[name] = value
                 }
@@ -1371,6 +1375,9 @@ struct KotlinAndroidRuntimeEmitter {
                 .joinToString("; ") { (name, value) ->
                     "${encodeURLPathPart(name)}=${encodeURLPathPart(value)}"
                 }.takeIf { it.isNotBlank() }
+
+        /** Printable ASCII and tabs, which every server reads as they were sent. */
+        private fun String.isHeaderValue(): Boolean = all { it == '\\t' || it in ' '..'~' }
 
         private fun String.toMultipartHeaderValue(): String =
             replace("\\\\", "\\\\\\\\")

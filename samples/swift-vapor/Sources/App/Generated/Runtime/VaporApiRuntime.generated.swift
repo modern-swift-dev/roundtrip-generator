@@ -762,6 +762,33 @@ public struct GeneratedRequestHeaders: Sendable {
     }
 }
 
+/// The query parameters of a request, by their exact names. `Request.query` would read `filter[name]` as a
+/// `name` nested in `filter`.
+struct GeneratedRequestQuery {
+    private var encodedValues: [String: [String]] = [:]
+    init(request: Request) {
+        for pair in (request.url.query ?? "").split(separator: "&") {
+            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+            if let name = Self.decode(parts[0]) {
+                encodedValues[name, default: []].append(parts.count == 2 ? parts[1] : "")
+            }
+        }
+    }
+    /// The value of a parameter. The values of a repeated parameter are joined with a comma.
+    func value(_ name: String) throws -> String? {
+        try encodedValues[name]?.map { encoded in
+            guard let value = Self.decode(encoded) else {
+                throw Abort(.badRequest, reason: "Invalid parameter: \(name)")
+            }
+            return value
+        }
+        .joined(separator: ",")
+    }
+    private static func decode(_ text: String) -> String? {
+        text.replacingOccurrences(of: "+", with: " ").removingPercentEncoding
+    }
+}
+
 public struct GeneratedSecurityRequest: Sendable {
     public var operationID: String
     public var method: String
@@ -946,7 +973,7 @@ public enum GeneratedRequestValueParser {
         }
     }
     public static func optionalArray<T: LosslessStringConvertible>(_ value: String?, name: String, as type: T.Type) throws -> [T]? {
-        guard let value, !value.isEmpty else {
+        guard let value else {
             return nil
         }
         return try requiredArray(value, name: name, as: type)
@@ -955,10 +982,7 @@ public enum GeneratedRequestValueParser {
         try split(value, name: name)
     }
     public static func optionalStringArray(_ value: String?) -> [String]? {
-        guard let value, !value.isEmpty else {
-            return nil
-        }
-        return value.split(separator: ",").map(String.init)
+        value.map(items)
     }
     public static func requiredDate(_ value: String?, name: String) throws -> Date {
         guard let value, let parsed = parseDateTime(value) else {
@@ -1030,7 +1054,7 @@ public enum GeneratedRequestValueParser {
         T(rawValue: raw) ?? T(rawValue: "__garbage__")
     }
     public static func optionalStringRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T]? where T.RawValue == String {
-        guard let value, !value.isEmpty else {
+        guard let value else {
             return nil
         }
         return try requiredStringRawEnumArray(value, name: name, as: type)
@@ -1056,7 +1080,7 @@ public enum GeneratedRequestValueParser {
         }
     }
     public static func optionalIntRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T]? where T.RawValue == Int {
-        guard let value, !value.isEmpty else {
+        guard let value else {
             return nil
         }
         return try requiredIntRawEnumArray(value, name: name, as: type)
@@ -1065,10 +1089,15 @@ public enum GeneratedRequestValueParser {
         guard let value else {
             throw Abort(.badRequest, reason: "Missing parameter: \(name)")
         }
-        if value.isEmpty {
-            return []
+        return items(value)
+    }
+    /// The comma-separated items of an array, without the spaces and tabs around them. Empty items are ignored.
+    private static func items(_ value: String) -> [String] {
+        value.split(separator: ",").map {
+            $0.trimmingCharacters(in: CharacterSet(charactersIn: " \t"))
+        } .filter {
+            !$0.isEmpty
         }
-        return value.split(separator: ",").map(String.init)
     }
     private static func isValidTime(_ value: String) -> Bool {
         let parts = value.split(separator: ":", omittingEmptySubsequences: false)

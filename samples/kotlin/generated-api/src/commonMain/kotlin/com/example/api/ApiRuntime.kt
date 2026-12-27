@@ -575,6 +575,9 @@ sealed class ApiError(message: String) : Exception(message) {
     data object InvalidUrl : ApiError("Invalid URL")
     data object RequestEncodingFailed : ApiError("Request encoding failed")
 
+    /** The value of the header [name] is not printable ASCII, which servers would not all read as it was sent. */
+    data class InvalidHeaderValue(val name: String) : ApiError("The value of the header $name is not printable ASCII")
+
     /** The server answered with a status the operation does not accept. [response] carries its headers and, when it could be read, its body. */
     data class UnexpectedStatusCode(val statusCode: Int, val response: ApiResponse? = null) : ApiError("Unexpected HTTP status $statusCode")
 }
@@ -1020,6 +1023,7 @@ class KtorRestClient(
             url.parameters.append(name, value)
         }
         for ((name, value) in effectiveHeaders) {
+            if (!value.isHeaderValue()) throwError(ApiError.InvalidHeaderValue(name))
             header(name, value)
         }
         if (effectiveHeaders.keys.none { it.equals("Accept", ignoreCase = true) }) {
@@ -1249,6 +1253,9 @@ fun Map<String, String>.toCookieHeader(): String? =
         .joinToString("; ") { (name, value) ->
             "${encodeURLPathPart(name)}=${encodeURLPathPart(value)}"
         }.takeIf { it.isNotBlank() }
+
+/** Printable ASCII and tabs, which every server reads as they were sent. */
+private fun String.isHeaderValue(): Boolean = all { it == '\t' || it in ' '..'~' }
 
 private fun String.toMultipartHeaderValue(): String =
     replace("\\", "\\\\")

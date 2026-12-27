@@ -9,6 +9,7 @@ import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
 import com.example.api.NamedObject
 import com.example.api.authorize
+import com.example.api.parameterItems
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
 import com.example.api.showcase.shared.EmailNotification
@@ -51,9 +52,9 @@ class ShowcaseSampleModelsController(
     suspend fun getMatrix(
         servletRequest: HttpServletRequest,
         @PathVariable("matrix_id") matrixId: String,
-        @RequestParam("visible", required = false) visible: Boolean = true,
-        @RequestParam("visibility", required = false) visibility: String = "public",
-        @RequestParam("scores", required = false) scores: List<Int> = listOf(100),
+        @RequestParam("visible", required = false) visible: String? = null,
+        @RequestParam("visibility", required = false) visibility: String? = null,
+        @RequestParam("scores", required = false) scores: List<String>? = null,
         @RequestHeader("X-Trace-Id", required = false) traceId: String? = null,
         @CookieValue("sample_session", required = false) sampleSession: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
@@ -62,9 +63,9 @@ class ShowcaseSampleModelsController(
         val serviceRequest =
             ShowcaseSampleModelsGetMatrixRequest(
                 matrixId = matrixId,
-                visible = visible,
-                visibility = this.badRequestOnParse { SampleVisibility.fromValue(visibility) },
-                scores = scores.map { this.badRequestOnParse { SampleScore.fromValue(it) } },
+                visible = visible?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: true,
+                visibility = visibility?.ifEmpty { null }?.let { this.badRequestOnParse { SampleVisibility.fromValue(it) } } ?: SampleVisibility.fromValue("public"),
+                scores = scores?.parameterItems()?.let { this.badRequestOnParse { it.map { SampleScore.fromValue(it.toInt()) } } } ?: listOf(SampleScore.fromValue(100)),
                 traceId = traceId,
                 sampleSession = sampleSession,
                 apiKey = apiKey,

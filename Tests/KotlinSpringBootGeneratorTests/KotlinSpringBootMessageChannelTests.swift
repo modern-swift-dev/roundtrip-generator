@@ -169,19 +169,19 @@ struct KotlinSpringBootMessageChannelTests {
                 val serviceRequest =
                     LiveRoomsChatRequest(
                         roomId = servletRequest.pathVariable("room_id"),
-                        nickname = servletRequest.getParameter("nickname"),
-                        limit = servletRequest.getParameter("limit")?.let { GeneratedHandshakeRequest.parse("limit") { it.toInt() } } ?: 10,
-                        tags = servletRequest.parameterValues("tags"),
+                        nickname = servletRequest.parameterValues("nickname")?.joinToString(","),
+                        limit = servletRequest.parameterValues("limit")?.joinToString(",")?.ifEmpty { null }?.let { GeneratedHandshakeRequest.parse("limit") { it.toInt() } } ?: 10,
+                        tags = servletRequest.parameterValues("tags")?.parameterItems(),
                         level =
                             GeneratedHandshakeRequest.required(
                                 "level",
-                                servletRequest.getParameter("level")?.let { GeneratedHandshakeRequest.parse("level") { Level.fromValue(it) } },
+                                servletRequest.parameterValues("level")?.joinToString(",")?.ifEmpty { null }?.let { GeneratedHandshakeRequest.parse("level") { Level.fromValue(it) } },
                             ),
-                        clientVersion = servletRequest.getHeader("X-Client-Version"),
+                        clientVersion = servletRequest.headerValues("X-Client-Version")?.joinToString(","),
                         apiKey =
                             GeneratedHandshakeRequest.required(
                                 "Authorization",
-                                servletRequest.getHeader("Authorization"),
+                                servletRequest.headerValues("Authorization")?.joinToString(","),
                             ),
                     )
                 return service.chat(serviceRequest, incoming)

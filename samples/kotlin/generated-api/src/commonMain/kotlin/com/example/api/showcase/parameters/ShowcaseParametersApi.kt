@@ -6,12 +6,17 @@ import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.RestClient
 import com.example.api.showcase.parameters.models.DateEcho
+import com.example.api.showcase.parameters.models.ValueEcho
+import com.example.api.showcase.shared.SampleVisibility
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.serialization.serializer
 
 interface ShowcaseParametersApi {
     @NativeCoroutines
     suspend fun echoDates(request: EchoDatesOperation.Request): ApiOperationResult<DateEcho>
+
+    @NativeCoroutines
+    suspend fun echoValues(request: EchoValuesOperation.Request): ApiOperationResult<ValueEcho>
 }
 
 
@@ -22,6 +27,14 @@ class ShowcaseParametersApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<DateEcho>(typeName = "DateEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun echoValues(request: EchoValuesOperation.Request): ApiOperationResult<ValueEcho> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<ValueEcho>(typeName = "ValueEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

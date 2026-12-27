@@ -740,6 +740,140 @@ export function encodeUnvalidatedChatMember(value: ChatMember): Record<string, u
     };
 }
 
+export interface DateEcho {
+    dates: Date[];
+}
+
+export const DateEchoWireSchema = lazySchema(() => z.object({
+    "dates": z.array(z.string().refine((value) => isValidISODate(value))),
+}));
+
+export function decodeDateEcho(value: unknown): DateEcho {
+    return decodeValidatedDateEcho(DateEchoWireSchema().parse(value));
+}
+
+/** Decodes a value that `DateEchoWireSchema` has already parsed. */
+export function decodeValidatedDateEcho(value: unknown): DateEcho {
+    const object = value as Record<string, unknown>;
+    return {
+        dates: (object["dates"] as unknown[]).map((item) => new Date(item as string)),
+    };
+}
+
+export function encodeDateEcho(value: DateEcho): unknown {
+    return DateEchoWireSchema().parse(encodeUnvalidatedDateEcho(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `DateEchoWireSchema`. */
+export function encodeUnvalidatedDateEcho(value: DateEcho): Record<string, unknown> {
+    return {
+        "dates": value.dates.map((item) => serializeDate(item)),
+    };
+}
+
+export interface ValueEcho {
+    pathNumbers: bigint[];
+    count: number;
+    signed?: number | null;
+    unsigned?: number | null;
+    wide?: bigint | null;
+    flag?: boolean | null;
+    visibility?: SampleVisibility | null;
+    text?: string | null;
+    filterName?: string | null;
+    numbers?: bigint[] | null;
+    unsignedNumbers?: number[] | null;
+    texts?: string[] | null;
+    defaulted?: string[] | null;
+    headerNumber?: number | null;
+    headerText?: string | null;
+    headerNumbers?: bigint[] | null;
+    headerTexts?: string[] | null;
+    cookieNumber?: number | null;
+    cookieNumbers?: bigint[] | null;
+}
+
+export const ValueEchoWireSchema = lazySchema(() => z.object({
+    "path_numbers": z.array(z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n))),
+    "count": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "signed": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)).nullable().optional(),
+    "unsigned": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, 0n, 4294967295n)).nullable().optional(),
+    "wide": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, 0n, 18446744073709551615n)).nullable().optional(),
+    "flag": z.boolean().nullable().optional(),
+    "visibility": SampleVisibilityWireSchema().nullable().optional(),
+    "text": z.string().nullable().optional(),
+    "filter_name": z.string().nullable().optional(),
+    "numbers": z.array(z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n))).nullable().optional(),
+    "unsigned_numbers": z.array(z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, 0n, 4294967295n))).nullable().optional(),
+    "texts": z.array(z.string()).nullable().optional(),
+    "defaulted": z.array(z.string()).nullable().optional(),
+    "header_number": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)).nullable().optional(),
+    "header_text": z.string().nullable().optional(),
+    "header_numbers": z.array(z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n))).nullable().optional(),
+    "header_texts": z.array(z.string()).nullable().optional(),
+    "cookie_number": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)).nullable().optional(),
+    "cookie_numbers": z.array(z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n))).nullable().optional(),
+}));
+
+export function decodeValueEcho(value: unknown): ValueEcho {
+    return decodeValidatedValueEcho(ValueEchoWireSchema().parse(value));
+}
+
+/** Decodes a value that `ValueEchoWireSchema` has already parsed. */
+export function decodeValidatedValueEcho(value: unknown): ValueEcho {
+    const object = value as Record<string, unknown>;
+    return {
+        pathNumbers: (object["path_numbers"] as unknown[]).map((item) => item as bigint),
+        count: object["count"] as number,
+        signed: (object["signed"] == null ? object["signed"] : object["signed"] as number),
+        unsigned: (object["unsigned"] == null ? object["unsigned"] : object["unsigned"] as number),
+        wide: (object["wide"] == null ? object["wide"] : object["wide"] as bigint),
+        flag: (object["flag"] == null ? object["flag"] : object["flag"] as boolean),
+        visibility: (object["visibility"] == null ? object["visibility"] : object["visibility"] as SampleVisibility),
+        text: (object["text"] == null ? object["text"] : object["text"] as string),
+        filterName: (object["filter_name"] == null ? object["filter_name"] : object["filter_name"] as string),
+        numbers: (object["numbers"] == null ? object["numbers"] : (object["numbers"] as unknown[]).map((item) => item as bigint)),
+        unsignedNumbers: (object["unsigned_numbers"] == null ? object["unsigned_numbers"] : (object["unsigned_numbers"] as unknown[]).map((item) => item as number)),
+        texts: (object["texts"] == null ? object["texts"] : (object["texts"] as unknown[]).map((item) => item as string)),
+        defaulted: (object["defaulted"] == null ? object["defaulted"] : (object["defaulted"] as unknown[]).map((item) => item as string)),
+        headerNumber: (object["header_number"] == null ? object["header_number"] : object["header_number"] as number),
+        headerText: (object["header_text"] == null ? object["header_text"] : object["header_text"] as string),
+        headerNumbers: (object["header_numbers"] == null ? object["header_numbers"] : (object["header_numbers"] as unknown[]).map((item) => item as bigint)),
+        headerTexts: (object["header_texts"] == null ? object["header_texts"] : (object["header_texts"] as unknown[]).map((item) => item as string)),
+        cookieNumber: (object["cookie_number"] == null ? object["cookie_number"] : object["cookie_number"] as number),
+        cookieNumbers: (object["cookie_numbers"] == null ? object["cookie_numbers"] : (object["cookie_numbers"] as unknown[]).map((item) => item as bigint)),
+    };
+}
+
+export function encodeValueEcho(value: ValueEcho): unknown {
+    return ValueEchoWireSchema().parse(encodeUnvalidatedValueEcho(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ValueEchoWireSchema`. */
+export function encodeUnvalidatedValueEcho(value: ValueEcho): Record<string, unknown> {
+    return {
+        "path_numbers": value.pathNumbers.map((item) => item),
+        "count": value.count,
+        "signed": (value.signed == null ? value.signed : value.signed),
+        "unsigned": (value.unsigned == null ? value.unsigned : value.unsigned),
+        "wide": (value.wide == null ? value.wide : value.wide),
+        "flag": (value.flag == null ? value.flag : value.flag),
+        "visibility": (value.visibility == null ? value.visibility : value.visibility),
+        "text": (value.text == null ? value.text : value.text),
+        "filter_name": (value.filterName == null ? value.filterName : value.filterName),
+        "numbers": (value.numbers == null ? value.numbers : value.numbers.map((item) => item)),
+        "unsigned_numbers": (value.unsignedNumbers == null ? value.unsignedNumbers : value.unsignedNumbers.map((item) => item)),
+        "texts": (value.texts == null ? value.texts : value.texts.map((item) => item)),
+        "defaulted": (value.defaulted == null ? value.defaulted : value.defaulted.map((item) => item)),
+        "header_number": (value.headerNumber == null ? value.headerNumber : value.headerNumber),
+        "header_text": (value.headerText == null ? value.headerText : value.headerText),
+        "header_numbers": (value.headerNumbers == null ? value.headerNumbers : value.headerNumbers.map((item) => item)),
+        "header_texts": (value.headerTexts == null ? value.headerTexts : value.headerTexts.map((item) => item)),
+        "cookie_number": (value.cookieNumber == null ? value.cookieNumber : value.cookieNumber),
+        "cookie_numbers": (value.cookieNumbers == null ? value.cookieNumbers : value.cookieNumbers.map((item) => item)),
+    };
+}
+
 export interface User {
     firstName: string;
     lastName: string;

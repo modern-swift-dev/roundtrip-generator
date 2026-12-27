@@ -11,6 +11,7 @@ import com.example.api.admin.role.models.PatchedRole
 import com.example.api.admin.role.models.Role
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.serialization.serializer
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -25,11 +26,19 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @RestController
 class AdminRoleController(
     private val service: AdminRoleService,
 ) {
+    private fun <T> badRequestOnParse(block: () -> T): T =
+        try {
+            block()
+        } catch (exception: Exception) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, exception.message, exception)
+        }
+
     @PostMapping("/role", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun create(
         servletRequest: HttpServletRequest,
@@ -47,13 +56,13 @@ class AdminRoleController(
     @PutMapping("/role/{role_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun update(
         servletRequest: HttpServletRequest,
-        @PathVariable("role_id") roleId: Long,
+        @PathVariable("role_id") roleId: String,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminRoleUpdateRequest(
-                roleId = roleId,
+                roleId = this.badRequestOnParse { roleId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<Role>(), body, servletRequest),
             )
         val serviceResponse = service.update(serviceRequest)
@@ -63,13 +72,13 @@ class AdminRoleController(
     @PatchMapping("/role/{role_id}", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun patch(
         servletRequest: HttpServletRequest,
-        @PathVariable("role_id") roleId: Long,
+        @PathVariable("role_id") roleId: String,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminRolePatchRequest(
-                roleId = roleId,
+                roleId = this.badRequestOnParse { roleId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<PatchedRole>(), body, servletRequest),
             )
         val serviceResponse = service.patch(serviceRequest)
@@ -79,12 +88,12 @@ class AdminRoleController(
     @DeleteMapping("/role/{role_id}")
     suspend fun delete(
         servletRequest: HttpServletRequest,
-        @PathVariable("role_id") roleId: Long,
+        @PathVariable("role_id") roleId: String,
     ): ResponseEntity<Unit> {
 
         val serviceRequest =
             AdminRoleDeleteRequest(
-                roleId = roleId,
+                roleId = this.badRequestOnParse { roleId.toLong() },
             )
         val serviceResponse = service.delete(serviceRequest)
         return GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = setOf(200, 204, 205))
@@ -107,12 +116,12 @@ class AdminRoleController(
     @GetMapping("/role/{role_id}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun `get`(
         servletRequest: HttpServletRequest,
-        @PathVariable("role_id") roleId: Long,
+        @PathVariable("role_id") roleId: String,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             AdminRoleGetRequest(
-                roleId = roleId,
+                roleId = this.badRequestOnParse { roleId.toLong() },
             )
         val serviceResponse = service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedRole>(), validStatusCodes = setOf(200))

@@ -699,7 +699,7 @@ import Testing
             },
         )
 
-        #expect(controller.contents.contains("let apiKey = (GeneratedRequestValueParser.optionalString(req.query[String.self, at: \"api_key\"])) ?? \"demo\""))
+        #expect(controller.contents.contains("let apiKey = (try GeneratedRequestValueParser.optionalString(requestQuery.value(\"api_key\"))) ?? \"demo\""))
     }
 
     @Test func `generated runtime uses string dates and shared wrapper shapes`() throws {
@@ -1069,7 +1069,7 @@ import Testing
             },
         )
 
-        #expect(controller.contents.contains("let serviceResponseValue = try GeneratedRequestValueParser.requiredString(req.query[String.self, at: \"service_response\"], name: \"service_response\")"))
+        #expect(controller.contents.contains("let serviceResponseValue = try GeneratedRequestValueParser.requiredString(requestQuery.value(\"service_response\"), name: \"service_response\")"))
         #expect(controller.contents.contains("let securityRequestValue = try GeneratedRequestValueParser.requiredString(requestHeaders[\"security_request\"], name: \"security_request\")"))
         #expect(controller.contents.contains("let requestHeadersValue = try GeneratedRequestValueParser.requiredString(requestHeaders.cookies[\"request_headers\"], name: \"request_headers\")"))
         #expect(controller.contents.contains("serviceResponse: serviceResponseValue"))
@@ -1113,11 +1113,11 @@ import Testing
 
         #expect(request.contents.contains("public var from: Date"))
         #expect(request.contents.contains("public var to: Date?"))
-        #expect(controller.contents.contains("try GeneratedRequestValueParser.requiredDateOnly(req.query[String.self, at: \"from\"], name: \"from\")"))
-        #expect(controller.contents.contains("try GeneratedRequestValueParser.optionalDateOnly(req.query[String.self, at: \"to\"], name: \"to\")"))
-        #expect(controller.contents.contains("try GeneratedRequestValueParser.requiredDate(req.query[String.self, at: \"created_after\"], name: \"created_after\")"))
-        #expect(controller.contents.contains("try GeneratedRequestValueParser.requiredTime(req.query[String.self, at: \"starts_at\"], name: \"starts_at\")"))
-        #expect(controller.contents.contains("try GeneratedRequestValueParser.optionalTime(req.query[String.self, at: \"ends_at\"], name: \"ends_at\")"))
+        #expect(controller.contents.contains("try GeneratedRequestValueParser.requiredDateOnly(requestQuery.value(\"from\"), name: \"from\")"))
+        #expect(controller.contents.contains("try GeneratedRequestValueParser.optionalDateOnly(requestQuery.value(\"to\"), name: \"to\")"))
+        #expect(controller.contents.contains("try GeneratedRequestValueParser.requiredDate(requestQuery.value(\"created_after\"), name: \"created_after\")"))
+        #expect(controller.contents.contains("try GeneratedRequestValueParser.requiredTime(requestQuery.value(\"starts_at\"), name: \"starts_at\")"))
+        #expect(controller.contents.contains("try GeneratedRequestValueParser.optionalTime(requestQuery.value(\"ends_at\"), name: \"ends_at\")"))
         let runtime = try #require(files.first {
             $0.relativePath == "Sources/App/Generated/Runtime/VaporApiRuntime.generated.swift"
         })

@@ -2,6 +2,8 @@ package com.example.api
 
 import com.example.api.catalog.products.CatalogProductsApiService
 import com.example.api.catalog.products.GetOperation
+import com.example.api.showcase.parameters.EchoValuesOperation
+import com.example.api.showcase.parameters.ShowcaseParametersApiService
 import com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
@@ -106,6 +108,38 @@ class RequestTargetTest {
     fun cookiesMayBeEmptyOrDots() {
         assertEquals("a=; b=.; c=..", mapOf("a" to "", "b" to ".", "c" to "..").toCookieHeader())
     }
+
+    @Test
+    fun emptyArraysAreSent() =
+        withServers { client, api, _ ->
+            val request =
+                EchoValuesOperation.Request(
+                    pathNumbers = listOf(1),
+                    count = 1,
+                    numbers = emptyList(),
+                    defaulted = emptyList(),
+                    headerTexts = emptyList(),
+                    cookieNumbers = emptyList(),
+                )
+            runCatching { ShowcaseParametersApiService(client).echoValues(request) }
+
+            val sent = api.requests.single()
+            assertEquals("/api/v1/showcase/parameters/values/1?count=1&numbers=&defaulted=", sent.uri)
+            assertEquals("", sent.header("X-Texts"))
+            assertEquals("cookie_numbers=", sent.header("Cookie"))
+            assertNull(sent.header("X-Numbers"))
+        }
+
+    @Test
+    fun headerValuesThatAreNotPrintableAsciiAreRefused() =
+        withServers { client, api, _ ->
+            for (value in listOf("é", "日本", "a\r\nX-Other: b", "\u007f")) {
+                val request = EchoValuesOperation.Request(pathNumbers = listOf(1), count = 1, headerText = value)
+                val error = assertFailsWith<ApiError.InvalidHeaderValue> { ShowcaseParametersApiService(client).echoValues(request) }
+                assertEquals("X-Text", error.name)
+            }
+            assertEquals(0, api.requests.size)
+        }
 
     private class NextPage(
         val next: String,

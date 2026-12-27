@@ -35,6 +35,7 @@ struct SwiftVaporRuntimeEmitter {
                     DeclSyntax(generatedSecurityMiddleware),
                     DeclSyntax(allowAllGeneratedSecurityMiddleware),
                     DeclSyntax(generatedRequestHeaders),
+                    DeclSyntax(generatedRequestQuery),
                     DeclSyntax(generatedSecurityRequest),
                     DeclSyntax(generatedBodyReader),
                     DeclSyntax(generatedMultipartPart),
@@ -950,6 +951,53 @@ struct SwiftVaporRuntimeEmitter {
         }
     }
 
+    private var generatedRequestQuery: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedRequestQuery") {
+            try StructDeclSyntax(
+                """
+                /// The query parameters of a request, by their exact names. `Request.query` would read `filter[name]` as a
+                /// `name` nested in `filter`.
+                struct GeneratedRequestQuery
+                """,
+            ) {
+                try VariableDeclSyntax("private var encodedValues: [String: [String]] = [:]")
+                try InitializerDeclSyntax(
+                    """
+                    init(request: Request) {
+                        for pair in (request.url.query ?? "").split(separator: "&") {
+                            let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+                            if let name = Self.decode(parts[0]) {
+                                encodedValues[name, default: []].append(parts.count == 2 ? parts[1] : "")
+                            }
+                        }
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// The value of a parameter. The values of a repeated parameter are joined with a comma.
+                    func value(_ name: String) throws -> String? {
+                        try encodedValues[name]?.map { encoded in
+                            guard let value = Self.decode(encoded) else {
+                                throw Abort(.badRequest, reason: "Invalid parameter: \\(name)")
+                            }
+                            return value
+                        }
+                        .joined(separator: ",")
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    private static func decode(_ text: String) -> String? {
+                        text.replacingOccurrences(of: "+", with: " ").removingPercentEncoding
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
     private var generatedSecurityRequest: StructDeclSyntax {
         SwiftGeneratedSyntax.parse("runtime generatedSecurityRequest") {
             try StructDeclSyntax("public struct GeneratedSecurityRequest: Sendable") {
@@ -1221,7 +1269,7 @@ struct SwiftVaporRuntimeEmitter {
                 try FunctionDeclSyntax(
                     """
                     public static func optionalArray<T: LosslessStringConvertible>(_ value: String?, name: String, as type: T.Type) throws -> [T]? {
-                        guard let value, !value.isEmpty else {
+                        guard let value else {
                             return nil
                         }
                         return try requiredArray(value, name: name, as: type)
@@ -1238,10 +1286,7 @@ struct SwiftVaporRuntimeEmitter {
                 try FunctionDeclSyntax(
                     """
                     public static func optionalStringArray(_ value: String?) -> [String]? {
-                        guard let value, !value.isEmpty else {
-                            return nil
-                        }
-                        return value.split(separator: ",").map(String.init)
+                        value.map(items)
                     }
                     """,
                 )
@@ -1357,7 +1402,7 @@ struct SwiftVaporRuntimeEmitter {
                 try FunctionDeclSyntax(
                     """
                     public static func optionalStringRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T]? where T.RawValue == String {
-                        guard let value, !value.isEmpty else {
+                        guard let value else {
                             return nil
                         }
                         return try requiredStringRawEnumArray(value, name: name, as: type)
@@ -1399,7 +1444,7 @@ struct SwiftVaporRuntimeEmitter {
                 try FunctionDeclSyntax(
                     """
                     public static func optionalIntRawEnumArray<T: RawRepresentable>(_ value: String?, name: String, as type: T.Type) throws -> [T]? where T.RawValue == Int {
-                        guard let value, !value.isEmpty else {
+                        guard let value else {
                             return nil
                         }
                         return try requiredIntRawEnumArray(value, name: name, as: type)
@@ -1412,10 +1457,15 @@ struct SwiftVaporRuntimeEmitter {
                         guard let value else {
                             throw Abort(.badRequest, reason: "Missing parameter: \\(name)")
                         }
-                        if value.isEmpty {
-                            return []
-                        }
-                        return value.split(separator: ",").map(String.init)
+                        return items(value)
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    /// The comma-separated items of an array, without the spaces and tabs around them. Empty items are ignored.
+                    private static func items(_ value: String) -> [String] {
+                        value.split(separator: ",").map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \\t")) }.filter { !$0.isEmpty }
                     }
                     """,
                 )

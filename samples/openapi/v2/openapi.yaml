@@ -1116,6 +1116,179 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DateEcho"
+  "/showcase/parameters/values/{path_numbers}":
+    get:
+      operationId: "ShowcaseParametersEchoValues"
+      summary: "EchoValues"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        - {}
+      parameters:
+        -
+          name: "path_numbers"
+          in: "path"
+          required: true
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+        -
+          name: "count"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+        -
+          name: "signed"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+        -
+          name: "unsigned"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: 0
+        -
+          name: "wide"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int64"
+            minimum: 0
+        -
+          name: "flag"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+        -
+          name: "visibility"
+          in: "query"
+          required: false
+          schema:
+            $ref: "#/components/schemas/SampleVisibility"
+        -
+          name: "text"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "filter[name]"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "numbers"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+        -
+          name: "unsigned_numbers"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int32"
+              minimum: 0
+        -
+          name: "texts"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+        -
+          name: "defaulted"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+            default:
+              - "a"
+              - "b"
+        -
+          name: "X-Number"
+          in: "header"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+        -
+          name: "X-Text"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "X-Numbers"
+          in: "header"
+          required: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+        -
+          name: "X-Texts"
+          in: "header"
+          required: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+        -
+          name: "cookie_number"
+          in: "cookie"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+        -
+          name: "cookie_numbers"
+          in: "cookie"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValueEcho"
   "/showcase/rooms/{room_id}/chat":
     get:
       operationId: "ShowcaseWebSocketsChat"
@@ -2450,6 +2623,149 @@ components:
             format: "date-time"
       required:
         - "dates"
+    ValueEcho:
+      type: "object"
+      properties:
+        path_numbers:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+        count:
+          type: "integer"
+          format: "int32"
+        signed:
+          anyOf:
+            -
+              type: "integer"
+              format: "int32"
+            -
+              type: "null"
+        unsigned:
+          anyOf:
+            -
+              type: "integer"
+              format: "int32"
+              minimum: 0
+            -
+              type: "null"
+        wide:
+          anyOf:
+            -
+              type: "integer"
+              format: "int64"
+              minimum: 0
+            -
+              type: "null"
+        flag:
+          anyOf:
+            -
+              type: "boolean"
+              default: false
+            -
+              type: "null"
+        visibility:
+          anyOf:
+            -
+              $ref: "#/components/schemas/SampleVisibility"
+            -
+              type: "null"
+        text:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        filter_name:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+            -
+              type: "null"
+        unsigned_numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "int32"
+                minimum: 0
+            -
+              type: "null"
+        texts:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "string"
+            -
+              type: "null"
+        defaulted:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "string"
+            -
+              type: "null"
+        header_number:
+          anyOf:
+            -
+              type: "integer"
+              format: "int32"
+            -
+              type: "null"
+        header_text:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        header_numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+            -
+              type: "null"
+        header_texts:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "string"
+            -
+              type: "null"
+        cookie_number:
+          anyOf:
+            -
+              type: "integer"
+              format: "int32"
+            -
+              type: "null"
+        cookie_numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+            -
+              type: "null"
+      required:
+        - "path_numbers"
+        - "count"
     ApiMeta:
       type: "object"
       properties:

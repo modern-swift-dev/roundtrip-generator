@@ -561,18 +561,6 @@ struct KotlinAndroidOperationEmitter {
             return "values[\(key)] = \(value)"
         }
 
-        if parameter.dataType.isKotlinOperationCollection {
-            let itemValue = parameter.dataType.kotlinOperationFormValueExpression("it")
-            return Block {
-                "\(propertyName)?.takeIf { it.isNotEmpty() }?.let {"
-                Indentation {
-                    "values[\(key)] = \(itemValue)"
-                }
-                "}"
-            }
-            .toString()
-        }
-
         return "\(propertyName)?.let { values[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
     }
 

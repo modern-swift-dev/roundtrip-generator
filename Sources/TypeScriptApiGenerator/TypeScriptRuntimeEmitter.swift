@@ -96,6 +96,11 @@ struct TypeScriptRuntimeEmitter {
                 return new ApiError("Invalid URL");
             }
 
+            /** A header value that is not printable ASCII, which servers would not all read as it was sent. */
+            static invalidHeaderValue(name: string): ApiError {
+                return new ApiError(`The value of the header ${name} is not printable ASCII`);
+            }
+
             static missingApiKey(): ApiError {
                 return new ApiError("Missing API key");
             }
@@ -227,19 +232,23 @@ struct TypeScriptRuntimeEmitter {
             ): Promise<MessageChannel<ClientMessage, ServerMessage>> {
                 const url = new URL(buildUrl(request.path, this.baseUrl, request.queryParameters ?? {}));
                 url.protocol = url.protocol === "https:" ? "wss:" : url.protocol === "http:" ? "ws:" : url.protocol;
-                const headers: Record<string, string> = {
-                    ...(await resolveHeaders(this.defaultHeaders)),
-                    ...(request.headers ?? {})
-                };
+                const headers = await this.requestHeaders(request);
                 return connectMessageChannel(url.toString(), headers, encode, decode, this.messageChannelLimits, signal);
+            }
+
+            private async requestHeaders(request: ApiRequest): Promise<Record<string, string>> {
+                const headers = { ...(await resolveHeaders(this.defaultHeaders)), ...(request.headers ?? {}) };
+                for (const [name, value] of Object.entries(headers)) {
+                    if (!/^[\\t\\x20-\\x7e]*$/.test(value)) {
+                        throw ApiError.invalidHeaderValue(name);
+                    }
+                }
+                return headers;
             }
 
             private async fetch(request: ApiRequest, signal?: AbortSignal): Promise<Response> {
                 const url = buildUrl(request.path, this.baseUrl, request.queryParameters ?? {});
-                const headers: Record<string, string> = {
-                    ...(await resolveHeaders(this.defaultHeaders)),
-                    ...(request.headers ?? {})
-                };
+                const headers = await this.requestHeaders(request);
                 if (request.accept && !hasHeader(headers, "accept")) {
                     headers.Accept = request.accept;
                 }
@@ -399,9 +408,7 @@ struct TypeScriptRuntimeEmitter {
                 return;
             }
             if (Array.isArray(value)) {
-                if (value.length > 0) {
-                    values[key] = value.map(encodeFormValue).join(",");
-                }
+                values[key] = value.map(encodeFormValue).join(",");
                 return;
             }
             values[key] = encodeFormValue(value);

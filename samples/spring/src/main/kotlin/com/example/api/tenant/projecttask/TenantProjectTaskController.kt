@@ -16,6 +16,7 @@ import com.example.api.tenant.projecttask.models.PatchedTask
 import com.example.api.tenant.projecttask.models.Task
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.serialization.serializer
+import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.CookieValue
@@ -30,12 +31,20 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
+import org.springframework.web.server.ResponseStatusException
 
 @RestController
 class TenantProjectTaskController(
     private val service: TenantProjectTaskService,
     private val security: GeneratedSecurityMiddleware,
 ) {
+    private fun <T> badRequestOnParse(block: () -> T): T =
+        try {
+            block()
+        } catch (exception: Exception) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, exception.message, exception)
+        }
+
     @PostMapping("/project/{project_id}/task", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun create(
         servletRequest: HttpServletRequest,
@@ -83,14 +92,14 @@ class TenantProjectTaskController(
         servletRequest: HttpServletRequest,
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
-        @RequestParam("done", required = false) done: Boolean? = null,
+        @RequestParam("done", required = false) done: String? = null,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
             TenantProjectTaskListRequest(
                 tenantId = tenantId,
                 projectId = projectId,
-                done = done,
+                done = done?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } },
             )
         val serviceResponse = service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedTask>>(), validStatusCodes = setOf(200))
@@ -125,7 +134,7 @@ class TenantProjectTaskController(
         @RequestHeader("X-Tenant-Id") tenantId: String,
         @PathVariable("project_id") projectId: String,
         @PathVariable("task_id") taskId: String,
-        @RequestParam("notify", required = false) notify: Boolean = true,
+        @RequestParam("notify", required = false) notify: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
@@ -135,7 +144,7 @@ class TenantProjectTaskController(
                 tenantId = tenantId,
                 projectId = projectId,
                 taskId = taskId,
-                notify = notify,
+                notify = notify?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: true,
                 apiKey = apiKey,
                 body = GeneratedJson.decodeBody(serializer<CompleteTaskRequest>(), body, servletRequest),
             )

@@ -71,9 +71,7 @@ public extension ShowcaseWebSocketsApi {
                     if !hasExplicitAccept {
                         request.accept(mimeType: "*/*")
                     }
-                for (key, value) in httpHeaders {
-                    request.addHeader(value, name: key)
-                }
+                try request.addHeaders(httpHeaders)
 
 
                     return request
