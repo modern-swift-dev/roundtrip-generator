@@ -687,12 +687,23 @@ public struct KotlinSpringBootApiPackageGenerator {
             contents: KotlinSpringBootFileEmitter.render(
                 packageName: options.basePackage,
                 imports: [
+                    "org.apache.tomcat.util.buf.EncodedSolidusHandling",
                     "org.springframework.boot.autoconfigure.SpringBootApplication",
-                    "org.springframework.boot.runApplication"
+                    "org.springframework.boot.runApplication",
+                    "org.springframework.boot.tomcat.TomcatConnectorCustomizer",
+                    "org.springframework.context.annotation.Bean"
                 ],
                 body: """
                 @SpringBootApplication
-                class \(applicationTypeName)
+                class \(applicationTypeName) {
+                    /** Lets path parameters contain an encoded `/` or `\\`, which Tomcat refuses by default. */
+                    @Bean
+                    fun encodedSlashesInPaths() =
+                        TomcatConnectorCustomizer { connector ->
+                            connector.encodedSolidusHandling = EncodedSolidusHandling.PASS_THROUGH.value
+                            connector.encodedReverseSolidusHandling = EncodedSolidusHandling.PASS_THROUGH.value
+                        }
+                }
 
                 fun main(args: Array<String>) {
                     runApplication<\(applicationTypeName)>(*args)

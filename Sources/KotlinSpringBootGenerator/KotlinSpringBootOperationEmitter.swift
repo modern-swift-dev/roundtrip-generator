@@ -425,7 +425,7 @@ struct KotlinSpringBootOperationEmitter {
             conversion.map { "GeneratedHandshakeRequest.parse(\(name)) { \($0.replacingOccurrences(of: "$0", with: value)) }" } ?? value
         }
         if parameter.location == .path {
-            return parse("servletRequest.pathVariable(\(name))")
+            return parse("servletRequest.pathVariable(\(name))\(isArray ? ".split(',')" : "")")
         }
         let raw = switch (parameter.location, isArray) {
             case (.header, false):
@@ -864,9 +864,33 @@ struct KotlinSpringBootOperationEmitter {
                 return nullable
                     ? "\(propertyName)?.let { \(parseBadRequestExpression("LocalTime.parse(it)")) }"
                     : parseBadRequestExpression("LocalTime.parse(\(propertyName))")
+            case .uint,
+                 .uint32:
+                return unsignedValueExpression("toUInt()", propertyName: propertyName, nullable: nullable)
+            case .uint16:
+                return unsignedValueExpression("toUShort()", propertyName: propertyName, nullable: nullable)
+            case .uint64:
+                return unsignedValueExpression("toULong()", propertyName: propertyName, nullable: nullable)
+            case .uintArray,
+                 .uint32Array:
+                return unsignedArrayExpression("toUInt()", propertyName: propertyName, nullable: nullable)
+            case .uint16Array:
+                return unsignedArrayExpression("toUShort()", propertyName: propertyName, nullable: nullable)
+            case .uint64Array:
+                return unsignedArrayExpression("toULong()", propertyName: propertyName, nullable: nullable)
             default:
                 return propertyName
         }
+    }
+
+    private func unsignedValueExpression(_ conversion: String, propertyName: String, nullable: Bool) -> String {
+        nullable
+            ? "\(propertyName)?.let { \(parseBadRequestExpression("it.\(conversion)")) }"
+            : parseBadRequestExpression("\(propertyName).\(conversion)")
+    }
+
+    private func unsignedArrayExpression(_ conversion: String, propertyName: String, nullable: Bool) -> String {
+        "\(propertyName)\(nullable ? "?" : "").map { \(parseBadRequestExpression("it.\(conversion)")) }"
     }
 
     private func parseBadRequestExpression(_ expression: String) -> String {
@@ -1211,7 +1235,15 @@ private extension ApiParameter.DataType {
                  .intEnumArray,
                  .dateTime,
                  .date,
-                 .time:
+                 .time,
+                 .uint,
+                 .uintArray,
+                 .uint16,
+                 .uint16Array,
+                 .uint32,
+                 .uint32Array,
+                 .uint64,
+                 .uint64Array:
                 true
             default:
                 false

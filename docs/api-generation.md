@@ -1274,6 +1274,27 @@ For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOption
 - Implement generated service interfaces in hand-written code outside generated paths, as Spring beans. Until you do, a generated `NotImplemented…` `@Fallback` bean answers that service's operations with `501`.
 - Keep package names stable; generated imports are derived from `basePackage`.
 - Use JDK 25, as generated projects do. Event streams and message channels need virtual threads, which do not compile before JDK 21 and can still hold a platform thread while a send blocks before JDK 24.
+- Let path parameters contain slashes, as described [below](#slashes-in-spring-boot-path-parameters).
+
+### Slashes in Spring Boot path parameters
+
+Clients send a `/` or `\` inside a path parameter as `%2F` or `%5C`. Tomcat answers such a request with its own `400` page unless its connector lets them through. The generated application entry point configures that. An application with its own entry point has to do it itself, or operations and message channels never receive those values:
+
+```kotlin
+@Configuration
+class EncodedSlashes {
+    @Bean
+    fun encodedSlashesInPaths() =
+        TomcatConnectorCustomizer { connector ->
+            connector.encodedSolidusHandling = EncodedSolidusHandling.PASS_THROUGH.value
+            connector.encodedReverseSolidusHandling = EncodedSolidusHandling.PASS_THROUGH.value
+        }
+}
+```
+
+`TomcatConnectorCustomizer` is in `org.springframework.boot.tomcat`, and `EncodedSolidusHandling` in `org.apache.tomcat.util.buf`. Use `PASS_THROUGH` rather than `DECODE`, so that an encoded slash never separates path segments. The setting applies to every path of the application.
+
+Spring Security's firewall also refuses these requests by default. If you use it, declare a `StrictHttpFirewall` bean with `setAllowUrlEncodedSlash(true)` and `setAllowBackSlash(true)`. A proxy in front of the application must forward the path without decoding it.
 
 ### Spring Boot JSON bodies
 
@@ -1420,7 +1441,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/swift-client-tests`: hand-written HTTP and WebSocket tests of the Swift client sample (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
-- `samples/spring`: Kotlin Spring Boot server project. Its `com.example.wire` package is a second contract, `samples/cli/src/SpringWire.swift`, that only the tests serve: they send every kind of value to it and compare the raw HTTP exchange.
+- `samples/spring`: Kotlin Spring Boot server project. Its `com.example.wire` package is a second contract, `samples/cli/src/SpringWire.swift`, that only the tests serve: they send every kind of body and parameter value to it and compare the raw HTTP exchange.
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
 - `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
@@ -1430,6 +1451,12 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Spring Boot accepts every valid parameter value
+
+Generated Spring Boot controllers now accept the whole range of unsigned integer parameters, alone and in arrays, and answer `400` to negative and too large values. Before, arrays got a `500`, the upper half of the range got a `400`, and `-1` reached the service as the largest value.
+
+The generated application entry point now lets path parameters contain an encoded `/` or `\`. If your application has its own entry point, add the setup in [Slashes in Spring Boot path parameters](#slashes-in-spring-boot-path-parameters).
 
 ### Spring Boot controllers read and write JSON bodies themselves
 

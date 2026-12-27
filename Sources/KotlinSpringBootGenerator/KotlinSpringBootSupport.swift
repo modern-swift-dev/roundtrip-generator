@@ -1269,6 +1269,17 @@ extension ApiParameter.DataType {
                  .date,
                  .time:
                 .init("String")
+            // Spring would bind an unsigned type as the signed type it is compiled to.
+            case .uint,
+                 .uint16,
+                 .uint32,
+                 .uint64:
+                .init("String")
+            case .uintArray,
+                 .uint16Array,
+                 .uint32Array,
+                 .uint64Array:
+                .init("List<String>")
             default:
                 kotlinSpringBootTypeName(options: options)
         }
@@ -1288,6 +1299,22 @@ extension ApiParameter.DataType {
                 value.map(String.init)
             case let .intEnumArray(_, values):
                 values.map { kotlinSpringBootListLiteral($0.map(String.init)) }
+            case let .uint(value):
+                value.map { String($0).kotlinSpringBootStringLiteral }
+            case let .uint16(value):
+                value.map { String($0).kotlinSpringBootStringLiteral }
+            case let .uint32(value):
+                value.map { String($0).kotlinSpringBootStringLiteral }
+            case let .uint64(value):
+                value.map { String($0).kotlinSpringBootStringLiteral }
+            case let .uintArray(values):
+                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
+            case let .uint16Array(values):
+                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
+            case let .uint32Array(values):
+                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
+            case let .uint64Array(values):
+                values.map { kotlinSpringBootListLiteral($0.map { String($0).kotlinSpringBootStringLiteral }) }
             default:
                 kotlinSpringBootDefaultValue(options: options)
         }
