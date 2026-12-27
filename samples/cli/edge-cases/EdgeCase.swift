@@ -1,0 +1,64 @@
+import Foundation
+import GeneratorModels
+
+/// An unusual but valid contract that every target must generate working code for, or refuse with a known error.
+///
+/// Each one is a static member in its own file in `Contracts`, named like the file.
+struct EdgeCase {
+    let package: ApiPackage
+    /// The targets whose output is compiled.
+    let targets: Set<Target>
+    /// The targets that must refuse the contract, each with a part of the expected error.
+    let refusals: [Target: String]
+
+    /// - Parameters:
+    ///   - package: The contract, with the `targetDirUrl` ``Foundation/URL/unused``.
+    ///   - targets: The targets the contract is for. Say in a comment why a target is left out.
+    ///   - refusals: The targets that must refuse the contract, whether or not `targets` has them, and a part of their error.
+    init(_ package: ApiPackage, targets: Set<Target> = Set(Target.allCases), refusals: [Target: String] = [:]) {
+        self.package = package
+        self.targets = targets.subtracting(refusals.keys)
+        self.refusals = refusals
+    }
+}
+
+extension URL {
+    /// The `targetDirUrl` of every contract. The harness does not use it.
+    static let unused = URL(fileURLWithPath: "/unused")
+}
+
+/// What a contract is generated for.
+enum Target: String, CaseIterable {
+    case swift
+    case vapor
+    case typescript
+    case express
+    case openapi
+}
+
+extension [Target: String] {
+    /// Every target must refuse the contract with this error.
+    static func everyTarget(_ error: String) -> Self {
+        Dictionary(uniqueKeysWithValues: Target.allCases.map { ($0, error) })
+    }
+}
+
+/// One contract generated for one target.
+struct Check: Hashable, CustomStringConvertible {
+    let contract: String
+    let target: Target
+
+    var description: String {
+        "\(contract) \(target)"
+    }
+
+    /// The Swift module of the generated code. Every contract has its own, so contracts cannot affect each other.
+    var moduleName: String {
+        "\(contract)_\(target)"
+    }
+
+    /// The directory of the generated files, relative to the output directory.
+    var path: String {
+        "\(target)/\(contract)"
+    }
+}

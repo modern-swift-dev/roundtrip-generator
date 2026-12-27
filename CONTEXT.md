@@ -67,3 +67,7 @@ _Avoid_: Private operation, hidden operation (and do not confuse with backend-on
 **Idempotency key**:
 A client-chosen value in an operation's `Idempotency-Key` request header. The server keeps the first response for each key, per user, and answers a repeat of the key with that stored response. The client generates one key per user intent and reuses it on every retry.
 _Avoid_: Request ID, deduplication token
+
+**Edge-case contract**:
+A small API contract with unusual but valid input, or input that targets must refuse. The repository generates and compiles each one for every target it applies to.
+_Avoid_: Sample (the samples show ordinary contracts, and their output is committed)

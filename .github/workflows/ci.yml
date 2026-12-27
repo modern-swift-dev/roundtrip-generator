@@ -41,6 +41,29 @@ jobs:
       - name: Test the generated Vapor sample
         run: swift test --package-path samples/swift-vapor-tests
 
+  edge-cases:
+    runs-on: ubuntu-latest
+    container: swift:6.4
+    strategy:
+      fail-fast: false
+      matrix:
+        targets: [swift vapor, typescript express openapi]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        if: contains(matrix.targets, 'typescript')
+        with:
+          node-version: '26'
+      - name: Restore the built dependencies
+        uses: actions/cache@v5
+        with:
+          path: |
+            samples/cli/.build
+            build/edge-cases/.build
+          key: edge-cases-${{ matrix.targets }}-${{ hashFiles('samples/*/Package.resolved') }}
+      - name: Generate and compile the edge-case contracts
+        run: swift run --package-path samples/cli edge-cases ${{ matrix.targets }}
+
   typescript-samples:
     runs-on: ubuntu-latest
     steps:

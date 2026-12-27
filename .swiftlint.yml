@@ -1,5 +1,6 @@
 excluded:
   - .build
+  - build
   - samples/swift-vapor/.build
   - samples/swift-vapor-tests/.build
   - samples/swift-client/.build
