@@ -29,25 +29,6 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
     public init(client: any RestClientProtocol) {
         self.client = client
     }
-    private struct NextPageRequest: URLRequestConvertible, Sendable {
-        let requestPath: URL
-        let httpHeaders: [String: String]
-
-        func buildRequest(baseUrl _: URL?, encoder _: JSONEncoder) throws -> URLRequest {
-            var request = try URLRequest(url: requestPath, queryParams: nil)
-            request.httpMethod = "GET"
-            let hasExplicitAccept = httpHeaders.keys.contains {
-                $0.lowercased() == "accept"
-            }
-            if !hasExplicitAccept {
-                request.accept(mimeType: "application/json")
-            }
-            for (key, value) in httpHeaders {
-                request.addHeader(value, name: key)
-            }
-            return request
-        }
-    }
     public func getNextPage(
         _ currentPage: FollowRuntimeUrlOperation.Response,
         request: FollowRuntimeUrlOperation.Request
@@ -59,10 +40,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
         guard let next = currentPage.next else {
             throw ApiError.invalidURL
         }
-        return try await client.execute(
-            request: NextPageRequest(requestPath: next, httpHeaders: adaptedRequest.httpHeaders),
-            validStatusCode: [200]
-        )
+        return try await client.nextPage(next, httpHeaders: adaptedRequest.httpHeaders, validStatusCode: [200])
     }
     public func getMatrix(request: GetMatrixOperation.Request) async throws -> ApiOperationResult<GetMatrixOperation.Response> {
         var adaptedRequest = request

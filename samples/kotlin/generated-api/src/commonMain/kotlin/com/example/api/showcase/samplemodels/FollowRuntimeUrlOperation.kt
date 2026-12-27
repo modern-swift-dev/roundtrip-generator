@@ -7,6 +7,7 @@ import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.toApiFormValue
+import com.example.api.toCookieHeader
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -14,6 +15,8 @@ import kotlin.native.ObjCName
 object FollowRuntimeUrlOperation {
     data class Request(
         val requestUrl: String,
+        val traceId: String? = null,
+        val sampleSession: String? = null,
         val apiKey: String? = null,
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
@@ -34,7 +37,11 @@ object FollowRuntimeUrlOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
+            traceId?.let { values["X-Trace-Id"] = it.toApiFormValue() }
             apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            val cookies = mutableMapOf<String, String>()
+            sampleSession?.let { cookies["sample_session"] = it.toApiFormValue() }
+            cookies.toCookieHeader()?.let { values["Cookie"] = it }
             return values
         }
     }

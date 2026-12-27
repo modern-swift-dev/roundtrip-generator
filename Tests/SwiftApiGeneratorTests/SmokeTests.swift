@@ -2453,9 +2453,8 @@ private func validate(operation: ApiOperation) throws {
             .swiftBodyCode(moduleName: "Tenant", imports: [])
             .toString()
 
-        #expect(output.contains("let httpHeaders: [String: String]"))
         #expect(output.contains("request: TenantTasksApi.ListOperation.Request"))
-        #expect(output.contains("request: NextPageRequest(requestPath: next, httpHeaders: request.httpHeaders)"))
+        #expect(output.contains("client.nextPage(next, httpHeaders: request.httpHeaders, validStatusCode: [200])"))
     }
 
     @Test func `secured paged results get next page adapts request before headers`() {
@@ -2478,7 +2477,7 @@ private func validate(operation: ApiOperation) throws {
         #expect(output.contains("var adaptedRequest = request"))
         #expect(output.contains("if adaptedRequest.apiKey.isEmpty"))
         #expect(output.contains("adaptedRequest.apiKey = try await client.requireApiKey()"))
-        #expect(output.contains("request: NextPageRequest(requestPath: next, httpHeaders: adaptedRequest.httpHeaders)"))
+        #expect(output.contains("client.nextPage(next, httpHeaders: adaptedRequest.httpHeaders, validStatusCode: [200])"))
     }
 
     @Test func `paged results get next page uses operation acceptable statuses`() {
@@ -2550,38 +2549,21 @@ private func validate(operation: ApiOperation) throws {
         #expect(output.contains("var adaptedRequest = request"))
         #expect(output.contains("if adaptedRequest.apiKey?.isEmpty != false"))
         #expect(output.contains("adaptedRequest.apiKey = await client.apiKey()"))
-        #expect(output.contains("request: NextPageRequest(requestPath: next, httpHeaders: adaptedRequest.httpHeaders)"))
+        #expect(output.contains("client.nextPage(next, httpHeaders: adaptedRequest.httpHeaders, validStatusCode: [200])"))
         #expect(!output.contains(".isNilOrEmpty"))
     }
 
-    @Test func `paged results next page request builds get request with headers`() {
-        let definition = ApiService(
-            name: "Tasks",
-            operations: [
-                ApiOperation.get(
-                    name: "list",
-                    path: .relative("/tasks"),
-                    security: .unsecured,
-                    parameters: [
-                        .header("X-Tenant-Id", .string(), propertyName: "tenantId")
-                    ],
-                    response: .genericReference(typeName: "PagedResults", genericTypes: [.string()]),
-                )
-            ],
-        )
+    @Test func `next page support is generated only for paged results`() throws {
+        func files(response: ApiTypeSchema) throws -> [String] {
+            let list = ApiOperation.get(name: "list", path: .relative("/tasks"), security: .unsecured, response: response)
+            let package = ApiPackage(name: "Tasks", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+                ApiModule(name: "Tenant", definitions: [ApiService(name: "Tasks", operations: [list])])
+            ])
+            return try ApiPackageGenerator(package: package).generatedFiles().map(\.relativePath)
+        }
 
-        let output = ApiServiceGenerator(definition: definition)
-            .swiftBodyCode(moduleName: "Tenant", imports: [])
-            .toString()
-
-        #expect(output.contains("var request = try URLRequest(url: requestPath, queryParams: nil)"))
-        #expect(output.contains("request.httpMethod = \"GET\""))
-        #expect(output.contains("let hasExplicitAccept = httpHeaders.keys.contains {"))
-        #expect(output.contains("$0.lowercased() == \"accept\""))
-        #expect(output.contains("if !hasExplicitAccept"))
-        #expect(output.contains("request.accept(mimeType: \"application/json\")"))
-        #expect(output.contains("for (key, value) in httpHeaders"))
-        #expect(output.contains("request.addHeader(value, name: key)"))
+        #expect(try files(response: .genericReference(typeName: "PagedResults", genericTypes: [.string()])).contains("NextPage.generated.swift"))
+        #expect(try !files(response: .string()).contains("NextPage.generated.swift"))
     }
 
     @Test func `unsecured paged results get next page uses empty headers when request has none`() {
@@ -2601,7 +2583,7 @@ private func validate(operation: ApiOperation) throws {
             .swiftBodyCode(moduleName: "Admin", imports: [])
             .toString()
 
-        #expect(output.contains("request: NextPageRequest(requestPath: next, httpHeaders: [:])"))
+        #expect(output.contains("client.nextPage(next, httpHeaders: [:], validStatusCode: [200])"))
     }
 
     @Test func `package generator writes api modules for referenced modules`() throws {

@@ -41,22 +41,27 @@ class RequestTargetTest {
     )
 
     @Test
-    fun relativeNextIsResolvedAgainstTheBaseUrl() =
-        withServers { client, api, foreign ->
-            for (next in listOf("/api/v1/items?page=2", "items?page=2", "?page=2", "${api.url}/other?page=2")) {
-                client.nextProjects(next)
-            }
+    fun relativeNextIsResolvedAgainstTheBaseUrl() {
+        for (basePath in listOf("", "/", "/api/v1", "/api/v1/")) {
+            withServers(basePath) { client, api, foreign ->
+                for (next in listOf("/other/items?page=2", "items?page=2", "?page=2", "../items?page=2")) {
+                    client.nextProjects(next)
+                }
 
-            assertEquals(
-                listOf("/api/v1/items?page=2", "/api/v1/items?page=2", "/api/v1/?page=2", "/other?page=2"),
-                api.requests.map { it.uri },
-            )
-            for (request in api.requests) {
-                assertEquals("tenant", request.header("X-Tenant-Id"))
-                assertEquals("default", request.header("X-Default"))
+                val directory = if (basePath.length > 1) "/api/v1/" else "/"
+                val parent = if (basePath.length > 1) "/api/" else "/"
+                assertEquals(
+                    listOf("/other/items?page=2", "${directory}items?page=2", "$directory?page=2", "${parent}items?page=2"),
+                    api.requests.map { it.uri },
+                )
+                for (request in api.requests) {
+                    assertEquals("tenant", request.header("X-Tenant-Id"))
+                    assertEquals("default", request.header("X-Default"))
+                }
+                assertEquals(0, foreign.requests.size)
             }
-            assertEquals(0, foreign.requests.size)
         }
+    }
 
     @Test
     fun credentialsFollowNextOnTheSameOriginOnly() =
@@ -115,8 +120,10 @@ class RequestTargetTest {
             ListOperation.Request(tenantId = "tenant", projectId = "p1"),
         )
 
-    private fun withServers(block: suspend (client: KtorRestClient, api: Server, foreign: Server) -> Unit) =
-        runBlocking {
+    private fun withServers(
+        basePath: String = "/api/v1",
+        block: suspend (client: KtorRestClient, api: Server, foreign: Server) -> Unit,
+    ) = runBlocking {
             withServer { api ->
                 withServer { foreign ->
                     val httpClient = HttpClient(OkHttp) { install(ContentNegotiation) { json() } }
@@ -124,7 +131,7 @@ class RequestTargetTest {
                         val client =
                             KtorRestClient(
                                 httpClient = httpClient,
-                                baseUrlProvider = { "${api.url}/api/v1" },
+                                baseUrlProvider = { api.url + basePath },
                                 apiKeyProvider = { "Bearer test" },
                                 defaultHttpHeaderProvider = { mapOf("X-Default" to "default") },
                             )

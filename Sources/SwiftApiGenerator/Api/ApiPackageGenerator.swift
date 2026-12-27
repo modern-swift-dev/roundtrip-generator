@@ -168,6 +168,9 @@ public struct ApiPackageGenerator {
         if usesWireValue {
             try JSONWireValueSupportGenerator().write(to: tempUrl)
         }
+        if operations.contains(where: \.returnsPagedResults) {
+            try NextPageSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
+        }
 
         if package.generateApiModules, !modulesWithDefinitions.isEmpty {
             try ApiPackageServiceGenerator(package: package).write(url: tempUrl)

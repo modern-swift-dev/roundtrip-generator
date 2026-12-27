@@ -68,6 +68,15 @@ let package = Package(
             ]
         ),
         .testTarget(
+            name: "NextPageClientTests",
+            dependencies: [
+                .product(name: "Api", package: "swift-client"),
+                .product(name: "RoundTrip", package: "roundtrip-swift"),
+                .product(name: "RoundTripREST", package: "roundtrip-swift"),
+                .product(name: "Vapor", package: "vapor")
+            ]
+        ),
+        .testTarget(
             name: "RequestURLTests",
             dependencies: [
                 .product(name: "Api", package: "swift-client"),

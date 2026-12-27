@@ -35,25 +35,6 @@ public final class TenantProjectTaskApi: TenantProjectTaskApiAsyncAwaitProtocol,
     public init(client: any RestClientProtocol) {
         self.client = client
     }
-    private struct NextPageRequest: URLRequestConvertible, Sendable {
-        let requestPath: URL
-        let httpHeaders: [String: String]
-
-        func buildRequest(baseUrl _: URL?, encoder _: JSONEncoder) throws -> URLRequest {
-            var request = try URLRequest(url: requestPath, queryParams: nil)
-            request.httpMethod = "GET"
-            let hasExplicitAccept = httpHeaders.keys.contains {
-                $0.lowercased() == "accept"
-            }
-            if !hasExplicitAccept {
-                request.accept(mimeType: "application/json")
-            }
-            for (key, value) in httpHeaders {
-                request.addHeader(value, name: key)
-            }
-            return request
-        }
-    }
     public func getNextPage(
         _ currentPage: ListOperation.Response,
         request: ListOperation.Request
@@ -61,10 +42,7 @@ public final class TenantProjectTaskApi: TenantProjectTaskApiAsyncAwaitProtocol,
         guard let next = currentPage.next else {
             throw ApiError.invalidURL
         }
-        return try await client.execute(
-            request: NextPageRequest(requestPath: next, httpHeaders: request.httpHeaders),
-            validStatusCode: [200]
-        )
+        return try await client.nextPage(next, httpHeaders: request.httpHeaders, validStatusCode: [200])
     }
     public func create(request: CreateOperation.Request) async throws -> ApiOperationResult<CreateOperation.Response> {
         return try await client.execute(

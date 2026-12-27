@@ -32,13 +32,7 @@ class RequestTargetTest {
                 }
             server.start()
         }
-        client =
-            createRestClient(
-                httpClient = httpClient,
-                baseUrlProvider = BaseUrlProvider { api.url("/api/v1").toString() },
-                apiKeyProvider = ApiKeyProvider { "Bearer test" },
-                defaultHttpHeaderProvider = DefaultHttpHeaderProvider { mapOf("X-Default" to "default") },
-            )
+        client = client(api.url("/api/v1").toString())
     }
 
     @After
@@ -52,23 +46,28 @@ class RequestTargetTest {
     @Test
     fun relativeNextIsResolvedAgainstTheBaseUrl() =
         runBlocking {
-            for (next in listOf(
-                "/api/v1/items?page=2",
-                "items?page=2",
-                "?page=2",
-                api.url("/other?page=2").toString(),
-            )) {
-                nextProjects(next)
-            }
+            for (basePath in listOf("", "/", "/api/v1", "/api/v1/")) {
+                val client = client(api.url("/").toString().removeSuffix("/") + basePath)
+                for (next in listOf("/other/items?page=2", "items?page=2", "?page=2", "../items?page=2")) {
+                    client.nextProjects(next)
+                }
 
-            val requests = api.received()
-            assertEquals(
-                listOf("/api/v1/items?page=2", "/api/v1/items?page=2", "/api/v1/?page=2", "/other?page=2"),
-                requests.map { it.path },
-            )
-            for (request in requests) {
-                assertEquals("tenant", request.getHeader("X-Tenant-Id"))
-                assertEquals("default", request.getHeader("X-Default"))
+                val directory = if (basePath.length > 1) "/api/v1/" else "/"
+                val parent = if (basePath.length > 1) "/api/" else "/"
+                val requests = List(4) { api.takeRequest() }
+                assertEquals(
+                    listOf(
+                        "/other/items?page=2",
+                        "${directory}items?page=2",
+                        "$directory?page=2",
+                        "${parent}items?page=2",
+                    ),
+                    requests.map { it.path },
+                )
+                for (request in requests) {
+                    assertEquals("tenant", request.getHeader("X-Tenant-Id"))
+                    assertEquals("default", request.getHeader("X-Default"))
+                }
             }
             assertEquals(0, foreign.requestCount)
         }
@@ -82,10 +81,10 @@ class RequestTargetTest {
                     currentPage = PagedResults(results = emptyList(), next = next),
                     requestUrl = api.url("/").toString(),
                 )
-                nextProjects(next)
+                client.nextProjects(next)
                 client.execute(NextPage(next, mapOf("Cookie" to "session=1")), setOf(200))
             }
-            nextProjects(foreign.url("/next").toString().removePrefix("http:"))
+            client.nextProjects(foreign.url("/next").toString().removePrefix("http:"))
 
             val sameOrigin = api.received()
             assertEquals(listOf("Bearer test", null, null), sameOrigin.map { it.getHeader("Authorization") })
@@ -143,8 +142,16 @@ class RequestTargetTest {
             )
     }
 
-    private suspend fun nextProjects(next: String) =
-        TenantProjectTaskApiService(client).getNextPageForListOperation(
+    private fun client(baseUrl: String) =
+        createRestClient(
+            httpClient = httpClient,
+            baseUrlProvider = BaseUrlProvider { baseUrl },
+            apiKeyProvider = ApiKeyProvider { "Bearer test" },
+            defaultHttpHeaderProvider = DefaultHttpHeaderProvider { mapOf("X-Default" to "default") },
+        )
+
+    private suspend fun RestClient.nextProjects(next: String) =
+        TenantProjectTaskApiService(this).getNextPageForListOperation(
             currentPage = PagedResults(results = emptyList(), next = next),
             tenantId = "tenant",
             projectId = "p1",

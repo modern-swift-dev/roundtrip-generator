@@ -1,0 +1,95 @@
+import Foundation
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
+import RoundTrip
+import RoundTripREST
+// ☠️☠️☠️ This is generated code, modify at your own risk
+extension RestClientProtocol {
+    /// Loads the page at `next`, resolved against the base URL.
+    ///
+    /// Only a URL with the base URL's scheme, host and port gets `httpHeaders` and the client's default
+    /// headers. Any other URL is called without them.
+    func nextPage<Page: Decodable & Sendable>(
+        _ next: URL,
+        httpHeaders: [String: String],
+        validStatusCode: [Int]
+    ) async throws -> ApiOperationResult<Page> {
+        guard let baseURL = baseURLProvider.baseURL, let url = next.resolved(against: baseURL) else {
+            return try await execute(request: NextPageRequest(request: .failure(ApiError.invalidURL)), validStatusCode: validStatusCode)
+        }
+        let isSameOrigin = url.hasOrigin(of: baseURL)
+        let headers = isSameOrigin ? httpHeaders : [:]
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        let hasExplicitAccept = headers.keys.contains {
+            $0.lowercased() == "accept"
+        }
+        if !hasExplicitAccept {
+            request.accept(mimeType: "application/json")
+        }
+        for (key, value) in headers {
+            request.addHeader(value, name: key)
+        }
+        if isSameOrigin {
+            return try await execute(request: NextPageRequest(request: .success(request)), validStatusCode: validStatusCode)
+        }
+
+        do {
+            // `execute` adds the client's default headers to every request, so it can't send this one.
+            let response = try await networkService.execute(request: request)
+            try response.checkForStatusCodeValidity(validStatusCode: validStatusCode)
+            guard let data = response.data else {
+                throw ApiError.emptyResponseBody
+            }
+            do {
+                return try ApiOperationResult(response: response, value: decoder.decode(Page.self, from: data))
+            } catch {
+                throw ApiError.responseDecodingFailed(data, error)
+            }
+        } catch {
+            // Rethrows through the client, so that it reports the error like that of any other request.
+            return try await execute(request: NextPageRequest(request: .failure(error)), validStatusCode: validStatusCode)
+        }
+    }
+}
+/// A request that is already built, or the reason why there is none.
+private struct NextPageRequest: URLRequestConvertible, Sendable {
+    let request: Result<URLRequest, any Error>
+
+    func buildRequest(baseUrl _: URL?, encoder _: JSONEncoder) throws -> URLRequest {
+        try request.get()
+    }
+}
+private extension URL {
+    /// Resolves the URL against `baseURL` as a directory, with or without its trailing slash.
+    func resolved(against baseURL: URL) -> URL? {
+        guard var directory = URLComponents(url: baseURL, resolvingAgainstBaseURL: true) else {
+            return nil
+        }
+        while directory.percentEncodedPath.hasSuffix("/") {
+            directory.percentEncodedPath.removeLast()
+        }
+        directory.percentEncodedPath += "/"
+        directory.query = nil
+        directory.fragment = nil
+        return URL(string: absoluteString, relativeTo: directory.url)?.absoluteURL
+    }
+
+    func hasOrigin(of other: URL) -> Bool {
+        scheme?.lowercased() == other.scheme?.lowercased()
+            && host?.lowercased() == other.host?.lowercased()
+            && portOrDefault == other.portOrDefault
+    }
+
+    var portOrDefault: Int? {
+        switch scheme?.lowercased() {
+            case "http":
+            port ?? 80
+            case "https":
+            port ?? 443
+            default:
+            port
+        }
+    }
+}

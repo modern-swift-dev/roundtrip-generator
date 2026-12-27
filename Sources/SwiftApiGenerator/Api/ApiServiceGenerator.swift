@@ -69,23 +69,11 @@ struct ApiServiceGenerator {
     }
 
     private var pagedResultsOperations: [ApiOperation] {
-        definition.operations.filter { operation in
-            guard let dataType = operation.response.swiftDecodableDataType else {
-                return false
-            }
-            if case let ApiTypeSchema.genericReference(typeName, _) = dataType, typeName == "PagedResults" {
-                return true
-            }
-            return false
-        }
+        definition.operations.filter(\.returnsPagedResults)
     }
 
     private var hasMessageChannels: Bool {
         definition.operations.contains { $0.response.messageChannel != nil }
-    }
-
-    private func hasPagedResultsDataType() -> Bool {
-        !pagedResultsOperations.isEmpty
     }
 
     private func carriesHttpHeaders(_ operation: ApiOperation) -> Bool {
@@ -149,10 +137,7 @@ struct ApiServiceGenerator {
             .joined(separator: ", ")
         let bodySource = [securitySource, """
             guard let next = currentPage.next else { throw ApiError.invalidURL }
-            return try await client.execute(
-                request: NextPageRequest(requestPath: next, httpHeaders: \(httpHeadersSource)),
-                validStatusCode: [\(acceptableStatusCode)]
-            )
+            return try await client.nextPage(next, httpHeaders: \(httpHeadersSource), validStatusCode: [\(acceptableStatusCode)])
         """]
         .filter { !$0.isEmpty }
         .joined(separator: "\n")
@@ -229,32 +214,8 @@ struct ApiServiceGenerator {
                         )
                     }
 
-                    if hasPagedResultsDataType() {
-                        try StructDeclSyntax(
-                            """
-                            private struct NextPageRequest: URLRequestConvertible, Sendable {
-                                let requestPath: URL
-                                let httpHeaders: [String: String]
-
-                                func buildRequest(baseUrl _: URL?, encoder _: JSONEncoder) throws -> URLRequest {
-                                    var request = try URLRequest(url: requestPath, queryParams: nil)
-                                    request.httpMethod = "GET"
-                                    let hasExplicitAccept = httpHeaders.keys.contains { $0.lowercased() == "accept" }
-                                    if !hasExplicitAccept {
-                                        request.accept(mimeType: "application/json")
-                                    }
-                                    for (key, value) in httpHeaders {
-                                        request.addHeader(value, name: key)
-                                    }
-                                    return request
-                                }
-                            }
-                            """,
-                        )
-
-                        for operation in pagedResultsOperations {
-                            nextPageMethod(for: operation)
-                        }
+                    for operation in pagedResultsOperations {
+                        nextPageMethod(for: operation)
                     }
 
                     for operation in definition.operations {
@@ -266,5 +227,14 @@ struct ApiServiceGenerator {
         }
 
         return SwiftSyntaxNode(source)
+    }
+}
+
+extension ApiOperation {
+    var returnsPagedResults: Bool {
+        guard case let .genericReference(typeName, _) = response.swiftDecodableDataType else {
+            return false
+        }
+        return typeName == "PagedResults"
     }
 }

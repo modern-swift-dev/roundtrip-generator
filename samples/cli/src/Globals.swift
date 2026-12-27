@@ -337,6 +337,10 @@ extension ApiService {
                 name: "followRuntimeUrl",
                 path: .runtime,
                 security: .optional,
+                parameters: [
+                    .header("X-Trace-Id", .string(), propertyName: "traceId").optional,
+                    .cookie("sample_session", .string(), propertyName: "sampleSession").optional
+                ],
                 response: .genericReference(typeName: "PagedResults", genericTypes: [.predefined.primitiveMatrix.asRef]),
             )
         ],

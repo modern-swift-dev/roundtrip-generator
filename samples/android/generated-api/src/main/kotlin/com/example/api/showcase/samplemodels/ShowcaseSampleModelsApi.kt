@@ -44,12 +44,16 @@ interface ShowcaseSampleModelsApi {
 
     suspend fun followRuntimeUrl(
         requestUrl: String,
+        traceId: String? = null,
+        sampleSession: String? = null,
         apiKey: String? = null,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>>
 
     suspend fun getNextPageForFollowRuntimeUrlOperation(
         currentPage: PagedResults<PrimitiveMatrix>,
         requestUrl: String,
+        traceId: String? = null,
+        sampleSession: String? = null,
         apiKey: String? = null,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>>
 }
@@ -104,9 +108,11 @@ class ShowcaseSampleModelsApiService(
 
     override suspend fun followRuntimeUrl(
         requestUrl: String,
+        traceId: String?,
+        sampleSession: String?,
         apiKey: String?,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
-        val request = FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, apiKey = apiKey)
+        val request = FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
         return client.execute(
             request = adaptedRequest,
@@ -118,9 +124,11 @@ class ShowcaseSampleModelsApiService(
     override suspend fun getNextPageForFollowRuntimeUrlOperation(
         currentPage: PagedResults<PrimitiveMatrix>,
         requestUrl: String,
+        traceId: String?,
+        sampleSession: String?,
         apiKey: String?,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
-        val request = FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, apiKey = apiKey)
+        val request = FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
         val next = currentPage.next ?: throw ApiError.InvalidUrl
         val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
         return client.execute(

@@ -592,9 +592,11 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
 
     override suspend fun followRuntimeUrl(
         requestUrl: String,
+        traceId: String?,
+        sampleSession: String?,
         apiKey: String?,
     ): ApiOperationResult<PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>> {
-            val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, apiKey = apiKey)
+            val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
         followRuntimeUrlCalls += request
         return followRuntimeUrlHandler(request)
     }
@@ -615,9 +617,11 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
     override suspend fun getNextPageForFollowRuntimeUrlOperation(
         currentPage: PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>,
         requestUrl: String,
+        traceId: String?,
+        sampleSession: String?,
         apiKey: String?,
     ): ApiOperationResult<PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>> {
-        val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, apiKey = apiKey)
+        val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
         getNextPageForFollowRuntimeUrlOperationCalls += GetNextPageForFollowRuntimeUrlOperationCall(currentPage, request)
         return getNextPageForFollowRuntimeUrlOperationHandler(currentPage, request)
     }

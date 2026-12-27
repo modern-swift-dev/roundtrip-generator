@@ -402,7 +402,7 @@ await api.adminModule.projectApi.patch({
 
 For paged list operations, the generated response is `PagedResults<IdentifiedResource>`. For non-paged lists, the response is `[IdentifiedResource]`.
 
-The Swift and Kotlin clients also generate a next-page call for each operation that returns `PagedResults`. The Kotlin clients resolve the page's `next` value against the base URL, so `/v1/project?page=2` and `project?page=2` both work. They send the operation's headers and cookies, `Authorization` included, and the default headers only when `next` stays on the scheme, host and port of the base URL.
+The Swift and Kotlin clients also generate a next-page call for each operation that returns `PagedResults`. They resolve the page's `next` value against the base URL, so `/v1/project?page=2` and `project?page=2` both work. They send the operation's headers and cookies, `Authorization` included, and the default headers only when `next` stays on the scheme, host and port of the base URL.
 
 Conventional resource operations remain unsecured by default. Set `security: .secured` on a resource to add authorization parameters to its conventional operations. Custom `subOperations` keep all their own settings, such as security, `.backendOnly()`, public errors and multipart options. They are generated under the resource id path unless they use an absolute or runtime path, which inherits no path parameters.
 
@@ -1545,7 +1545,7 @@ The TypeScript client used to drop the path of `baseUrl`, unlike the other clien
 
 ### Clients call only the endpoint an operation declares
 
-Every generated client now refuses a path parameter that is empty, `.` or `..`, and the Kotlin clients no longer send headers with a next-page call to another origin. If your API pages through another host that needs credentials, call it through an operation with a `.runtime` path. `ApiRequestPath` has a new case, `NextPage`, which a `RestClient` of your own must handle.
+Every generated client now refuses a path parameter that is empty, `.` or `..`, and the Swift and Kotlin clients no longer send headers with a next-page call to another origin. Swift next-page calls accept a relative `next`, like the Kotlin ones. If your API pages through another host that needs credentials, call it through an operation with a `.runtime` path. `ApiRequestPath` has a new case, `NextPage`, which a `RestClient` of your own must handle.
 
 ### Kotlin Multiplatform status errors carry the response
 

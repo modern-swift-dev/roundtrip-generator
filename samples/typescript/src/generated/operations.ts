@@ -158,6 +158,8 @@ export interface ShowcaseSampleModelsCreateNotificationRequest {
 
 export interface ShowcaseSampleModelsFollowRuntimeUrlRequest {
     requestUrl: string | URL;
+    traceId?: string | null;
+    sampleSession?: string | null;
     apiKey?: string | null;
 }
 
@@ -833,8 +835,19 @@ export function buildShowcaseSampleModelsFollowRuntimeUrlRequest(request: Showca
     const path = { kind: "runtime" as const, requestUrl: request.requestUrl };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
+    if (request.traceId !== undefined && request.traceId !== null) {
+        appendQueryParameter(headers, "X-Trace-Id", request.traceId);
+    }
     if ((request.apiKey ?? undefined) !== undefined && (request.apiKey ?? undefined) !== null) {
         appendQueryParameter(headers, "Authorization", (request.apiKey ?? undefined));
+    }
+    const cookies: Record<string, string> = {};
+    if (request.sampleSession !== undefined && request.sampleSession !== null) {
+        appendQueryParameter(cookies, "sample_session", request.sampleSession);
+    }
+    const cookieHeader = makeCookieHeader(cookies);
+    if (cookieHeader) {
+        headers.Cookie = cookieHeader;
     }
     const body = undefined;
     return {
