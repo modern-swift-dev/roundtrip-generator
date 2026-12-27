@@ -1185,7 +1185,7 @@ An unsecured operation without header or cookie parameters ignores both.
 
 ### Vapor request bodies
 
-JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit.
+JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit. A form without parts is valid and leaves every part absent.
 
 ### Vapor event streams
 

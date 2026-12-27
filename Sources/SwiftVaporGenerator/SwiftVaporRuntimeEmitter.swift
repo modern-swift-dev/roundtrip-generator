@@ -1076,7 +1076,14 @@ struct SwiftVaporRuntimeEmitter {
                         do {
                             try parser.execute(body)
                         } catch {
-                            throw Abort(.badRequest, reason: "Invalid multipart body")
+                            // MultipartKit also refuses a form without parts, whose first boundary is the closing one.
+                            let lines = Data("\\r\\n".utf8) + Data(buffer: body)
+                            guard let first = lines.range(of: Data("\\r\\n--\\(boundary)".utf8)),
+                                  lines[first.upperBound...].starts(with: Data("--".utf8)) else {
+                                throw Abort(.badRequest, reason: "Invalid multipart body")
+                            }
+                            self.parts = []
+                            return
                         }
                         // The parser does not report a body that ends early, which would lose its last part.
                         let closingBoundary = Data("\\r\\n--\\(boundary)--".utf8)

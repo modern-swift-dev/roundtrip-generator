@@ -37,6 +37,25 @@ import Vapor
         }
     }
 
+    @Test(arguments: ["--B--", "--B--\r\n", "\r\n--B--\r\n", "preamble\r\n--B--\r\nepilogue"])
+    func `a form without parts leaves every part absent`(body: String) async throws {
+        let service = RecordingTransportService()
+        try await withTransportServer(service) { server in
+            let status = try await server.uploadMultipart(body)
+            #expect(status == .ok)
+        }
+        let received = try #require(await service.body)
+        #expect(received.file == nil && received.metadata == nil && received.attachments.isEmpty)
+    }
+
+    @Test(arguments: ["--B", "--B-", "x--B--", "--Bx--"])
+    func `a form without parts needs its closing boundary`(body: String) async throws {
+        try await withTransportServer(RecordingTransportService()) { server in
+            let status = try await server.uploadMultipart(body)
+            #expect(status == .badRequest)
+        }
+    }
+
     @Test(arguments: [
         "garbage",
         // The closing boundary is there, but the part before it never ended.
