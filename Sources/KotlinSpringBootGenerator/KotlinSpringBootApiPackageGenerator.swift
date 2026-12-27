@@ -714,7 +714,15 @@ public struct KotlinSpringBootApiPackageGenerator {
                 }
 
                 fun main(args: Array<String>) {
-                    runApplication<\(applicationTypeName)>(*args)
+                    runApplication<\(applicationTypeName)>(*args) {
+                        // Spring's own limits, 1 MB per file, refuse an ordinary photo. The application's configuration wins.
+                        setDefaultProperties(
+                            mapOf(
+                                "spring.servlet.multipart.max-file-size" to "20MB",
+                                "spring.servlet.multipart.max-request-size" to "20MB",
+                            ),
+                        )
+                    }
                 }
                 """,
             ),

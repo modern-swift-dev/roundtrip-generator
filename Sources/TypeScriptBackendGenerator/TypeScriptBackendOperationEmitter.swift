@@ -230,7 +230,8 @@ struct TypeScriptBackendOperationEmitter {
         const \(multipartAdapterVariable) = \(handlerVariable) && \(multipartAdapterVariable)Factory?.({
             id: \(operationIdentifier.backendStringLiteral),
             requiredParts: [\(requiredParts)],
-            maxParts: \(maxMultipartParts)
+            maxParts: \(maxMultipartParts),
+            maxBodySize: bodyLimits.upload
         }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["\(handlerName)"]>> | undefined;
         """
     }
@@ -308,7 +309,7 @@ struct TypeScriptBackendOperationEmitter {
             "...(options?.integration?.\(requestPolicy.rawValue)?.middleware ?? [])",
             "...(options?.operationMiddleware?.\(handlerName) ?? [])",
             "generatedRequestContextMiddleware(options?.integration?.\(requestPolicy.rawValue))",
-            isMultipart ? "...\(multipartAdapterVariable).middleware" : nil,
+            isMultipart ? "generatedUploadLimit(bodyLimits.upload), ...\(multipartAdapterVariable).middleware" : nil,
             requestParser()
         ]
         .compactMap(\.self)
@@ -414,6 +415,10 @@ struct TypeScriptBackendOperationEmitter {
             try {
                 const mapped = await options.mapError(error);
                 if (!mapped) {
+                    if (isGeneratedBodyTooLarge(error)) {
+                        next(error);
+                        return;
+                    }
                     throw new Error("Unmapped operation error");
                 }
                 const output = generatedResponse(\(bodylessCondition) ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -489,11 +494,11 @@ struct TypeScriptBackendOperationEmitter {
             case .none:
                 nil
             case .json:
-                "options?.jsonBodyParser ?? express.raw({ type: \"application/json\" })"
+                "options?.jsonBodyParser ?? express.raw({ type: \"application/json\", limit: bodyLimits.json })"
             case let .binary(mimeType):
-                "options?.rawBodyParser ?? express.raw({ type: \(mimeType.backendStringLiteral) })"
+                "options?.rawBodyParser ?? express.raw({ type: \(mimeType.backendStringLiteral), limit: bodyLimits.upload })"
             case .file:
-                "options?.rawBodyParser ?? express.raw({ type: () => true })"
+                "options?.rawBodyParser ?? express.raw({ type: () => true, limit: bodyLimits.upload })"
             case .multiPart:
                 nil
         }
@@ -1083,7 +1088,8 @@ struct TypeScriptBackendRoutesEmitter {
             }
             """
             : ""
-        let registrationPreamble = keepAliveResolution + messageChannelServerCreation + checks + "\napp.use(generatedPathNormalizer);\n"
+        let bodyLimits = "const bodyLimits = generatedBodyLimits(options?.bodyLimits);\n"
+        let registrationPreamble = bodyLimits + keepAliveResolution + messageChannelServerCreation + checks + "\napp.use(generatedPathNormalizer);\n"
         let generatedContent = [handlers, fields, registrationPreamble, routes, publicErrorBodyType, schemaDeclarations, messageChannelOption]
             .joined(separator: "\n")
         let imports = importedSymbols
@@ -1103,13 +1109,14 @@ struct TypeScriptBackendRoutesEmitter {
             "dictionaryEntries", "parseInteger", "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
             "generatedResponse", "generatedResponseHasBody", "normalizeGeneratedResponse", "setGeneratedResponseHeaders", "serializeDate",
             "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64",
+            "generatedBodyLimits", "generatedUploadLimit", "isGeneratedBodyTooLarge",
             "createGeneratedEventStreamAbortController", "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval",
             "createGeneratedMessageChannelServer", "serveGeneratedMessageChannel", "takeGeneratedUpgrade"
         ]
         .filter(generatedContent.contains)
         .joined(separator: ",\n    ")
-        let runtimeTypeImports = ["GeneratedEventFrame", "StreamMessage", "GeneratedChannelMessageEnvelope", "GeneratedMessageChannelOptions"]
-            .filter(generatedContent.contains)
+        let runtimeTypeImports = (["GeneratedBodyLimits"] + ["GeneratedEventFrame", "StreamMessage", "GeneratedChannelMessageEnvelope", "GeneratedMessageChannelOptions"]
+            .filter(generatedContent.contains))
             .map { ", type \($0)" }
             .joined()
         return """
@@ -1164,6 +1171,11 @@ struct TypeScriptBackendRoutesEmitter {
             readonly requiredParts: readonly string[];
             /** The most parts a request may carry under each repeated name that declares a limit. */
             readonly maxParts: Readonly<Record<string, number>>;
+            /**
+             * `GeneratedBodyLimits.upload`, in bytes. The route refuses a request whose `Content-Length` is larger; one
+             * without `Content-Length` is the adapter's to limit.
+             */
+            readonly maxBodySize: number;
         }
 
         export interface GeneratedMultipartAdapter<Part = unknown> {
@@ -1219,6 +1231,8 @@ struct TypeScriptBackendRoutesEmitter {
             mapError?: (error: unknown) => GeneratedMaybePromise<GeneratedMappedError | undefined>;
             jsonBodyParser?: RequestHandler;
             rawBodyParser?: RequestHandler;
+            /** The largest request bodies of the default parsers and of multipart uploads. */
+            bodyLimits?: GeneratedBodyLimits;
             integration?: Integration;
             multipart?: Multipart;
             /** Milliseconds between `: keep-alive` comments on event streams. Defaults to 15 000. */

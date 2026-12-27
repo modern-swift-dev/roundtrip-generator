@@ -11,7 +11,7 @@ public struct ShowcaseEventStreamsController: Sendable {
     }
     public func register(routes: RoutesBuilder) throws {
             routes.on(.GET, .constant("showcase"), .constant("events"), .constant("notifications"), use: watchNotifications)
-            routes.on(.POST, .constant("showcase"), .constant("events"), .constant("reports"), use: generateReport)
+            routes.on(.POST, .constant("showcase"), .constant("events"), .constant("reports"), body: .stream, use: generateReport)
 
     }
     private func watchNotifications(req: Request) async throws -> Response {
@@ -27,6 +27,7 @@ public struct ShowcaseEventStreamsController: Sendable {
             return try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: [200])
     }
     private func generateReport(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.EventStreams.GenerateReport")
             try await security.requireAuthorization(securityRequest)

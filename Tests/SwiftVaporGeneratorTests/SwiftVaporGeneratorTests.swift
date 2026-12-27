@@ -471,10 +471,10 @@ import Testing
         let output = files.map(\.contents).joined(separator: "\n")
 
         #expect(output.contains("routes.on(.GET, .constant(\"admin\"), .constant(\"users\"), .parameter(\"user_id\"), use: get)"))
-        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), use: create)"))
-        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), .constant(\"binary\"), use: uploadBinary)"))
-        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), .constant(\"file\"), use: uploadFile)"))
-        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), .constant(\"multipart\"), use: uploadMultipart)"))
+        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), body: .stream, use: create)"))
+        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), .constant(\"binary\"), body: .stream, use: uploadBinary)"))
+        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), .constant(\"file\"), body: .stream, use: uploadFile)"))
+        #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), .constant(\"multipart\"), body: .stream, use: uploadMultipart)"))
         #expect(output.contains("Skipped followRuntimeUrl: runtime paths cannot be registered by a backend."))
 
         #expect(output.contains("let body = try GeneratedBodyReader.json(AdminUsersUser.self, from: req)"))

@@ -10,15 +10,16 @@ public struct AdminRoleController: Sendable {
         self.security = security
     }
     public func register(routes: RoutesBuilder) throws {
-            routes.on(.POST, .constant("role"), use: create)
-            routes.on(.PUT, .constant("role"), .parameter("role_id"), use: update)
-            routes.on(.PATCH, .constant("role"), .parameter("role_id"), use: patch)
+            routes.on(.POST, .constant("role"), body: .stream, use: create)
+            routes.on(.PUT, .constant("role"), .parameter("role_id"), body: .stream, use: update)
+            routes.on(.PATCH, .constant("role"), .parameter("role_id"), body: .stream, use: patch)
             routes.on(.DELETE, .constant("role"), .parameter("role_id"), use: delete)
             routes.on(.GET, .constant("role"), use: list)
             routes.on(.GET, .constant("role"), .parameter("role_id"), use: get)
 
     }
     private func create(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let body = try GeneratedBodyReader.json(AdminRoleRole.self, from: req)
             let serviceRequest = AdminRoleCreateOperationRequest(
                 body: body
@@ -27,6 +28,7 @@ public struct AdminRoleController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func update(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let roleId = try GeneratedRequestValueParser.required(req.parameters.get("role_id"), name: "role_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(AdminRoleRole.self, from: req)
             let serviceRequest = AdminRoleUpdateOperationRequest(
@@ -37,6 +39,7 @@ public struct AdminRoleController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func patch(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let roleId = try GeneratedRequestValueParser.required(req.parameters.get("role_id"), name: "role_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(AdminRolePatchedRole.self, from: req)
             let serviceRequest = AdminRolePatchOperationRequest(

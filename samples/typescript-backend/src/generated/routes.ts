@@ -21,6 +21,9 @@ import {
     setGeneratedResponseHeaders,
     stringifyJsonResponse,
     validateGeneratedResponseStatus,
+    generatedBodyLimits,
+    generatedUploadLimit,
+    isGeneratedBodyTooLarge,
     createGeneratedEventStreamAbortController,
     sendGeneratedEventStream,
     generatedEventStreamKeepAliveInterval,
@@ -28,7 +31,7 @@ import {
     serveGeneratedMessageChannel,
     takeGeneratedUpgrade
 } from "./runtime.js";
-import { GeneratedValidationError, type GeneratedResponse, type GeneratedEventFrame, type StreamMessage, type GeneratedChannelMessageEnvelope, type GeneratedMessageChannelOptions } from "./runtime.js";
+import { GeneratedValidationError, type GeneratedResponse, type GeneratedBodyLimits, type GeneratedEventFrame, type StreamMessage, type GeneratedChannelMessageEnvelope, type GeneratedMessageChannelOptions } from "./runtime.js";
 import {
     ChatMemberWireSchema,
     ChatMessageWireSchema,
@@ -169,6 +172,11 @@ export interface GeneratedMultipartOperation {
     readonly requiredParts: readonly string[];
     /** The most parts a request may carry under each repeated name that declares a limit. */
     readonly maxParts: Readonly<Record<string, number>>;
+    /**
+     * `GeneratedBodyLimits.upload`, in bytes. The route refuses a request whose `Content-Length` is larger; one
+     * without `Content-Length` is the adapter's to limit.
+     */
+    readonly maxBodySize: number;
 }
 
 export interface GeneratedMultipartAdapter<Part = unknown> {
@@ -225,6 +233,8 @@ export interface GeneratedRouteOptions<Integration extends GeneratedRequestInteg
     mapError?: (error: unknown) => GeneratedMaybePromise<GeneratedMappedError | undefined>;
     jsonBodyParser?: RequestHandler;
     rawBodyParser?: RequestHandler;
+    /** The largest request bodies of the default parsers and of multipart uploads. */
+    bodyLimits?: GeneratedBodyLimits;
     integration?: Integration;
     multipart?: Multipart;
     /** Milliseconds between `: keep-alive` comments on event streams. Defaults to 15 000. */
@@ -660,6 +670,7 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
 }
 
 export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
+    const bodyLimits = generatedBodyLimits(options?.bodyLimits);
     const eventStreamKeepAliveIntervalMs = generatedEventStreamKeepAliveInterval(options?.eventStreamKeepAliveIntervalMs);
     const messageChannels = createGeneratedMessageChannelServer(options?.messageChannels);
     const handler_futureProfilesGetProfile = handlers.futureProfilesGetProfile;
@@ -679,7 +690,8 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const multipartAdapter_futureProfilesUploadProfilePhoto = handler_futureProfilesUploadProfilePhoto && multipartAdapter_futureProfilesUploadProfilePhotoFactory?.({
         id: "Future.Profiles.UploadProfilePhoto",
         requiredParts: ["file", "metadata"],
-        maxParts: {}
+        maxParts: {},
+        maxBodySize: bodyLimits.upload
     }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>> | undefined;
     const handler_futureProfilesProcessLedger = handlers.futureProfilesProcessLedger;
     if (handler_futureProfilesProcessLedger) {
@@ -712,7 +724,8 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const multipartAdapter_showcaseTransportUploadMultipart = handler_showcaseTransportUploadMultipart && multipartAdapter_showcaseTransportUploadMultipartFactory?.({
         id: "Showcase.Transport.UploadMultipart",
         requiredParts: ["file", "metadata"],
-        maxParts: { "attachments": 2 }
+        maxParts: { "attachments": 2 },
+        maxBodySize: bodyLimits.upload
     }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>> | undefined;
     const handler_showcaseTransportUploadFile = handlers.showcaseTransportUploadFile;
     if (handler_showcaseTransportUploadFile) {
@@ -835,6 +848,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -974,6 +991,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -991,7 +1012,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/parameters/times/:path_time", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoTimes ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/showcase/parameters/times/:path_time", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoTimes ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseParametersEchoTimesInput;
                             try {
@@ -1069,6 +1090,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1154,6 +1179,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1192,7 +1221,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                 return event as ShowcaseEventStreamsGenerateReportEvent;
                         }
                     };
-                        app.post("/showcase/events/reports", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsGenerateReport ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/showcase/events/reports", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsGenerateReport ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseEventStreamsGenerateReportInput;
                             try {
@@ -1249,6 +1278,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1266,7 +1299,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/uploads/multipart", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadMultipart ?? []), generatedRequestContextMiddleware(options?.integration?.secured), ...multipartAdapter_showcaseTransportUploadMultipart.middleware]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/showcase/uploads/multipart", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadMultipart ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_showcaseTransportUploadMultipart.middleware]), async (request: Request, response: Response, next: NextFunction) => {
                                         let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>[]>;
                                     try {
                                         multipartParts = await multipartAdapter_showcaseTransportUploadMultipart.read(request, response);
@@ -1353,6 +1386,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1370,7 +1407,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/uploads/file", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadFile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: () => true })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/showcase/uploads/file", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadFile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: () => true, limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportUploadFileInput;
                             try {
@@ -1442,6 +1479,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1459,7 +1500,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/uploads/binary", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadBinary ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "application/octet-stream" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/showcase/uploads/binary", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadBinary ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "application/octet-stream", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportUploadBinaryInput;
                             try {
@@ -1529,6 +1570,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1546,7 +1591,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/uploads/image", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadImage ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "image/*" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/showcase/uploads/image", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadImage ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "image/*", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportUploadImageInput;
                             try {
@@ -1618,6 +1663,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1699,6 +1748,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1716,7 +1769,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/receipts/raw", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesRawReceipts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.rawBodyParser ?? express.raw({ type: "multipart/form-data" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/receipts/raw", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesRawReceipts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.rawBodyParser ?? express.raw({ type: "multipart/form-data", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: Uint8Array;
                             try {
@@ -1777,6 +1830,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1794,7 +1851,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.delete("/showcase/uploads", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportDeleteWithBody ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.delete("/showcase/uploads", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportDeleteWithBody ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportDeleteWithBodyInput;
                             try {
@@ -1863,6 +1920,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1880,7 +1941,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/profiles/:profile_id/photo", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesUploadProfilePhoto ?? []), generatedRequestContextMiddleware(options?.integration?.secured), ...multipartAdapter_futureProfilesUploadProfilePhoto.middleware]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/profiles/:profile_id/photo", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesUploadProfilePhoto ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_futureProfilesUploadProfilePhoto.middleware]), async (request: Request, response: Response, next: NextFunction) => {
                                         let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>[]>;
                                     try {
                                         multipartParts = await multipartAdapter_futureProfilesUploadProfilePhoto.read(request, response);
@@ -1967,6 +2028,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -1984,7 +2049,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/profiles/:profile_id/ledger", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesProcessLedger ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/profiles/:profile_id/ledger", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesProcessLedger ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesProcessLedgerInput;
                             try {
@@ -2056,6 +2121,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2147,6 +2216,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2164,7 +2237,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.patch("/profiles/:profile_id", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesPatchProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.patch("/profiles/:profile_id", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesPatchProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesPatchProfileInput;
                             try {
@@ -2239,6 +2312,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2256,7 +2333,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.put("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserUpdate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.put("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserUpdate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminUserUpdateInput;
                             try {
@@ -2325,6 +2402,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2342,7 +2423,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.patch("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.patch("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminUserPatchInput;
                             try {
@@ -2411,6 +2492,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2486,6 +2571,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2571,6 +2660,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2588,7 +2681,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json" })]), async (request: Request, response: Response, next: NextFunction) => {
+                        app.post("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: User;
                             try {
@@ -2651,6 +2744,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
@@ -2736,6 +2833,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         try {
                             const mapped = await options.mapError(error);
                             if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
                                 throw new Error("Unmapped operation error");
                             }
                             const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });

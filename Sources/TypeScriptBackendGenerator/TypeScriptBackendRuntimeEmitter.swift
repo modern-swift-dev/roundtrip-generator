@@ -8,6 +8,7 @@ struct TypeScriptBackendRuntimeEmitter {
 
         import { once } from "node:events";
         \(includesMessageChannels ? messageChannelImports : "import { validateHeaderName, validateHeaderValue, type ServerResponse } from \"node:http\";")
+        import type { RequestHandler } from "express";
         import { parse, parseNumberAndBigInt, stringify } from "lossless-json";
 
         export class GeneratedValidationError extends Error {
@@ -108,6 +109,37 @@ struct TypeScriptBackendRuntimeEmitter {
                 }
             }
             return `${lines.join("\\n")}\\n\\n`;
+        }
+
+        /** The largest request bodies that generated routes accept, in bytes. A larger one is refused with `413`. */
+        export interface GeneratedBodyLimits {
+            /** The limit of JSON bodies. Defaults to 1 MB. */
+            json?: number;
+            /** The limit of binary, file and multipart bodies. Defaults to 20 MB. */
+            upload?: number;
+        }
+
+        export function generatedBodyLimits(limits: GeneratedBodyLimits | undefined): Required<GeneratedBodyLimits> {
+            const { json = 1024 * 1024, upload = 20 * 1024 * 1024 } = limits ?? {};
+            if (!(json > 0) || !(upload > 0)) {
+                throw new Error("Body limits must be positive numbers of bytes");
+            }
+            return { json, upload };
+        }
+
+        /** Refuses an upload by its `Content-Length`, with the same error as Express's body parsers. */
+        export function generatedUploadLimit(limit: number): RequestHandler {
+            return (request, _response, next) => {
+                if (Number(request.headers["content-length"] ?? 0) > limit) {
+                    next(Object.assign(new Error("request entity too large"), { status: 413, statusCode: 413, type: "entity.too.large" }));
+                    return;
+                }
+                next();
+            };
+        }
+
+        export function isGeneratedBodyTooLarge(error: unknown): boolean {
+            return error instanceof Error && "type" in error && error.type === "entity.too.large";
         }
 
         export function generatedEventStreamKeepAliveInterval(milliseconds: number | undefined): number {

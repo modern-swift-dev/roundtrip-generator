@@ -1283,7 +1283,8 @@ struct TypeScriptBackendGeneratedPackageTests {
                 assert.deepEqual(operation, {
                     id: "Files.Uploads.Profile",
                     requiredParts: ["file", "metadata"],
-                    maxParts: {}
+                    maxParts: {},
+                    maxBodySize: 20 * 1024 * 1024
                 });
                 return {
                     middleware: [
@@ -3439,6 +3440,66 @@ extension TypeScriptBackendGeneratedPackageTests {
             const app = new Proxy({}, { get: (_target, method) => (...route) => { installed.push([method, route[0]]); } });
             assert.throws(() => registerGeneratedRoutes(app, { apiAllOpen: handler, ...handlers }, undefined, options), message);
             assert.deepEqual(installed, []);
+        }
+        """)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package answers 413 to bodies over the limit, with and without an error mapper`() throws {
+        let package = ApiPackage(name: "Limits", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "All", operations: [
+                ApiOperation.post(name: "json", path: .relative("/json"), security: .unsecured, request: .string(), response: .string()),
+                ApiOperation.post(name: "file", path: .relative("/file"), security: .unsecured, requestType: .file, responseType: .json(.string())),
+                ApiOperation.postMultipart(name: "form", path: .relative("/form"), security: .unsecured, multiParts: ["file"], response: .string())
+            ])])
+        ])
+        try runRuntimeTest(package: package, script: """
+        import assert from "node:assert/strict";
+        import express from "express";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+
+        const handlers = { apiAllJson: () => "ok", apiAllFile: () => "ok", apiAllForm: () => "ok" };
+        let adapterLimit;
+        const multipart = { apiAllForm: ({ maxBodySize }) => {
+            adapterLimit = maxBodySize;
+            return { middleware: [express.raw({ type: () => true, limit: maxBodySize })], read: () => new Map([["file", ["a"]]]) };
+        } };
+        const register = (app, options) => registerGeneratedRoutes(app, handlers, undefined, { multipart, ...options });
+
+        async function statuses(path, contentType, sizes, options) {
+            const app = express();
+            register(app, options);
+            app.use((error, _request, response, _next) => response.status(error.status ?? 500).end());
+            const server = app.listen(0);
+            await new Promise((resolve) => server.once("listening", resolve));
+            try {
+                const result = [];
+                for (const size of sizes) {
+                    const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, {
+                        method: "POST", headers: { "Content-Type": contentType }, body: `"${"x".repeat(size - 2)}"`
+                    });
+                    result.push(response.status);
+                }
+                return result;
+            } finally {
+                server.closeAllConnections();
+                server.close();
+            }
+        }
+
+        const megabyte = 1024 * 1024;
+        for (const mapError of [undefined, () => undefined]) {
+            assert.deepEqual(await statuses("/json", "application/json", [megabyte, megabyte + 1], { mapError }), [200, 413]);
+            assert.deepEqual(await statuses("/file", "image/png", [20 * megabyte, 20 * megabyte + 1], { mapError }), [200, 413]);
+            assert.deepEqual(await statuses("/form", "multipart/form-data", [20 * megabyte, 20 * megabyte + 1], { mapError }), [200, 413]);
+            const bodyLimits = { json: 10, upload: 20 };
+            assert.deepEqual(await statuses("/json", "application/json", [10, 11], { mapError, bodyLimits }), [200, 413]);
+            assert.deepEqual(await statuses("/file", "image/png", [20, 21], { mapError, bodyLimits }), [200, 413]);
+            assert.deepEqual(await statuses("/form", "multipart/form-data", [20, 21], { mapError, bodyLimits }), [200, 413]);
+            assert.equal(adapterLimit, 20);
+        }
+        for (const bodyLimits of [{ json: 0 }, { upload: -1 }, { json: Number.NaN }]) {
+            assert.throws(() => register(express(), { bodyLimits }), /Body limits must be positive/);
         }
         """)
     }

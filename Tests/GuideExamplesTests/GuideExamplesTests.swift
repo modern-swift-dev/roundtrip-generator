@@ -26,6 +26,7 @@ final class GuideExamplesTests {
         "let channel = try await api.chat(request: .init(roomId: \"lobby\", nickname: \"ada\"))",
         "let api = ShowcaseWebSocketsApi(client: client, incomingMessageBufferSize: 256)",
         "let client = KtorRestClient(",
+        "app.generatedBodyLimits = GeneratedBodyLimits(json: \"2mb\", upload: \"50mb\")",
         "struct TokenSecurity: GeneratedSecurityMiddleware {",
         "func generateReport(_ request: ShowcaseEventStreamsGenerateReportOperationRequest) async throws",
         "app.generatedEventStreams = GeneratedEventStreamConfiguration(keepAliveInterval: 5)",

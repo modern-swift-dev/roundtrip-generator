@@ -805,7 +805,41 @@ public struct GeneratedSecurityRequest: Sendable {
     }
 }
 
+/// The largest request bodies that generated routes accept. Set them with `app.generatedBodyLimits`.
+public struct GeneratedBodyLimits: Sendable {
+    /// The limit of JSON bodies.
+    public var json: ByteCount
+    /// The limit of binary, file and multipart bodies.
+    public var upload: ByteCount
+    public init(json: ByteCount = "1mb", upload: ByteCount = "20mb") {
+        self.json = json
+        self.upload = upload
+    }
+}
+
+public extension Application {
+    var generatedBodyLimits: GeneratedBodyLimits {
+        get {
+            storage[GeneratedBodyLimitsKey.self] ?? GeneratedBodyLimits()
+        }
+        set {
+            storage[GeneratedBodyLimitsKey.self] = newValue
+        }
+    }
+    private struct GeneratedBodyLimitsKey: StorageKey {
+        typealias Value = GeneratedBodyLimits
+    }
+}
+
 public enum GeneratedBodyReader {
+    /// Reads the whole body into memory, or answers `413 Payload Too Large` when it is over the limit.
+    static func collect(_ request: Request, limit: ByteCount) async throws {
+        // Vapor refuses a body that reaches its maximum, and does not check one that arrived with the headers.
+        let body = try await request.body.collect(max: max(limit.value, limit.value &+ 1)).get()
+        guard body?.readableBytes ?? 0 <= limit.value else {
+            throw Abort(.payloadTooLarge)
+        }
+    }
     /// Decodes a body sent as `application/json` or a `+json` media type with the configured JSON decoder.
     /// The client's `Content-Type` never selects the decoder.
     public static func json<Value: Decodable>(_: Value.Type, from request: Request) throws -> Value {

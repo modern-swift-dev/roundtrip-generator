@@ -10,15 +10,16 @@ public struct AdminUserController: Sendable {
         self.security = security
     }
     public func register(routes: RoutesBuilder) throws {
-            routes.on(.POST, .constant("user"), use: create)
-            routes.on(.PUT, .constant("user"), .parameter("user_id"), use: update)
-            routes.on(.PATCH, .constant("user"), .parameter("user_id"), use: patch)
+            routes.on(.POST, .constant("user"), body: .stream, use: create)
+            routes.on(.PUT, .constant("user"), .parameter("user_id"), body: .stream, use: update)
+            routes.on(.PATCH, .constant("user"), .parameter("user_id"), body: .stream, use: patch)
             routes.on(.DELETE, .constant("user"), .parameter("user_id"), use: delete)
             routes.on(.GET, .constant("user"), use: list)
             routes.on(.GET, .constant("user"), .parameter("user_id"), use: get)
 
     }
     private func create(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let body = try GeneratedBodyReader.json(AdminUserUser.self, from: req)
             let serviceRequest = AdminUserCreateOperationRequest(
                 body: body
@@ -27,6 +28,7 @@ public struct AdminUserController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func update(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let userId = try GeneratedRequestValueParser.required(req.parameters.get("user_id"), name: "user_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(AdminUserUser.self, from: req)
             let serviceRequest = AdminUserUpdateOperationRequest(
@@ -37,6 +39,7 @@ public struct AdminUserController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func patch(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let userId = try GeneratedRequestValueParser.required(req.parameters.get("user_id"), name: "user_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(AdminUserPatchedUser.self, from: req)
             let serviceRequest = AdminUserPatchOperationRequest(

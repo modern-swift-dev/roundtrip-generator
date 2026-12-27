@@ -78,7 +78,7 @@ import Vapor
     }
 }
 
-private actor RecordingGroupService: AdminGroupService {
+actor RecordingGroupService: AdminGroupService {
     private(set) var names: [String] = []
 
     func create(_ request: AdminGroupCreateOperationRequest) async throws -> GeneratedResponse<AdminGroupIdGroup> {

@@ -11,7 +11,7 @@ public struct ShowcaseSampleModelsController: Sendable {
     }
     public func register(routes: RoutesBuilder) throws {
             routes.on(.GET, .constant("showcase"), .constant("matrix"), .parameter("matrix_id"), use: getMatrix)
-            routes.on(.POST, .constant("showcase"), .constant("notifications"), use: createNotification)
+            routes.on(.POST, .constant("showcase"), .constant("notifications"), body: .stream, use: createNotification)
             // Skipped followRuntimeUrl: runtime paths cannot be registered by a backend.
     }
     private func getMatrix(req: Request) async throws -> Response {
@@ -39,6 +39,7 @@ public struct ShowcaseSampleModelsController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func createNotification(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.SampleModels.CreateNotification")
             try await security.requireAuthorization(securityRequest)

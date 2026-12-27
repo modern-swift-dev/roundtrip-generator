@@ -10,14 +10,15 @@ public struct ShowcaseTransportController: Sendable {
         self.security = security
     }
     public func register(routes: RoutesBuilder) throws {
-            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("multipart"), use: uploadMultipart)
-            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("file"), use: uploadFile)
-            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("binary"), use: uploadBinary)
-            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("image"), use: uploadImage)
-            routes.on(.DELETE, .constant("showcase"), .constant("uploads"), use: deleteWithBody)
+            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("multipart"), body: .stream, use: uploadMultipart)
+            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("file"), body: .stream, use: uploadFile)
+            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("binary"), body: .stream, use: uploadBinary)
+            routes.on(.POST, .constant("showcase"), .constant("uploads"), .constant("image"), body: .stream, use: uploadImage)
+            routes.on(.DELETE, .constant("showcase"), .constant("uploads"), body: .stream, use: deleteWithBody)
 
     }
     private func uploadMultipart(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.upload)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadMultipart")
             try await security.requireAuthorization(securityRequest)
@@ -39,6 +40,7 @@ public struct ShowcaseTransportController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func uploadFile(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.upload)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadFile")
             try await security.requireAuthorization(securityRequest)
@@ -52,6 +54,7 @@ public struct ShowcaseTransportController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func uploadBinary(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.upload)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadBinary")
             try await security.requireAuthorization(securityRequest)
@@ -67,6 +70,7 @@ public struct ShowcaseTransportController: Sendable {
             return try GeneratedResponseEncoder.binary(serviceResponse, contentType: "application/zip", validStatusCodes: [200, 202])
     }
     private func uploadImage(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.upload)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.UploadImage")
             try await security.requireAuthorization(securityRequest)
@@ -80,6 +84,7 @@ public struct ShowcaseTransportController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func deleteWithBody(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Transport.DeleteWithBody")
             try await security.requireAuthorization(securityRequest)

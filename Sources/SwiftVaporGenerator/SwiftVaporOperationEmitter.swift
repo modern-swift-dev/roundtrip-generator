@@ -349,7 +349,9 @@ struct SwiftVaporOperationEmitter {
             return nil
         }
         let pathArguments = components.isEmpty ? "" : ", \(components.joined(separator: ", "))"
-        return "        routes.on(.\(operation.method.httpMethod)\(pathArguments), use: \(operation.swiftVaporOperationName))"
+        // The route collects its body itself, up to the application's limit, which is not known here.
+        let body = operation.request.swiftVaporBodyLimit == nil ? "" : ", body: .stream"
+        return "        routes.on(.\(operation.method.httpMethod)\(pathArguments)\(body), use: \(operation.swiftVaporOperationName))"
     }
 
     private func routeMethodDeclaration(_ operation: ApiOperation) -> FunctionDeclSyntax {
@@ -377,7 +379,11 @@ struct SwiftVaporOperationEmitter {
         let channelLines = messageChannelLines(operation)
         let messagesArgument = channelLines.isEmpty ? "" : ", messages: \(Self.messageChannelLocalName).clientMessages"
 
-        let body = (channelLines + requestHeadersLines(operation) + securityLines + requestQueryLines(operation) + paramLines + bodyLines + lastEventIdLines + [
+        let collectLines = operation.request.swiftVaporBodyLimit.map {
+            ["        try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.\($0))"]
+        } ?? []
+
+        let body = (channelLines + collectLines + requestHeadersLines(operation) + securityLines + requestQueryLines(operation) + paramLines + bodyLines + lastEventIdLines + [
             "        let serviceRequest = \(serviceRequestSource)",
             "        let serviceResponse = try await service.\(operation.swiftVaporOperationName)(serviceRequest\(messagesArgument))",
             "        return \(responseLine)"

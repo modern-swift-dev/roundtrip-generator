@@ -978,11 +978,11 @@ The executable sample and generated-package fixtures form the compatibility matr
 | Absolute and runtime operation URLs | Explicitly excluded and rejected by `generatedBackendRejectsAbsoluteAndRuntimeOperationPaths`; the runtime receipt-image operation has no fabricated backend route |
 | Swift protocols, imports, and value/reference implementation choices | Not applicable to the TypeScript runtime, per the accepted generation-boundary decision |
 
-Raw and file-body operations use `Uint8Array` at the handler boundary. Binary request bodies use `express.raw` with the declared MIME type; file requests accept any type, or none. A binary operation declaring `application/json` still remains raw and is not decoded as JSON. Existing applications may replace these parsers with `GeneratedRouteOptions.rawBodyParser`, while `jsonBodyParser` remains available for JSON routes. The route-local hooks make parser placement configurable, but an application-wide parser installed earlier has already consumed the bytes and cannot be undone; install broad parsers only after generated registration when their ordering would otherwise consume a declared raw body.
+Raw and file-body operations use `Uint8Array` at the handler boundary. Bodies have a [size limit](#request-body-limits). Binary request bodies use `express.raw` with the declared MIME type; file requests accept any type, or none. A binary operation declaring `application/json` still remains raw and is not decoded as JSON. Existing applications may replace these parsers with `GeneratedRouteOptions.rawBodyParser`, while `jsonBodyParser` remains available for JSON routes. The route-local hooks make parser placement configurable, but an application-wide parser installed earlier has already consumed the bytes and cannot be undone; install broad parsers only after generated registration when their ordering would otherwise consume a declared raw body.
 
 Binary responses preserve their exact bytes and declared MIME type. Return the bytes directly for the default status, or use `generatedResponse(value, { status, headers })` from `src/generated/runtime.ts` to select one of the operation's acceptable statuses and add response headers such as pagination metadata. Only objects made by `generatedResponse` are treated as responses; any other object is the response value. An unexpected status reaches the application's error boundary. `.none` operations and no-body statuses (`1xx`, `204`, `205`, and `304`) end without a response body while retaining headers. Absolute and runtime-supplied backend paths remain explicitly rejected.
 
-Multipart operations use an application-owned adapter because upload middleware, limits, storage, and per-part validation differ between Express applications. The generated factory receives the operation identifier, all declared required part names, and the maximum of each repeated part that has one, `maxParts`. Its middleware parses or stages the upload, and `read` returns every uploaded value as a map of part name to an array so additional names and repeated values are retained:
+Multipart operations use an application-owned adapter because upload middleware, limits, storage, and per-part validation differ between Express applications. The generated factory receives the operation identifier, all declared required part names, the maximum of each repeated part that has one, `maxParts`, and the [size limit](#request-body-limits) of the body, `maxBodySize`. Its middleware parses or stages the upload, and `read` returns every uploaded value as a map of part name to an array so additional names and repeated values are retained:
 
 ```ts
 import type {
@@ -1019,7 +1019,7 @@ const handlers: GeneratedHandlers<{}, {}, Multipart> = {
 registerGeneratedRoutes(app, handlers, undefined, { multipart });
 ```
 
-Registration fails when a declared multipart operation has no adapter. On each request, generated policy middleware and context resolution run before adapter middleware; adapter `read` then runs before generated parameter and required-part validation. Missing required parts, and more parts than a declared maximum, become `GeneratedValidationError` input failures. Exceptions from application upload middleware or `read` remain application errors for the host error boundary to classify. Content-type rules, file-size limits, storage decisions, and richer part schemas belong in the adapter rather than the Swift API model.
+Registration fails when a declared multipart operation has no adapter. On each request, generated policy middleware and context resolution run before adapter middleware; adapter `read` then runs before generated parameter and required-part validation. Missing required parts, and more parts than a declared maximum, become `GeneratedValidationError` input failures. Exceptions from application upload middleware or `read` remain application errors for the host error boundary to classify. Content-type rules, limits of single files, storage decisions, and richer part schemas belong in the adapter rather than the Swift API model.
 
 Use a binary operation with MIME type `multipart/form-data` when the handler must receive the original multipart bytes instead. That route uses `Uint8Array` and preserves the exact boundary, content, and repeated-part representation; generated code does not reinterpret it as a named-part map. Choose structured multipart for typed uploaded values and raw multipart for byte-exact forwarding, verification, or legacy protocols.
 
@@ -1234,6 +1234,8 @@ An unsecured operation without header or cookie parameters ignores both.
 
 ### Vapor request bodies
 
+Bodies have a [size limit](#request-body-limits). The body is read before your security middleware runs, which can use it, for example to verify a signature.
+
 JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Dates with a fraction are read even if that decoder uses `.iso8601`. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit. A form without parts is valid and leaves every part absent.
 
 ### Vapor event streams
@@ -1409,6 +1411,39 @@ The generated controller registers each channel with spring-websocket, staying o
 - A received message is limited to `generated.message-channels.max-message-size` (default `1MB`, any Spring `DataSize`), measured in UTF-8 bytes, and closes with `1009` beyond. Up to `generated.message-channels.incoming-buffer-size` received messages (default `64`) wait for the service to consume them, and a full buffer closes with `1008`.
 - The server pings every `generated.message-channels.ping-interval` (default `15s`) and closes with `1001` a connection that has not answered the previous ping.
 - A client that stops reading holds up only its own channel, because each channel runs on its own virtual threads. A message that cannot be sent within `generated.message-channels.send-timeout` (default `20s`) ends the connection and cancels the collection of the `Flow`. The setting applies to Tomcat; other web servers use their own limit.
+
+## Request Body Limits
+
+Every generated server reads a request body into memory, up to a limit. A larger body gets a `413`:
+
+| Server | JSON | Binary and file | Multipart |
+| --- | --- | --- | --- |
+| Vapor | 1 MB | 20 MB | 20 MB |
+| Express | 1 MB | 20 MB | 20 MB |
+| Spring Boot | none | none | 20 MB for a file and for the whole request |
+
+Set the limits in your own code or configuration, not in generated files.
+
+**Vapor.** Set `generatedBodyLimits` in `configure`. It applies to the generated routes only. They ignore Vapor's `app.routes.defaultMaxBodySize`, which keeps limiting the application's own routes:
+
+```swift
+app.generatedBodyLimits = GeneratedBodyLimits(json: "2mb", upload: "50mb")
+```
+
+**Express.** Pass `bodyLimits`, in bytes, to `registerGeneratedRoutes`. They apply to the default parsers: a `jsonBodyParser` or `rawBodyParser` of your own has its own limit. A multipart route refuses a request whose `Content-Length` is over the limit, and hands the limit to your adapter as `maxBodySize`, to apply to requests without a `Content-Length`. The refusal reaches your error boundary as an error with `status: 413`, also when your `mapError` returns `undefined` for it:
+
+```ts
+registerGeneratedRoutes(app, handlers, undefined, { bodyLimits: { json: 2 * 1024 * 1024, upload: 50 * 1024 * 1024 } });
+```
+
+**Spring Boot.** The generated `main` raises Spring's multipart limits, which are 1 MB for a file and 10 MB for a request. An application with a `main` of its own keeps Spring's. Configure either with Spring's own properties:
+
+```properties
+spring.servlet.multipart.max-file-size=50MB
+spring.servlet.multipart.max-request-size=50MB
+```
+
+Neither Spring nor Tomcat limits other bodies. Limit those in the proxy in front of the server.
 
 ## OpenAPI Documentation Integration
 
@@ -1603,6 +1638,10 @@ Kotlin Multiplatform and Android client generators now remove stale generated fi
 The TypeScript client generator now removes stale generated files only directly in its source directory, not in its subdirectories, so another client can be generated inside it. Generated files left in a subdirectory by an older layout must be deleted by hand.
 
 Server generators follow the same rule. Spring Boot removes stale files only inside its base package, the TypeScript backend only directly in its source directory, and Vapor only in its own module, so other generated code can live next to them. After changing the base package, the source directory or the Vapor module name, delete the previous output by hand.
+
+### Generated servers have their own body limits
+
+Generated Vapor routes used Vapor's `app.routes.defaultMaxBodySize`, 16 KB by default, and Express routes accepted 100 kB. Both now accept 1 MB of JSON and 20 MB of binary data, files and multipart forms, and the generated Spring Boot `main` accepts multipart uploads of 20 MB instead of 1 MB per file. If you raised `defaultMaxBodySize` above that for generated Vapor routes, set `app.generatedBodyLimits` instead. See [Request Body Limits](#request-body-limits).
 
 ### Files and binary bodies can have any content type
 

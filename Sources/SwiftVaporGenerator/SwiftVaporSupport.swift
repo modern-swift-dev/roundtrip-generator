@@ -476,6 +476,21 @@ extension ApiParameter.DataType {
 }
 
 extension ApiRequestBody {
+    /// The property of the runtime's `GeneratedBodyLimits` that limits the body, or `nil` without a body.
+    var swiftVaporBodyLimit: String? {
+        switch self {
+            case .none,
+                 .json(nil):
+                nil
+            case .json:
+                "json"
+            case .binary,
+                 .file,
+                 .multiPart:
+                "upload"
+        }
+    }
+
     var isSwiftVaporSendable: Bool {
         switch self {
             case let .json(type):

@@ -9,8 +9,8 @@ import { ShowcaseTransportApiService } from "../typescript/dist/generated/operat
 
 const content = '{"a": 1}\u00ff';
 
-async function withBackend(run) {
-    const server = createApp().listen(0, "127.0.0.1");
+async function withBackend(run, bodyLimits) {
+    const server = createApp(undefined, undefined, bodyLimits).listen(0, "127.0.0.1");
     await new Promise((resolve) => server.once("listening", resolve));
     const baseUrl = `http://127.0.0.1:${server.address().port}`;
     try {
@@ -54,3 +54,53 @@ test("the backend accepts the types that a wildcard covers", () => withBackend(a
     assert.deepEqual(uploadProbe.body, Buffer.from(body));
     await assert.rejects(api.uploadImage({ contentType: "text/plain", body }));
 }));
+
+const megabyte = 1024 * 1024;
+
+/** The status of an upload, or of a JSON request, with a body of `size` bytes. */
+async function status(baseUrl, path, size, contentType = "application/octet-stream") {
+    let body = new Uint8Array(size);
+    if (contentType === "application/json") {
+        body = `{"query":"${"x".repeat(size - 26)}","row_limit":0}`;
+        assert.equal(body.length, size);
+    }
+    const response = await fetch(`${baseUrl}${path}`, {
+        method: "POST", headers: { Authorization: "Bearer future-user", "Content-Type": contentType }, body
+    });
+    await response.arrayBuffer();
+    return response.status;
+}
+
+test("the backend accepts a photo by default and refuses larger bodies", () => withBackend(async (_, baseUrl) => {
+    assert.equal(await status(baseUrl, "/showcase/uploads/file", 20 * megabyte), 200);
+    assert.equal(await status(baseUrl, "/showcase/uploads/image", 20 * megabyte, "image/jpeg"), 200);
+    assert.equal(await status(baseUrl, "/showcase/uploads/file", 20 * megabyte + 1), 413);
+    assert.equal(await status(baseUrl, "/showcase/events/reports", megabyte, "application/json"), 200);
+    assert.equal(await status(baseUrl, "/showcase/events/reports", megabyte + 1, "application/json"), 413);
+}));
+
+test("the application sets the limits", () => withBackend(async (_, baseUrl) => {
+    assert.equal(await status(baseUrl, "/showcase/uploads/file", 1000), 200);
+    assert.equal(await status(baseUrl, "/showcase/uploads/file", 1001), 413);
+    assert.equal(await status(baseUrl, "/showcase/events/reports", 50, "application/json"), 200);
+    assert.equal(await status(baseUrl, "/showcase/events/reports", 51, "application/json"), 413);
+
+    const photo = (size) => {
+        const form = new FormData();
+        form.append("metadata", "profile");
+        form.append("file", new Blob([new Uint8Array(size)], { type: "image/png" }));
+        return form;
+    };
+    const profile = `${baseUrl}/profiles/550E8400-E29B-41D4-A716-446655440000/photo`;
+    const upload = (body) => fetch(profile, { method: "POST", headers: { Authorization: "Bearer future-user" }, body });
+    assert.equal((await upload(photo(1))).status, 201);
+    assert.equal((await upload(photo(2000))).status, 413);
+
+    // Without a `Content-Length` the adapter applies the limit.
+    const streamed = new Response(photo(2000));
+    const response = await fetch(profile, {
+        method: "POST", duplex: "half", body: streamed.body,
+        headers: { Authorization: "Bearer future-user", "Content-Type": streamed.headers.get("Content-Type") }
+    });
+    assert.equal(response.status, 413);
+}, { json: 50, upload: 1000 }));

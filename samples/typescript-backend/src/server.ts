@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createApp as createGeneratedApp } from "./app.js";
 import { setTimeout as sleep } from "node:timers/promises";
 import { generatedResponse, GeneratedValidationError } from "./generated/runtime.js";
-import type { GeneratedMessageChannelOptions, StreamMessage } from "./generated/runtime.js";
+import type { GeneratedBodyLimits, GeneratedMessageChannelOptions, StreamMessage } from "./generated/runtime.js";
 import type { PatchedUser } from "./generated/models.js";
 import type {
     GeneratedHandlers,
@@ -138,13 +138,13 @@ function parseMultipart(request: Request): ReadonlyMap<string, readonly Uploaded
 }
 
 export const multipart: Multipart = {
-    futureProfilesUploadProfilePhoto: ({ id, requiredParts }) => {
+    futureProfilesUploadProfilePhoto: ({ id, requiredParts, maxBodySize }) => {
         if (id !== "Future.Profiles.UploadProfilePhoto" || requiredParts.join(",") !== "file,metadata") {
             throw new Error("Unexpected multipart operation metadata");
         }
         return {
             middleware: [
-                express.raw({ type: "multipart/form-data", limit: "1mb" }),
+                express.raw({ type: "multipart/form-data", limit: maxBodySize }),
                 (request, _response, next) => {
                     requestOrder.get(request)?.push("upload");
                     next();
@@ -350,8 +350,8 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
     showcaseParametersEchoValues: async (input) => input
 };
 
-export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChannels?: GeneratedMessageChannelOptions) {
-    const app = createGeneratedApp(handlers, bindings, { integration, multipart, eventStreamKeepAliveIntervalMs, messageChannels });
+export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChannels?: GeneratedMessageChannelOptions, bodyLimits?: GeneratedBodyLimits) {
+    const app = createGeneratedApp(handlers, bindings, { integration, multipart, eventStreamKeepAliveIntervalMs, messageChannels, bodyLimits });
     app.use((error: unknown, _request: Request, response: express.Response, _next: express.NextFunction) => {
         if (error instanceof ProfileError) {
             response.status(error.failure.status).json({ code: error.failure.code });
@@ -363,6 +363,10 @@ export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChanne
         }
         if (error instanceof GeneratedValidationError) {
             response.status(error.phase === "input" ? 400 : 500).json({ code: `GENERATED_${error.phase.toUpperCase()}` });
+            return;
+        }
+        if (error instanceof Error && "status" in error && error.status === 413) {
+            response.status(413).json({ code: "BODY_TOO_LARGE" });
             return;
         }
         response.status(500).json({ code: "UNEXPECTED" });

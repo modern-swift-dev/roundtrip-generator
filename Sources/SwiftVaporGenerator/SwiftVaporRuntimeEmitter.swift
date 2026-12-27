@@ -37,6 +37,8 @@ struct SwiftVaporRuntimeEmitter {
                     DeclSyntax(generatedRequestHeaders),
                     DeclSyntax(generatedRequestQuery),
                     DeclSyntax(generatedSecurityRequest),
+                    DeclSyntax(generatedBodyLimits),
+                    DeclSyntax(generatedBodyLimitsStorage),
                     DeclSyntax(generatedBodyReader),
                     DeclSyntax(generatedMultipartPart),
                     DeclSyntax(generatedMultipartForm),
@@ -343,6 +345,60 @@ struct SwiftVaporRuntimeEmitter {
                     }
                     """,
                 )
+            }
+        }
+    }
+
+    private var generatedBodyLimits: StructDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedBodyLimits") {
+            try StructDeclSyntax(
+                """
+                /// The largest request bodies that generated routes accept. Set them with `app.generatedBodyLimits`.
+                public struct GeneratedBodyLimits: Sendable
+                """,
+            ) {
+                try VariableDeclSyntax(
+                    """
+                    /// The limit of JSON bodies.
+                    public var json: ByteCount
+                    """,
+                )
+                try VariableDeclSyntax(
+                    """
+                    /// The limit of binary, file and multipart bodies.
+                    public var upload: ByteCount
+                    """,
+                )
+                try InitializerDeclSyntax(
+                    """
+                    public init(json: ByteCount = "1mb", upload: ByteCount = "20mb") {
+                        self.json = json
+                        self.upload = upload
+                    }
+                    """,
+                )
+            }
+        }
+    }
+
+    private var generatedBodyLimitsStorage: ExtensionDeclSyntax {
+        SwiftGeneratedSyntax.parse("runtime generatedBodyLimitsStorage") {
+            try ExtensionDeclSyntax("public extension Application") {
+                try VariableDeclSyntax(
+                    """
+                    var generatedBodyLimits: GeneratedBodyLimits {
+                        get {
+                            storage[GeneratedBodyLimitsKey.self] ?? GeneratedBodyLimits()
+                        }
+                        set {
+                            storage[GeneratedBodyLimitsKey.self] = newValue
+                        }
+                    }
+                    """,
+                )
+                try StructDeclSyntax("private struct GeneratedBodyLimitsKey: StorageKey") {
+                    try TypeAliasDeclSyntax("typealias Value = GeneratedBodyLimits")
+                }
             }
         }
     }
@@ -1029,6 +1085,18 @@ struct SwiftVaporRuntimeEmitter {
     private var generatedBodyReader: EnumDeclSyntax {
         SwiftGeneratedSyntax.parse("runtime generatedBodyReader") {
             try EnumDeclSyntax("public enum GeneratedBodyReader") {
+                try FunctionDeclSyntax(
+                    """
+                    /// Reads the whole body into memory, or answers `413 Payload Too Large` when it is over the limit.
+                    static func collect(_ request: Request, limit: ByteCount) async throws {
+                        // Vapor refuses a body that reaches its maximum, and does not check one that arrived with the headers.
+                        let body = try await request.body.collect(max: max(limit.value, limit.value &+ 1)).get()
+                        guard body?.readableBytes ?? 0 <= limit.value else {
+                            throw Abort(.payloadTooLarge)
+                        }
+                    }
+                    """,
+                )
                 try FunctionDeclSyntax(
                     """
                     /// Decodes a body sent as `application/json` or a `+json` media type with the configured JSON decoder.

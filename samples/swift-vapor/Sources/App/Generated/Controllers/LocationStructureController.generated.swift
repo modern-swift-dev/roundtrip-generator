@@ -10,15 +10,16 @@ public struct LocationStructureController: Sendable {
         self.security = security
     }
     public func register(routes: RoutesBuilder) throws {
-            routes.on(.POST, .constant("structure"), use: create)
-            routes.on(.PUT, .constant("structure"), .parameter("structure_id"), use: update)
-            routes.on(.PATCH, .constant("structure"), .parameter("structure_id"), use: patch)
+            routes.on(.POST, .constant("structure"), body: .stream, use: create)
+            routes.on(.PUT, .constant("structure"), .parameter("structure_id"), body: .stream, use: update)
+            routes.on(.PATCH, .constant("structure"), .parameter("structure_id"), body: .stream, use: patch)
             routes.on(.DELETE, .constant("structure"), .parameter("structure_id"), use: delete)
             routes.on(.GET, .constant("structure"), use: list)
             routes.on(.GET, .constant("structure"), .parameter("structure_id"), use: get)
 
     }
     private func create(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let body = try GeneratedBodyReader.json(LocationStructureStructure.self, from: req)
             let serviceRequest = LocationStructureCreateOperationRequest(
                 body: body
@@ -27,6 +28,7 @@ public struct LocationStructureController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func update(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(LocationStructureStructure.self, from: req)
             let serviceRequest = LocationStructureUpdateOperationRequest(
@@ -37,6 +39,7 @@ public struct LocationStructureController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func patch(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(LocationStructurePatchedStructure.self, from: req)
             let serviceRequest = LocationStructurePatchOperationRequest(

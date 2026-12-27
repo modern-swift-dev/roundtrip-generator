@@ -10,8 +10,8 @@ public struct TenantProjectController: Sendable {
         self.security = security
     }
     public func register(routes: RoutesBuilder) throws {
-            routes.on(.POST, .constant("project"), use: create)
-            routes.on(.PUT, .constant("project"), .parameter("project_id"), use: update)
+            routes.on(.POST, .constant("project"), body: .stream, use: create)
+            routes.on(.PUT, .constant("project"), .parameter("project_id"), body: .stream, use: update)
             routes.on(.DELETE, .constant("project"), .parameter("project_id"), use: delete)
             routes.on(.GET, .constant("project"), use: list)
             routes.on(.GET, .constant("project"), .parameter("project_id"), use: get)
@@ -19,6 +19,7 @@ public struct TenantProjectController: Sendable {
 
     }
     private func create(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let body = try GeneratedBodyReader.json(TenantProjectProject.self, from: req)
@@ -30,6 +31,7 @@ public struct TenantProjectController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func update(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")

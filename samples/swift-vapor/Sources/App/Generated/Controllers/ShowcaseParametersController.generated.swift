@@ -12,7 +12,7 @@ public struct ShowcaseParametersController: Sendable {
     public func register(routes: RoutesBuilder) throws {
             routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("dates"), .parameter("path_day"), .parameter("path_instant"), use: echoDates)
             routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("values"), .parameter("path_numbers"), use: echoValues)
-            routes.on(.POST, .constant("showcase"), .constant("parameters"), .constant("times"), .parameter("path_time"), use: echoTimes)
+            routes.on(.POST, .constant("showcase"), .constant("parameters"), .constant("times"), .parameter("path_time"), body: .stream, use: echoTimes)
 
     }
     private func echoDates(req: Request) async throws -> Response {
@@ -86,6 +86,7 @@ public struct ShowcaseParametersController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func echoTimes(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let requestQuery = GeneratedRequestQuery(request: req)
             let pathTime = try GeneratedRequestValueParser.requiredTime(req.parameters.get("path_time"), name: "path_time")
