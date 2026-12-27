@@ -1649,6 +1649,21 @@ import Testing
         #expect(runtime.contents.contains("val parts: Map<String, Part> = emptyMap()"))
     }
 
+    @Test func `multipart parts are all checked when none is optional`() throws {
+        let operation = ApiOperation.postMultipart(
+            name: "upload",
+            path: .relative("/upload"),
+            security: .unsecured,
+            multiParts: ["file", "metadata"],
+        )
+        let files = try KotlinApiPackageGenerator(package: testPackage(operations: [operation], references: [])).generatedFiles()
+        let request = try #require(files.first {
+            $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/admin/users/UploadOperation.kt"
+        }?.contents)
+
+        #expect(request.contains("body = body.requireParts(\"file\", \"metadata\"),"))
+    }
+
     @Test func `Ktor multipart request checks only nonoptional parts`() throws {
         let operation = ApiOperation.postMultipart(
             name: "feedback",
@@ -1661,8 +1676,7 @@ import Testing
             $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/admin/users/FeedbackOperation.kt"
         }?.contents)
 
-        #expect(request.contains("require(body.parts.containsKey(\"answers\"))"))
-        #expect(!request.contains("require(body.parts.containsKey(\"files\"))"))
+        #expect(request.contains("body = body.requireParts(\"answers\"),"))
     }
 
     @Test func `multipart requests append repeated same-name parts in Ktor`() throws {
@@ -1772,9 +1786,10 @@ import Testing
     @Test func `generated ktor runtime always sets multipart content disposition`() {
         let runtime = KotlinRuntimeEmitter().kotlinCode(packageName: "com.example.api").toString()
 
-        #expect(runtime.contains("append(\"form-data; name=\\\"\")"))
+        // Ktor writes `form-data; name="…"` itself, so the runtime adds the file name only.
+        #expect(!runtime.contains("form-data; name="))
         #expect(runtime.contains("value.fileName?.let {"))
-        #expect(runtime.contains("append(\"; filename=\\\"\")"))
+        #expect(runtime.contains(#"append("Content-Disposition", "filename=\"${it.toMultipartHeaderValue()}\"")"#))
     }
 
     @Test func `generated ktor runtime uses content equality for binary containers`() {
@@ -1914,8 +1929,7 @@ import Testing
     @Test func `generated ktor runtime escapes multipart header values`() {
         let runtime = KotlinRuntimeEmitter().kotlinCode(packageName: "com.example.api").toString()
 
-        #expect(runtime.contains("append(name.toMultipartHeaderValue())"))
-        #expect(runtime.contains("append(it.toMultipartHeaderValue())"))
+        #expect(runtime.contains("${it.toMultipartHeaderValue()}"))
         #expect(!runtime.contains(#"append("Content-Disposition", disposition)"#))
         #expect(runtime.contains("private fun String.toMultipartHeaderValue(): String ="))
         #expect(runtime.contains(#".replace("\r", "%0D")"#))

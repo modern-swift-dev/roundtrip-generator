@@ -311,7 +311,7 @@ upload
     .withMaxMultipartParts(["file": 5])
 ```
 
-Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
+Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. The Kotlin clients throw an `IllegalArgumentException` that names the missing part, and send a part's content type only when you give one. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
 
 The media type of a `.binary(mimeType:)` body can be a wildcard, such as `image/*`:
 
@@ -1546,6 +1546,10 @@ The TypeScript client used to drop the path of `baseUrl`, unlike the other clien
 ### Clients call only the endpoint an operation declares
 
 Every generated client now refuses a path parameter that is empty, `.` or `..`, and the Swift and Kotlin clients no longer send headers with a next-page call to another origin. Swift next-page calls accept a relative `next`, like the Kotlin ones. If your API pages through another host that needs credentials, call it through an operation with a `.runtime` path. `ApiRequestPath` has a new case, `NextPage`, which a `RestClient` of your own must handle.
+
+### Kotlin uploads are complete and well-formed
+
+The Kotlin Multiplatform client now writes one `Content-Disposition` with one name per part, so servers receive its uploads. Both Kotlin clients check required parts on every multipart operation, also when none is optional: declare a part you leave out with `withOptionalMultipartParts`. The Android client no longer labels a part without a content type as `application/octet-stream`; pass `contentType` if your server needs it.
 
 ### Kotlin Multiplatform status errors carry the response
 

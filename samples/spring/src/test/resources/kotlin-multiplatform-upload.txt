@@ -1,0 +1,23 @@
+--limit
+Content-Disposition: form-data; name="file"; filename="a \"b\"%0D%0A é.txt"
+Content-Type: text/csv
+Content-Length: 5
+
+bytes
+--limit
+Content-Disposition: form-data; name="metadata"
+Content-Type: text/plain
+Content-Length: 7
+
+a noté
+--limit
+Content-Disposition: form-data; name="attachments"; filename="b.txt"
+Content-Length: 3
+
+one
+--limit
+Content-Disposition: form-data; name="attachments"; filename="c.txt"
+Content-Length: 3
+
+two
+--limit--

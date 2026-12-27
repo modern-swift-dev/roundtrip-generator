@@ -80,6 +80,21 @@ class MultipartUploadHttpTest {
         assertEquals(listOf("b.txt" to "one", "c.txt" to "two"), body["attachments"]?.map { it.fileName to it.bytes.decodeToString() })
     }
 
+    // The body the generated Kotlin Multiplatform client sends, as its own MultipartUploadTest checks.
+    @Test
+    fun `an upload of the Kotlin Multiplatform client reaches the service`() {
+        val body = javaClass.getResource("/kotlin-multiplatform-upload.txt")!!.readText().replace("\n", "\r\n")
+
+        val response = post(body)
+
+        assertEquals(200, response.statusCode(), response.body())
+        val parts = RecordingTransportService.received.single()
+        assertEquals(listOf("a \"b\"%0D%0A é.txt" to "bytes"), parts["file"]?.map { it.fileName to it.bytes.decodeToString() })
+        assertEquals(listOf("text/csv"), parts["file"]?.map { it.contentType })
+        assertEquals(listOf("a noté"), parts["metadata"]?.map { it.bytes.decodeToString() })
+        assertEquals(listOf("b.txt" to "one", "c.txt" to "two"), parts["attachments"]?.map { it.fileName to it.bytes.decodeToString() })
+    }
+
     @Test
     fun `absent parts are empty`() {
         assertEquals(200, upload("name=\"other\"" to "ignored").statusCode())
@@ -105,6 +120,10 @@ class MultipartUploadHttpTest {
             parts.joinToString("") { (disposition, value) ->
                 "--limit\r\nContent-Disposition: form-data; $disposition\r\n\r\n$value\r\n"
             } + "--limit--\r\n"
+        return post(body)
+    }
+
+    private fun post(body: String): HttpResponse<String> {
         val request =
             HttpRequest
                 .newBuilder(URI("http://localhost:$port/showcase/uploads/multipart"))

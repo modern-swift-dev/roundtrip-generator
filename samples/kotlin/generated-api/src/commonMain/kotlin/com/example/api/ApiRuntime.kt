@@ -627,6 +627,14 @@ data class MultipartBody(
     val parts: Map<String, Part> = emptyMap(),
     val additionalParts: List<Pair<String, Part>> = emptyList(),
 ) {
+    /** Returns this body, or throws an [IllegalArgumentException] naming the first of [names] it has no part for. */
+    fun requireParts(vararg names: String): MultipartBody {
+        for (name in names) {
+            require(name in parts || additionalParts.any { it.first == name }) { "The required multipart part $name is missing" }
+        }
+        return this
+    }
+
     data class Part(
         val fileName: String? = null,
         val contentType: String? = null,
@@ -1078,19 +1086,10 @@ class KtorRestClient(
                             (body.parts.toList() + body.additionalParts).forEach { (name, value) ->
                                 val partHeaders =
                                     Headers.build {
-                                        append(
-                                            "Content-Disposition",
-                                            buildString {
-                                                append("form-data; name=\"")
-                                                append(name.toMultipartHeaderValue())
-                                                append("\"")
-                                                value.fileName?.let {
-                                                    append("; filename=\"")
-                                                    append(it.toMultipartHeaderValue())
-                                                    append("\"")
-                                                }
-                                            },
-                                        )
+                                        // Ktor writes `form-data` and the part's name, and appends this value to them.
+                                        value.fileName?.let {
+                                            append("Content-Disposition", "filename=\"${it.toMultipartHeaderValue()}\"")
+                                        }
                                         value.contentType?.let { append("Content-Type", it) }
                                     }
                                 append(

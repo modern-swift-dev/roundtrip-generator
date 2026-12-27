@@ -487,6 +487,14 @@ struct KotlinAndroidRuntimeEmitter {
             val parts: Map<String, Part> = emptyMap(),
             val additionalParts: List<Pair<String, Part>> = emptyList(),
         ) {
+            /** Returns this body, or throws an [IllegalArgumentException] naming the first of [names] it has no part for. */
+            fun requireParts(vararg names: String): MultipartBody {
+                for (name in names) {
+                    require(name in parts || additionalParts.any { it.first == name }) { "The required multipart part $name is missing" }
+                }
+                return this
+            }
+
             data class Part(
                 val fileName: String? = null,
                 val contentType: String? = null,
@@ -1013,7 +1021,7 @@ struct KotlinAndroidRuntimeEmitter {
                     is ApiFileContent -> UploadRequestBody(body.source, body.contentType.toMediaType(), uploads)
                     is MultipartBody -> okhttp3.MultipartBody.Builder().setType(okhttp3.MultipartBody.FORM).apply {
                         (body.parts.toList() + body.additionalParts).forEach { (name, part) ->
-                            addFormDataPart(name, part.fileName, UploadRequestBody(part.source, (part.contentType ?: "application/octet-stream").toMediaType(), uploads))
+                            addFormDataPart(name, part.fileName, UploadRequestBody(part.source, part.contentType?.toMediaType(), uploads))
                         }
                     }.build()
                     is ByteArray -> if (request.bodyType == null) body.toRequestBody(contentType) else
@@ -1276,10 +1284,10 @@ struct KotlinAndroidRuntimeEmitter {
 
         private class UploadRequestBody(
             private val source: ApiUploadSource,
-            private val mediaType: okhttp3.MediaType,
+            private val mediaType: okhttp3.MediaType?,
             private val uploads: UploadStreams,
         ) : RequestBody() {
-            override fun contentType(): okhttp3.MediaType = mediaType
+            override fun contentType(): okhttp3.MediaType? = mediaType
 
             override fun contentLength(): Long = try {
                 when (source) {

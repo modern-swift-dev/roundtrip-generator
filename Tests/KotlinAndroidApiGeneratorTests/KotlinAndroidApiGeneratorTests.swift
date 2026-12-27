@@ -937,6 +937,21 @@ import Testing
         #expect(runtime.contents.contains("body.parts.toList() + body.additionalParts"))
     }
 
+    @Test func `multipart parts are all checked when none is optional`() throws {
+        let operation = ApiOperation.postMultipart(
+            name: "upload",
+            path: .relative("/upload"),
+            security: .unsecured,
+            multiParts: ["file", "metadata"],
+        )
+        let files = try KotlinAndroidApiPackageGenerator(package: testPackage(operations: [operation], references: [])).generatedFiles()
+        let request = try #require(files.first {
+            $0.relativePath == "generated-api/src/main/kotlin/com/example/api/admin/users/UploadOperation.kt"
+        }?.contents)
+
+        #expect(request.contains("body = body.requireParts(\"file\", \"metadata\"),"))
+    }
+
     @Test func `OkHttp multipart request checks only nonoptional parts`() throws {
         let operation = ApiOperation.postMultipart(
             name: "feedback",
@@ -949,8 +964,7 @@ import Testing
             $0.relativePath == "generated-api/src/main/kotlin/com/example/api/admin/users/FeedbackOperation.kt"
         }?.contents)
 
-        #expect(request.contains("require(body.parts.containsKey(\"answers\"))"))
-        #expect(!request.contains("require(body.parts.containsKey(\"files\"))"))
+        #expect(request.contains("body = body.requireParts(\"answers\"),"))
     }
 
     @Test func `multipart part list must not be empty`() {

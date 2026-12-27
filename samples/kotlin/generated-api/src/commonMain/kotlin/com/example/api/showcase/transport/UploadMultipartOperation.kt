@@ -39,7 +39,7 @@ object UploadMultipartOperation {
                 path = requestPath(),
                 queryParameters = queryParameters(),
                 headers = headers(),
-                body = body.also { require(body.parts.containsKey("file")); require(body.parts.containsKey("metadata")) },
+                body = body.requireParts("file", "metadata"),
                 bodyType = null,
                 contentType = null,
                 accept = "application/json",

@@ -427,10 +427,9 @@ struct KotlinOperationEmitter {
 
     private func apiRequestConvertible() -> String {
         let body: String
-        if case let .multiPart(parts) = operation.request, !operation.optionalMultipartParts.isEmpty {
-            let required = parts.filter { !operation.optionalMultipartParts.contains($0) }
-            let checks = required.map { "require(body.parts.containsKey(\($0.kotlinStringLiteral)))" }
-            body = checks.isEmpty ? "body" : "body.also { \(checks.joined(separator: "; ")) }"
+        if case let .multiPart(parts) = operation.request {
+            let required = parts.filter { !operation.optionalMultipartParts.contains($0) }.map(\.kotlinStringLiteral)
+            body = required.isEmpty ? "body" : "body.requireParts(\(required.joined(separator: ", ")))"
         } else {
             body = operation.request.hasBody ? "body" : "null"
         }
