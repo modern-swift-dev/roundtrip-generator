@@ -71,6 +71,28 @@ jobs:
       - name: Generate and compile the edge-case contracts
         run: swift run --package-path samples/cli edge-cases ${{ matrix.targets }}
 
+  typescript-runtime:
+    # These suites build and run generated TypeScript, and only run with the variables below.
+    runs-on: ubuntu-latest
+    container: swift:6.4
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: Restore the built dependencies
+        uses: actions/cache@v5
+        with:
+          path: .build
+          key: tests-${{ hashFiles('Package.resolved') }}
+      - name: Install the TypeScript compiler
+        run: npm ci --prefix samples/typescript --ignore-scripts
+      - name: Test the generated TypeScript client and Express backend
+        env:
+          ROUNDTRIP_BACKEND_RUNTIME_TEST: '1'
+          ROUNDTRIP_TYPESCRIPT_RUNTIME_TEST: '1'
+        run: ROUNDTRIP_TSC_PATH="$PWD/samples/typescript/node_modules/.bin/tsc" swift test --filter 'TypeScript(Api|Backend)GeneratorTests'
+
   typescript-samples:
     runs-on: ubuntu-latest
     steps:

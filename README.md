@@ -108,6 +108,8 @@ swift test --package-path samples/swift-client-tests
 ./samples/kotlin/gradlew -p samples/spring build
 ```
 
+Tests that build and run generated TypeScript are skipped unless you set `ROUNDTRIP_BACKEND_RUNTIME_TEST=1`, `ROUNDTRIP_TYPESCRIPT_RUNTIME_TEST=1` and `ROUNDTRIP_TSC_PATH` (the path of `tsc`). CI runs them.
+
 The second command generates and compiles the [edge-case contracts](docs/edge-cases.md); it requires Node.js and JDK 21 or later.
 
 The Gradle builds require JDK 25 (the Spring Boot sample uses a JDK 25 toolchain). The Android client build also requires Android SDK 37 (`ANDROID_HOME` or `local.properties`). Run `./samples/generate.sh` to also compile TypeScript and validate OpenAPI; it regenerates the sample files and HTML documentation.
