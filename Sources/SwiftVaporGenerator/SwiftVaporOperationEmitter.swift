@@ -412,7 +412,7 @@ struct SwiftVaporOperationEmitter {
                 guard let type else {
                     return []
                 }
-                return ["        let \(localName) = try req.content.decode(\(registry.swiftType(for: type)).self)"]
+                return ["        let \(localName) = try GeneratedBodyReader.json(\(registry.swiftType(for: type)).self, from: req)"]
             case let .binary(mimeType):
                 return ["        let \(localName) = try GeneratedBodyReader.data(from: req, expectedContentType: \(mimeType.swiftVaporStringLiteral))"]
             case .file:

@@ -19,7 +19,7 @@ public struct AdminGroupController: Sendable {
 
     }
     private func create(req: Request) async throws -> Response {
-            let body = try req.content.decode(AdminGroupGroup.self)
+            let body = try GeneratedBodyReader.json(AdminGroupGroup.self, from: req)
             let serviceRequest = AdminGroupCreateOperationRequest(
                 body: body
             )
@@ -28,7 +28,7 @@ public struct AdminGroupController: Sendable {
     }
     private func update(req: Request) async throws -> Response {
             let groupId = try GeneratedRequestValueParser.required(req.parameters.get("group_id"), name: "group_id", as: Int64.self)
-            let body = try req.content.decode(AdminGroupGroup.self)
+            let body = try GeneratedBodyReader.json(AdminGroupGroup.self, from: req)
             let serviceRequest = AdminGroupUpdateOperationRequest(
                 groupId: groupId,
                 body: body
@@ -38,7 +38,7 @@ public struct AdminGroupController: Sendable {
     }
     private func patch(req: Request) async throws -> Response {
             let groupId = try GeneratedRequestValueParser.required(req.parameters.get("group_id"), name: "group_id", as: Int64.self)
-            let body = try req.content.decode(AdminGroupPatchedGroup.self)
+            let body = try GeneratedBodyReader.json(AdminGroupPatchedGroup.self, from: req)
             let serviceRequest = AdminGroupPatchOperationRequest(
                 groupId: groupId,
                 body: body

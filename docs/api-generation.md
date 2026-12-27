@@ -1151,6 +1151,10 @@ try routes(app, services: services, security: TokenSecurity())
 
 `AllowAllGeneratedSecurityMiddleware()` accepts every request. Pass it explicitly only when something in front of the application already authenticates requests, or in tests.
 
+### Vapor request bodies
+
+JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Multipart operations answer `400` to a request without a boundary.
+
 ### Vapor event streams
 
 An event-stream operation generates one `Sendable` event enum per operation, named after its request type with an `Event` suffix (for example `ShowcaseEventStreamsGenerateReportOperationEvent`). Events with data carry it as an associated value; data-less events are plain cases. The service method returns the events as an `AsyncThrowingStream`:
@@ -1379,6 +1383,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Vapor servers check the media type of JSON bodies
+
+Generated Vapor servers used to decode the body of a JSON operation as whatever the request's `Content-Type` said, including form data. They now answer `415` to anything but `application/json` and `+json` media types. Regenerate the server to get the check. See [Vapor request bodies](#vapor-request-bodies).
 
 ### Vapor and Spring Boot servers require a security middleware
 

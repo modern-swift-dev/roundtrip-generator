@@ -19,7 +19,7 @@ public struct AdminUserController: Sendable {
 
     }
     private func create(req: Request) async throws -> Response {
-            let body = try req.content.decode(AdminUserUser.self)
+            let body = try GeneratedBodyReader.json(AdminUserUser.self, from: req)
             let serviceRequest = AdminUserCreateOperationRequest(
                 body: body
             )
@@ -28,7 +28,7 @@ public struct AdminUserController: Sendable {
     }
     private func update(req: Request) async throws -> Response {
             let userId = try GeneratedRequestValueParser.required(req.parameters.get("user_id"), name: "user_id", as: Int64.self)
-            let body = try req.content.decode(AdminUserUser.self)
+            let body = try GeneratedBodyReader.json(AdminUserUser.self, from: req)
             let serviceRequest = AdminUserUpdateOperationRequest(
                 userId: userId,
                 body: body
@@ -38,7 +38,7 @@ public struct AdminUserController: Sendable {
     }
     private func patch(req: Request) async throws -> Response {
             let userId = try GeneratedRequestValueParser.required(req.parameters.get("user_id"), name: "user_id", as: Int64.self)
-            let body = try req.content.decode(AdminUserPatchedUser.self)
+            let body = try GeneratedBodyReader.json(AdminUserPatchedUser.self, from: req)
             let serviceRequest = AdminUserPatchOperationRequest(
                 userId: userId,
                 body: body

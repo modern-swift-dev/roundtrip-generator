@@ -538,6 +538,26 @@ public struct GeneratedSecurityRequest: Sendable {
 }
 
 public enum GeneratedBodyReader {
+    /// Decodes a body sent as `application/json` or a `+json` media type with the configured JSON decoder.
+    /// The client's `Content-Type` never selects the decoder.
+    public static func json<Value: Decodable>(_: Value.Type, from request: Request) throws -> Value {
+        try requireJSON(request.headers.contentType)
+        return try request.content.decode(Value.self, as: .json)
+    }
+    /// Also runs the `afterDecode` hook of an application type that conforms to `Content`.
+    public static func json<Value: Content>(_: Value.Type, from request: Request) throws -> Value {
+        try requireJSON(request.headers.contentType)
+        var value = try request.content.decode(Value.self, as: .json)
+        try value.afterDecode()
+        return value
+    }
+    private static func requireJSON(_ contentType: HTTPMediaType?) throws {
+        let type = contentType?.type.lowercased()
+        let subType = contentType?.subType.lowercased() ?? ""
+        guard type == "application" && subType == "json" || subType.hasSuffix("+json") else {
+            throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: application/json")
+        }
+    }
     public static func data(from request: Request, expectedContentType: String? = nil) throws -> Data {
         try validateContentType(request.headers.first(name: .contentType), expectedContentType: expectedContentType)
         guard var buffer = request.body.data else {
@@ -590,7 +610,8 @@ public struct GeneratedMultipartForm: Sendable {
         guard let contentType = request.headers.contentType, contentType.type == "multipart", contentType.subType == "form-data" else {
             throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: multipart/form-data")
         }
-        guard let boundary = contentType.parameters["boundary"] else {
+        // MultipartKit traps on an empty boundary.
+        guard let boundary = contentType.parameters["boundary"], !boundary.isEmpty else {
             throw Abort(.badRequest, reason: "Missing multipart boundary")
         }
         guard let body = request.body.data else {

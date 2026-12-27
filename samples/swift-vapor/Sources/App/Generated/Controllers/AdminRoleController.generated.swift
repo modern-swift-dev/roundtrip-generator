@@ -19,7 +19,7 @@ public struct AdminRoleController: Sendable {
 
     }
     private func create(req: Request) async throws -> Response {
-            let body = try req.content.decode(AdminRoleRole.self)
+            let body = try GeneratedBodyReader.json(AdminRoleRole.self, from: req)
             let serviceRequest = AdminRoleCreateOperationRequest(
                 body: body
             )
@@ -28,7 +28,7 @@ public struct AdminRoleController: Sendable {
     }
     private func update(req: Request) async throws -> Response {
             let roleId = try GeneratedRequestValueParser.required(req.parameters.get("role_id"), name: "role_id", as: Int64.self)
-            let body = try req.content.decode(AdminRoleRole.self)
+            let body = try GeneratedBodyReader.json(AdminRoleRole.self, from: req)
             let serviceRequest = AdminRoleUpdateOperationRequest(
                 roleId: roleId,
                 body: body
@@ -38,7 +38,7 @@ public struct AdminRoleController: Sendable {
     }
     private func patch(req: Request) async throws -> Response {
             let roleId = try GeneratedRequestValueParser.required(req.parameters.get("role_id"), name: "role_id", as: Int64.self)
-            let body = try req.content.decode(AdminRolePatchedRole.self)
+            let body = try GeneratedBodyReader.json(AdminRolePatchedRole.self, from: req)
             let serviceRequest = AdminRolePatchOperationRequest(
                 roleId: roleId,
                 body: body

@@ -65,7 +65,7 @@ public struct ShowcaseTransportController: Sendable {
             let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.Transport.DeleteWithBody")
             try await security.requireAuthorization(securityRequest)
             let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
-            let body = try req.content.decode(ShowcaseTransportDeleteReceiptRequest.self)
+            let body = try GeneratedBodyReader.json(ShowcaseTransportDeleteReceiptRequest.self, from: req)
             let serviceRequest = ShowcaseTransportDeleteWithBodyOperationRequest(
                 apiKey: apiKey,
                 body: body

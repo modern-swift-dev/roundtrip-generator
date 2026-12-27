@@ -28,7 +28,7 @@ public struct ShowcaseEventStreamsController: Sendable {
             let securityRequest = GeneratedSecurityRequest(request: req, operationID: "Showcase.EventStreams.GenerateReport")
             try await security.requireAuthorization(securityRequest)
             let apiKey = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "Authorization"), name: "Authorization")
-            let body = try req.content.decode(ShowcaseEventStreamsReportRequest.self)
+            let body = try GeneratedBodyReader.json(ShowcaseEventStreamsReportRequest.self, from: req)
             let serviceRequest = ShowcaseEventStreamsGenerateReportOperationRequest(
                 apiKey: apiKey,
                 body: body

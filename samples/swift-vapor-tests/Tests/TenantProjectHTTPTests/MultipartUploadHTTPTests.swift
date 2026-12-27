@@ -77,7 +77,7 @@ struct MultipartUploadHTTPTests {
     }
 }
 
-private actor RecordingTransportService: ShowcaseTransportService {
+actor RecordingTransportService: ShowcaseTransportService {
     private(set) var body: ShowcaseTransportUploadMultipartOperationMultipartBody?
 
     func uploadMultipart(_ request: ShowcaseTransportUploadMultipartOperationRequest) async throws -> GeneratedResponse<ShowcaseTransportUploadReceipt> {

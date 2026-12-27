@@ -20,7 +20,7 @@ public struct TenantProjectTaskController: Sendable {
     private func create(req: Request) async throws -> Response {
             let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
-            let body = try req.content.decode(TenantProjectTaskTask.self)
+            let body = try GeneratedBodyReader.json(TenantProjectTaskTask.self, from: req)
             let serviceRequest = TenantProjectTaskCreateOperationRequest(
                 tenantId: tenantId,
                 projectId: projectId,
@@ -33,7 +33,7 @@ public struct TenantProjectTaskController: Sendable {
             let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let taskId = try GeneratedRequestValueParser.requiredString(req.parameters.get("task_id"), name: "task_id")
-            let body = try req.content.decode(TenantProjectTaskPatchedTask.self)
+            let body = try GeneratedBodyReader.json(TenantProjectTaskPatchedTask.self, from: req)
             let serviceRequest = TenantProjectTaskPatchOperationRequest(
                 tenantId: tenantId,
                 projectId: projectId,
@@ -75,7 +75,7 @@ public struct TenantProjectTaskController: Sendable {
             let taskId = try GeneratedRequestValueParser.requiredString(req.parameters.get("task_id"), name: "task_id")
             let notify = (try GeneratedRequestValueParser.optional(req.query[String.self, at: "notify"], name: "notify", as: Bool.self)) ?? true
             let apiKey = GeneratedRequestValueParser.optionalString(req.headers.first(name: "Authorization"))
-            let body = try req.content.decode(TenantProjectTaskCompleteTaskRequest.self)
+            let body = try GeneratedBodyReader.json(TenantProjectTaskCompleteTaskRequest.self, from: req)
             let serviceRequest = TenantProjectTaskCompleteOperationRequest(
                 tenantId: tenantId,
                 projectId: projectId,

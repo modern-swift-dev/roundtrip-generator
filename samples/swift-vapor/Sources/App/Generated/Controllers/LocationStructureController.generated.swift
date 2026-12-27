@@ -19,7 +19,7 @@ public struct LocationStructureController: Sendable {
 
     }
     private func create(req: Request) async throws -> Response {
-            let body = try req.content.decode(LocationStructureStructure.self)
+            let body = try GeneratedBodyReader.json(LocationStructureStructure.self, from: req)
             let serviceRequest = LocationStructureCreateOperationRequest(
                 body: body
             )
@@ -28,7 +28,7 @@ public struct LocationStructureController: Sendable {
     }
     private func update(req: Request) async throws -> Response {
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
-            let body = try req.content.decode(LocationStructureStructure.self)
+            let body = try GeneratedBodyReader.json(LocationStructureStructure.self, from: req)
             let serviceRequest = LocationStructureUpdateOperationRequest(
                 structureId: structureId,
                 body: body
@@ -38,7 +38,7 @@ public struct LocationStructureController: Sendable {
     }
     private func patch(req: Request) async throws -> Response {
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
-            let body = try req.content.decode(LocationStructurePatchedStructure.self)
+            let body = try GeneratedBodyReader.json(LocationStructurePatchedStructure.self, from: req)
             let serviceRequest = LocationStructurePatchOperationRequest(
                 structureId: structureId,
                 body: body

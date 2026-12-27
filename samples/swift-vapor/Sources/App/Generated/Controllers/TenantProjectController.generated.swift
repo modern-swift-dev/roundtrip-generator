@@ -20,7 +20,7 @@ public struct TenantProjectController: Sendable {
     }
     private func create(req: Request) async throws -> Response {
             let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
-            let body = try req.content.decode(TenantProjectProject.self)
+            let body = try GeneratedBodyReader.json(TenantProjectProject.self, from: req)
             let serviceRequest = TenantProjectCreateOperationRequest(
                 tenantId: tenantId,
                 body: body
@@ -31,7 +31,7 @@ public struct TenantProjectController: Sendable {
     private func update(req: Request) async throws -> Response {
             let tenantId = try GeneratedRequestValueParser.requiredString(req.headers.first(name: "X-Tenant-Id"), name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
-            let body = try req.content.decode(TenantProjectProject.self)
+            let body = try GeneratedBodyReader.json(TenantProjectProject.self, from: req)
             let serviceRequest = TenantProjectUpdateOperationRequest(
                 tenantId: tenantId,
                 projectId: projectId,

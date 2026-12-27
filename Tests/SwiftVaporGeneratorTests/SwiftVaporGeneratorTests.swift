@@ -478,7 +478,7 @@ import Testing
         #expect(output.contains("routes.on(.POST, .constant(\"admin\"), .constant(\"users\"), .constant(\"multipart\"), use: uploadMultipart)"))
         #expect(output.contains("Skipped followRuntimeUrl: runtime paths cannot be registered by a backend."))
 
-        #expect(output.contains("let body = try req.content.decode(AdminUsersUser.self)"))
+        #expect(output.contains("let body = try GeneratedBodyReader.json(AdminUsersUser.self, from: req)"))
         #expect(output.contains("let body = try GeneratedBodyReader.data(from: req, expectedContentType: \"application/octet-stream\")"))
         #expect(output.contains("let body = try GeneratedBodyReader.data(from: req)\n"))
         #expect(output.contains("let multipartForm = try GeneratedMultipartForm(request: req)"))
@@ -840,7 +840,7 @@ import Testing
         let pathDecodeRange = try #require(controller.contents.range(of: "let userId = try GeneratedRequestValueParser.required(req.parameters.get(\"user_id\"), name: \"user_id\", as: Int64.self)"))
         let createSecurityRequestRange = try #require(controller.contents.range(of: "let securityRequest = GeneratedSecurityRequest(request: req, operationID: \"Admin.Users.Create\")"))
         let optionalAuthorizationRange = try #require(controller.contents.range(of: "try await security.authorizeOptional(securityRequest)"))
-        let bodyDecodeRange = try #require(controller.contents.range(of: "let body = try req.content.decode(AdminUsersUser.self)"))
+        let bodyDecodeRange = try #require(controller.contents.range(of: "let body = try GeneratedBodyReader.json(AdminUsersUser.self, from: req)"))
 
         #expect(securityRequestRange.lowerBound < authorizationRange.lowerBound)
         #expect(authorizationRange.lowerBound < pathDecodeRange.lowerBound)
@@ -998,7 +998,7 @@ import Testing
         #expect(model.contents.contains("try container.encode(value1, forKey: .extras)"))
         #expect(!model.contents.contains("rawValue: GeneratedJSONValue"))
         #expect(!model.contents.contains("init(rawValue: GeneratedJSONValue)"))
-        #expect(controller.contents.contains("let body = try req.content.decode(AdminEventsEventEnvelope.self)"))
+        #expect(controller.contents.contains("let body = try GeneratedBodyReader.json(AdminEventsEventEnvelope.self, from: req)"))
         #expect(service.contents.contains("func echo(_ request: AdminEventsEchoOperationRequest) async throws -> GeneratedResponse<AdminEventsEventEnvelope>"))
     }
 
