@@ -20,17 +20,18 @@ public struct ApiPackageGenerator {
         try package.requireResolvedMajors()
         return try ApiTypeNameResolver.shared.withExclusiveAccess {
             try ApiPackageValidator(package: package).validate()
-            let directory = FileManager.default.temporaryDirectory.resolvingSymlinksInPath().appendingPathComponent(UUID().uuidString)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-            defer { try? FileManager.default.removeItem(at: directory) }
+            let directory = SwiftOutputDirectory()
             try render(to: directory)
-            // The emitters leave the marker out, so that no file can lack it.
-            return try Self.filePaths(in: directory).map { path in
-                try SwiftGeneratedTextFile(
-                    relativePath: path,
-                    contents: GeneratedFiles.swiftClientMarker + "\n" + String(contentsOf: directory.appendingPathComponent(path), encoding: .utf8),
-                )
-            }.sorted { $0.relativePath < $1.relativePath }
+            var files: [SwiftGeneratedTextFile] = []
+            // A type can be registered more than once.
+            for file in directory.files where !files.contains(file) {
+                files.append(file)
+            }
+            let paths = GeneratedFiles.collidingPaths(files.map(\.relativePath))
+            guard paths.isEmpty else {
+                throw ApiValidationError.failed("Duplicate generated Swift file paths, ignoring case: \(paths)")
+            }
+            return files.sorted { $0.relativePath < $1.relativePath }
         }
     }
 
@@ -38,13 +39,14 @@ public struct ApiPackageGenerator {
     ///
     /// The new content is assembled in a staging directory next to the destination and then moved into
     /// place, so a failure leaves the previous output as it was.
+    /// A destination that is a symbolic link to a directory is written through.
     ///
     /// - Parameter outputPolicy: What to do with files already in the destination. The default,
     ///   ``SwiftOutputPolicy/replaceDirectory``, deletes everything there, handwritten files included, but
     ///   refuses to delete the files of another generator.
     /// - Throws: `ApiValidationError` or another error from ``generatedFiles()`` or the file system. It is
-    ///   also thrown when the destination is not a file URL, when a generated path already exists, and, for
-    ///   policies that keep files, when the destination or a path inside it is a symbolic link.
+    ///   also thrown when the destination is not a file URL or is a file, when a generated path already
+    ///   exists, and, for policies that keep files, when a path inside the destination is a symbolic link.
     ///   `GeneratedFileOwnershipError` if another generator wrote a file that would be replaced or deleted.
     public func write(outputPolicy: SwiftOutputPolicy = .replaceDirectory) throws {
         guard package.targetDirUrl.isFileURL else {
@@ -52,20 +54,27 @@ public struct ApiPackageGenerator {
         }
         let files = try generatedFiles()
         let fileManager = FileManager.default
-        let destination = package.targetDirUrl
+        // Resolved: writing goes through a symbolic link, and `.` has a parent directory.
+        let destination = package.targetDirUrl.resolvingSymlinksInPath().standardizedFileURL
+        guard !fileManager.fileExist(at: destination.path) else {
+            throw ApiValidationError.failed("The output directory is a file: \(destination.path)")
+        }
         let parent = destination.deletingLastPathComponent()
         let staging = parent.appendingPathComponent(".\(destination.lastPathComponent).tmp.\(UUID().uuidString)")
         try fileManager.createDirectory(at: parent, withIntermediateDirectories: true)
         defer { try? fileManager.removeItem(at: staging) }
 
         if outputPolicy != .replaceDirectory, fileManager.fileExists(atPath: destination.path) {
-            guard try destination.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink != true else {
-                throw ApiValidationError.failed("Managed output directory cannot be a symbolic link: \(destination.path)")
-            }
             try fileManager.copyItem(at: destination, to: staging)
             if outputPolicy == .replaceManagedFiles {
                 for url in try Self.filePaths(in: staging).map(staging.appendingPathComponent) where try Self.isManaged(url) {
                     try fileManager.removeItem(at: url)
+                    // A directory left empty would keep its name when only the case of a module's name changes.
+                    var directory = url.deletingLastPathComponent()
+                    while directory.path != staging.path, try fileManager.contentsOfDirectory(atPath: directory.path).isEmpty {
+                        try fileManager.removeItem(at: directory)
+                        directory.deleteLastPathComponent()
+                    }
                 }
             }
         } else {
@@ -97,17 +106,30 @@ public struct ApiPackageGenerator {
             try fileManager.moveItem(at: staging, to: destination)
             return
         }
-        // Swap with two renames rather than `replaceItemAt`, which fails on Linux when the destination is a
-        // non-empty directory. The previous output is restored if the second rename fails.
         let previous = parent.appendingPathComponent(".\(destination.lastPathComponent).old.\(UUID().uuidString)")
-        try fileManager.moveItem(at: destination, to: previous)
+        try fileManager.createDirectory(at: previous, withIntermediateDirectories: true)
+        try Self.replaceContents(of: destination, with: staging, movingPreviousTo: previous)
+        try fileManager.removeItem(at: previous)
+    }
+
+    /// Swaps the contents and not the directory, which can be the working directory of this process or of a shell. The
+    /// previous contents are put back if a move fails.
+    private static func replaceContents(of destination: URL, with staging: URL, movingPreviousTo previous: URL) throws {
+        var moves: [(from: URL, to: URL)] = []
         do {
-            try fileManager.moveItem(at: staging, to: destination)
+            for (source, target) in [(destination, previous), (staging, destination)] {
+                for name in try FileManager.default.contentsOfDirectory(atPath: source.path) {
+                    let move = (from: source.appendingPathComponent(name), to: target.appendingPathComponent(name))
+                    try FileManager.default.moveItem(at: move.from, to: move.to)
+                    moves.append(move)
+                }
+            }
         } catch {
-            try? fileManager.moveItem(at: previous, to: destination)
+            for move in moves.reversed() {
+                try? FileManager.default.moveItem(at: move.to, to: move.from)
+            }
             throw error
         }
-        try fileManager.removeItem(at: previous)
     }
 
     /// The files below `directory`, without following symbolic links.
@@ -139,8 +161,8 @@ public struct ApiPackageGenerator {
         }
     }
 
-    private func render(to tempUrl: URL) throws {
-        try ApiModuleGenerator(module: .init(name: "", definitions: [], references: package.references)).write(to: tempUrl, imports: package.swiftImports)
+    private func render(to directory: SwiftOutputDirectory) throws {
+        try ApiModuleGenerator(module: .init(name: "", definitions: [], references: package.references)).write(to: directory, imports: package.swiftImports)
 
         ApiTypeNameResolver.shared.push(module: "", types: package.references)
         defer { ApiTypeNameResolver.shared.pop() }
@@ -148,16 +170,16 @@ public struct ApiPackageGenerator {
         let modulesWithDefinitions = (package.modules + package.referencedModules).filter { !$0.definitions.isEmpty }
         if !package.modules.isEmpty {
             for module in package.modules {
-                try ApiModuleGenerator(module: module).write(to: tempUrl, imports: package.swiftImports)
+                try ApiModuleGenerator(module: module).write(to: directory, imports: package.swiftImports)
             }
         }
 
         let operations = package.modules.flatMap(\.definitions).flatMap(\.operations)
         if operations.contains(where: { $0.response.eventStream != nil }) {
-            try EventStreamSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
+            EventStreamSupportGenerator(imports: package.swiftImports).write(to: directory)
         }
         if operations.contains(where: { $0.response.messageChannel != nil }) {
-            try MessageChannelSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
+            MessageChannelSupportGenerator(imports: package.swiftImports).write(to: directory)
         }
         let usesWireValue = operations.contains { operation in
             operation.request.isJson || operation.response.messageChannel != nil || operation.expandedParameters.contains {
@@ -169,20 +191,20 @@ public struct ApiPackageGenerator {
             }
         }
         if usesWireValue {
-            try JSONWireValueSupportGenerator().write(to: tempUrl)
+            JSONWireValueSupportGenerator().write(to: directory)
         }
         let setsHeaders = operations.contains { operation in
             operation.returnsPagedResults || operation.swiftRequestParameters.contains { $0.location == .header || $0.location == .cookie }
         }
         if setsHeaders {
-            try HeaderValueSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
+            HeaderValueSupportGenerator(imports: package.swiftImports).write(to: directory)
         }
         if operations.contains(where: \.returnsPagedResults) {
-            try NextPageSupportGenerator(imports: package.swiftImports).write(to: tempUrl)
+            NextPageSupportGenerator(imports: package.swiftImports).write(to: directory)
         }
 
         if package.generateApiModules, !modulesWithDefinitions.isEmpty {
-            try ApiPackageServiceGenerator(package: package).write(url: tempUrl)
+            ApiPackageServiceGenerator(package: package).write(to: directory)
         }
     }
 }

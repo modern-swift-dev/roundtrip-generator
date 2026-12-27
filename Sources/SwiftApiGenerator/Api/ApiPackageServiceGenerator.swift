@@ -7,8 +7,8 @@ import SwiftSyntaxBuilder
 struct ApiPackageServiceGenerator {
     let package: ApiPackage
 
-    func write(url: URL) throws {
-        try apiServiceCode().write(to: url.appendingPathComponent("ApiModules.generated.swift"))
+    func write(to directory: SwiftOutputDirectory) {
+        directory.add(apiServiceCode(), named: "ApiModules.generated.swift")
     }
 
     private func apiServiceCode() -> any Node {

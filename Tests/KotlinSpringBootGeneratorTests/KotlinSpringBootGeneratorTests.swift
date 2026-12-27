@@ -218,7 +218,7 @@ import Testing
         }
 
         #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: #"has duplicate generated file paths: ["src/main/kotlin/com/example/api/ApiRuntime.kt"]"#,
+            reason: #"has duplicate generated file paths, ignoring case: ["src/main/kotlin/com/example/api/ApiRuntime.kt"]"#,
         )) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(),

@@ -43,6 +43,26 @@ package enum GeneratedFiles {
         return components
     }
 
+    /// The paths that cannot all be written, sorted: those that are the same when case is ignored, as on the default file
+    /// systems of macOS and Windows, and those that are both a file and a directory. Every platform refuses the same ones.
+    package static func collidingPaths(_ relativePaths: [String]) -> [String] {
+        let pathsByName = Dictionary(grouping: relativePaths) { $0.lowercased() }
+        var colliding: Set<String> = []
+        for (name, paths) in pathsByName {
+            if paths.count > 1 {
+                colliding.formUnion(paths)
+            }
+            var directory = name.split(separator: "/").dropLast()
+            while !directory.isEmpty {
+                if let files = pathsByName[directory.joined(separator: "/")] {
+                    colliding.formUnion(files + paths)
+                }
+                directory.removeLast()
+            }
+        }
+        return colliding.sorted()
+    }
+
     /// Removes trailing whitespace and ends the file with a single newline.
     package static func normalized(_ contents: String) -> String {
         contents
@@ -107,6 +127,10 @@ package enum GeneratedFiles {
             guard replacesGeneratedFiles, isGenerated(existing) else {
                 throw Failure.refusingToOverwriteUserFile
             }
+            // A file system that ignores case also finds the file under a name in another case, and would keep that name.
+            if try !FileManager.default.contentsOfDirectory(atPath: fileURL.deletingLastPathComponent().path).contains(fileURL.lastPathComponent) {
+                try FileManager.default.removeItem(at: fileURL)
+            }
         }
         try FileManager.default.createDirectory(at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try Data(contents.utf8).write(to: fileURL, options: [.atomic])
@@ -114,16 +138,16 @@ package enum GeneratedFiles {
 
     /// Removes the generated source files of `relativeDirectory` that are not in `relativePaths` and that `isOwned` accepts.
     /// Files of another generator are kept. Another run of the same generator may share the output directory, so the caller
-    /// names only what it owns itself.
+    /// names only what it owns itself, by path and contents.
     package static func removeStale(
         in relativeDirectory: String,
         of directoryURL: URL,
         generator: Generator,
         includingSubdirectories: Bool = true,
         keeping relativePaths: some Sequence<String>,
-        where isOwned: (_ relativePath: String) -> Bool = { _ in true },
+        where isOwned: (_ relativePath: String, _ contents: String) -> Bool = { _, _ in true },
     ) throws {
-        let kept = Set(relativePaths)
+        let kept = Dictionary(relativePaths.map { ($0.lowercased(), $0) }) { first, _ in first }
         let root = relativeDirectory.split(separator: "/").reduce(directoryURL) { $0.appendingPathComponent(String($1)) }
         let enumerator = FileManager.default.enumerator(
             at: root,
@@ -132,15 +156,25 @@ package enum GeneratedFiles {
         )
         while let fileURL = enumerator?.nextObject() as? URL {
             guard let relativePath = relativePath(of: fileURL, in: directoryURL),
-                  !kept.contains(relativePath),
-                  isOwned(relativePath),
                   let contents = try? String(contentsOf: fileURL, encoding: .utf8),
                   contents.hasPrefix(header),
-                  [nil, generator.rawValue].contains(owner(of: contents)) else {
+                  [nil, generator.rawValue].contains(owner(of: contents)),
+                  isOwned(relativePath, contents) else {
+                continue
+            }
+            // `UserId.kt` is stale next to `UserID.kt`, unless the file system ignores case and both are the same file.
+            if let path = kept[relativePath.lowercased()], try path == relativePath || isSameFile(directoryURL.appendingPathComponent(path), fileURL) {
                 continue
             }
             try FileManager.default.removeItem(at: fileURL)
         }
+    }
+
+    private static func isSameFile(_ first: URL, _ second: URL) throws -> Bool {
+        let first = try FileManager.default.attributesOfItem(atPath: first.path)
+        let second = try FileManager.default.attributesOfItem(atPath: second.path)
+        return first[.systemNumber] as? Int == second[.systemNumber] as? Int
+            && first[.systemFileNumber] as? Int == second[.systemFileNumber] as? Int
     }
 
     /// How many lines at the start of a file can hold the marker.

@@ -192,4 +192,131 @@ struct OutputFolderTests {
             #expect(try filePaths(in: directory) == generator.generatedPaths(package).sorted())
         }
     }
+
+    private func package(types: [String], operations: [String] = ["get"], module: String = "Admin", in directory: URL) -> ApiPackage {
+        let types = types.map { ApiTypeSchema.object(typeName: $0, properties: [.string("name")]) }
+        return ApiPackage(name: "Api", targetDirUrl: directory, modules: [
+            ApiModule(name: module, definitions: [
+                ApiService(
+                    name: "Users",
+                    operations: operations.enumerated().map { .get(name: $1, path: .relative("/users\($0)"), response: types.first?.asRef) },
+                    references: types,
+                )
+            ])
+        ])
+    }
+
+    @Test(arguments: OutputGenerator.allCases)
+    func `types whose files differ only in case are refused by name`(generator: OutputGenerator) throws {
+        try withTemporaryDirectory { directory in
+            let package = package(types: ["UserId", "UserID"], in: directory)
+            guard generator.writesOneFilePerName else {
+                try generator.write(package)
+                #expect(try filePaths(in: directory) == generator.generatedPaths(package).sorted())
+                return
+            }
+
+            let error = try #require(#expect(throws: (any Error).self) { try generator.write(package) })
+
+            #expect(error.localizedDescription.contains("UserId."))
+            #expect(error.localizedDescription.contains("UserID."))
+            #expect(try filePaths(in: directory).isEmpty)
+        }
+    }
+
+    @Test(arguments: OutputGenerator.allCases)
+    func `operations whose files differ only in case are refused by name`(generator: OutputGenerator) throws {
+        try withTemporaryDirectory { directory in
+            let package = package(types: ["User"], operations: ["getUrl", "getURL"], in: directory)
+            guard generator.writesOneFilePerName else {
+                try generator.write(package)
+                #expect(try filePaths(in: directory) == generator.generatedPaths(package).sorted())
+                return
+            }
+
+            let error = try #require(#expect(throws: (any Error).self) { try generator.write(package) })
+
+            #expect(error.localizedDescription.contains("GetUrl"))
+            #expect(error.localizedDescription.contains("GetURL"))
+        }
+    }
+
+    @Test(arguments: OutputGenerator.allCases)
+    func `a rename that changes only case leaves one file with the new name`(generator: OutputGenerator) throws {
+        try withTemporaryDirectory { directory in
+            try generator.write(package(types: ["UserId"], in: directory))
+            let renamed = package(types: ["UserID"], in: directory)
+
+            for _ in 1 ... 2 {
+                try generator.write(renamed)
+                #expect(try filePaths(in: directory) == generator.generatedPaths(renamed).sorted())
+            }
+        }
+    }
+
+    @Test func `renaming a module's case renames the Swift client's directory`() throws {
+        try withTemporaryDirectory { directory in
+            try OutputGenerator.swift.write(package(types: ["User"], module: "UserId", in: directory))
+            let renamed = package(types: ["User"], module: "UserID", in: directory)
+
+            try OutputGenerator.swift.write(renamed)
+
+            #expect(try filePaths(in: directory) == OutputGenerator.swift.generatedPaths(renamed).sorted())
+        }
+    }
+
+    @Test(arguments: ["GeneratedApiApplication", "Backend"])
+    func `an existing Spring Boot project keeps the generated application class`(name: String) throws {
+        try withTemporaryDirectory { directory in
+            let before = package(types: ["User", "Role"], in: directory)
+            try KotlinSpringBootApiPackageGenerator(package: before, options: .standaloneProject(applicationName: name)).write()
+            let generator = KotlinSpringBootApiPackageGenerator(package: package(types: ["User"], in: directory), options: .existingProject())
+
+            for _ in 1 ... 2 {
+                try generator.write()
+            }
+
+            let sources = try filePaths(in: directory).filter { $0.hasSuffix(".kt") }
+            #expect(try sources == (generator.generatedFiles().map(\.relativePath) + ["src/main/kotlin/com/example/api/\(name).kt"]).sorted())
+        }
+    }
+
+    @Test func `an existing Express project keeps the generated app`() throws {
+        try withTemporaryDirectory { directory in
+            let package = package(types: ["User"], in: directory)
+            try TypeScriptBackendApiPackageGenerator(package: package).write()
+
+            try TypeScriptBackendApiPackageGenerator(package: package, options: .existingProject(sourceDirectory: "src")).write()
+
+            #expect(FileManager.default.fileExists(atPath: directory.appendingPathComponent("src/app.ts").path))
+        }
+    }
+
+    @Test func `a standalone TypeScript client refuses a source directory that differs from src only in case`() throws {
+        try withTemporaryDirectory { directory in
+            let error = #expect(throws: (any Error).self) {
+                try TypeScriptApiPackageGenerator(package: package(types: ["User"], in: directory), options: .init(sourceDirectory: "Src")).write()
+            }
+
+            #expect(error?.localizedDescription.contains("Src") == true)
+            let written = try filePaths(in: directory)
+            #expect(written.isEmpty)
+        }
+    }
+}
+
+private extension OutputGenerator {
+    /// Whether each type and operation gets a file of its own, instead of one file for all of them.
+    var writesOneFilePerName: Bool {
+        switch self {
+            case .swift,
+                 .vapor,
+                 .kotlin,
+                 .android,
+                 .spring: true
+            case .typeScript,
+                 .express,
+                 .openApi: false
+        }
+    }
 }

@@ -8,23 +8,15 @@ struct ApiTypeSchemasGenerator {
     let dataTypes: [ApiTypeSchema]
 
     func write(
-        toDirectory url: URL,
+        to directory: SwiftOutputDirectory,
         extensionName: String,
         fileNamePrefix: String,
         imports: [ApiImport],
     ) throws {
-        guard url.isFileURL else {
-            throw ApiValidationError.failed("Output directory must be a file URL: \(url)")
-        }
-
-        if !FileManager.default.dirExist(at: url) {
-            try FileManager.default.createDirectory(atPath: url.path, withIntermediateDirectories: true, attributes: nil)
-        }
-
         for dataType in dataTypes {
             try ApiTypeSchemaGenerator(dataType: dataType)
                 .write(
-                    toDirectory: url,
+                    to: directory,
                     extensionName: extensionName,
                     fileNamePrefix: fileNamePrefix,
                     imports: dataType.allImports + imports,
@@ -38,22 +30,18 @@ struct ApiTypeSchemasGenerator {
 struct ApiTypeSchemaGenerator {
     let dataType: ApiTypeSchema
 
-    /// Writes generated code to the specified directory.
+    /// Adds generated code to the specified directory.
     ///
-    /// - parameter url: The URL of the directory to write the code
+    /// - parameter directory: The directory to add the file to
     /// - parameter extensionName: The name of the extension for the code
     /// - parameter fileNamePrefix: The filename prefix for the file
     /// - parameter imports: The list of imports to add to the generated code
     func write(
-        toDirectory url: URL,
+        to directory: SwiftOutputDirectory,
         extensionName: String,
         fileNamePrefix: String,
         imports: [ApiImport],
     ) throws {
-        guard url.isFileURL else {
-            throw ApiValidationError.failed("Output directory must be a file URL: \(url)")
-        }
-
         let imports = dataType.allImports + imports
         var outputTypeName = ""
         switch dataType {
@@ -74,7 +62,6 @@ struct ApiTypeSchemaGenerator {
         }
 
         let safeFileName = try "\(fileNamePrefix)\(outputTypeName).generated.swift".safeFilePathComponent()
-        let fileUrl = url.appendingPathComponent(safeFileName)
         guard let code = getSwiftDeclaration(parentClassName: extensionName, outputWithExtension: !extensionName.isEmpty) else {
             return
         }
@@ -86,7 +73,7 @@ struct ApiTypeSchemaGenerator {
             code
         }
 
-        try SwiftSyntaxNode(source).write(to: fileUrl)
+        directory.add(SwiftSyntaxNode(source), named: safeFileName)
     }
 
     /// Method that generats the swift `class` or `struct` representation

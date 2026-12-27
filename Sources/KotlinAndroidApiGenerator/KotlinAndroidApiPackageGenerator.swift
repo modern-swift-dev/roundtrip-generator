@@ -85,7 +85,7 @@ public struct KotlinAndroidApiPackageGenerator {
                 of: package.targetDirUrl,
                 generator: .android,
                 keeping: files.map(\.relativePath),
-                where: { $0.hasSuffix(".kt") },
+                where: { path, _ in path.hasSuffix(".kt") },
             )
         }
     }
@@ -376,7 +376,10 @@ public struct KotlinAndroidApiPackageGenerator {
     }
 
     private func validateGeneratedFilePaths(_ files: [KotlinAndroidGeneratedTextFile]) throws {
-        try validateUnique(files.map(\.relativePath), reason: "has duplicate generated file paths")
+        let paths = GeneratedFiles.collidingPaths(files.map(\.relativePath))
+        guard paths.isEmpty else {
+            throw KotlinAndroidGeneratorError.invalidPackage(reason: "has duplicate generated file paths, ignoring case: \(paths)")
+        }
     }
 
     private func validateUnique(_ values: [some Comparable & Hashable], reason: String) throws {

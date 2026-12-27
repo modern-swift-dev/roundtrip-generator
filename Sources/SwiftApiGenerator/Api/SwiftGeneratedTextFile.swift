@@ -10,7 +10,7 @@ public struct SwiftGeneratedTextFile: Sendable, Equatable {
 
 /// Controls ownership of the Swift generator's destination.
 public enum SwiftOutputPolicy: Sendable {
-    /// Atomically replace the entire directory. The destination must contain only generated files.
+    /// Replace the entire contents of the directory. The destination must contain only generated files.
     case replaceDirectory
     /// Preserve handwritten files and replace or remove only marked generated Swift files.
     case replaceManagedFiles

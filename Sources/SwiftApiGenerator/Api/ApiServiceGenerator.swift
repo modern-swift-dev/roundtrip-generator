@@ -22,30 +22,20 @@ struct ApiServiceGenerator {
         "\(definition.name.capitalCased)Api.generated.swift"
     }
 
-    /// Write the code on disk, in the specified directory
-    func write(moduleName: String, to url: URL, imports: [ApiImport]) throws {
+    /// Add the code to the specified directory
+    func write(moduleName: String, to directory: SwiftOutputDirectory, imports: [ApiImport]) throws {
         let safeModuleName = try moduleName.safeFilePathComponent(allowEmpty: true)
         let safeDefinitionDirName = try dirName.safeFilePathComponent()
         let safeFileName = try fileName.safeFilePathComponent()
-        var dirUrl = url
-        if !safeModuleName.isEmpty {
-            dirUrl = dirUrl.appendingPathComponent(safeModuleName)
-
-            if !FileManager.default.dirExist(at: dirUrl) {
-                try? FileManager.default.createDirectory(at: dirUrl, withIntermediateDirectories: true, attributes: [:])
-            }
-        }
-
-        let apiDir = dirUrl.appendingPathComponent(safeDefinitionDirName)
-
-        let apiSharedDir = apiDir.appendingPathComponent("Models")
+        let moduleDirectory = safeModuleName.isEmpty ? directory : directory.directory(safeModuleName)
+        let apiDirectory = moduleDirectory.directory(safeDefinitionDirName)
 
         let localReferencedTypes = definition.referencedTypes.filter {
             ApiTypeNameResolver.shared.scopedName(for: $0) == nil
         }
 
         try ApiTypeSchemasGenerator(dataTypes: localReferencedTypes).write(
-            toDirectory: apiSharedDir,
+            to: apiDirectory.directory("Models"),
             extensionName: className(moduleName: moduleName),
             fileNamePrefix: "\(moduleName.capitalCased)\(definition.name.capitalCased)+",
             imports: imports,
@@ -53,19 +43,11 @@ struct ApiServiceGenerator {
 
         for operation in definition.operations {
             let operationFileName = try "\(safeModuleName.capitalCased)\(definition.name.capitalCased)+\(operation.typeName).generated.swift".safeFilePathComponent()
-            let operationUrl = apiDir.appendingPathComponent(operationFileName)
-            try write(moduleName: moduleName, operation: operation, to: operationUrl, imports: imports)
+            let code = ApiOperationGenerator(operation: operation).swiftCode(parentClassName: className(moduleName: moduleName), imports: imports)
+            apiDirectory.add(code, named: operationFileName)
         }
 
-        try swiftBodyCode(moduleName: moduleName, imports: imports).write(to: dirUrl.appendingPathComponent("\(safeModuleName)\(safeFileName)"))
-    }
-
-    func write(moduleName: String, operation: ApiOperation, to url: URL, imports: [ApiImport]) throws {
-        try ApiOperationGenerator(operation: operation).write(
-            className: className(moduleName: moduleName),
-            to: url,
-            imports: imports,
-        )
+        moduleDirectory.add(swiftBodyCode(moduleName: moduleName, imports: imports), named: "\(safeModuleName)\(safeFileName)")
     }
 
     private var pagedResultsOperations: [ApiOperation] {

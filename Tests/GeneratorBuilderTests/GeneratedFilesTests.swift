@@ -68,10 +68,10 @@ struct GeneratedFilesTests {
             func remaining() throws -> [String] {
                 try FileManager.default.subpathsOfDirectory(atPath: output.path).filter { $0.contains(".") }.sorted()
             }
-            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, includingSubdirectories: false, keeping: ["src/kept.kt"]) { $0.hasSuffix(".kt") }
+            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, includingSubdirectories: false, keeping: ["src/kept.kt"]) { path, _ in path.hasSuffix(".kt") }
             #expect(try remaining() == ["elsewhere/stale.kt", "src/kept.kt", "src/other.txt", "src/sub/stale.kt", "src/user.kt"])
 
-            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, keeping: ["src/kept.kt"]) { $0.hasSuffix(".kt") }
+            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, keeping: ["src/kept.kt"]) { path, _ in path.hasSuffix(".kt") }
             #expect(try remaining() == ["elsewhere/stale.kt", "src/kept.kt", "src/other.txt", "src/user.kt"])
         }
     }

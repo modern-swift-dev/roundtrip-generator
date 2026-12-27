@@ -61,7 +61,7 @@ public struct SwiftVaporApiPackageGenerator {
             try file.write(to: package.targetDirUrl, overwritePolicy: options.overwritePolicy)
         }
         if options.overwritePolicy == .replaceManagedFiles {
-            try GeneratedFiles.removeStale(in: "Sources", of: package.targetDirUrl, generator: .vapor, keeping: files.map(\.relativePath), where: isVaporManagedSwiftSource)
+            try GeneratedFiles.removeStale(in: "Sources", of: package.targetDirUrl, generator: .vapor, keeping: files.map(\.relativePath), where: { path, _ in isVaporManagedSwiftSource(path) })
         }
     }
 
@@ -235,13 +235,9 @@ public struct SwiftVaporApiPackageGenerator {
     }
 
     private func validateUniqueGeneratedPaths(_ files: [SwiftVaporGeneratedTextFile]) throws {
-        let paths = files.map(\.relativePath)
-        guard Set(paths).count == paths.count else {
-            let duplicates = Dictionary(grouping: paths, by: { $0 })
-                .filter { $0.value.count > 1 }
-                .keys
-                .sorted()
-            throw ApiValidationError.failed("Duplicate generated Swift Vapor file paths: \(duplicates)")
+        let paths = GeneratedFiles.collidingPaths(files.map(\.relativePath))
+        guard paths.isEmpty else {
+            throw ApiValidationError.failed("Duplicate generated Swift Vapor file paths, ignoring case: \(paths)")
         }
     }
 

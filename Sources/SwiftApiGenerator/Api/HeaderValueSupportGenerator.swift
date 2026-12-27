@@ -10,7 +10,7 @@ struct HeaderValueSupportGenerator {
 
     static let fileName = "HeaderValues.generated.swift"
 
-    func write(to url: URL) throws {
+    func write(to directory: SwiftOutputDirectory) {
         let source = SourceFileSyntax {
             for value in imports.swiftUniqueImports {
                 SwiftImport(name: value.name, annotation: value.annotation).declaration
@@ -50,6 +50,6 @@ struct HeaderValueSupportGenerator {
                 )
             }
         }
-        try SwiftSyntaxNode(source).write(to: url.appendingPathComponent(Self.fileName))
+        directory.add(SwiftSyntaxNode(source), named: Self.fileName)
     }
 }

@@ -32,10 +32,11 @@ That executable imports `GeneratorModels` plus the generator targets you need, b
 
 Generated output policy differs by generator:
 
-- Swift client `ApiPackageGenerator.write()` atomically replaces `targetDirUrl` by default. Use `write(outputPolicy: .replaceManagedFiles)` to preserve handwritten files, or `.neverOverwriteExisting` to reject collisions. Keep whole-directory replacement confined to generated-only directories.
+- Swift client `ApiPackageGenerator.write()` replaces the contents of `targetDirUrl` by default, and restores them if that fails. Use `write(outputPolicy: .replaceManagedFiles)` to preserve handwritten files, or `.neverOverwriteExisting` to reject collisions. Keep whole-directory replacement confined to generated-only directories.
 - Kotlin, TypeScript, Spring Boot, and Vapor generators use managed-file overwrite policies. Their default is to replace generated/managed files and avoid silently taking ownership of normal user files.
 - Every generated file has a marker, and the marker names the generator that wrote it. A generator never replaces or deletes a file that another generator wrote: it throws a `GeneratedFileOwnershipError` that names that generator. Give each generator its own output directory, or its own source directory or base package inside a shared project.
 - The output directory can be new or existing, and can be reached through a symbolic link. A link inside it cannot lead generated files out of it.
+- Generators that write one file per type or operation refuse names whose files differ only in case, such as `UserId` and `UserID`, on every platform. On macOS and Windows both would be the same file. Renaming `UserId` to `UserID` replaces the old file.
 - Swift client generation writes source files only. You own the consuming `Package.swift` and any external dependencies.
 - Vapor, Kotlin, Spring Boot, TypeScript, and OpenAPI generators can write broader project files depending on their options.
 
@@ -285,7 +286,7 @@ for file in try generator.generatedFiles() {
 try generator.write(outputPolicy: .replaceManagedFiles)
 ```
 
-Preview does not create or modify the destination. Swift writing validates automatically; a separate `ApiPackageValidator` call is only needed for an explicit Swift validation step. Swift managed writes reject collisions with handwritten files, remove stale marked generated Swift sources, and publish the result atomically.
+Preview does not create or modify the destination. Swift writing validates automatically; a separate `ApiPackageValidator` call is only needed for an explicit Swift validation step. Swift managed writes reject collisions with handwritten files, remove stale marked generated Swift sources, and leave the previous output as it was if they fail.
 
 ## Manual Operations
 
@@ -562,7 +563,7 @@ Use the full initializer with `layout: .existingProject` when you need additiona
 | TypeScript | Configured `sourceDirectory` | `package.json`, `tsconfig.json`, root exports, flavor dependencies |
 | Vapor | `Sources/<moduleName>` | Manifest, `configure.swift`, run target, Dockerfile |
 
-For Kotlin Multiplatform and Android, point `targetDirUrl` at the existing module root. For Vapor, register the generated routes from your application's configuration. Existing-project mode does not delete earlier standalone scaffolding; remove any obsolete project files deliberately when migrating layouts.
+For Kotlin Multiplatform and Android, point `targetDirUrl` at the existing module root. For Vapor, register the generated routes from your application's configuration. Existing-project mode does not delete earlier standalone scaffolding, including the application class of Spring Boot and the `src/app.ts` of Express; remove any obsolete project files deliberately when migrating layouts.
 
 Standalone TypeScript client and Express projects also support custom directories such as `src/client` and `lib/client`, with matching imports, package exports and compiler paths. The generators reject paths that collide with their own files.
 
@@ -1506,6 +1507,12 @@ Generated servers used to disagree on spaces and empty items in arrays, repeated
 The marker of a generated file now ends with the generator's name, such as `// Generated code. Do not edit. Generator: TypeScriptBackendGenerator.`, so the first regeneration changes one line in every file. A generator refuses to replace or delete the files of another one, for example when the TypeScript client and the Express backend both write to `src/generated`, or two standalone Kotlin projects share a root directory. Such a setup used to lose files without an error. Give each generator its own directory. Files written by an older version do not name their generator, and any generator still replaces them.
 
 Swift client files now have one marker, in their first line, instead of one on some declarations. Files with a dynamic object had none, so generating them again with `.replaceManagedFiles` failed. The generator recognizes those files, so nothing has to be deleted by hand.
+
+### Names that differ only in case are refused
+
+A contract with two types or operations such as `UserId` and `UserID` used to lose a file on macOS, and the Swift client also lost it in `generatedFiles()`. Every generator that writes a file for each now throws an error that names both files, on Linux too. Rename one of them. The TypeScript and OpenAPI generators still accept such names.
+
+The Swift client generator refuses an output directory that is a file, instead of deleting that file. It writes through a symbolic link to a directory, instead of replacing the link, and replaces the contents of the directory rather than the directory itself, so it can write to the current directory.
 
 ### Swift clients send date parameters
 

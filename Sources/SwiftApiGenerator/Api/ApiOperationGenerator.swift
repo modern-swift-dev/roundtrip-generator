@@ -34,14 +34,6 @@ struct ApiOperationGenerator {
         !(100 ..< 200 ~= statusCode || statusCode == 204 || statusCode == 205 || statusCode == 304)
     }
 
-    func write(className: String, to url: URL, imports: [ApiImport]) throws {
-        try swiftCode(
-            parentClassName: className,
-            imports: imports,
-        )
-        .write(to: url)
-    }
-
     func swiftCode(parentClassName: String, imports: [ApiImport]) -> any Node {
         let allImports = imports + [ApiImport(stringLiteral: "Foundation")] + operation.extraImports + operation.allImports
 

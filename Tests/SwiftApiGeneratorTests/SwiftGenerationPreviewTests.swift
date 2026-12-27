@@ -175,4 +175,72 @@ struct SwiftGenerationPreviewTests {
         #expect(try FileManager.default.contentsOfDirectory(atPath: external.path).isEmpty)
         #expect(try output.appendingPathComponent("Shared").resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink == true)
     }
+
+    private static let policies = [SwiftOutputPolicy.replaceDirectory, .replaceManagedFiles, .neverOverwriteExisting]
+
+    @Test(arguments: policies)
+    func `a file at the output directory is refused and kept`(policy: SwiftOutputPolicy) throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: file) }
+        try "notes".write(to: file, atomically: true, encoding: .utf8)
+
+        let error = #expect(throws: ApiValidationError.self) { try generator(at: file).write(outputPolicy: policy) }
+
+        #expect(error?.localizedDescription.contains("The output directory is a file") == true)
+        #expect(try String(contentsOf: file, encoding: .utf8) == "notes")
+    }
+
+    @Test(arguments: policies)
+    func `a linked output directory is written through`(policy: SwiftOutputPolicy) throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let target = root.appendingPathComponent("target")
+        let link = root.appendingPathComponent("link")
+        try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: target)
+
+        try generator(at: link).write(outputPolicy: policy)
+
+        #expect(try FileManager.default.attributesOfItem(atPath: link.path)[.type] as? FileAttributeType == .typeSymbolicLink)
+        for file in try generator(at: link).generatedFiles() {
+            #expect(try String(contentsOf: target.appendingPathComponent(file.relativePath), encoding: .utf8) == file.contents)
+        }
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == ["link", "target"])
+    }
+
+    /// The working directory belongs to the whole process, so each case runs in its own.
+    @Test(arguments: [".", "generated"])
+    func `the current directory is written to without replacing it`(path: String) async {
+        await #expect(processExitsWith: .success) { [path] in
+            let fileManager = FileManager.default
+            let root = fileManager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            let current = root.appendingPathComponent("current")
+            try fileManager.createDirectory(at: current, withIntermediateDirectories: true)
+            #expect(fileManager.changeCurrentDirectoryPath(current.path))
+            let identity = try fileManager.attributesOfItem(atPath: current.path)[.systemFileNumber] as? Int
+
+            for policy in [SwiftOutputPolicy.replaceDirectory, .replaceManagedFiles] {
+                let generator = ApiPackageGenerator(package: ApiPackage(name: "Example", targetDirUrl: URL(fileURLWithPath: path), modules: [], references: [
+                    .object(typeName: "User", properties: [.string("name")])
+                ]))
+                try generator.write(outputPolicy: policy)
+                #expect(fileManager.fileExists(atPath: "\(path)/Shared/User.generated.swift"))
+            }
+
+            #expect(try fileManager.attributesOfItem(atPath: ".")[.systemFileNumber] as? Int == identity)
+            #expect(try fileManager.contentsOfDirectory(atPath: root.path) == ["current"])
+            try fileManager.removeItem(at: root)
+        }
+    }
+
+    @Test func `managed output removes the directories it empties and keeps the others`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try ApiPackageGenerator(package: dynamicObjectPackage(at: root)).write()
+        try FileManager.default.createDirectory(at: root.appendingPathComponent("Empty"), withIntermediateDirectories: true)
+
+        try generator(at: root).write(outputPolicy: .replaceManagedFiles)
+
+        #expect(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted() == ["Empty", "Shared"])
+    }
 }

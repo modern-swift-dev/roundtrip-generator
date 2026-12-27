@@ -478,26 +478,21 @@ private func validate(operation: ApiOperation) throws {
     }
 
     @Test func `model files include nested type imports`() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        defer {
-            try? FileManager.default.removeItem(at: directory)
-        }
-
+        let directory = SwiftOutputDirectory()
         let externalUser = ApiTypeSchema.reference(typeName: "ExternalUser", imports: ["ExternalKit"])
         let user = ApiTypeSchema.object(typeName: "User", properties: [
             .init(rawName: "owner", propertyName: "owner", dataType: externalUser)
         ])
 
         try ApiTypeSchemasGenerator(dataTypes: [user]).write(
-            toDirectory: directory,
+            to: directory,
             extensionName: "",
             fileNamePrefix: "",
             imports: [],
         )
 
-        let output = try String(contentsOf: directory.appendingPathComponent("User.generated.swift"), encoding: .utf8)
-        #expect(output.contains("import ExternalKit"))
+        let file = try #require(directory.files.first { $0.relativePath == "User.generated.swift" })
+        #expect(file.contents.contains("import ExternalKit"))
     }
 
     @Test func `nested type imports do not recurse into seen references`() {
@@ -1953,19 +1948,12 @@ private func validate(operation: ApiOperation) throws {
         #expect(operation?.expandedParameters.isEmpty == true)
     }
 
-    @Test func `data type generator rejects unsafe generated file names`() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer {
-            try? FileManager.default.removeItem(at: directory)
-        }
-
+    @Test func `data type generator rejects unsafe generated file names`() {
         let dataType = ApiTypeSchema.object(typeName: "../Escaped", properties: [.string("name")])
 
         #expect(throws: ApiValidationError.self) {
             try ApiTypeSchemaGenerator(dataType: dataType).write(
-                toDirectory: directory,
+                to: SwiftOutputDirectory(),
                 extensionName: "",
                 fileNamePrefix: "",
                 imports: [],
@@ -2735,16 +2723,9 @@ private func validate(operation: ApiOperation) throws {
     }
 
     @Test func `api package service generator emits immutable modules`() throws {
-        let directory = FileManager.default.temporaryDirectory
-            .appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        defer {
-            try? FileManager.default.removeItem(at: directory)
-        }
-
         let package = ApiPackage(
             name: "TestApi",
-            targetDirUrl: directory,
+            targetDirUrl: URL(fileURLWithPath: "/unused"),
             modules: [
                 ApiModule(name: "Users", definitions: [
                     ApiService(name: "Profile", operations: [])
@@ -2756,11 +2737,9 @@ private func validate(operation: ApiOperation) throws {
             imports: [],
         )
 
-        try ApiPackageServiceGenerator(package: package).write(url: directory)
-        let output = try String(
-            contentsOf: directory.appendingPathComponent("ApiModules.generated.swift"),
-            encoding: .utf8,
-        )
+        let directory = SwiftOutputDirectory()
+        ApiPackageServiceGenerator(package: package).write(to: directory)
+        let output = try #require(directory.files.first { $0.relativePath == "ApiModules.generated.swift" }).contents
 
         #expect(output.contains("public struct ApiModules: @unchecked Sendable"))
         #expect(!output.contains("because of RestClient"))

@@ -8,13 +8,13 @@ import SwiftSyntaxBuilder
 struct JSONWireValueSupportGenerator {
     static let fileName = "JSONWireValue.generated.swift"
 
-    func write(to url: URL) throws {
+    func write(to directory: SwiftOutputDirectory) {
         let source = SourceFileSyntax {
             SwiftImport(name: "Foundation").declaration
             for declaration in SwiftJSONWireValue.declarations(typeName: "JSONWireValue") {
                 declaration.with(\.leadingTrivia, .newlines(2) + declaration.leadingTrivia)
             }
         }
-        try SwiftSyntaxNode(source).write(to: url.appendingPathComponent(Self.fileName))
+        directory.add(SwiftSyntaxNode(source), named: Self.fileName)
     }
 }

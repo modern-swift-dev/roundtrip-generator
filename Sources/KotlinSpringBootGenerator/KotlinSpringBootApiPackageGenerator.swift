@@ -68,7 +68,8 @@ public struct KotlinSpringBootApiPackageGenerator {
     /// Generates the files and writes them under the package's `targetDirUrl`.
     ///
     /// With ``KotlinSpringBootGeneratedFileOverwritePolicy/replaceManagedFiles``, it then deletes generated `.kt` files in the
-    /// base package directory and its subdirectories that this run didn't produce.
+    /// base package directory and its subdirectories that this run didn't produce. In an existing project, it keeps the
+    /// application class that a standalone project generated.
     ///
     /// - Throws: Whatever ``generatedFiles()`` throws, ``KotlinSpringBootGeneratedTextFileError`` or a file system error. Files
     ///   are written one at a time, so a failure can leave some of them written.
@@ -84,7 +85,10 @@ public struct KotlinSpringBootApiPackageGenerator {
                 of: package.targetDirUrl,
                 generator: .springBoot,
                 keeping: files.map(\.relativePath),
-                where: { $0.hasSuffix(".kt") },
+                where: { path, contents in
+                    // An application that moved from the standalone layout may still start through its generated entry point.
+                    path.hasSuffix(".kt") && !(options.layout == .existingProject && contents.contains("\n@SpringBootApplication\n"))
+                },
             )
         }
     }
@@ -354,7 +358,10 @@ public struct KotlinSpringBootApiPackageGenerator {
     }
 
     private func validateGeneratedFilePaths(_ files: [KotlinSpringBootGeneratedTextFile]) throws {
-        try validateUnique(files.map(\.relativePath), reason: "has duplicate generated file paths")
+        let paths = GeneratedFiles.collidingPaths(files.map(\.relativePath))
+        guard paths.isEmpty else {
+            throw KotlinSpringBootGeneratorError.invalidPackage(reason: "has duplicate generated file paths, ignoring case: \(paths)")
+        }
     }
 
     private func validateUnique(_ values: [some Comparable & Hashable], reason: String) throws {

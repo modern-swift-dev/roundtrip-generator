@@ -7,13 +7,13 @@ import SwiftSyntaxBuilder
 struct ApiModuleGenerator {
     let module: ApiModule
 
-    func write(to url: URL, imports: [ApiImport]) throws {
+    func write(to directory: SwiftOutputDirectory, imports: [ApiImport]) throws {
         try ApiTypeNameResolver.shared.withExclusiveAccess {
-            try writeLocked(to: url, imports: imports)
+            try writeLocked(to: directory, imports: imports)
         }
     }
 
-    private func writeLocked(to url: URL, imports: [ApiImport]) throws {
+    private func writeLocked(to directory: SwiftOutputDirectory, imports: [ApiImport]) throws {
         let safeModuleName = try module.name.safeFilePathComponent(allowEmpty: true)
         var pushedModuleReferences = false
         defer {
@@ -24,20 +24,14 @@ struct ApiModuleGenerator {
 
         // Write the top level referenced types
         if !module.references.isEmpty {
-            let sharedDir = module.name.isEmpty
-                ? url.appendingPathComponent("Shared")
-                : url.appendingPathComponent(safeModuleName).appendingPathComponent("Shared")
-            if !FileManager.default.dirExist(at: sharedDir) {
-                try FileManager.default.createDirectory(at: sharedDir, withIntermediateDirectories: true, attributes: [:])
-            }
+            let sharedDirectory = (module.name.isEmpty ? directory : directory.directory(safeModuleName)).directory("Shared")
 
             if !module.name.isEmpty {
-                let rootApiFile = try url.appendingPathComponent("\(safeModuleName)Api.generated.swift".safeFilePathComponent())
-                try generateRootModelApi(imports: imports).write(to: rootApiFile)
+                try directory.add(generateRootModelApi(imports: imports), named: "\(safeModuleName)Api.generated.swift".safeFilePathComponent())
 
                 try ApiTypeSchemasGenerator(dataTypes: module.references)
                     .write(
-                        toDirectory: sharedDir,
+                        to: sharedDirectory,
                         extensionName: module.swiftApiTypeName,
                         fileNamePrefix: "\(module.name)Api+",
                         imports: imports,
@@ -48,7 +42,7 @@ struct ApiModuleGenerator {
             } else {
                 try ApiTypeSchemasGenerator(dataTypes: module.references)
                     .write(
-                        toDirectory: sharedDir,
+                        to: sharedDirectory,
                         extensionName: "",
                         fileNamePrefix: "",
                         imports: imports,
@@ -58,12 +52,12 @@ struct ApiModuleGenerator {
 
         for definition in module.definitions {
             try ApiServiceGenerator(definition: definition)
-                .write(moduleName: safeModuleName, to: url, imports: imports)
+                .write(moduleName: safeModuleName, to: directory, imports: imports)
         }
 
         if !module.definitions.isEmpty, !module.name.isEmpty {
             let moduleServiceFile = try "\(safeModuleName)ApiModule.generated.swift".safeFilePathComponent()
-            try generateModuleService(imports: imports).write(to: url.appendingPathComponent(moduleServiceFile))
+            directory.add(generateModuleService(imports: imports), named: moduleServiceFile)
         }
     }
 

@@ -13,8 +13,8 @@ struct NextPageSupportGenerator {
 
     static let fileName = "NextPage.generated.swift"
 
-    func write(to url: URL) throws {
-        try swiftCode().write(to: url.appendingPathComponent(Self.fileName))
+    func write(to directory: SwiftOutputDirectory) {
+        directory.add(swiftCode(), named: Self.fileName)
     }
 
     private func swiftCode() -> any Node {

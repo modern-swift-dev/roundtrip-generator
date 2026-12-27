@@ -372,21 +372,9 @@ public struct TypeScriptApiPackageGenerator {
     }
 
     private func validateGeneratedFilePaths(_ files: [TypeScriptGeneratedTextFile]) throws {
-        var paths: Set<String> = []
-        for file in files {
-            let path = try file.validatedPathComponents().joined(separator: "/")
-            guard paths.insert(path).inserted else {
-                throw TypeScriptGeneratorError.invalidSourceDirectory(options.sourceDirectory)
-            }
-        }
-        for path in paths {
-            var components = path.split(separator: "/")
-            while components.count > 1 {
-                components.removeLast()
-                guard !paths.contains(components.joined(separator: "/")) else {
-                    throw TypeScriptGeneratorError.invalidSourceDirectory(options.sourceDirectory)
-                }
-            }
+        let paths = try files.map { try $0.validatedPathComponents().joined(separator: "/") }
+        guard GeneratedFiles.collidingPaths(paths).isEmpty else {
+            throw TypeScriptGeneratorError.invalidSourceDirectory(options.sourceDirectory)
         }
     }
 }

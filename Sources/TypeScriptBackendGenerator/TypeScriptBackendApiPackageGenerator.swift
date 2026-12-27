@@ -22,6 +22,7 @@ public struct TypeScriptBackendApiPackageGenerator {
     ///
     /// With ``TypeScriptBackendGeneratedFileOverwritePolicy/replaceManagedFiles``, it then deletes generated files directly in
     /// the source directory that this run didn't produce. Subdirectories are left alone, so they can hold a generated client.
+    /// In an existing project, it also keeps the `src/app.ts` that a standalone project generated.
     ///
     /// - Throws: Whatever ``generatedFiles()`` throws, ``TypeScriptBackendGeneratedTextFileError`` or a file system error.
     ///   Files are written one at a time, so a failure can leave some of them written.
@@ -38,6 +39,8 @@ public struct TypeScriptBackendApiPackageGenerator {
                 generator: .express,
                 includingSubdirectories: false,
                 keeping: files.map(\.relativePath),
+                // An application that moved from the standalone layout may still start through its generated entry point.
+                where: { path, _ in options.layout == .standaloneProject || path != "src/app.ts" },
             )
         }
     }
@@ -309,22 +312,9 @@ public struct TypeScriptBackendApiPackageGenerator {
     }
 
     private func validateGeneratedFilePaths(_ files: [TypeScriptBackendGeneratedTextFile]) throws {
-        var paths: Set<String> = []
-        for file in files {
-            // `Src/index.ts` and `src/index.ts` are one file on the default macOS and Windows file systems.
-            let path = try file.validatedPathComponents().joined(separator: "/").lowercased()
-            guard paths.insert(path).inserted else {
-                throw TypeScriptBackendGeneratorError.invalidSourceDirectory(options.sourceDirectory)
-            }
-        }
-        for path in paths {
-            var components = path.split(separator: "/")
-            while components.count > 1 {
-                components.removeLast()
-                guard !paths.contains(components.joined(separator: "/")) else {
-                    throw TypeScriptBackendGeneratorError.invalidSourceDirectory(options.sourceDirectory)
-                }
-            }
+        let paths = try files.map { try $0.validatedPathComponents().joined(separator: "/") }
+        guard GeneratedFiles.collidingPaths(paths).isEmpty else {
+            throw TypeScriptBackendGeneratorError.invalidSourceDirectory(options.sourceDirectory)
         }
     }
 }
