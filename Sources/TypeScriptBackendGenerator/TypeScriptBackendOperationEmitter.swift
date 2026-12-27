@@ -219,19 +219,19 @@ struct TypeScriptBackendOperationEmitter {
         return limits.isEmpty ? "{}" : "{ \(limits.joined(separator: ", ")) }"
     }
 
-    func multipartAdapterRegistrationSource() -> String {
+    private func multipartAdapterCreationSource() -> String {
         guard case let .multiPart(parts) = operation.request else {
             return ""
         }
         let requiredParts = parts.filter { !operation.optionalMultipartParts.contains($0) }.map(\.backendStringLiteral).joined(separator: ", ")
         return """
         const \(multipartAdapterVariable)Factory = options?.multipart?.\(handlerName);
-        if (!\(multipartAdapterVariable)Factory) { throw new Error(\("Missing multipart adapter for \(handlerName)".backendStringLiteral)); }
-        const \(multipartAdapterVariable) = \(multipartAdapterVariable)Factory({
+        if (\(handlerVariable) && !\(multipartAdapterVariable)Factory) { throw new Error(\("Missing multipart adapter for \(handlerName)".backendStringLiteral)); }
+        const \(multipartAdapterVariable) = \(handlerVariable) && \(multipartAdapterVariable)Factory?.({
             id: \(operationIdentifier.backendStringLiteral),
             requiredParts: [\(requiredParts)],
             maxParts: \(maxMultipartParts)
-        }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["\(handlerName)"]>>;
+        }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["\(handlerName)"]>> | undefined;
         """
     }
 
@@ -265,27 +265,41 @@ struct TypeScriptBackendOperationEmitter {
         return lines.joined(separator: "\n")
     }
 
-    func registrationSource() -> String {
-        let handlerVariable = "handler_\(handlerName)"
+    private var handlerVariable: String {
+        "handler_\(handlerName)"
+    }
+
+    /// Checks that the application provides everything the operation's route needs. It installs nothing.
+    func registrationCheckSource() -> String {
         let policyValidation = requestPolicy == .unsecured
             ? ""
             : "if (!options?.integration?.\(requestPolicy.rawValue)) { throw new Error(\("Missing \(requestPolicy.rawValue) request policy".backendStringLiteral)); }"
-        return """
-        const \(handlerVariable) = handlers.\(handlerName);
-        if (\(handlerVariable)) {
-        \(schemaBindingValidation().prepad(4))
-        \(policyValidation.prepad(4))
-        \(multipartAdapterRegistrationSource().prepad(4))
+        let checks = [schemaBindingValidation(), policyValidation]
+            .filter { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .joined(separator: "\n")
+        return [
+            "const \(handlerVariable) = handlers.\(handlerName);",
+            checks.isEmpty ? "" : "if (\(handlerVariable)) {\n\(checks.prepad(4))\n}",
+            multipartAdapterCreationSource()
+        ]
+        .filter { !$0.isEmpty }
+        .joined(separator: "\n")
+    }
+
+    /// Installs the route of an operation that has a handler.
+    func registrationSource() -> String {
+        """
+        if (\(handlerVariable)\(isMultipart ? " && \(multipartAdapterVariable)" : "")) {
         \(publicErrorSerializerSource().prepad(4))
         \(eventBinderSource().prepad(4))
-        \(routeSource(handlerVariable: handlerVariable).prepad(4))
+        \(routeSource().prepad(4))
         }
         """
     }
 
-    private func routeSource(handlerVariable: String) -> String {
+    private func routeSource() -> String {
         if messageChannel != nil {
-            return messageChannelRouteSource(handlerVariable: handlerVariable)
+            return messageChannelRouteSource()
         }
         let path = relativePath()
         let method = operation.method.rawValue
@@ -402,12 +416,7 @@ struct TypeScriptBackendOperationEmitter {
                 if (!mapped) {
                     throw new Error("Unmapped operation error");
                 }
-                const output = {
-                    kind: "generated-response" as const,
-                    status: mapped.status,
-                    headers: { ...mapped.headers },
-                    value: \(bodylessCondition) ? undefined : mapped.value,
-                };
+                const output = generatedResponse(\(bodylessCondition) ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                 if (!sendPublicError_\(handlerName)(output, response)) {
                     throw new Error("Undeclared public error status");
                 }
@@ -611,11 +620,7 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     private func responseHeadersSource() -> String {
-        """
-        for (const [name, value] of Object.entries(output.headers)) {
-            response.setHeader(name, value);
-        }
-        """
+        "setGeneratedResponseHeaders(response, output.headers);"
     }
 
     private var responseStatuses: [Int] {
@@ -735,10 +740,10 @@ struct TypeScriptBackendOperationEmitter {
             case let .stringEnumArray(type, _):
                 return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => decode\(enumTypeName(type))(item))"
             case let .intEnumValue(type, _):
-                let parsed = "parseParameterInteger(\(value), \(name.backendStringLiteral), \(requiredLiteral))"
+                let parsed = "parseParameterBigInt(\(value), \(name.backendStringLiteral), \(requiredLiteral))"
                 return required ? "decode\(enumTypeName(type))(\(parsed))" : "(() => { const value = \(parsed); return value === undefined ? undefined : decode\(enumTypeName(type))(value); })()"
             case let .intEnumArray(type, _):
-                return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => decode\(enumTypeName(type))(parseParameterInteger(item, \(name.backendStringLiteral), true)))"
+                return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => decode\(enumTypeName(type))(parseParameterBigInt(item, \(name.backendStringLiteral), true)))"
         }
     }
 
@@ -973,7 +978,7 @@ extension TypeScriptBackendOperationEmitter {
 
     /// Runs the operation's middleware and input decoding as for any route, then hands the handler to the runtime, which upgrades
     /// the connection once the handler returns. A request that is not a WebSocket upgrade gets `426 Upgrade Required`.
-    private func messageChannelRouteSource(handlerVariable: String) -> String {
+    private func messageChannelRouteSource() -> String {
         let routeMiddleware = [
             "...(options?.integration?.\(requestPolicy.rawValue)?.middleware ?? [])",
             "...(options?.operationMiddleware?.\(handlerName) ?? [])",
@@ -984,7 +989,7 @@ extension TypeScriptBackendOperationEmitter {
             app.get(\(relativePath().backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
                 const upgrade = takeGeneratedUpgrade(request);
                 if (!upgrade) {
-                    response.status(426).set("Upgrade", "websocket").end();
+                    response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
                     return;
                 }
         \(inputDecodingSource())
@@ -1027,6 +1032,7 @@ struct TypeScriptBackendRoutesEmitter {
         let operationIdType = operationIds.isEmpty ? "never" : "\n    | " + operationIds.joined(separator: "\n    | ")
         let fields = operations.map { $0.handlerField() }.joined(separator: "\n")
         // Express serves a request with the first route that matches, so more specific routes come first.
+        let checks = operations.map { $0.registrationCheckSource() }.joined(separator: "\n")
         let routes = operations
             .sorted { $1.pathSpecificity.lexicographicallyPrecedes($0.pathSpecificity) }
             .map { $0.registrationSource() }
@@ -1077,7 +1083,7 @@ struct TypeScriptBackendRoutesEmitter {
             }
             """
             : ""
-        let registrationPreamble = keepAliveResolution + messageChannelServerCreation + "app.use(generatedPathNormalizer);\n"
+        let registrationPreamble = keepAliveResolution + messageChannelServerCreation + checks + "\napp.use(generatedPathNormalizer);\n"
         let generatedContent = [handlers, fields, registrationPreamble, routes, publicErrorBodyType, schemaDeclarations, messageChannelOption]
             .joined(separator: "\n")
         let imports = importedSymbols
@@ -1092,10 +1098,10 @@ struct TypeScriptBackendRoutesEmitter {
             "base64ToUint8Array", "decodeValidBase64", "isValidBase64", "isValidCalendarDate", "isValidISODate",
             "isValidLocalTime", "isValidURL", "isValidUUID", "lazySchema", "parseParameterArray",
             "parseParameterBigInt", "parseParameterBoolean", "parseParameterDate",
-            "parseParameterDateTime", "parseParameterInteger", "parseParameterNarrowInteger",
+            "parseParameterDateTime", "parseParameterNarrowInteger",
             "parseParameterString", "parseParameterTime", "parseDate", "parseDouble",
-            "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
-            "generatedResponseHasBody", "normalizeGeneratedResponse", "serializeDate",
+            "dictionaryEntries", "parseInteger", "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
+            "generatedResponse", "generatedResponseHasBody", "normalizeGeneratedResponse", "setGeneratedResponseHeaders", "serializeDate",
             "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64",
             "createGeneratedEventStreamAbortController", "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval",
             "createGeneratedMessageChannelServer", "serveGeneratedMessageChannel", "takeGeneratedUpgrade"

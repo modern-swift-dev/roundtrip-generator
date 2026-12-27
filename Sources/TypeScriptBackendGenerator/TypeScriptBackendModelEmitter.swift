@@ -29,8 +29,8 @@ struct TypeScriptBackendModelEmitter {
         .joined(separator: "\n\n")
         let runtimeImports = [
             "base64ToUint8Array", "decodeValidBase64", "isValidBase64", "isValidCalendarDate", "isValidISODate",
-            "isValidLocalTime", "isValidURL", "isValidUUID", "lazySchema", "parseDate", "parseDouble",
-            "parseNarrowInteger", "parseURL", "serializeDate", "serializeURL", "uint8ArrayToBase64"
+            "isValidLocalTime", "isValidURL", "isValidUUID", "dictionaryEntries", "lazySchema", "parseDate", "parseDouble",
+            "parseInteger", "parseNarrowInteger", "parseURL", "serializeDate", "serializeURL", "uint8ArrayToBase64"
         ]
         .filter(declarations.contains)
         .joined(separator: ",\n    ")
@@ -180,10 +180,9 @@ struct TypeScriptBackendModelEmitter {
     }
 
     private func intEnumDeclaration(typeName: String, values: [Int]) -> String {
-        let literals = values.flatMap { integerEnumLiterals($0) }
+        let literals = values.map { "\($0)n" }
         let literalValues = literals.joined(separator: " | ")
-        let schemaValues = literals.map { "z.literal(\($0))" }.joined(separator: ", ")
-        let schema = literals.count == 1 ? schemaValues : "z.union([\(schemaValues)])"
+        let schema = "\(schemaExpression(for: .int64())).pipe(z.literal([\(literals.joined(separator: ", "))]))"
         return """
         export type \(typeName.backendTypeName) = \(literalValues);
 
@@ -197,15 +196,6 @@ struct TypeScriptBackendModelEmitter {
             return \(typeName.backendTypeName)WireSchema().parse(value);
         }
         """
-    }
-
-    private func integerEnumLiterals(_ value: Int) -> [String] {
-        let maximumSafeInteger = 9_007_199_254_740_991
-        let safeIntegerRange = (-maximumSafeInteger ... maximumSafeInteger)
-        guard safeIntegerRange.contains(value) else {
-            return ["\(value)n"]
-        }
-        return [String(value), "\(value)n"]
     }
 
     private func dynamicObjectDeclaration(
@@ -229,7 +219,7 @@ struct TypeScriptBackendModelEmitter {
 
         let extraSchemaFields = extraProperties.map { property in
             let optional = property.required ? "" : property.presence == .optionalNullable ? ".nullable().optional()" : ".optional()"
-            return "\(property.rawName.backendStringLiteral): \(schemaExpression(for: property.dataType))\(optional),"
+            return "\(property.rawName.backendStringLiteral): \(schemaExpression(for: property))\(optional),"
         }
         let payloadSchemaFields: [String] = objectDataPropertyName == "__self__"
             ? []
@@ -386,7 +376,7 @@ struct TypeScriptBackendModelEmitter {
                  .int64,
                  .uint64:
                 let bounds = integerBounds(for: dataType)
-                return "z.bigint().refine((value) => value >= \(bounds.minimum)n && value <= \(bounds.maximum)n)"
+                return "z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, \(bounds.minimum)n, \(bounds.maximum)n))"
             case .int8,
                  .int16,
                  .int32,
@@ -479,8 +469,12 @@ struct TypeScriptBackendModelEmitter {
             case let .array(type):
                 expression = "(\(value) as unknown[]).map((item) => \(decodeExpression(for: type, value: "item", wireValue: wireValue, schemas: schemas)))"
             case let .keyedByString(type, isOptional):
-                let item = decodeExpression(for: type, value: "item", optional: isOptional, wireValue: wireValue, schemas: schemas)
-                expression = "Object.fromEntries(Object.entries(\(value) as Record<string, unknown>).map(([key, item]) => [key, \(item)])) as \(typeDeclaration(for: dataType))"
+                let dictionary = switch wireValue {
+                    case .unvalidated: "\(cachedSchemaExpression(for: dataType, schemas: schemas)).parse(\(value))"
+                    case .validated: value
+                }
+                let item = decodeExpression(for: type, value: "item", optional: isOptional, wireValue: .validated, schemas: schemas)
+                expression = "Object.fromEntries(Object.entries(\(dictionary) as Record<string, unknown>).map(([key, item]) => [key, \(item)])) as \(typeDeclaration(for: dataType))"
             case .object,
                  .stringEnum,
                  .intEnum,
@@ -561,7 +555,7 @@ struct TypeScriptBackendModelEmitter {
                 let itemValue = "(item as \(typeDeclaration(for: type)))"
                 let encoded = encodeExpression(for: type, value: itemValue, validation: validation, schemas: schemas)
                 let item = isOptional ? "(item == null ? item : \(encoded))" : encoded
-                return "Object.fromEntries(Object.entries(\(value)).map(([key, item]) => [key, \(item)]))"
+                return "Object.fromEntries(dictionaryEntries(\(value)).map(([key, item]) => [key, \(item)]))"
             case let .object(typeName, _, _, _, _, _):
                 return switch validation {
                     case .encoder: "encode\(typeName.backendTypeName)(\(value))"

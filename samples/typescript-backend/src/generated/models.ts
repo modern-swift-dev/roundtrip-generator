@@ -7,8 +7,10 @@ import {
     isValidISODate,
     isValidURL,
     isValidUUID,
+    dictionaryEntries,
     lazySchema,
     parseDouble,
+    parseInteger,
     parseNarrowInteger,
     serializeDate,
     serializeURL,
@@ -153,7 +155,7 @@ export interface LedgerBatch {
 
 export const LedgerBatchWireSchema = lazySchema(() => z.object({
     "entries": z.array(LedgerEntryWireSchema()),
-    "totals": z.record(z.string(), z.bigint().refine((value) => value >= 0n && value <= 18446744073709551615n)),
+    "totals": z.record(z.string(), z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, 0n, 18446744073709551615n))),
 }));
 
 export function decodeLedgerBatch(value: unknown): LedgerBatch {
@@ -177,7 +179,7 @@ export function encodeLedgerBatch(value: LedgerBatch): unknown {
 export function encodeUnvalidatedLedgerBatch(value: LedgerBatch): Record<string, unknown> {
     return {
         "entries": value.entries.map((item) => encodeUnvalidatedLedgerEntry(item)),
-        "totals": Object.fromEntries(Object.entries(value.totals).map(([key, item]) => [key, (item as bigint)])),
+        "totals": Object.fromEntries(dictionaryEntries(value.totals).map(([key, item]) => [key, (item as bigint)])),
     };
 }
 
@@ -190,7 +192,7 @@ export interface LedgerEntry {
 
 export const LedgerEntryWireSchema = lazySchema(() => z.object({
     "entry_name": z.string(),
-    "amount": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "amount": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
     "captured_at": z.string().refine((value) => isValidISODate(value)),
     "evidence": z.string().refine((value) => isValidBase64(value)),
 }));
@@ -231,7 +233,7 @@ export interface ReportRequest {
 
 export const ReportRequestWireSchema = lazySchema(() => z.object({
     "query": z.string(),
-    "row_limit": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n).nullable().optional(),
+    "row_limit": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)).nullable().optional(),
 }));
 
 export function decodeReportRequest(value: unknown): ReportRequest {
@@ -296,7 +298,7 @@ export interface ReportRow {
 }
 
 export const ReportRowWireSchema = lazySchema(() => z.object({
-    "index": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "index": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
     "value": z.string(),
 }));
 
@@ -331,7 +333,7 @@ export interface ReportSummary {
 }
 
 export const ReportSummaryWireSchema = lazySchema(() => z.object({
-    "row_count": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "row_count": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
     "completed_at": z.string().refine((value) => isValidISODate(value)),
 }));
 
@@ -543,7 +545,7 @@ export function encodeUnvalidatedPushNotification(value: PushNotification): Reco
         "id": value.id,
         "title": value.title,
         "body": value.body,
-        "custom_data": Object.fromEntries(Object.entries(value.customData).map(([key, item]) => [key, (item == null ? item : (item as string))])),
+        "custom_data": Object.fromEntries(dictionaryEntries(value.customData).map(([key, item]) => [key, (item == null ? item : (item as string))])),
     };
 }
 
@@ -812,7 +814,7 @@ export interface IdentifiedUser {
 }
 
 export const IdentifiedUserWireSchema = lazySchema(() => z.object({
-    "id": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "id": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
     "first_name": z.string(),
     "last_name": z.string(),
     "username": z.string(),
@@ -873,7 +875,7 @@ export interface IdUser {
 }
 
 export const IdUserWireSchema = lazySchema(() => z.object({
-    "id": z.bigint().refine((value) => value >= -9223372036854775808n && value <= 9223372036854775807n),
+    "id": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
 }));
 
 export function decodeIdUser(value: unknown): IdUser {

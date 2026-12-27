@@ -9,8 +9,10 @@ import {
     parseParameterString,
     parseJsonBody,
     readRequestParameter,
+    generatedResponse,
     generatedResponseHasBody,
     normalizeGeneratedResponse,
+    setGeneratedResponseHeaders,
     stringifyJsonResponse,
     validateGeneratedResponseStatus,
     createGeneratedEventStreamAbortController,
@@ -540,12 +542,55 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
 export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
     const eventStreamKeepAliveIntervalMs = generatedEventStreamKeepAliveInterval(options?.eventStreamKeepAliveIntervalMs);
     const messageChannels = createGeneratedMessageChannelServer(options?.messageChannels);
-    app.use(generatedPathNormalizer);
+    const handler_futureProfilesGetProfile = handlers.futureProfilesGetProfile;
+    if (handler_futureProfilesGetProfile) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_futureProfilesPatchProfile = handlers.futureProfilesPatchProfile;
+    if (handler_futureProfilesPatchProfile) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_futureProfilesUploadProfilePhoto = handlers.futureProfilesUploadProfilePhoto;
+    if (handler_futureProfilesUploadProfilePhoto) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const multipartAdapter_futureProfilesUploadProfilePhotoFactory = options?.multipart?.futureProfilesUploadProfilePhoto;
+    if (handler_futureProfilesUploadProfilePhoto && !multipartAdapter_futureProfilesUploadProfilePhotoFactory) { throw new Error("Missing multipart adapter for futureProfilesUploadProfilePhoto"); }
+    const multipartAdapter_futureProfilesUploadProfilePhoto = handler_futureProfilesUploadProfilePhoto && multipartAdapter_futureProfilesUploadProfilePhotoFactory?.({
+        id: "Future.Profiles.UploadProfilePhoto",
+        requiredParts: ["file", "metadata"],
+        maxParts: {}
+    }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>> | undefined;
+    const handler_futureProfilesProcessLedger = handlers.futureProfilesProcessLedger;
+    if (handler_futureProfilesProcessLedger) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_futureProfilesRawReceipts = handlers.futureProfilesRawReceipts;
     const handler_showcaseEventStreamsWatchNotifications = handlers.showcaseEventStreamsWatchNotifications;
     if (handler_showcaseEventStreamsWatchNotifications) {
                     if (bindings?.showcaseEventStreamsWatchNotifications?.output) { throw new Error("Event stream operation showcaseEventStreamsWatchNotifications does not support an output schema binding"); }
-
-
+    }
+    const handler_showcaseEventStreamsGenerateReport = handlers.showcaseEventStreamsGenerateReport;
+    if (handler_showcaseEventStreamsGenerateReport) {
+                    if (bindings?.showcaseEventStreamsGenerateReport?.output) { throw new Error("Event stream operation showcaseEventStreamsGenerateReport does not support an output schema binding"); }
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_showcaseWebSocketsChat = handlers.showcaseWebSocketsChat;
+    if (handler_showcaseWebSocketsChat) {
+                    if (bindings?.showcaseWebSocketsChat?.output) { throw new Error("Message channel operation showcaseWebSocketsChat does not support an output schema binding"); }
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_adminUserCreate = handlers.adminUserCreate;
+    const handler_adminUserUpdate = handlers.adminUserUpdate;
+    const handler_adminUserPatch = handlers.adminUserPatch;
+    const handler_adminUserDelete = handlers.adminUserDelete;
+    const handler_adminUserList = handlers.adminUserList;
+    if (handler_adminUserList) {
+                    if (!bindings?.adminUserList?.output) { throw new Error("Missing schema binding for adminUserList output"); }
+    }
+    const handler_adminUserGet = handlers.adminUserGet;
+    app.use(generatedPathNormalizer);
+    if (handler_showcaseEventStreamsWatchNotifications) {
                     const sendPublicError_showcaseEventStreamsWatchNotifications = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -621,12 +666,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_showcaseEventStreamsWatchNotifications(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -635,11 +675,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_showcaseEventStreamsGenerateReport = handlers.showcaseEventStreamsGenerateReport;
     if (handler_showcaseEventStreamsGenerateReport) {
-                    if (bindings?.showcaseEventStreamsGenerateReport?.output) { throw new Error("Event stream operation showcaseEventStreamsGenerateReport does not support an output schema binding"); }
-                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
-
                     const sendPublicError_showcaseEventStreamsGenerateReport = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -725,12 +761,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_showcaseEventStreamsGenerateReport(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -739,11 +770,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_showcaseWebSocketsChat = handlers.showcaseWebSocketsChat;
     if (handler_showcaseWebSocketsChat) {
-                    if (bindings?.showcaseWebSocketsChat?.output) { throw new Error("Message channel operation showcaseWebSocketsChat does not support an output schema binding"); }
-                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
-
                     const sendPublicError_showcaseWebSocketsChat = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -752,7 +779,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         app.get("/showcase/rooms/:room_id/chat", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseWebSocketsChat ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
                             const upgrade = takeGeneratedUpgrade(request);
                             if (!upgrade) {
-                                response.status(426).set("Upgrade", "websocket").end();
+                                response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
                                 return;
                             }
                             let decodedInput: ShowcaseWebSocketsChatInput;
@@ -815,12 +842,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_showcaseWebSocketsChat(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -829,11 +851,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_futureProfilesRawReceipts = handlers.futureProfilesRawReceipts;
     if (handler_futureProfilesRawReceipts) {
-
-
-
                     const sendPublicError_futureProfilesRawReceipts = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -871,9 +889,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                         throw new Error("Invalid raw response body");
                                                     }
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -904,12 +920,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_futureProfilesRawReceipts(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -918,17 +929,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_futureProfilesUploadProfilePhoto = handlers.futureProfilesUploadProfilePhoto;
-    if (handler_futureProfilesUploadProfilePhoto) {
-
-                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
-                    const multipartAdapter_futureProfilesUploadProfilePhotoFactory = options?.multipart?.futureProfilesUploadProfilePhoto;
-                    if (!multipartAdapter_futureProfilesUploadProfilePhotoFactory) { throw new Error("Missing multipart adapter for futureProfilesUploadProfilePhoto"); }
-                    const multipartAdapter_futureProfilesUploadProfilePhoto = multipartAdapter_futureProfilesUploadProfilePhotoFactory({
-                        id: "Future.Profiles.UploadProfilePhoto",
-                        requiredParts: ["file", "metadata"],
-                        maxParts: {}
-                    }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>>;
+    if (handler_futureProfilesUploadProfilePhoto && multipartAdapter_futureProfilesUploadProfilePhoto) {
                     const sendPublicError_futureProfilesUploadProfilePhoto = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -993,9 +994,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodePhotoReceipt(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1025,12 +1024,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_futureProfilesUploadProfilePhoto(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1039,11 +1033,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_futureProfilesProcessLedger = handlers.futureProfilesProcessLedger;
     if (handler_futureProfilesProcessLedger) {
-
-                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
-
                     const sendPublicError_futureProfilesProcessLedger = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1093,9 +1083,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodeLedgerBatch(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1125,12 +1113,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_futureProfilesProcessLedger(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1139,11 +1122,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_futureProfilesGetProfile = handlers.futureProfilesGetProfile;
     if (handler_futureProfilesGetProfile) {
-
-                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
-
                     const sendPublicError_futureProfilesGetProfile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1195,9 +1174,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodeProfile(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1227,12 +1204,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_futureProfilesGetProfile(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1241,11 +1213,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_futureProfilesPatchProfile = handlers.futureProfilesPatchProfile;
     if (handler_futureProfilesPatchProfile) {
-
-                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
-
                     const sendPublicError_futureProfilesPatchProfile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1298,9 +1266,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodeProfilePatch(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1330,12 +1296,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_futureProfilesPatchProfile(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1344,11 +1305,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_adminUserUpdate = handlers.adminUserUpdate;
     if (handler_adminUserUpdate) {
-
-
-
                     const sendPublicError_adminUserUpdate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1395,9 +1352,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodeIdUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1427,12 +1382,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_adminUserUpdate(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1441,11 +1391,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_adminUserPatch = handlers.adminUserPatch;
     if (handler_adminUserPatch) {
-
-
-
                     const sendPublicError_adminUserPatch = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1492,9 +1438,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodeIdUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1524,12 +1468,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_adminUserPatch(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1538,11 +1477,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_adminUserDelete = handlers.adminUserDelete;
     if (handler_adminUserDelete) {
-
-
-
                     const sendPublicError_adminUserDelete = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1582,9 +1517,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                         throw new Error("Bodyless response cannot include a response value");
                                                     }
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     response.status(output.status).end();
                                 } catch (error) {
                                     next(new GeneratedValidationError("Admin.User.Delete", "output", error));
@@ -1610,12 +1543,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_adminUserDelete(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1624,11 +1552,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_adminUserGet = handlers.adminUserGet;
     if (handler_adminUserGet) {
-
-
-
                     const sendPublicError_adminUserGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1674,9 +1598,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodeIdentifiedUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1706,12 +1628,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_adminUserGet(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1720,11 +1637,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_adminUserCreate = handlers.adminUserCreate;
     if (handler_adminUserCreate) {
-
-
-
                     const sendPublicError_adminUserCreate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1765,9 +1678,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = encodeIdUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1797,12 +1708,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_adminUserCreate(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }
@@ -1811,11 +1717,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    const handler_adminUserList = handlers.adminUserList;
     if (handler_adminUserList) {
-                    if (!bindings?.adminUserList?.output) { throw new Error("Missing schema binding for adminUserList output"); }
-
-
                     const sendPublicError_adminUserList = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
@@ -1861,9 +1763,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                     const body = generatedSchema1().parse({ results: publicOutput.results.map((item) => encodeUnvalidatedIdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
                                                     const responseBody = stringifyJsonResponse(body);
 
-                                                    for (const [name, value] of Object.entries(output.headers)) {
-                                                        response.setHeader(name, value);
-                                                    }
+                                                    setGeneratedResponseHeaders(response, output.headers);
                                                     if (!generatedResponseHasBody(output.status)) {
                                                         response.status(output.status).end();
                                                         return;
@@ -1893,12 +1793,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             if (!mapped) {
                                 throw new Error("Unmapped operation error");
                             }
-                            const output = {
-                                kind: "generated-response" as const,
-                                status: mapped.status,
-                                headers: { ...mapped.headers },
-                                value: false ? undefined : mapped.value,
-                            };
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
                             if (!sendPublicError_adminUserList(output, response)) {
                                 throw new Error("Undeclared public error status");
                             }

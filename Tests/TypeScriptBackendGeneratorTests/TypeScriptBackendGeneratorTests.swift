@@ -466,7 +466,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(models.contains("smallSigned: number;"))
         #expect(models.contains("tinyUnsigned: number;"))
         #expect(models.contains("smallUnsigned: number;"))
-        #expect(models.contains("z.bigint().refine"))
+        #expect(models.contains("parseInteger(value, -9223372036854775808n, 9223372036854775807n)"))
         #expect(models.contains("parseNarrowInteger"))
         #expect(models.contains("parseDouble"))
         #expect(runtime.contains(#"from "lossless-json""#))
@@ -494,7 +494,7 @@ struct TypeScriptBackendGeneratorTests {
         let routes = try #require(files.first { $0.relativePath == "src/generated/routes.ts" }?.contents)
 
         #expect(routes.contains("import { z } from \"zod\";"))
-        #expect(routes.contains("z.bigint().refine"))
+        #expect(routes.contains("parseInteger(value, -9223372036854775808n, 9223372036854775807n)"))
         #expect(routes.contains(".parse(parseJsonBody(request.body)) as bigint"))
     }
 
@@ -765,9 +765,8 @@ struct TypeScriptBackendGeneratorTests {
 
         #expect(models.contains(#"export type State = "in-progress";"#))
         #expect(models.contains(#"z.enum(["in-progress"])"#))
-        #expect(models.contains("export type Magnitude = 1 | 1n | 9223372036854775807n;"))
-        #expect(models.contains("z.literal(1)"))
-        #expect(models.contains("z.literal(9223372036854775807n)"))
+        #expect(models.contains("export type Magnitude = 1n | 9223372036854775807n;"))
+        #expect(models.contains(".pipe(z.literal([1n, 9223372036854775807n]))"))
         #expect(!models.contains("supportGarbage"))
     }
 

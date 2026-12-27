@@ -1719,7 +1719,7 @@ struct TypeScriptBackendGeneratedPackageTests {
                     assert.equal(input.attempts, -2147483648);
                 }
                 if (input.score === 1.8) {
-                    assert.ok(input.magnitude === 1 || input.magnitude === 1n);
+                    assert.equal(input.magnitude, 1n);
                 }
                 if (input.score === 1.7) {
                     assert.equal(input.profile.nickname, undefined);
@@ -3202,13 +3202,258 @@ extension TypeScriptBackendGeneratedPackageTests {
         """#)
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package accepts valid input only and gives handlers the documented types`() throws {
+        let rank = ApiTypeSchema.intEnum(typeName: "Rank", values: [(name: "first", rawValue: 1), (name: "wide", rawValue: 9_223_372_036_854_775_807)])
+        let labels = ApiTypeSchema.keyedByString(.string())
+        let ranked = ApiTypeSchema.object(typeName: "Ranked", properties: [.ref("rank", of: rank), .int("count"), .binary("data").omittable])
+        let wrapperLike = ApiTypeSchema.object(typeName: "WrapperLike", properties: [
+            .string("kind"), .int32("status"), .keyedByString("headers", valueType: .string()), .string("value")
+        ])
+        let envelope = ApiTypeSchema.dynamicObject(
+            typeName: "Envelope",
+            objectTypePropertyName: "type",
+            objectDataPropertyName: "data",
+            alternateObjectDataPropertyName: "payload",
+            objectTypes: [(objectTypeName: "Labels", objectTypeRawName: "labels", objectType: labels)],
+            extraProperties: [.boolLiteral("accepted", value: true)],
+        )
+        let echo = { (name: String, type: ApiTypeSchema) in
+            ApiOperation.post(name: name, path: .relative("/\(name)"), security: .unsecured, request: type, response: type, acceptableStatuses: [200])
+        }
+        let package = ApiPackage(name: "Strict", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "All", operations: [
+                echo("labels", labels),
+                echo("groups", .array(labels)),
+                echo("envelope", envelope.asRef),
+                echo("ranked", ranked.asRef),
+                echo("wrapper", wrapperLike.asRef),
+                ApiOperation.get(
+                    name: "parameters",
+                    path: .relative("/parameters/{rank}"),
+                    security: .unsecured,
+                    parameters: [
+                        .path("rank", .intEnumValue(type: rank.asRef)),
+                        .query("ranks", .intEnumArray(type: rank.asRef)).optional,
+                        .cookie("session", .string()).optional
+                    ],
+                    response: .string(),
+                ),
+                ApiOperation.webSocket(
+                    name: "channel",
+                    path: .relative("/channel"),
+                    security: .unsecured,
+                    clientMessages: [ApiChannelMessage("labels", labels)],
+                    serverMessages: [ApiChannelMessage("done")],
+                )
+            ], references: [rank, ranked, wrapperLike, envelope])])
+        ])
+        try runRuntimeTest(package: package, sources: ["src/fixture.ts": """
+        import type { Rank } from "./generated/models.js";
+        import type { ApiAllParametersInput } from "./generated/routes.js";
+
+        const name = (rank: Rank): string => {
+            switch (rank) {
+                case 1n: return "first";
+                case 9223372036854775807n: return "wide";
+            }
+        };
+        export const names = (input: ApiAllParametersInput): string[] => [input.rank, ...input.ranks ?? []].map(name);
+        // @ts-expect-error an integer enum is a bigint
+        export const number: Rank = 1;
+        """], script: #"""
+        import assert from "node:assert/strict";
+        import express from "express";
+        import { WebSocket } from "ws";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+        import { attachGeneratedWebSockets, generatedResponse } from "./dist/generated/runtime.js";
+
+        let input;
+        let respond = (body) => body;
+        const receive = (value) => {
+            input = value;
+            return respond(value);
+        };
+        const app = express();
+        registerGeneratedRoutes(app, {
+            apiAllLabels: receive, apiAllGroups: receive, apiAllEnvelope: receive, apiAllRanked: receive, apiAllWrapper: receive,
+            apiAllParameters: (parameters) => { receive(parameters); return "ok"; },
+            apiAllChannel: async (_input, _context, incoming) => (async function* () {
+                for await (const message of incoming) input = message;
+            })()
+        }, undefined, { jsonBodyParser: express.raw({ type: "application/json", limit: "40mb" }) });
+        app.use((error, _request, response, _next) => {
+            response.status(error.phase === "input" ? 400 : 500).json(error.phase ?? "unexpected");
+        });
+        const server = app.listen(0, "127.0.0.1");
+        await new Promise((resolve) => server.once("listening", resolve));
+        attachGeneratedWebSockets(server, app);
+        const origin = `127.0.0.1:${server.address().port}`;
+        const post = async (path, body) => {
+            input = undefined;
+            const response = await fetch(`http://${origin}/${path}`, { method: "POST", headers: { "content-type": "application/json" }, body });
+            return { status: response.status, text: await response.text(), headers: response.headers };
+        };
+        const accepts = async (path, body, expected = body) => {
+            const { status, text } = await post(path, body);
+            assert.deepEqual([status, text], [200, expected], `${path} ${body}`);
+        };
+        const refuses = async (path, body) => {
+            assert.equal((await post(path, body)).status, 400, `${path} ${body}`);
+            assert.equal(input, undefined);
+        };
+
+        try {
+            // A dictionary is a JSON object, wherever it is used.
+            await accepts("labels", '{"a":"b"}');
+            await accepts("groups", '[{"a":"b"},{}]');
+            await accepts("envelope", '{"type":"labels","data":{"a":"b"},"accepted":true}');
+            for (const value of ['["a","b"]', '"hey"', "42", "true", "null", '{"a":1}']) {
+                await refuses("labels", value);
+                await refuses("groups", `[${value}]`);
+                await refuses("envelope", `{"type":"labels","accepted":true,"data":${value}}`);
+                input = undefined;
+                const code = await new Promise((resolve) => {
+                    const socket = new WebSocket(`ws://${origin}/channel`);
+                    socket.on("open", () => socket.send(`{"type":"labels","data":${value}}`));
+                    socket.on("close", resolve);
+                });
+                assert.equal(code, 1007, value);
+                assert.equal(input, undefined);
+            }
+            for (const value of [["a"], new Map([["a", "b"]]), "a", 1]) {
+                respond = () => value;
+                assert.equal((await post("labels", "{}")).status, 500);
+            }
+            respond = (body) => body;
+
+            // The fixed value of an extra property is enforced.
+            await refuses("envelope", '{"type":"labels","accepted":false,"data":{}}');
+
+            // Integers: any spelling of a whole number, and enums as bigint in every location.
+            await accepts("ranked", '{"rank":1,"count":5}');
+            assert.deepEqual(input, { rank: 1n, count: 5n, data: undefined });
+            await accepts("ranked", '{"rank":1.0,"count":5.0}', '{"rank":1,"count":5}');
+            assert.deepEqual(input, { rank: 1n, count: 5n, data: undefined });
+            await accepts("ranked", '{"rank":9223372036854775807,"count":-9223372036854775808}');
+            for (const [rank, count] of [["2", "5"], ["1", "5.5"], ["1", "9223372036854775808"], ["1", "1e400"], ['"1"', "5"], ["1", '"5"']]) {
+                await refuses("ranked", `{"rank":${rank},"count":${count}}`);
+            }
+            const parameters = async (path, cookie) => {
+                input = undefined;
+                const response = await fetch(`http://${origin}/parameters/${path}`, { headers: cookie === undefined ? {} : { cookie } });
+                return response.status;
+            };
+            assert.equal(await parameters("1?ranks=1,9223372036854775807"), 200);
+            assert.deepEqual(input, { rank: 1n, ranks: [1n, 9223372036854775807n], session: undefined });
+            assert.equal(await parameters("2"), 400);
+            assert.equal(await parameters("one"), 400);
+
+            // Cookies.
+            for (const [cookie, expected] of [
+                ["promo=50%; session=abc", "abc"],
+                ["%=1; session=a%20b", "a b"],
+                ['session="a b=c"; other="x"', "a b=c"],
+                ['session="a%20b"', "a b"],
+                ["session=", ""],
+                ['session="', '"'],
+                ["promo=50%", undefined]
+            ]) {
+                assert.equal(await parameters("1", cookie), 200, cookie);
+                assert.equal(input.session, expected, cookie);
+            }
+            assert.equal(await parameters("1", "session=50%"), 400);
+
+            // Large binary data, and what is not base64.
+            const data = Buffer.alloc(20_000_000, 7);
+            const large = await post("ranked", `{"rank":1,"count":1,"data":"${data.toString("base64")}"}`);
+            assert.equal(large.status, 200);
+            assert.ok(data.equals(input.data));
+            assert.equal(large.text.length, 26_666_668 + '{"rank":1,"count":1,"data":""}'.length);
+            for (const [text, bytes] of [["", ""], ["AQID", "010203"], ["AQI=", "0102"], ["AQ==", "01"]]) {
+                await accepts("ranked", `{"rank":1,"count":1,"data":"${text}"}`);
+                assert.equal(Buffer.from(input.data).toString("hex"), bytes);
+            }
+            for (const text of ["A", "AQ", "AQI", "A===", "====", "AQ=I", "AQ==AQID", "AQI-", "AQID\n", " AQI"]) {
+                await refuses("ranked", JSON.stringify({ rank: 1, count: 1, data: text }));
+            }
+
+            // Invalid UTF-8 is refused, not replaced.
+            await refuses("labels", Buffer.concat([Buffer.from('{"a":"'), Buffer.from([0xc3, 0x28]), Buffer.from('"}')]));
+
+            // JSON that looks like the response wrapper is an ordinary value.
+            await accepts("wrapper", '{"kind":"generated-response","status":201,"headers":{"x-fake":"1"},"value":"v"}');
+            respond = (body) => generatedResponse(body, { headers: { "x-real": "1" } });
+            const wrapped = await post("wrapper", '{"kind":"generated-response","status":201,"headers":{"x-fake":"1"},"value":"v"}');
+            assert.deepEqual([wrapped.status, wrapped.headers.get("x-real"), wrapped.headers.get("x-fake")], [200, "1", null]);
+
+            // One invalid header leaves none of the others on the error response.
+            for (const headers of [{ "x-token": "abc", "x-bad": "a\nb" }, { "x-token": "abc", "bad name": "x" }]) {
+                respond = (body) => generatedResponse(body, { headers });
+                const failed = await post("labels", "{}");
+                assert.equal(failed.status, 500);
+                assert.equal(failed.headers.get("x-token"), null);
+            }
+
+            const upgradeRequired = await fetch(`http://${origin}/channel`);
+            assert.equal(upgradeRequired.status, 426);
+            assert.equal(upgradeRequired.headers.get("upgrade"), "websocket");
+            assert.match(upgradeRequired.headers.get("connection"), /upgrade/i);
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+        }
+        """#)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package installs no route when a registration check fails`() throws {
+        let open = ApiOperation.get(name: "open", path: .relative("/open"), security: .unsecured, response: .string())
+        let package = ApiPackage(name: "Checks", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "All", operations: [
+                open,
+                ApiOperation.get(name: "secured", path: .relative("/{id}/secured"), security: .secured, parameters: [.path("id", .string())], response: .string()),
+                ApiOperation.post(
+                    name: "bound",
+                    path: .relative("/{id}/bound"),
+                    security: .unsecured,
+                    parameters: [.path("id", .string())],
+                    request: .reference(typeName: "External"),
+                    response: .string()
+                ),
+                ApiOperation.postMultipart(name: "upload", path: .relative("/{id}/upload"), security: .unsecured, parameters: [.path("id", .string())], multiParts: ["file"], response: .string())
+            ])])
+        ])
+        try runRuntimeTest(package: package, script: """
+        import assert from "node:assert/strict";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+
+        const handler = () => "ok";
+        for (const [handlers, options, message] of [
+            [{ apiAllSecured: handler }, {}, /Missing secured request policy/],
+            [{ apiAllBound: handler }, {}, /Missing schema binding/],
+            [{ apiAllUpload: handler }, {}, /Missing multipart adapter/],
+            [{ apiAllUpload: handler }, { multipart: { apiAllUpload: () => { throw new Error("no storage"); } } }, /no storage/]
+        ]) {
+            const installed = [];
+            const app = new Proxy({}, { get: (_target, method) => (...route) => { installed.push([method, route[0]]); } });
+            assert.throws(() => registerGeneratedRoutes(app, { apiAllOpen: handler, ...handlers }, undefined, options), message);
+            assert.deepEqual(installed, []);
+        }
+        """)
+    }
+
     /// Generates `package`, compiles it and runs `script` as a Node module next to it.
-    private func runRuntimeTest(package: ApiPackage, script: String) throws {
+    /// `sources` are extra files to compile, by path.
+    private func runRuntimeTest(package: ApiPackage, sources: [String: String] = [:], script: String) throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         for file in try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles() {
             try file.write(to: root)
+        }
+        for (path, source) in sources {
+            try source.write(to: root.appendingPathComponent(path), atomically: true, encoding: .utf8)
         }
         try script.write(to: root.appendingPathComponent("test.mjs"), atomically: true, encoding: .utf8)
         try run(["install", "--ignore-scripts", "--package-lock=false"], in: root)

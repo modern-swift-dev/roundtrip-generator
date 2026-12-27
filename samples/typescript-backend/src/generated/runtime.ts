@@ -1,7 +1,7 @@
 // Generated code. Do not edit.
 
 import { once } from "node:events";
-import { ServerResponse, type IncomingMessage, type Server } from "node:http";
+import { ServerResponse, validateHeaderName, validateHeaderValue, type IncomingMessage, type Server } from "node:http";
 import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
@@ -21,8 +21,12 @@ export class GeneratedValidationError extends Error {
     }
 }
 
+/** Marks a `GeneratedResponse`. A symbol, so no JSON value can pass for one. */
+export const generatedResponseBrand: unique symbol = Symbol.for("roundtrip.generated-response");
+
+/** A handler's response with its status and headers, made by `generatedResponse`. */
 export interface GeneratedResponse<T> {
-    readonly kind: "generated-response";
+    readonly [generatedResponseBrand]: true;
     readonly status: number;
     readonly headers: Record<string, string>;
     readonly value: T;
@@ -35,7 +39,7 @@ export interface GeneratedResponseOptions {
 
 export function generatedResponse<T>(value: T, options: GeneratedResponseOptions = {}): GeneratedResponse<T> {
     return {
-        kind: "generated-response",
+        [generatedResponseBrand]: true,
         status: options.status ?? 200,
         headers: options.headers ?? {},
         value
@@ -43,15 +47,7 @@ export function generatedResponse<T>(value: T, options: GeneratedResponseOptions
 }
 
 export function isGeneratedResponse(value: unknown): value is GeneratedResponse<unknown> {
-    if (typeof value !== "object" || value === null) {
-        return false;
-    }
-    const response = value as Partial<GeneratedResponse<unknown>>;
-    return response.kind === "generated-response"
-        && typeof response.status === "number"
-        && typeof response.headers === "object"
-        && response.headers !== null
-        && "value" in response;
+    return typeof value === "object" && value !== null && generatedResponseBrand in value;
 }
 
 export function normalizeGeneratedResponse<T>(value: T | GeneratedResponse<T>, defaultStatus: number): GeneratedResponse<T> {
@@ -61,6 +57,18 @@ export function normalizeGeneratedResponse<T>(value: T | GeneratedResponse<T>, d
 export function validateGeneratedResponseStatus(status: number, validStatuses: readonly number[]): void {
     if (!Number.isInteger(status) || !validStatuses.includes(status)) {
         throw new Error(`Unexpected response status: ${status}`);
+    }
+}
+
+/** Sets the declared headers of a response, or none of them if one is invalid. */
+export function setGeneratedResponseHeaders(response: ServerResponse, headers: Readonly<Record<string, string>>): void {
+    const entries = Object.entries(headers);
+    for (const [name, value] of entries) {
+        validateHeaderName(name);
+        validateHeaderValue(name, value);
+    }
+    for (const [name, value] of entries) {
+        response.setHeader(name, value);
     }
 }
 
@@ -175,9 +183,7 @@ export async function sendGeneratedEventStream<Item>(
         cancel();
         return;
     }
-    for (const [name, value] of Object.entries(output.headers)) {
-        response.setHeader(name, value);
-    }
+    setGeneratedResponseHeaders(response, output.headers);
     response.statusCode = output.status;
     response.setHeader("Content-Type", "text/event-stream");
     response.setHeader("Cache-Control", "no-cache");
@@ -236,7 +242,7 @@ export function parseJsonBody(value: unknown): unknown {
     if (typeof value !== "string" && !(value instanceof Uint8Array)) {
         return value;
     }
-    const text = typeof value === "string" ? value : new TextDecoder().decode(value);
+    const text = typeof value === "string" ? value : new TextDecoder("utf-8", { fatal: true }).decode(value);
     return parse(text, undefined, { parseNumber: parseNumberAndBigInt });
 }
 
@@ -298,7 +304,8 @@ export function serializeURL(value: URL): string {
 }
 
 export function isValidBase64(value: string): boolean {
-    return /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(value);
+    // Without a repeated group, whose backtracking overflows the stack on a value of some megabytes.
+    return value.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(value);
 }
 
 export function base64ToUint8Array(value: unknown): Uint8Array {
@@ -346,12 +353,25 @@ export function isValidLocalTime(value: string): boolean {
     return /^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?$/.test(value);
 }
 
-export function parseNarrowInteger(value: number | bigint, minimum: bigint, maximum: bigint): number {
+/** A whole number in the given range. `parseJsonBody` reads one written with a fraction, such as `1.0`, as a `number`. */
+export function parseInteger(value: number | bigint, minimum: bigint, maximum: bigint): bigint {
     const integer = typeof value === "bigint" ? value : Number.isSafeInteger(value) ? BigInt(value) : null;
     if (integer === null || integer < minimum || integer > maximum) {
         throw new Error("Integer is outside the supported range");
     }
-    return Number(integer);
+    return integer;
+}
+
+export function parseNarrowInteger(value: number | bigint, minimum: bigint, maximum: bigint): number {
+    return Number(parseInteger(value, minimum, maximum));
+}
+
+/** The entries of a dictionary, which is a plain object. */
+export function dictionaryEntries<Value>(value: Readonly<Record<string, Value>>): [string, Value][] {
+    if (Object.prototype.toString.call(value) !== "[object Object]") {
+        throw new Error("Invalid dictionary");
+    }
+    return Object.entries(value);
 }
 
 /** The closest double to a JSON number, which `parseJsonBody` reads as a `bigint` when it is written as an integer. */
@@ -415,18 +435,15 @@ function readCookie(header: string | undefined, name: string): string | undefine
         if (separator < 0) {
             continue;
         }
-        const encodedName = item.slice(0, separator).trim();
-        const encodedValue = item.slice(separator + 1).trim();
-        let decodedName: string;
-        let decodedValue: string;
+        const cookieName = item.slice(0, separator).trim();
+        if (cookieName !== name && cookieName !== encodeURIComponent(name)) {
+            continue;
+        }
+        const value = item.slice(separator + 1).trim().replace(/^"(.*)"$/, "$1");
         try {
-            decodedName = decodeURIComponent(encodedName);
-            decodedValue = decodeURIComponent(encodedValue);
+            return decodeURIComponent(value);
         } catch {
             throw new Error(`Invalid cookie parameter: ${name}`);
-        }
-        if (decodedName === name) {
-            return decodedValue;
         }
     }
     return undefined;
@@ -510,24 +527,6 @@ export function parseParameterNarrowInteger(
         throw new Error(`Integer parameter is outside the supported range: ${name}`);
     }
     return integer;
-}
-
-export function parseParameterInteger(value: string | undefined, name: string, required: boolean): number | bigint | undefined {
-    const text = parseParameterString(value, name, required);
-    if (text === undefined) {
-        return undefined;
-    }
-    if (!/^[+-]?\d+$/.test(text)) {
-        throw new Error(`Invalid integer parameter: ${name}`);
-    }
-    try {
-        const integer = BigInt(text);
-        return integer >= BigInt(Number.MIN_SAFE_INTEGER) && integer <= BigInt(Number.MAX_SAFE_INTEGER)
-            ? Number(integer)
-            : integer;
-    } catch {
-        throw new Error(`Invalid integer parameter: ${name}`);
-    }
 }
 
 export function parseParameterDateTime(value: string | undefined, name: string, required: boolean): Date | undefined {

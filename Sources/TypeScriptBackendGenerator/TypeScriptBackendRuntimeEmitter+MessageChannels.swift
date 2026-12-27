@@ -3,7 +3,7 @@ import GeneratorModels
 extension TypeScriptBackendRuntimeEmitter {
     var messageChannelImports: String {
         """
-        import { ServerResponse, type IncomingMessage, type Server } from "node:http";
+        import { ServerResponse, validateHeaderName, validateHeaderValue, type IncomingMessage, type Server } from "node:http";
         import type { Socket } from "node:net";
         import type { Duplex } from "node:stream";
         import { WebSocketServer, type RawData, type WebSocket } from "ws";
