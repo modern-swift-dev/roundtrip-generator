@@ -16,10 +16,10 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                 imports: [
                     "jakarta.servlet.http.HttpServletRequest",
                     "jakarta.servlet.http.HttpServletRequestWrapper",
+                    "jakarta.websocket.Session",
                     "kotlinx.coroutines.CancellationException",
                     "kotlinx.coroutines.CoroutineExceptionHandler",
                     "kotlinx.coroutines.CoroutineScope",
-                    "kotlinx.coroutines.Dispatchers",
                     "kotlinx.coroutines.Job",
                     "kotlinx.coroutines.NonCancellable",
                     "kotlinx.coroutines.SupervisorJob",
@@ -58,6 +58,7 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     "org.springframework.web.socket.WebSocketHandler",
                     "org.springframework.web.socket.WebSocketMessage",
                     "org.springframework.web.socket.WebSocketSession",
+                    "org.springframework.web.socket.adapter.NativeWebSocketSession",
                     "org.springframework.web.socket.config.annotation.EnableWebSocket",
                     "org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry",
                     "org.springframework.web.socket.server.HandshakeInterceptor",
@@ -200,7 +201,8 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                  * (1 MiB by default, closing with `1009`), and up to `generated.message-channels.incoming-buffer-size` received messages
                  * (64 by default) wait for the service to consume them, closing with `1008` beyond. The server pings every
                  * `generated.message-channels.ping-interval` (15 s by default) and closes with `1001` a connection that has not answered
-                 * the previous ping. Open channels close with `1001` when the application stops.
+                 * the previous ping. A message that Tomcat cannot send within `generated.message-channels.send-timeout` (20 s by
+                 * default) ends the connection. Open channels close with `1001` when the application stops.
                  */
                 @Component
                 @EnableWebSocket
@@ -211,11 +213,13 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     private val maxMessageSize: DataSize,
                     @Value("\${generated.message-channels.incoming-buffer-size:64}")
                     private val incomingBufferSize: Int,
+                    @Value("\${generated.message-channels.send-timeout:20s}")
+                    private val sendTimeout: Duration,
                 ) : SmartLifecycle {
                     @Volatile
                     private var running = false
 
-                    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+                    private val scope = CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
 
                     fun <C : Any> register(
                         registry: WebSocketHandlerRegistry,
@@ -257,7 +261,7 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                             }
                             val handshakeRequest = GeneratedHandshakeRequest((request as ServletServerHttpRequest).servletRequest)
                             val incoming = Channel<C>(incomingBufferSize)
-                            val outgoing = runBlocking(Dispatchers.IO) { accept(handshakeRequest, incoming.consumeAsFlow()) }
+                            val outgoing = runBlocking(generatedConnectionDispatcher) { accept(handshakeRequest, incoming.consumeAsFlow()) }
                             attributes[CONNECTION] = Connection(decoder, incoming, outgoing)
                             return true
                         }
@@ -316,6 +320,10 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
 
                         fun open(session: WebSocketSession) {
                             this.session = session
+                            (session as? NativeWebSocketSession)
+                                ?.getNativeSession(Session::class.java)
+                                ?.userProperties
+                                ?.put(TOMCAT_SEND_TIMEOUT, sendTimeout.toMillis())
                             job =
                                 scope.launch {
                                     val pings = launch { ping() }
@@ -427,6 +435,7 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
 
                     private companion object {
                         const val CONNECTION = "generated.message-channels.connection"
+                        const val TOMCAT_SEND_TIMEOUT = "org.apache.tomcat.websocket.BLOCKING_SEND_TIMEOUT"
 
                         /** The UTF-8 size of a string; each half of a surrogate pair counts 2 bytes, so a pair counts 4. */
                         fun String.utf8Size(): Long =

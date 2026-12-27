@@ -11,11 +11,13 @@ struct KotlinSpringBootRuntimeEmitter {
                     "jakarta.servlet.http.HttpServletResponse",
                     "java.nio.charset.StandardCharsets",
                     "java.time.Duration",
+                    "java.util.concurrent.Executors",
                     "kotlinx.coroutines.CancellationException",
                     "kotlinx.coroutines.CoroutineExceptionHandler",
                     "kotlinx.coroutines.CoroutineScope",
-                    "kotlinx.coroutines.Dispatchers",
+                    "kotlinx.coroutines.CoroutineStart",
                     "kotlinx.coroutines.SupervisorJob",
+                    "kotlinx.coroutines.asCoroutineDispatcher",
                     "kotlinx.coroutines.cancelChildren",
                     "kotlinx.coroutines.delay",
                     "kotlinx.coroutines.flow.Flow",
@@ -51,9 +53,13 @@ struct KotlinSpringBootRuntimeEmitter {
                     "org.springframework.http.ResponseEntity",
                     "org.springframework.http.converter.HttpMessageConverters",
                     "org.springframework.http.converter.json.KotlinSerializationJsonHttpMessageConverter",
+                    "org.springframework.http.server.ServerHttpResponse",
                     "org.springframework.stereotype.Component",
+                    "org.springframework.web.context.request.RequestAttributes",
+                    "org.springframework.web.context.request.RequestContextHolder",
                     "org.springframework.web.method.HandlerMethod",
                     "org.springframework.web.server.ResponseStatusException",
+                    "org.springframework.web.servlet.AsyncHandlerInterceptor",
                     "org.springframework.web.servlet.HandlerInterceptor",
                     "org.springframework.web.servlet.config.annotation.InterceptorRegistry",
                     "org.springframework.web.servlet.config.annotation.WebMvcConfigurer"
@@ -166,24 +172,31 @@ struct KotlinSpringBootRuntimeEmitter {
                 )
 
                 /**
+                 * Runs event streams and message channels, whose sends block while a client does not read. Each one blocks only its own
+                 * virtual thread, so a slow client takes no thread from other connections or from the application's `Dispatchers.IO`.
+                 */
+                internal val generatedConnectionDispatcher = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
+
+                /**
                  * Writes event streams to Spring MVC `SseEmitter`s.
                  *
                  * The emitter never times out (`SseEmitter(0L)`), so `spring.mvc.async.request-timeout` does not cut
                  * streams off. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval`
                  * (15 s by default), which also detects disconnected clients: the next failed write cancels the
                  * collection of the service's `Flow`. An event that fails to encode, or an error thrown by the `Flow`,
-                 * aborts the connection. Open streams end when the application stops, before graceful shutdown waits for
-                 * in-flight requests.
+                 * aborts the connection. So does a write that makes no progress within the web server's own limit, which is
+                 * `server.tomcat.connection-timeout` on Tomcat (60 s by default). Open streams end when the application stops,
+                 * before graceful shutdown waits for in-flight requests.
                  */
                 @Component
                 class GeneratedEventStreamEncoder(
                     @Value("\\${generated.event-streams.keep-alive-interval:15s}")
                     private val keepAliveInterval: Duration,
-                ) : SmartLifecycle {
+                ) : SmartLifecycle, AsyncHandlerInterceptor, WebMvcConfigurer {
                     @Volatile
                     private var running = false
 
-                    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> })
+                    private val scope = CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
 
                     fun <E : GeneratedStreamEvent> events(
                         response: GeneratedResponse<Flow<E>>,
@@ -202,28 +215,6 @@ struct KotlinSpringBootRuntimeEmitter {
                             "Unexpected response status ${response.status.value()}; expected one of $validStatusCodes"
                         }
                         val messages = requireNotNull(response.body) { "Missing response body for status ${response.status.value()}" }
-                        val emitter = SseEmitter(0L)
-                        val job =
-                            scope.launch {
-                                val keepAlive =
-                                    launch {
-                                        while (true) {
-                                            delay(keepAliveInterval.toMillis())
-                                            emitter.sendFrame(": keep-alive\\n\\n")
-                                        }
-                                    }
-                                messages.collect { emitter.sendFrame(frame(it)) }
-                                keepAlive.cancel()
-                            }
-                        job.invokeOnCompletion { cause ->
-                            if (cause == null || cause is CancellationException) {
-                                emitter.complete()
-                            } else {
-                                emitter.completeWithError(cause)
-                            }
-                        }
-                        emitter.onError { job.cancel() }
-                        emitter.onCompletion { job.cancel() }
                         val headers =
                             HttpHeaders.copyOf(response.headers).apply {
                                 contentType = MediaType.TEXT_EVENT_STREAM
@@ -233,7 +224,19 @@ struct KotlinSpringBootRuntimeEmitter {
                         return ResponseEntity
                             .status(response.status)
                             .headers(headers)
-                            .body(emitter)
+                            .body(StreamEmitter(messages.map(::frame)))
+                    }
+
+                    override fun addInterceptors(registry: InterceptorRegistry) {
+                        registry.addInterceptor(this)
+                    }
+
+                    override fun afterConcurrentHandlingStarted(
+                        request: HttpServletRequest,
+                        response: HttpServletResponse,
+                        handler: Any,
+                    ) {
+                        (request.getAttribute(OPENED_STREAM) as? StreamEmitter)?.start()
                     }
 
                     override fun start() {
@@ -265,11 +268,52 @@ struct KotlinSpringBootRuntimeEmitter {
                         }
                     }
 
-                    private fun SseEmitter.sendFrame(frame: String) {
-                        send(setOf(ResponseBodyEmitter.DataWithMediaType(frame, textUtf8)))
+                    /**
+                     * Collects its frames only once Spring has finished opening the response: Spring writes what an `SseEmitter` was
+                     * sent before that on the request thread, which a client that does not read would then hold.
+                     */
+                    private inner class StreamEmitter(
+                        private val frames: Flow<String>,
+                    ) : SseEmitter(0L) {
+                        override fun extendResponse(outputMessage: ServerHttpResponse) {
+                            super.extendResponse(outputMessage)
+                            RequestContextHolder
+                                .currentRequestAttributes()
+                                .setAttribute(OPENED_STREAM, this, RequestAttributes.SCOPE_REQUEST)
+                        }
+
+                        fun start() {
+                            val job =
+                                scope.launch(start = CoroutineStart.LAZY) {
+                                    val keepAlive =
+                                        launch {
+                                            while (true) {
+                                                delay(keepAliveInterval.toMillis())
+                                                sendFrame(": keep-alive\\n\\n")
+                                            }
+                                        }
+                                    frames.collect { sendFrame(it) }
+                                    keepAlive.cancel()
+                                }
+                            job.invokeOnCompletion { cause ->
+                                if (cause == null || cause is CancellationException) {
+                                    complete()
+                                } else {
+                                    completeWithError(cause)
+                                }
+                            }
+                            onError { job.cancel() }
+                            onCompletion { job.cancel() }
+                            job.start()
+                        }
+
+                        private fun sendFrame(frame: String) {
+                            send(setOf(ResponseBodyEmitter.DataWithMediaType(frame, textUtf8)))
+                        }
                     }
 
                     private companion object {
+                        const val OPENED_STREAM = "generated.event-streams.opened-stream"
                         val textUtf8 = MediaType("text", "plain", StandardCharsets.UTF_8)
                     }
                 }

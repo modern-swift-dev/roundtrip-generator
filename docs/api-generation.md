@@ -1250,6 +1250,7 @@ For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOption
 - Set `generateApplication: false` when your app already has its own `@SpringBootApplication`.
 - Implement generated service interfaces in hand-written code outside generated paths, as Spring beans. Until you do, a generated `NotImplemented…` `@Fallback` bean answers that service's operations with `501`.
 - Keep package names stable; generated imports are derived from `basePackage`.
+- Use JDK 25, as generated projects do. Event streams and message channels need virtual threads, which do not compile before JDK 21 and can still hold a platform thread while a send blocks before JDK 24.
 
 ### Spring Boot security
 
@@ -1286,6 +1287,7 @@ Resumable operations return `Flow<StreamMessage<Event>>`, so the service sets ea
 - Errors thrown by the suspending service function, security failures and unexpected statuses happen before the stream starts and keep their usual responses. Errors thrown by the `Flow`, and events that fail to encode, abort the connection.
 - Streams never hit `spring.mvc.async.request-timeout`: the emitter has no timeout. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval` (default `15s`, any Spring `Duration` value).
 - A client disconnect is detected on the next write, at the latest at the next keep-alive, and cancels the collection of the `Flow`.
+- A client that stops reading holds up only its own stream, because each stream is collected on its own virtual thread. A write that makes no progress within the web server's limit ends the connection and cancels the collection of the `Flow`. On Tomcat, the limit is `server.tomcat.connection-timeout` (default `60s`), which also limits how long Tomcat waits for request data.
 - Open streams end when the application stops, so graceful shutdown does not wait for them.
 - Generation rejects an event whose class name would shadow its event interface or a type its data refers to, such as `reportProgress` carrying `ReportProgress`, because the event could not be constructed with its data.
 
@@ -1309,6 +1311,7 @@ The generated controller registers each channel with spring-websocket, staying o
 - Received messages of undeclared types are skipped. A binary message closes with `1003`, and a malformed message or undecodable data closes with `1007`.
 - A received message is limited to `generated.message-channels.max-message-size` (default `1MB`, any Spring `DataSize`), measured in UTF-8 bytes, and closes with `1009` beyond. Up to `generated.message-channels.incoming-buffer-size` received messages (default `64`) wait for the service to consume them, and a full buffer closes with `1008`.
 - The server pings every `generated.message-channels.ping-interval` (default `15s`) and closes with `1001` a connection that has not answered the previous ping.
+- A client that stops reading holds up only its own channel, because each channel runs on its own virtual threads. A message that cannot be sent within `generated.message-channels.send-timeout` (default `20s`) ends the connection and cancels the collection of the `Flow`. The setting applies to Tomcat; other web servers use their own limit.
 
 ## OpenAPI Documentation Integration
 
@@ -1410,6 +1413,10 @@ A request that repeats `Authorization` gets a `400`. See [Vapor security](#vapor
 ### Vapor servers check the media type of JSON bodies
 
 Generated Vapor servers used to decode the body of a JSON operation as whatever the request's `Content-Type` said, including form data. They now answer `415` to anything but `application/json` and `+json` media types. Regenerate the server to get the check. See [Vapor request bodies](#vapor-request-bodies).
+
+### Spring Boot event streams and message channels run on virtual threads
+
+A generated Spring Boot server used to write event streams and message channels on `Dispatchers.IO`, so a few dozen clients that did not read could stall every stream and channel. It now collects each `Flow` on virtual threads, which need JDK 21 or later (generated projects use 25), and starts an event stream's `Flow` only once the response is open. `generated.message-channels.send-timeout` is new. Regenerate the server to get the fix. See [Spring Boot event streams](#spring-boot-event-streams) and [Spring Boot message channels](#spring-boot-message-channels).
 
 ### Vapor and Spring Boot servers require a security middleware
 
