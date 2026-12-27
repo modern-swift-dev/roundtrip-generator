@@ -368,7 +368,7 @@ Default generated operations:
 
 For paged list operations, the generated response is `PagedResults<IdentifiedResource>`. For non-paged lists, the response is `[IdentifiedResource]`.
 
-Conventional resource operations remain unsecured by default. Set `security: .secured` on a resource to add authorization parameters to its conventional operations. Custom `subOperations` keep their own security setting and are generated under the resource id path unless they use an absolute or runtime path.
+Conventional resource operations remain unsecured by default. Set `security: .secured` on a resource to add authorization parameters to its conventional operations. Custom `subOperations` keep all their own settings, such as security, `.backendOnly()`, public errors and multipart options. They are generated under the resource id path unless they use an absolute or runtime path, which inherits no path parameters.
 
 Configure common conventions in one declaration:
 
@@ -1442,7 +1442,7 @@ Existing array initializers, resource identifier arguments, REST default securit
 
 ### Backend-only operations
 
-Operations target all generators by default. Append `.backendOnly()` to an operation to keep its server route and OpenAPI definition while excluding its Swift, Kotlin, Android, and TypeScript client APIs. Built-in operation-copy helpers preserve this audience. Code that constructs a replacement `ApiOperation` must pass `audience: operation.audience` explicitly.
+Operations target all generators by default. Append `.backendOnly()` to an operation to keep its server route and OpenAPI definition while excluding its Swift, Kotlin, Android, and TypeScript client APIs. Built-in operation-copy helpers and REST resource sub-operations preserve this audience. Code that constructs a replacement `ApiOperation` must pass `audience: operation.audience` explicitly.
 
 Client generation also removes models reachable exclusively from backend-only operations, including parameter, success-response, and public-error dependencies. Shared client dependencies and independently declared models remain. Services whose operations are all backend-only do not produce empty client APIs; retained shared models are moved to module references when necessary.
 

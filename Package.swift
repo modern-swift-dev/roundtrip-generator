@@ -150,7 +150,17 @@ let package = Package(
         ),
         .testTarget(
             name: "GeneratorModelsTests",
-            dependencies: ["GeneratorModels"],
+            dependencies: [
+                "GeneratorModels",
+                "SwiftApiGenerator",
+                "SwiftVaporGenerator",
+                "KotlinApiGenerator",
+                "KotlinAndroidApiGenerator",
+                "KotlinSpringBootGenerator",
+                "TypeScriptApiGenerator",
+                "TypeScriptBackendGenerator",
+                "OpenApiYamlGenerator"
+            ],
             swiftSettings: testSwiftSettings,
         ),
         .testTarget(

@@ -186,10 +186,8 @@ public struct ApiRestResource: Sendable {
     ///
     /// A sub-operation with a relative path moves under the resource's identifier path and inherits the
     /// identifier parameter. An empty relative path becomes the lowercased operation name. Absolute and
-    /// runtime paths are kept and get only the parent parameters.
-    ///
-    /// A rebuilt sub-operation does not keep its audience, public errors, success response overrides or
-    /// multipart part settings.
+    /// runtime paths are kept and get only the parent parameters that are not path parameters. Everything
+    /// else about a sub-operation is kept.
     ///
     /// - Parameters:
     ///   - parentPath: The path the resource is nested under, or an empty string.
@@ -297,23 +295,12 @@ public struct ApiRestResource: Sendable {
                     parentPathParams + [resourceIdParameter]
                 case .absolute,
                      .runtime:
-                    parentPathParams
+                    parentPathParams.filter { $0.location != .path }
             }
             operations.append(
-                ApiOperation(
-                    name: extraOperation.name,
-                    method: extraOperation.method,
-                    path: generatedPath,
-                    security: extraOperation.security,
-                    parameters: inheritedParameters + extraOperation.parameters,
-                    request: extraOperation.request,
-                    response: extraOperation.response,
-                    acceptableStatuses: extraOperation.acceptableStatuses,
-                    clientOnlyAcceptableStatuses: extraOperation.clientOnlyAcceptableStatuses,
-                    extraImports: extraOperation.extraImports,
-                    isInternal: extraOperation.isInternal,
-                    majors: extraOperation.majors,
-                ),
+                extraOperation
+                    .with(\.path, generatedPath)
+                    .with(\.parameters, inheritedParameters + extraOperation.parameters),
             )
         }
 
