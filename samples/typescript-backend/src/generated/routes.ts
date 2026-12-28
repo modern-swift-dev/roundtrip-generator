@@ -205,16 +205,24 @@ export interface GeneratedRouteOptions<Integration extends GeneratedRequestInteg
 }
 
 /**
- * Writes the percent-encoded characters of the path that need no encoding as themselves, and the others in
- * uppercase. Express matches literal segments against the path as sent, so `/users/%6De` would otherwise miss `/users/me` and be served by `/users/:id`.
+ * The path and query of a request target, with the percent-encoding of the generated routes. Express matches literal
+ * segments against the path as sent, so another spelling of `/users/me` would otherwise be served by `/users/:id`.
+ *
+ * Nothing is left that Express gives to `url.parse`, which spells a path in its own way: another origin, `#` or a space.
  */
-const generatedPathNormalizer: RequestHandler = (request, _response, next) => {
-    request.url = request.url.replace(/^[^?]*/, (path) => path.replace(/%[0-9a-f]{2}/gi, (encoded) => {
-        const character = String.fromCharCode(Number.parseInt(encoded.slice(1), 16));
-        return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded.toUpperCase();
-    }));
-    next();
-};
+function generatedRequestTarget(target: string): string {
+    // Node gives each byte of the target as one character.
+    const encode = (character: string) => `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
+    return target
+        .replace(/^[a-z][a-z0-9+.-]*:\/\/[^/?#]*\/?/i, "/")
+        .replace(/^[^?]*/, (path) => path
+            .replace(/%[0-9a-f]{2}/gi, (encoded) => {
+                const character = String.fromCharCode(Number.parseInt(encoded.slice(1), 16));
+                return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded.toUpperCase();
+            })
+            .replace(/[^A-Za-z0-9._~!$&'()*+,;=:@/%-]/g, encode))
+        .replace(/[^!-~]|#/g, encode);
+}
 
 export interface GeneratedSchemaBindings {
     futureProfilesGetProfile?: GeneratedOperationBinding<unknown, unknown, Models.Profile>;
@@ -992,7 +1000,6 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_v2CatalogProductsListCategories = handlers.v2CatalogProductsListCategories;
     const handler_v2CatalogProductsGet = handlers.v2CatalogProductsGet;
     const router = express.Router({ caseSensitive: true });
-    router.use(generatedPathNormalizer);
     if (handler_showcasePathsWildcards) {
                     const sendPublicError_showcasePathsWildcards = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
@@ -6329,7 +6336,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    app.use(router);
+    app.use((request, response, next) => {
+        const target = request.url;
+        request.url = generatedRequestTarget(target);
+        router(request, response, (error?: unknown) => {
+            request.url = target;
+            next(error);
+        });
+    });
 }
 
 function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {

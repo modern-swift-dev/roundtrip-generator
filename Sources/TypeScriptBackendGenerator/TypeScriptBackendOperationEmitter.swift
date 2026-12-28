@@ -893,7 +893,7 @@ struct TypeScriptBackendOperationEmitter {
         }
     }
 
-    /// The path in Express's pattern syntax. `generatedPathNormalizer` gives requests the same percent-encoding.
+    /// The path in Express's pattern syntax. `generatedRequestTarget` gives requests the same percent-encoding.
     private var routePattern: String {
         "/" + routePath.segments.map { segment in
             segment.map { piece in
@@ -1105,7 +1105,7 @@ struct TypeScriptBackendRoutesEmitter {
             : ""
         let limits = "generatedBodyLimits(options?.bodyLimits);\n"
         let bodyLimits = (checks + routes).referencedTypeScriptIdentifiers.contains("bodyLimits") ? "const bodyLimits = \(limits)" : limits
-        let registrationPreamble = bodyLimits + keepAliveResolution + messageChannelServerCreation + checks + "\nconst router = express.Router({ caseSensitive: true });\nrouter.use(generatedPathNormalizer);\n"
+        let registrationPreamble = bodyLimits + keepAliveResolution + messageChannelServerCreation + checks + "\nconst router = express.Router({ caseSensitive: true });\n"
         let multipart = operations.contains(where: \.isMultipart) ? "Multipart" : "_Multipart"
         // A package without routes uses none of these.
         let unused = operations.isEmpty ? "_" : ""
@@ -1198,16 +1198,24 @@ struct TypeScriptBackendRoutesEmitter {
         }
 
         /**
-         * Writes the percent-encoded characters of the path that need no encoding as themselves, and the others in
-         * uppercase. Express matches literal segments against the path as sent, so `/users/%6De` would otherwise miss `/users/me` and be served by `/users/:id`.
+         * The path and query of a request target, with the percent-encoding of the generated routes. Express matches literal
+         * segments against the path as sent, so another spelling of `/users/me` would otherwise be served by `/users/:id`.
+         *
+         * Nothing is left that Express gives to `url.parse`, which spells a path in its own way: another origin, `#` or a space.
          */
-        const generatedPathNormalizer: RequestHandler = (request, _response, next) => {
-            request.url = request.url.replace(/^[^?]*/, (path) => path.replace(/%[0-9a-f]{2}/gi, (encoded) => {
-                const character = String.fromCharCode(Number.parseInt(encoded.slice(1), 16));
-                return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded.toUpperCase();
-            }));
-            next();
-        };
+        function generatedRequestTarget(target: string): string {
+            // Node gives each byte of the target as one character.
+            const encode = (character: string) => `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, "0")}`;
+            return target
+                .replace(/^[a-z][a-z0-9+.-]*:\\/\\/[^/?#]*\\/?/i, "/")
+                .replace(/^[^?]*/, (path) => path
+                    .replace(/%[0-9a-f]{2}/gi, (encoded) => {
+                        const character = String.fromCharCode(Number.parseInt(encoded.slice(1), 16));
+                        return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded.toUpperCase();
+                    })
+                    .replace(/[^A-Za-z0-9._~!$&'()*+,;=:@/%-]/g, encode))
+                .replace(/[^!-~]|#/g, encode);
+        }
 
         export interface GeneratedSchemaBindings {
         \(operations.map { "    \($0.handlerName)?: \($0.schemaBindingType());" }.joined(separator: "\n"))
@@ -1243,7 +1251,14 @@ struct TypeScriptBackendRoutesEmitter {
 
         export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, \(unused)handlers: GeneratedHandlers<Bindings, Integration, Multipart>, \(unused)bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
         \((registrationPreamble + routes).prepad())
-            app.use(router);
+            app.use((request, response, next) => {
+                const target = request.url;
+                request.url = generatedRequestTarget(target);
+                router(request, response, (error?: unknown) => {
+                    request.url = target;
+                    next(error);
+                });
+            });
         }
         """
         // Compilers can refuse a declaration or an import that nothing uses.

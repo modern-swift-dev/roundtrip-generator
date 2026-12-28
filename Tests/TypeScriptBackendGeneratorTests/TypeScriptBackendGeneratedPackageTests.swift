@@ -2877,6 +2877,75 @@ extension TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package serves every spelling of a path with the same route`() throws {
+        // One secured route per printable ASCII character, next to an unsecured one that matches them all.
+        let characters = (0x21 ... 0x7E).map { ApiOperation.get(name: "char\($0)", path: .relative("/files/a%\(String($0, radix: 16))b"), security: .secured, response: .string()) }
+        let package = ApiPackage(name: "Spelling", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "Files", operations: [
+                .get(name: "any", path: .relative("/files/{id}"), security: .unsecured, parameters: [.path("id", .string()), .query("q", .string()).optional], response: .string())
+            ] + characters)])
+        ])
+        try runRuntimeTest(package: package, script: #"""
+        import assert from "node:assert/strict";
+        import express from "express";
+        import net from "node:net";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+
+        const app = express();
+        const codes = Array.from({ length: 0x7e - 0x21 + 1 }, (_, index) => 0x21 + index);
+        const handlers = Object.fromEntries(codes.map((code) => [`apiFilesChar${code}`, async () => `char${code}`]));
+        registerGeneratedRoutes(app, { ...handlers, apiFilesAny: async (input) => `any ${input.id} ${input.q}` }, undefined, {
+            integration: { secured: {
+                middleware: [(request, response, next) => request.get("authorization") === "Bearer ok" ? next() : response.status(401).json("refused")],
+                context: () => ({})
+            } }
+        });
+        app.use((request, response) => response.status(404).json(request.url));
+        const server = app.listen(0, "127.0.0.1");
+        await new Promise((resolve) => server.once("listening", resolve));
+
+        /** Sends the target as it is, which `fetch` and `http.request` do not. */
+        const get = (target, authorization = "none") => new Promise((resolve, reject) => {
+            const socket = net.connect(server.address().port, "127.0.0.1", () => {
+                socket.write(Buffer.from(`GET ${target} HTTP/1.1\r\nHost: x\r\nAuthorization: ${authorization}\r\nConnection: close\r\n\r\n`, "latin1"));
+            });
+            let text = "";
+            socket.setEncoding("utf8");
+            socket.on("data", (chunk) => { text += chunk; });
+            socket.on("error", reject);
+            socket.on("close", () => {
+                const [head, body] = text.split("\r\n\r\n");
+                const status = Number(head.split(" ")[1]);
+                resolve([status, status === 400 ? undefined : JSON.parse(body)]);
+            });
+        });
+        try {
+            for (const code of codes) {
+                const digits = code.toString(16);
+                const character = String.fromCharCode(code);
+                const spellings = [`%${digits}`, `%${digits.toUpperCase()}`, ...("/?%".includes(character) ? [] : [character])];
+                for (const spelling of spellings) {
+                    for (const target of [`/files/a${spelling}b`, `/f%69les/%61${spelling}b?q=#`, `http://x/files/a${spelling}b`, `http://[::1]/files/a${spelling}b`]) {
+                        assert.deepEqual(await get(target), [401, "refused"], target);
+                    }
+                    assert.deepEqual(await get(`/files/a${spelling}b`, "Bearer ok"), [200, `char${code}`], spelling);
+                }
+            }
+            assert.deepEqual(await get("/files/x|\"y?q=a#b"), [200, 'any x|"y a#b']);
+            // A `%` without two digits is a malformed request, not another spelling.
+            assert.equal((await get("/files/a%b"))[0], 400);
+            // What follows in the app gets the target as it was sent.
+            for (const target of ["/other/a|b%7c", "http://x/other"]) {
+                assert.deepEqual(await get(target), [404, target]);
+            }
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+        }
+        """#)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
     func `generated package answers every rejection with an error`() throws {
         let failure = ApiTypeSchema.object(typeName: "Failure", properties: [.string("code")])
         let errors = [ApiPublicError(status: 409, response: .json(failure.asRef))]
