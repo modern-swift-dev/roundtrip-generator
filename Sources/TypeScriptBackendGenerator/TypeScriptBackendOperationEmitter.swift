@@ -1285,7 +1285,7 @@ struct TypeScriptBackendRoutesEmitter {
             "import { z } from \"zod\";"
         ]
             + runtime.exportedTypeScriptNames.intersection(identifiers)
-            .typeScriptStatements("import", types: runtime.exportedTypeScriptTypeNames, from: "\"./runtime.js\"")
+            .typeScriptStatements(.import, types: runtime.exportedTypeScriptTypeNames, from: "\"./runtime.js\"")
             + (identifiers.contains("Models") ? ["import * as Models from \"./models.js\";"] : [])
         return """
         // Generated code. Do not edit.

@@ -348,7 +348,7 @@ public struct TypeScriptBackendApiPackageGenerator {
         // which takes precedence, so it is the model's.
         let sharedNames = models.exportedTypeScriptNames.intersection(others.flatMap(\.exportedTypeScriptNames))
         let modelOverrides = sharedNames
-            .typeScriptStatements("export", types: models.exportedTypeScriptTypeNames, from: "\"./models.js\"")
+            .typeScriptStatements(.export, types: models.exportedTypeScriptTypeNames, from: "\"./models.js\"")
             .map { "\n\($0)" }.joined()
         return """
         // Generated code. Do not edit.

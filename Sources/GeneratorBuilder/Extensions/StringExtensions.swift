@@ -99,12 +99,6 @@ public extension String {
         return self
     }
 
-    /// The keyword that ``swiftIdentifier`` wrapped in backticks, or `nil` for any other string.
-    var unescapedSwiftKeyword: String? {
-        let keyword = trimmingCharacters(in: CharacterSet(charactersIn: "`"))
-        return Self.swiftKeywords.contains(keyword) && keyword.swiftIdentifier == self ? keyword : nil
-    }
-
     private var swiftIdentifierWithValidLeadingCharacter: String {
         if first?.isNumber == true {
             return "_\(self)"
@@ -132,6 +126,15 @@ public extension String {
     /// The string as a quoted and escaped Swift string literal.
     var swiftStringLiteral: String {
         debugDescription
+    }
+}
+
+/// What only the TypeScript generators use.
+package extension String {
+    /// The keyword that ``swiftIdentifier`` wrapped in backticks, or `nil` for any other string.
+    var unescapedSwiftKeyword: String? {
+        let keyword = trimmingCharacters(in: CharacterSet(charactersIn: "`"))
+        return Self.swiftKeywords.contains(keyword) && keyword.swiftIdentifier == self ? keyword : nil
     }
 
     /// The string as a quoted and escaped JavaScript string literal, which is also valid JSON.
@@ -182,15 +185,21 @@ public extension String {
     }
 }
 
-public extension Set<String> {
+/// The kinds of statement that name exports of a TypeScript module.
+package enum TypeScriptModuleStatement: String {
+    case `import`
+    case export
+}
+
+package extension Set<String> {
     /// The statements that import or export these names of a TypeScript module: the types with `import type` or `export type`.
     ///
     /// - Parameters:
-    ///   - keyword: `import` or `export`.
+    ///   - statement: Whether to import or export them.
     ///   - types: The names that are only used as a type.
     ///   - module: The string literal of the module.
-    func typeScriptStatements(_ keyword: String, types: Set<String>, from module: String) -> [String] {
-        [("\(keyword) type", intersection(types)), (keyword, subtracting(types))].compactMap { start, names in
+    func typeScriptStatements(_ statement: TypeScriptModuleStatement, types: Set<String>, from module: String) -> [String] {
+        [("\(statement.rawValue) type", intersection(types)), (statement.rawValue, subtracting(types))].compactMap { start, names in
             names.isEmpty ? nil : "\(start) {\n    \(names.sorted().joined(separator: ",\n    "))\n} from \(module);"
         }
     }

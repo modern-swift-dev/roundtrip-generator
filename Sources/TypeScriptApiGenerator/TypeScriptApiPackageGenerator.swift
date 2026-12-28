@@ -113,7 +113,7 @@ public struct TypeScriptApiPackageGenerator {
         let sharedNames = models.exportedTypeScriptNames
             .intersection(TypeScriptRuntimeEmitter().source().exportedTypeScriptNames)
         let modelOverrides = sharedNames
-            .typeScriptStatements("export", types: models.exportedTypeScriptTypeNames, from: "\"./models.js\"")
+            .typeScriptStatements(.export, types: models.exportedTypeScriptTypeNames, from: "\"./models.js\"")
             .map { "\n\($0)" }.joined()
         return """
         // Generated code. Do not edit.

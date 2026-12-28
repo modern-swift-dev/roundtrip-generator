@@ -32,7 +32,7 @@ struct TypeScriptOperationFileEmitter {
         let imports = options.mappedImports(usedBy: identifiers)
             // The operations only name the client as a type.
             + runtime.exportedTypeScriptNames.intersection(identifiers).typeScriptStatements(
-                "import", types: runtime.exportedTypeScriptTypeNames.union(["ApiClient"]), from: options.runtimeModule.tsStringLiteral,
+                .import, types: runtime.exportedTypeScriptTypeNames.union(["ApiClient"]), from: options.runtimeModule.tsStringLiteral,
             )
             + (identifiers.contains("Models") ? ["import type * as Models from \"./models.js\";"] : [])
             + (identifiers.contains("ModelCodecs") ? ["import * as ModelCodecs from \"./models.js\";"] : [])

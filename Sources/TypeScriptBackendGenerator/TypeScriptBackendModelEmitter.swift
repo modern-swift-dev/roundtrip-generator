@@ -73,7 +73,7 @@ struct TypeScriptBackendModelEmitter {
         let runtimeImports = runtime.exportedTypeScriptNames
             .subtracting(declarations.exportedTypeScriptNames)
             .intersection(declarations.referencedTypeScriptIdentifiers)
-            .typeScriptStatements("import", types: runtime.exportedTypeScriptTypeNames, from: "\"./runtime.js\"")
+            .typeScriptStatements(.import, types: runtime.exportedTypeScriptTypeNames, from: "\"./runtime.js\"")
             .map { "\n\($0)" }.joined()
         // A model that has this name takes its place.
         let pagedResults = declaredTypeNames.contains("PagedResults") ? "" : """
