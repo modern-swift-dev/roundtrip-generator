@@ -341,9 +341,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                 }
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
 
-            case let .dynamicObject(
-                typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties,
-            ):
+            case let .dynamicObject(typeName, _, _, _, objectTypes, supportGarbage, _, _, extraProperties):
                 let typeNames = objectTypes.map(\.objectTypeName.kotlinNestedTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
                 let inlineTypes = dataType.kotlinNestedTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }
@@ -354,14 +352,6 @@ public struct KotlinSpringBootApiPackageGenerator {
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinSpringBootPropertyName)
                 try validateUnique(payloadFields, reason: "dynamic object \(typeName) has duplicate payload property names")
-                let reservedRawNames = [objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName]
-                let reservedPropertyNames = Set(reservedRawNames.map(\.kotlinSpringBootPropertyName))
-                let reservedExtraPropertyNames = Set(extraProperties.map(\.propertyName.kotlinSpringBootPropertyName)).intersection(reservedPropertyNames)
-                guard reservedExtraPropertyNames.isEmpty else {
-                    throw KotlinSpringBootGeneratorError.invalidPackage(
-                        reason: "dynamic object \(typeName) has extra property names that collide with reserved names: \(reservedExtraPropertyNames.sorted())",
-                    )
-                }
                 try objectTypes.forEach { try validateGeneratedDataType($0.objectType, visitedTypeIDs: &visitedTypeIDs) }
                 try extraFields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
 
