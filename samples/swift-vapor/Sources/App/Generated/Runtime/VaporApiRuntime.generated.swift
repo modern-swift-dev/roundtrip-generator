@@ -917,10 +917,13 @@ public enum GeneratedBodyReader {
             throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: \(expectedContentType)")
         }
     }
+    private static func withoutParameters(_ contentType: String) -> String {
+        (contentType.components(separatedBy: ";").first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
     /// Whether a content type is the declared one, which may be a wildcard such as `image/*`. Parameters are ignored.
     fileprivate static func isContentType(_ value: String, coveredBy declared: String) -> Bool {
-        let actual = (value.components(separatedBy: ";").first ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let declared = declared.lowercased()
+        let actual = withoutParameters(value)
+        let declared = withoutParameters(declared)
         return declared == "*/*" || actual == declared || declared.hasSuffix("/*") && actual.hasPrefix(declared.dropLast())
     }
 }

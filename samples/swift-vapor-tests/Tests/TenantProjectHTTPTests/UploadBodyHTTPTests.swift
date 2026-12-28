@@ -92,9 +92,13 @@ import Vapor
         ("*/*", "text/plain", .ok),
         ("*/*", "", .ok),
         ("image/png", "image/png", .ok),
-        ("image/png", "image/jpeg", .unsupportedMediaType)
+        ("image/png", "image/jpeg", .unsupportedMediaType),
+        ("text/csv; charset=utf-8", "text/csv; charset=utf-8", .ok),
+        ("text/csv; charset=utf-8", "text/csv;charset=UTF-8", .ok),
+        ("text/csv; charset=utf-8", "text/csv", .ok),
+        ("text/csv; charset=utf-8", "text/plain; charset=utf-8", .unsupportedMediaType)
     ])
-    func `a wildcard request type accepts every type it covers`(declared: String, sent: String, expected: HTTPResponseStatus) async throws {
+    func `a request type accepts every type it covers, whatever the parameters`(declared: String, sent: String, expected: HTTPResponseStatus) async throws {
         // The sample contract declares only `image/*`, so this route reads its body as a generated controller does.
         let register = { (app: Application) in
             _ = app.post("image") { request in
