@@ -75,7 +75,8 @@ let package = Package(
             path: "Sources/SwiftVaporGenerator",
             swiftSettings: swiftSettings,
         ),
-        // What the Kotlin generators share. The Spring Boot generator only uses its handling of names.
+        // What the Kotlin generators share: names, and how values are compared and serialized. The Spring Boot generator has its own
+        // type and model emitters.
         .target(
             name: "KotlinSupport",
             dependencies: [

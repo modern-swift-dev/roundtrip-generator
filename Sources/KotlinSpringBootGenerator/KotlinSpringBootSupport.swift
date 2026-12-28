@@ -33,6 +33,11 @@ struct KotlinSpringBootProperty: Hashable {
         typeName.imports.union(additionalImports)
     }
 
+    /// What the shared code compares: the name of the property, and whether it is null or holds binary data.
+    var shared: KotlinProperty {
+        KotlinProperty(name: name, typeName: KotlinTypeName(typeName.declaration), nullable: nullable, holdsBinary: holdsBinary)
+    }
+
     var declaration: String {
         let keyword = mutable ? "var" : "val"
         let typeDeclaration = nullable ? typeName.nullable.declaration : typeName.declaration
@@ -62,10 +67,9 @@ extension KotlinSpringBootProperty {
             defaultValue: defaultValue,
             annotations: annotations,
             additionalImports: additionalImports.union(
-                dataType.holdsKotlinSpringBootBinary
-                    ? ["apiContentEquals", "apiContentHashCode"].map { "\(options.basePackage).\($0)" } : [],
+                dataType.holdsKotlinBinary ? kotlinContentEqualityImports(runtimePackage: options.basePackage) : [],
             ),
-            holdsBinary: dataType.holdsKotlinSpringBootBinary,
+            holdsBinary: dataType.holdsKotlinBinary,
         )
     }
 }
@@ -101,7 +105,7 @@ struct KotlinSpringBootDataClass: Node {
             }.toString()
         }
 
-        let members = nestedDeclarations + contentEqualityMembers()
+        let members = nestedDeclarations + (isDataClass ? kotlinContentEqualityMembers(className: name, properties: properties.map(\.shared)) : [])
         let memberNodes = members.enumerated().flatMap { index, member -> [any Node] in
             var nodes: [any Node] = [member as any Node]
             if index < members.count - 1 {
@@ -128,50 +132,6 @@ struct KotlinSpringBootDataClass: Node {
             body
         }
         .toString()
-    }
-
-    private func contentEqualityMembers() -> [String] {
-        guard isDataClass, properties.contains(where: \.holdsBinary) else {
-            return []
-        }
-        let comparisons = properties.map { property in
-            // The parameter of `equals` hides a property of the same name.
-            let name = property.name == "other" ? "this.other" : property.name
-            return property.holdsBinary
-                ? "if (!\(name).apiContentEquals(other.\(property.name))) return false"
-                : "if (\(name) != other.\(property.name)) return false"
-        }
-        let hashCodes = properties.map { property in
-            // So does the local variable of `hashCode`.
-            let name = property.name == "result" ? "this.result" : property.name
-            if property.holdsBinary {
-                return "\(name).apiContentHashCode()"
-            }
-            return property.nullable ? "(\(name)?.hashCode() ?: 0)" : "\(name).hashCode()"
-        }
-        return [
-            Block {
-                "override fun equals(other: Any?): Boolean {"
-                Indentation {
-                    "if (this === other) return true"
-                    "if (other !is \(name)) return false"
-                    NodeList(comparisons.map { $0 as any Node })
-                    "return true"
-                }
-                "}"
-            }
-            .toString(),
-            Block {
-                "override fun hashCode(): Int {"
-                Indentation {
-                    "var result = \(hashCodes[0])"
-                    NodeList(hashCodes.dropFirst().map { "result = 31 * result + \($0)" as any Node })
-                    "return result"
-                }
-                "}"
-            }
-            .toString()
-        ]
     }
 }
 
@@ -290,6 +250,13 @@ enum KotlinSpringBootFileEmitter {
             return 4
         }
         return 0
+    }
+}
+
+extension KotlinSpringBootGeneratorOptions {
+    /// The type mappings for the code that the Kotlin generators share.
+    var kotlinTypeMappings: [KotlinTypeMapping] {
+        typeMappings.map { KotlinTypeMapping(apiTypeName: $0.apiTypeName, kotlinType: $0.kotlinType, imports: $0.imports) }
     }
 }
 
@@ -464,9 +431,9 @@ struct KotlinSpringBootTypeEmitter {
     private var integerDefaultValue: String? {
         switch dataType {
             case let .int(initialValue):
-                initialValue.map(\.kotlinSpringBootLongLiteral)
+                initialValue.map(\.kotlinLongLiteral)
             case let .int64(initialValue):
-                initialValue.map(\.kotlinSpringBootLongLiteral)
+                initialValue.map(\.kotlinLongLiteral)
             case let .int32(initialValue):
                 initialValue.map { "\($0)" }
             case let .int16(initialValue):
@@ -486,13 +453,6 @@ struct KotlinSpringBootTypeEmitter {
             default:
                 nil
         }
-    }
-}
-
-extension BinaryInteger {
-    /// The value as a Kotlin `Long`. Kotlin has no literal for the smallest one.
-    var kotlinSpringBootLongLiteral: String {
-        self == Int64.min ? "Long.MIN_VALUE" : "\(self)L"
     }
 }
 
@@ -608,7 +568,7 @@ struct KotlinSpringBootModelEmitter {
                         } else {
                             value.rawValue.kotlinEnumCaseName
                         }
-                    return KotlinSpringBootEnumCase(name: KotlinContractName.constant(name), arguments: [value.rawValue.kotlinSpringBootLongLiteral])
+                    return KotlinSpringBootEnumCase(name: KotlinContractName.constant(name), arguments: [value.rawValue.kotlinLongLiteral])
                 }
                 return KotlinSpringBootEnumClass(
                     name: name,
@@ -1167,77 +1127,13 @@ extension ApiModelProperty {
 }
 
 extension ApiTypeSchema {
-    /// Whether the value is binary data or holds some in lists, maps and generic types. A model that holds binary data
-    /// does not count: it compares its own properties.
-    var holdsKotlinSpringBootBinary: Bool {
-        holdsKotlinSpringBootValue {
-            if case .binary = $0 {
-                true
-            } else {
-                false
-            }
-        }
-    }
-
-    /// Whether the value itself, or a value it holds in lists, maps and generic types, matches.
-    private func holdsKotlinSpringBootValue(where matches: (ApiTypeSchema) -> Bool) -> Bool {
-        switch self {
-            case let .array(type),
-                 let .keyedByString(type, _):
-                type.holdsKotlinSpringBootValue(where: matches)
-            case let .genericReference(_, types):
-                types.contains { $0.holdsKotlinSpringBootValue(where: matches) }
-            case let .reference(_, _, _, _, dataType):
-                dataType?.holdsKotlinSpringBootValue(where: matches) ?? false
-            default:
-                matches(self)
-        }
-    }
-
-    /// Whether `serializer<T>()` would not write the value as the contract describes it: it writes binary data as a list
-    /// of numbers, and times without seconds.
-    private var needsKotlinSpringBootSerializer: Bool {
-        holdsKotlinSpringBootValue {
-            switch $0 {
-                case .binary,
-                     .time:
-                    true
-                default:
-                    false
-            }
-        }
-    }
-
     /// The serializer of a whole JSON value of this type, and what it imports.
     func kotlinSpringBootSerializer(options: KotlinSpringBootGeneratorOptions) -> (expression: String, imports: Set<String>) {
-        switch self {
-            case .binary:
-                return ("ByteArrayBase64Serializer", ["\(options.basePackage).ByteArrayBase64Serializer"])
-            case .time:
-                return ("LocalTimeSerializer", ["\(options.basePackage).LocalTimeSerializer"])
-            case let .array(type) where needsKotlinSpringBootSerializer:
-                let item = type.kotlinSpringBootSerializer(options: options)
-                return ("ListSerializer(\(item.expression))", item.imports.union(["kotlinx.serialization.builtins.ListSerializer"]))
-            case let .keyedByString(type, isOptional) where needsKotlinSpringBootSerializer:
-                let value = type.kotlinSpringBootSerializer(options: options)
-                var imports = value.imports.union(["kotlinx.serialization.builtins.MapSerializer", "kotlinx.serialization.serializer"])
-                if isOptional {
-                    imports.insert("kotlinx.serialization.builtins.nullable")
-                }
-                return ("MapSerializer(serializer<String>(), \(value.expression)\(isOptional ? ".nullable" : ""))", imports)
-            case let .genericReference(typeName, types) where needsKotlinSpringBootSerializer:
-                let mapping = options.mapping(for: typeName)
-                let arguments = types.map { $0.kotlinSpringBootSerializer(options: options) }
-                return (
-                    "\(mapping?.kotlinType ?? typeName.kotlinSpringBootTypeReferenceName).serializer(\(arguments.map(\.expression).joined(separator: ", ")))",
-                    arguments.reduce(Set(mapping?.imports ?? [])) { $0.union($1.imports) }
-                )
-            case let .reference(_, _, _, _, dataType?) where needsKotlinSpringBootSerializer:
-                return dataType.kotlinSpringBootSerializer(options: options)
-            default:
-                let typeName = kotlinSpringBootTypeName(options: options)
-                return ("serializer<\(typeName.declaration)>()", typeName.imports.union(["kotlinx.serialization.serializer"]))
+        if let serializer = kotlinExplicitSerializer(mappings: options.kotlinTypeMappings, runtimePackage: options.basePackage) {
+            return serializer
         }
+        let typeName = kotlinSpringBootTypeName(options: options)
+        return ("serializer<\(typeName.declaration)>()", typeName.imports.union(["kotlinx.serialization.serializer"]))
     }
 
     var declaredKotlinSpringBootTypeID: UUID? {
@@ -1412,11 +1308,11 @@ extension ApiParameter.DataType {
                     )
                 }
             case let .intEnumValue(type, value):
-                value.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0.kotlinSpringBootLongLiteral))" }
+                value.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0.kotlinLongLiteral))" }
             case let .intEnumArray(type, values):
                 values.map {
                     kotlinSpringBootListLiteral(
-                        $0.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0.kotlinSpringBootLongLiteral))" },
+                        $0.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0.kotlinLongLiteral))" },
                     )
                 }
             case .dateTime,
@@ -1446,11 +1342,11 @@ extension ApiParameter.DataType {
     private var kotlinSpringBootIntegerDefaultValue: String? {
         switch self {
             case let .int(value):
-                value.map(\.kotlinSpringBootLongLiteral)
+                value.map(\.kotlinLongLiteral)
             case let .int32(value):
                 value.map { "\($0)" }
             case let .intArray(value):
-                value.map { kotlinSpringBootListLiteral($0.map(\.kotlinSpringBootLongLiteral)) }
+                value.map { kotlinSpringBootListLiteral($0.map(\.kotlinLongLiteral)) }
             case let .int32Array(value):
                 value.map { kotlinSpringBootListLiteral($0.map { "\($0)" }) }
             case let .int16(value):
@@ -1458,9 +1354,9 @@ extension ApiParameter.DataType {
             case let .int16Array(value):
                 value.map { kotlinSpringBootListLiteral($0.map { "\($0)" }) }
             case let .int64(value):
-                value.map(\.kotlinSpringBootLongLiteral)
+                value.map(\.kotlinLongLiteral)
             case let .int64Array(value):
-                value.map { kotlinSpringBootListLiteral($0.map(\.kotlinSpringBootLongLiteral)) }
+                value.map { kotlinSpringBootListLiteral($0.map(\.kotlinLongLiteral)) }
             case let .uint(value):
                 value.map { "\($0)u" }
             case let .uint32(value):

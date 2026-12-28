@@ -682,7 +682,7 @@ struct KotlinSpringBootOperationEmitter {
                                 nullable: false,
                                 defaultValue: nil,
                                 annotations: [],
-                                holdsBinary: type.holdsKotlinSpringBootBinary,
+                                holdsBinary: type.holdsKotlinBinary,
                             ),
                             dataType: type,
                             parameter: nil,

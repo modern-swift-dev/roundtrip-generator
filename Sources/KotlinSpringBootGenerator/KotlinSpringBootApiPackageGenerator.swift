@@ -191,7 +191,7 @@ public struct KotlinSpringBootApiPackageGenerator {
             packagesByID: declaredTypePackagesByID,
             inlineTypesByID: inlineTypesByID,
             packagesByName: declaredTypePackagesByName,
-            mappings: options.typeMappings.map { KotlinTypeMapping(apiTypeName: $0.apiTypeName, kotlinType: $0.kotlinType, imports: $0.imports) },
+            mappings: options.kotlinTypeMappings,
             runtimePackage: options.basePackage,
         )
         do {
