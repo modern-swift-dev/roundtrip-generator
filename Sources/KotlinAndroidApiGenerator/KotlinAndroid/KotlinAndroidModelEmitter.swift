@@ -33,7 +33,7 @@ struct KotlinAndroidModelEmitter {
                     return property
                 }
                 let interfaces = Self.interfaces(protocols: protocols, properties: fields, options: options)
-                let nestedDeclarations = nestedEmitters(for: fields).compactMap(\.declaration)
+                let nestedDeclarations = nestedEmitters.compactMap(\.declaration)
 
                 return KotlinDataClass(
                     name: name,
@@ -370,7 +370,7 @@ struct KotlinAndroidModelEmitter {
                     "@JsonClassDiscriminator(\(objectTypePropertyName.kotlinStringLiteral))"
                     "sealed class \(name)\(inheritance) {"
                     Indentation {
-                        cases.map { $0.toString() }.joined(separator: "\n\n")
+                        (nestedEmitters.compactMap(\.declaration) + cases.map { $0.toString() }).joined(separator: "\n\n")
                         if supportGarbage {
                             NewLine()
                             "@Serializable"
@@ -494,9 +494,6 @@ struct KotlinAndroidModelEmitter {
                 let propertyImports = fields
                     .map { $0.kotlinProperty(options: options).imports }
                     .reduce(Set<String>()) { $0.union($1) }
-                let nestedImports = nestedEmitters(for: fields)
-                    .map(\.imports)
-                    .reduce(Set<String>()) { $0.union($1) }
                 return propertyImports
                     .union(nestedImports)
                     .union(["kotlinx.serialization.Serializable"])
@@ -557,6 +554,7 @@ struct KotlinAndroidModelEmitter {
                     : []
                 return payloadImports
                     .union(extraImports)
+                    .union(nestedImports)
                     .union([
                         "kotlinx.serialization.ExperimentalSerializationApi",
                         "kotlinx.serialization.SerialName",
@@ -571,10 +569,15 @@ struct KotlinAndroidModelEmitter {
         }
     }
 
-    private func nestedEmitters(for fields: [ApiModelProperty]) -> [KotlinAndroidModelEmitter] {
-        fields.kotlinInlineTypes { excludedNestedTypeIDs.contains($0) || options.mapping(for: $1) != nil }.map {
+    /// The emitters of the types declared inline in this model, which have no file of their own.
+    private var nestedEmitters: [KotlinAndroidModelEmitter] {
+        dataType.kotlinNestedTypes { excludedNestedTypeIDs.contains($0) || options.mapping(for: $1) != nil }.map {
             KotlinAndroidModelEmitter(dataType: $0, options: options, excludedNestedTypeIDs: excludedNestedTypeIDs)
         }
+    }
+
+    private var nestedImports: Set<String> {
+        nestedEmitters.map(\.imports).reduce(Set<String>()) { $0.union($1) }
     }
 
     private static func interfaces(

@@ -37,7 +37,7 @@ struct ApiTypeSchemaValidator {
 
                 try validateEquality(typeName: typeName, properties: properties, protocols: protocols, isValueType: isValueType)
 
-                let customTypes = properties.map(\.dataType).filter(Self.declaresSwiftType)
+                let customTypes = dataType.nestedDeclarations
                 if customTypes.hasDuplicates {
                     throw ApiValidationError.failed("Object Type named \(typeName) has type duplication: \(customTypes.map { ApiTypeSchemaGenerator(dataType: $0).swiftTypeDeclaration })")
                 }
@@ -82,7 +82,7 @@ struct ApiTypeSchemaValidator {
                     )
                 }
 
-                let customTypes = objectTypes.map(\.objectType).filter(Self.declaresSwiftType)
+                let customTypes = dataType.nestedDeclarations
                 if customTypes.hasDuplicates {
                     throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has type duplication: \(customTypes.map { ApiTypeSchemaGenerator(dataType: $0).swiftTypeDeclaration })")
                 }
@@ -128,20 +128,5 @@ struct ApiTypeSchemaValidator {
         throw ApiValidationError.failed(
             "Object Type named \(typeName) is \(equality.rawValue), but the type \(propertyType) of its property \(property.rawName) is not; give that type the protocol \(equality.rawValue), or flag only the other properties as \(flag)",
         )
-    }
-
-    private static func declaresSwiftType(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case .object,
-                 .stringEnum,
-                 .intEnum,
-                 .dynamicObject:
-                true
-            case let .keyedByString(type, _),
-                 let .array(type):
-                declaresSwiftType(type)
-            default:
-                false
-        }
     }
 }

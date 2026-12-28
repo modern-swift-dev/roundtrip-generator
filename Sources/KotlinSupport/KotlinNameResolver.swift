@@ -7,16 +7,25 @@ import Foundation
 /// types, one of them is imported under another name, such as `ModelsList`.
 package struct KotlinNameResolver {
     private let packagesByID: [UUID: String]
+    private let inlineTypesByID: [UUID: String]
     private let packagesByName: [String: String]
     private let runtimeTypes: [String: String]
 
     /// - Parameters:
     ///   - packagesByID: The packages of the types with a file of their own, by type id.
-    ///   - packagesByName: Their packages by name in the contract, for types the contract only names.
+    ///   - inlineTypesByID: The full names of the types that only exist nested in a model, by type id.
+    ///   - packagesByName: The packages of types with a file of their own by name in the contract, for types the contract only names.
     ///   - mappings: The type mappings. Those of the runtime's generic types have no imports of their own.
     ///   - runtimePackage: The package of the runtime.
-    package init(packagesByID: [UUID: String], packagesByName: [String: String] = [:], mappings: [KotlinTypeMapping], runtimePackage: String) {
+    package init(
+        packagesByID: [UUID: String],
+        inlineTypesByID: [UUID: String],
+        packagesByName: [String: String] = [:],
+        mappings: [KotlinTypeMapping],
+        runtimePackage: String,
+    ) {
         self.packagesByID = packagesByID
+        self.inlineTypesByID = inlineTypesByID
         self.packagesByName = packagesByName
         let runtimeTypeNames = Set(KotlinTypeMapping.defaultMappings.map(\.apiTypeName))
         runtimeTypes = Dictionary(
@@ -127,6 +136,7 @@ package struct KotlinNameResolver {
                  .constant:
                 false
             case .reference,
+                 .outerReference,
                  .referenceByName:
                 referencedType(name) == nil
         }
@@ -141,6 +151,8 @@ package struct KotlinNameResolver {
                 nil
             case let .reference(id):
                 packagesByID[id].map { "\($0).\(name.name)" }
+            case let .outerReference(id):
+                packagesByID[id].map { "\($0).\(name.name)" } ?? inlineTypesByID[id]
             case let .referenceByName(apiTypeName):
                 packagesByName[apiTypeName].map { "\($0).\(name.name)" }
         }

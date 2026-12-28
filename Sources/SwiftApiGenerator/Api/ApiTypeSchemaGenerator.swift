@@ -142,8 +142,8 @@ struct ApiTypeSchemaGenerator {
                 let swiftProperties: [SwiftProperty] = publishedProperties.map(\.swiftProperty)
                 let swiftTypeName = SwiftTypeMark.mark(typeName.swiftTypeName, uuid: dataType.uuid)
 
-                let innerTypes = publishedProperties.compactMap {
-                    Self(dataType: $0.dataType).getSwiftDeclaration(parentClassName: swiftTypeName, outputWithExtension: false)
+                let innerTypes = dataType.nestedDeclarations.compactMap {
+                    Self(dataType: $0).getSwiftDeclaration(parentClassName: swiftTypeName, outputWithExtension: false)
                 }
 
                 return SwiftClass(
@@ -165,7 +165,7 @@ struct ApiTypeSchemaGenerator {
 
                 let stringEnum = SwiftStringEnum(name: "ObjectType", values: stringEnumValues, supportGarbage: false)
 
-                let subTypes = objectTypes.map(\.objectType).compactMap { Self(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false) }
+                let subTypes = dataType.nestedDeclarations.compactMap { Self(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false) }
 
                 let allIdentifiable = objectTypes.map(\.objectType).allSatisfy(Self.supportsDynamicObjectIdentifiable)
 

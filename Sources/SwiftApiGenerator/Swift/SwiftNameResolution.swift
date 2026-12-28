@@ -200,6 +200,10 @@ package struct SwiftNameResolution {
         if let closest = (Array(visible) + [[]]).first(where: candidates.contains) {
             return closest
         }
+        if identity?.isEmpty == false {
+            // Several models can declare the same inline type. The first is the model of the contract, before those made from it.
+            return candidates.first
+        }
         return identity != nil && candidates.count == 1 ? candidates[0] : nil
     }
 
@@ -510,6 +514,12 @@ private final class ReferenceVisitor: SyntaxVisitor {
             return
         }
         let fullPath = scope + [name]
+        // The shortest path that leads there, such as `Project.Status` next to `Project`.
+        for start in fullPath.indices.dropFirst().reversed()
+            where resolution.lookUp(fullPath[start], in: scopes, isExpression: isExpression) == .type(scope: Array(fullPath[..<start])) {
+            replace(node, with: fullPath[start...].map(\.swiftIdentifier).joined(separator: "."))
+            return
+        }
         guard let root = fullPath.first else {
             return
         }

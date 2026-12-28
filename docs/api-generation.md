@@ -440,6 +440,8 @@ Default generated operations:
 - `GET /project/{project_id}`: get.
 - `GET /project`: list.
 
+The patch model is only generated for a resource with a patch operation. Enums and objects that the resource's model declares inline can be used like registered ones: the patch model uses the original's type, such as `Project.Status` in Swift and Kotlin.
+
 A patch sends only what changes: an unmodified field is left out, a deleted one is `null`, and a modified one is its plain value in the usual wire form. The clients wrap each field of the generated `Patched…` model in a `PatchableValue` with those states. In TypeScript, where an optional field may also be left out when it is unmodified:
 
 ```ts
@@ -1595,6 +1597,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Patch models only exist with a patch operation
+
+An `ApiRestResource` whose `operationTypes` leave out `.patch` no longer generates its `Patched…` model, which nothing used. If one of your own operations takes the resource's `patchableDatatype`, register it in the resource's `references`.
 
 ### Operations with the same route are refused
 

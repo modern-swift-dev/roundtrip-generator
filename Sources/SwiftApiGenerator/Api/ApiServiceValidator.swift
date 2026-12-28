@@ -28,7 +28,7 @@ struct ApiServiceValidator {
             operation.allReferences.map { (operation: operation.typeName, reference: $0) }
         }
         let scopedTypes = definition.referencedTypes + globalTypes
-        let scopedUUIDs = Set(scopedTypes.compactMap(\.uuid))
+        let scopedUUIDs = Set(scopedTypes.compactMap(\.uuid) + scopedTypes.flatMap(\.inlineTypes).map(\.uuid))
         let scopedNames = Set(scopedTypes.compactMap(\.typeName))
         let missingReferences = operationReferences.filter { entry in
             let reference = entry.reference

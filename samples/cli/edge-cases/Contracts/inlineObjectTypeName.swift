@@ -19,8 +19,6 @@ extension EdgeCase {
                 }
             }
         },
-        // The Kotlin targets do not declare inline payloads of dynamic objects yet.
-        targets: .all(except: .kotlin, .android, .spring),
         refusals: [.swift: "would declare the type MessagingEnvelopesApi.Envelope.ObjectType twice"],
     )
 }

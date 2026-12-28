@@ -114,11 +114,14 @@ struct ApiOperationGenerator {
     }
 
     private func generateRequestBodyDeclarations(parentClassName: String) -> [DeclSyntax] {
-        if let type = operation.request.dataType,
-           let requestType = ApiTypeSchemaGenerator(dataType: type).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false) {
-            return [requestType]
+        inlineTypeDeclarations([operation.request.dataType], parentClassName: parentClassName)
+    }
+
+    /// Declares the types that `dataTypes` declare inline
+    private func inlineTypeDeclarations(_ dataTypes: [ApiTypeSchema?], parentClassName: String) -> [DeclSyntax] {
+        dataTypes.compactMap(\.self).flatMap(\.inlineDeclarations).compactMap {
+            ApiTypeSchemaGenerator(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false)
         }
-        return []
     }
 
     private func generateBodyDeclarations() -> [DeclSyntax] {
@@ -322,14 +325,10 @@ struct ApiOperationGenerator {
 
     private func generateResponseDeclarations(parentClassName: String) -> [DeclSyntax] {
         if let dataType = operation.response.swiftDecodableDataType {
-            var declarations: [DeclSyntax] = []
-
-            if let responseType = ApiTypeSchemaGenerator(dataType: dataType).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false) {
-                declarations.append(responseType)
-                if case .object(typeName: "Response", _, _, _, _, _) = dataType {
-                    // The inline type is the response, under the name the alias would have.
-                    return declarations
-                }
+            var declarations = inlineTypeDeclarations([dataType], parentClassName: parentClassName)
+            if case .object(typeName: "Response", _, _, _, _, _) = dataType {
+                // The inline type is the response, under the name the alias would have.
+                return declarations
             }
 
             declarations.append(
@@ -352,9 +351,7 @@ struct ApiOperationGenerator {
 
     /// Generate the `ClientMessage` and `ServerMessage` enums of a message-channel operation, and the inline types of their data
     private func generateChannelMessageDeclarations(channel: ApiMessageChannel, parentClassName: String) -> [DeclSyntax] {
-        let dataDeclarations = channel.dataTypes.compactMap {
-            ApiTypeSchemaGenerator(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false)
-        }
+        let dataDeclarations = inlineTypeDeclarations(channel.dataTypes, parentClassName: parentClassName)
         func caseSource(_ messages: [ApiChannelMessage]) -> String {
             messages.map { message in
                 if let dataType = message.dataType {
@@ -435,11 +432,7 @@ struct ApiOperationGenerator {
 
     /// Generate the `Event` enum of an event-stream operation, and the inline types of its event data
     private func generateEventDeclarations(stream: ApiEventStream, parentClassName: String) -> [DeclSyntax] {
-        let dataDeclarations = stream.events.compactMap { event in
-            event.dataType.flatMap {
-                ApiTypeSchemaGenerator(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false)
-            }
-        }
+        let dataDeclarations = inlineTypeDeclarations(stream.events.map(\.dataType), parentClassName: parentClassName)
         let caseSource = stream.events.map { event in
             if let dataType = event.dataType {
                 "case \(event.swiftCaseName)(\(ApiTypeSchemaGenerator(dataType: dataType).swiftTypeReference))"

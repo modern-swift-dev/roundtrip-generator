@@ -299,9 +299,20 @@ struct KotlinSpringBootTypeEmitter {
     /// Whether this is the type of a property of a serializable class. Binary data and times in it are then a
     /// `Base64ByteArray` and an `ApiLocalTime`, the runtime's aliases that name their serializers.
     var isSerializableProperty = false
+    /// Whether `dataType` is what a reference points to, rather than a type written out where it is used.
+    var isReferenced = false
 
     private func innerTypeName(_ dataType: ApiTypeSchema) -> KotlinSpringBootTypeName {
         Self(dataType: dataType, options: options, isSerializableProperty: isSerializableProperty).typeName
+    }
+
+    private func referenced(_ dataType: ApiTypeSchema) -> Self {
+        Self(dataType: dataType, options: options, isSerializableProperty: isSerializableProperty, isReferenced: true)
+    }
+
+    private func contractName(_ typeName: String, id: UUID) -> String {
+        let name = typeName.kotlinSpringBootTypeReferenceName
+        return isReferenced ? KotlinContractName.outerReference(name, id: id) : KotlinContractName.reference(name, id: id)
     }
 
     var typeName: KotlinSpringBootTypeName {
@@ -356,10 +367,10 @@ struct KotlinSpringBootTypeEmitter {
                 if let mapping = options.mapping(for: typeName) {
                     return .init(mapping.kotlinType, imports: Set(mapping.imports))
                 }
-                return .init(KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, id: id))
+                return .init(contractName(typeName, id: id))
             case let .reference(typeName, strict, imports, _, dataType):
                 if let dataType {
-                    return innerTypeName(dataType)
+                    return referenced(dataType).typeName
                 }
                 if let mapping = options.mapping(for: typeName) {
                     return .init(mapping.kotlinType, imports: Set(mapping.imports))
@@ -417,7 +428,7 @@ struct KotlinSpringBootTypeEmitter {
                     return nil
                 }
                 return
-                    "\(KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, id: id)).\(selectedCase.name.kotlinSpringBootEnumCaseName)"
+                    "\(contractName(typeName, id: id)).\(selectedCase.name.kotlinSpringBootEnumCaseName)"
             case let .intEnum(typeName, values, initialValue, id):
                 guard options.mapping(for: typeName) == nil,
                       let initialValue,
@@ -428,14 +439,12 @@ struct KotlinSpringBootTypeEmitter {
                     selectedCase.name?.isEmpty == false
                         ? selectedCase.name?.kotlinSpringBootEnumCaseName
                         : selectedCase.rawValue.kotlinEnumCaseName
-                return caseName.map { "\(KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, id: id)).\($0)" }
+                return caseName.map { "\(contractName(typeName, id: id)).\($0)" }
             case let .reference(typeName, _, _, _, dataType):
                 guard options.mapping(for: typeName) == nil else {
                     return nil
                 }
-                return dataType.flatMap {
-                    Self(dataType: $0, options: options).defaultValue(required: required)
-                }
+                return dataType.flatMap { referenced($0).defaultValue(required: required) }
             case .int,
                  .int64,
                  .int32,
@@ -511,9 +520,7 @@ struct KotlinSpringBootModelEmitter {
                     return property
                 }
                 let interfaces = Self.interfaces(protocols: protocols, properties: fields, options: options)
-                let nestedDeclarations =
-                    nestedEmitters(for: fields)
-                        .compactMap(\.declaration)
+                let nestedDeclarations = nestedEmitters.compactMap(\.declaration)
                 return KotlinSpringBootDataClass(
                     name: name,
                     properties: modelProperties,
@@ -856,7 +863,7 @@ struct KotlinSpringBootModelEmitter {
                     "@JsonClassDiscriminator(\(objectTypePropertyName.kotlinSpringBootStringLiteral))"
                     "sealed class \(name)\(inheritance) {"
                     Indentation {
-                        cases.map { $0.toString() }.joined(separator: "\n\n")
+                        (nestedEmitters.compactMap(\.declaration) + cases.map { $0.toString() }).joined(separator: "\n\n")
                         if supportGarbage {
                             NewLine()
                             "@Serializable"
@@ -973,10 +980,15 @@ struct KotlinSpringBootModelEmitter {
         ]
     }
 
-    private func nestedEmitters(for fields: [ApiModelProperty]) -> [KotlinSpringBootModelEmitter] {
-        fields.kotlinInlineTypes { excludedNestedTypeIDs.contains($0) || options.mapping(for: $1) != nil }.map {
+    /// The emitters of the types declared inline in this model, which have no file of their own.
+    private var nestedEmitters: [KotlinSpringBootModelEmitter] {
+        dataType.kotlinNestedTypes { excludedNestedTypeIDs.contains($0) || options.mapping(for: $1) != nil }.map {
             KotlinSpringBootModelEmitter(dataType: $0, options: options, excludedNestedTypeIDs: excludedNestedTypeIDs)
         }
+    }
+
+    private var nestedImports: Set<String> {
+        nestedEmitters.map(\.imports).reduce(Set<String>()) { $0.union($1) }
     }
 
     private static func interfaces(
@@ -1011,10 +1023,6 @@ struct KotlinSpringBootModelEmitter {
                 let propertyImports =
                     fields
                         .map { $0.kotlinSpringBootProperty(options: options).imports }
-                        .reduce(Set<String>()) { $0.union($1) }
-                let nestedImports =
-                    nestedEmitters(for: fields)
-                        .map(\.imports)
                         .reduce(Set<String>()) { $0.union($1) }
                 return propertyImports
                     .union(nestedImports)
@@ -1081,6 +1089,7 @@ struct KotlinSpringBootModelEmitter {
                 return
                     payloadImports
                         .union(extraImports)
+                        .union(nestedImports)
                         .union([
                             "kotlinx.serialization.ExperimentalSerializationApi",
                             "kotlinx.serialization.SerialName",

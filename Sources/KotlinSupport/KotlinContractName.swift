@@ -13,9 +13,14 @@ package enum KotlinContractName {
         mark(kind: "c", name)
     }
 
-    /// The use of the type with this id.
+    /// The use of the type with this id, which has a file of its own or is nested in the type that uses it.
     package static func reference(_ name: String, id: UUID) -> String {
         mark(kind: "r\(id.uuidString)", name)
+    }
+
+    /// The use of the type with this id, which may be nested in another type than the one that uses it.
+    package static func outerReference(_ name: String, id: UUID) -> String {
+        mark(kind: "o\(id.uuidString)", name)
     }
 
     /// The use of a type that the contract only names.

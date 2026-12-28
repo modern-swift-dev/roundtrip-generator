@@ -1527,41 +1527,6 @@ export function encodeIdProject(value: IdProject): unknown {
     return output;
 }
 
-export interface PatchedProject {
-    name: PatchableValue<string>;
-    status: PatchableValue<TenantStatus>;
-    owners: PatchableValue<NamedObject[]>;
-    labels: PatchableValue<Record<string, string | null>>;
-}
-
-export function decodePatchedProject(value: unknown): PatchedProject {
-    const object = (value ?? {}) as Record<string, unknown>;
-
-    return {
-        name: runtime.decodePatchableValue(object["name"], (item) => String(item)),
-        status: runtime.decodePatchableValue(object["status"], (item) => decodeTenantStatus(item)),
-        owners: runtime.decodePatchableValue(object["owners"], (item) => ((item ?? []) as unknown[]).map((item) => decodeNamedObject(item))),
-        labels: runtime.decodePatchableValue(object["labels"], (item) => Object.fromEntries(Object.entries((item ?? {}) as Record<string, unknown>).map(([key, item]) => [key, item == null ? null : String(item)]))),
-    };
-}
-
-export function encodePatchedProject(value: PatchedProject): unknown {
-    const output: Record<string, unknown> = {};
-    if (value.name !== undefined && value.name?.state !== "unmodified") {
-        output["name"] = runtime.encodePatchableValue(value.name, (item) => runtime.encodeJsonValue(item));
-    }
-    if (value.status !== undefined && value.status?.state !== "unmodified") {
-        output["status"] = runtime.encodePatchableValue(value.status, (item) => encodeTenantStatus(item));
-    }
-    if (value.owners !== undefined && value.owners?.state !== "unmodified") {
-        output["owners"] = runtime.encodePatchableValue(value.owners, (item) => item.map((item) => encodeNamedObject(item)));
-    }
-    if (value.labels !== undefined && value.labels?.state !== "unmodified") {
-        output["labels"] = runtime.encodePatchableValue(value.labels, (item) => Object.fromEntries(Object.entries(item).map(([key, item]) => [key, item == null ? null : runtime.encodeJsonValue(item)])));
-    }
-    return output;
-}
-
 export interface Task {
     title: string;
     details?: string | null;

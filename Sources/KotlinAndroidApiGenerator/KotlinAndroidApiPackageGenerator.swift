@@ -57,12 +57,14 @@ public struct KotlinAndroidApiPackageGenerator {
 
     /// The package and options are immutable; build lookup tables once, not per reference.
     private var declaredTypePackagesByID: [UUID: String] = [:]
+    /// The full name of each type that only exists nested in a model, such as `com.example.models.Project.Status`.
+    private var inlineTypesByID: [UUID: String] = [:]
 
     /// Creates a generator. Backend-only operations are removed from `package`.
     public init(package: ApiPackage, options: KotlinAndroidGeneratorOptions = .init()) {
         self.package = package.clientAudiencePackage
         self.options = options
-        declaredTypePackagesByID = makeDeclaredTypePackagesByID()
+        (declaredTypePackagesByID, inlineTypesByID) = makeDeclaredTypeIndex()
     }
 
     /// Generates the files and writes them under the package's `targetDirUrl`.
@@ -202,7 +204,12 @@ public struct KotlinAndroidApiPackageGenerator {
 
     /// Writes the names of the contract's types, now that it is known which names each file uses.
     private func resolveNames(_ files: [KotlinAndroidGeneratedTextFile]) throws -> [KotlinAndroidGeneratedTextFile] {
-        let resolver = KotlinNameResolver(packagesByID: declaredTypePackagesByID, mappings: options.typeMappings, runtimePackage: options.runtimePackage)
+        let resolver = KotlinNameResolver(
+            packagesByID: declaredTypePackagesByID,
+            inlineTypesByID: inlineTypesByID,
+            mappings: options.typeMappings,
+            runtimePackage: options.runtimePackage,
+        )
         do {
             return try zip(files, resolver.resolve(files.map(\.contents))).map { KotlinAndroidGeneratedTextFile(relativePath: $0.relativePath, contents: $1) }
         } catch {
@@ -340,7 +347,7 @@ public struct KotlinAndroidApiPackageGenerator {
                     reason: "model \(typeName) has duplicate property names",
                 )
                 try validateUnique(
-                    fields.kotlinInlineTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }.compactMap(\.typeName?.kotlinTypeName),
+                    dataType.kotlinNestedTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }.compactMap(\.typeName?.kotlinTypeName),
                     reason: "model \(typeName) has different inline types with the same name",
                 )
                 try fields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
@@ -361,6 +368,11 @@ public struct KotlinAndroidApiPackageGenerator {
             case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties):
                 let typeNames = objectTypes.map(\.objectTypeName.kotlinNestedTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
+                let inlineTypes = dataType.kotlinNestedTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }
+                try validateUnique(
+                    typeNames + inlineTypes.compactMap(\.typeName?.kotlinTypeName),
+                    reason: "dynamic object \(typeName) has inline types with the name of a variant or of each other",
+                )
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinPropertyName)
                 try validateUnique(payloadFields, reason: "dynamic object \(typeName) has duplicate payload property names")
@@ -705,8 +717,9 @@ public struct KotlinAndroidApiPackageGenerator {
         return Set(names.map { "\(options.runtimePackage).\($0)" })
     }
 
-    private func makeDeclaredTypePackagesByID() -> [UUID: String] {
+    private func makeDeclaredTypeIndex() -> (packages: [UUID: String], inlineTypes: [UUID: String]) {
         var packages: [UUID: String] = [:]
+        var inlineTypes: [UUID: String] = [:]
         func register(_ dataTypes: [ApiTypeSchema], packageName: String) {
             for dataType in dataTypes {
                 if let typeName = dataType.typeName,
@@ -715,6 +728,9 @@ public struct KotlinAndroidApiPackageGenerator {
                 }
                 if let uuid = dataType.declaredKotlinTypeID {
                     packages[uuid] = packages[uuid] ?? packageName
+                }
+                for type in dataType.inlineTypes {
+                    inlineTypes[type.uuid] = inlineTypes[type.uuid] ?? "\(packageName).\(type.path.map(\.kotlinTypeName).joined(separator: "."))"
                 }
             }
         }
@@ -727,7 +743,7 @@ public struct KotlinAndroidApiPackageGenerator {
                 register(definition.referencedTypes + definition.operationDeclaredTypes, packageName: "\(packageName(module: module, definition: definition)).models")
             }
         }
-        return packages
+        return (packages, inlineTypes.filter { packages[$0.key] == nil })
     }
 
     private var topLevelModelTypeIDs: Set<UUID> {
@@ -912,10 +928,10 @@ private extension ApiTypeSchema {
                 let fields = properties.filter(\.publishedAsField)
                 return protocols.contains("Identifiable")
                     && fields.contains { $0.propertyName.kotlinPropertyName == "id" }
-                    || fields.contains { $0.dataType.needsKotlinAndroidIdentifiableImport }
+                    || nestedDeclarations.contains(where: \.needsKotlinAndroidIdentifiableImport)
             case let .dynamicObject(_, _, _, _, objectTypes, supportGarbage, _, _, extraProperties):
                 return KotlinDynamicObjectIdentity(objectTypes: objectTypes, extraProperties: extraProperties, supportGarbage: supportGarbage) != nil
-                    || objectTypes.contains { $0.objectType.needsKotlinAndroidIdentifiableImport }
+                    || nestedDeclarations.contains(where: \.needsKotlinAndroidIdentifiableImport)
             case .stringEnum,
                  .intEnum:
                 return true

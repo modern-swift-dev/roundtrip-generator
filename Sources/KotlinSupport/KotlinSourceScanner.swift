@@ -9,6 +9,7 @@ struct KotlinSourceName {
         case declaration
         case constant
         case reference(UUID)
+        case outerReference(UUID)
         case referenceByName(String)
     }
 
@@ -123,6 +124,8 @@ struct KotlinSourceScanner {
                 .constant
             case "n":
                 .referenceByName(String(mark.dropFirst()))
+            case "o":
+                UUID(uuidString: String(mark.dropFirst())).map { .outerReference($0) } ?? .declaration
             case "r":
                 UUID(uuidString: String(mark.dropFirst())).map { .reference($0) } ?? .declaration
             default:

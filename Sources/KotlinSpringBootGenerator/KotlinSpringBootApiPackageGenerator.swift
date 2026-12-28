@@ -52,8 +52,10 @@ public struct KotlinSpringBootApiPackageGenerator {
     /// The generator options.
     public let options: KotlinSpringBootGeneratorOptions
 
-    // The package and options are immutable; build lookup tables once, not per reference.
+    /// The package and options are immutable; build lookup tables once, not per reference.
     private var declaredTypePackagesByID: [UUID: String] = [:]
+    /// The full name of each type that only exists nested in a model, such as `com.example.models.Project.Status`.
+    private var inlineTypesByID: [UUID: String] = [:]
     private var declaredTypePackagesByName: [String: String] = [:]
     private var knownSpringBootDataTypesByName: [String: ApiTypeSchema] = [:]
 
@@ -61,7 +63,7 @@ public struct KotlinSpringBootApiPackageGenerator {
     public init(package: ApiPackage, options: KotlinSpringBootGeneratorOptions = .init()) {
         self.package = package.allMajors()
         self.options = options
-        declaredTypePackagesByID = makeDeclaredTypePackagesByID()
+        (declaredTypePackagesByID, inlineTypesByID) = makeDeclaredTypeIndex()
         declaredTypePackagesByName = makeDeclaredTypePackagesByName()
         knownSpringBootDataTypesByName = makeKnownSpringBootDataTypesByName()
     }
@@ -187,6 +189,7 @@ public struct KotlinSpringBootApiPackageGenerator {
     private func resolveNames(_ files: [KotlinSpringBootGeneratedTextFile]) throws -> [KotlinSpringBootGeneratedTextFile] {
         let resolver = KotlinNameResolver(
             packagesByID: declaredTypePackagesByID,
+            inlineTypesByID: inlineTypesByID,
             packagesByName: declaredTypePackagesByName,
             mappings: options.typeMappings.map { KotlinTypeMapping(apiTypeName: $0.apiTypeName, kotlinType: $0.kotlinType, imports: $0.imports) },
             runtimePackage: options.basePackage,
@@ -320,7 +323,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                     reason: "model \(typeName) has duplicate property names",
                 )
                 try validateUnique(
-                    fields.kotlinInlineTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }.compactMap(\.typeName?.kotlinSpringBootTypeName),
+                    dataType.kotlinNestedTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }.compactMap(\.typeName?.kotlinSpringBootTypeName),
                     reason: "model \(typeName) has different inline types with the same name",
                 )
                 try fields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
@@ -343,6 +346,11 @@ public struct KotlinSpringBootApiPackageGenerator {
             ):
                 let typeNames = objectTypes.map(\.objectTypeName.kotlinNestedTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
+                let inlineTypes = dataType.kotlinNestedTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }
+                try validateUnique(
+                    typeNames + inlineTypes.compactMap(\.typeName?.kotlinSpringBootTypeName),
+                    reason: "dynamic object \(typeName) has inline types with the name of a variant or of each other",
+                )
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinSpringBootPropertyName)
                 try validateUnique(payloadFields, reason: "dynamic object \(typeName) has duplicate payload property names")
@@ -781,8 +789,9 @@ public struct KotlinSpringBootApiPackageGenerator {
         return segments.joined(separator: ".")
     }
 
-    private func makeDeclaredTypePackagesByID() -> [UUID: String] {
+    private func makeDeclaredTypeIndex() -> (packages: [UUID: String], inlineTypes: [UUID: String]) {
         var packages: [UUID: String] = [:]
+        var inlineTypes: [UUID: String] = [:]
         func register(_ dataTypes: [ApiTypeSchema], packageName: String) {
             for dataType in dataTypes {
                 if let typeName = dataType.typeName,
@@ -791,6 +800,10 @@ public struct KotlinSpringBootApiPackageGenerator {
                 }
                 if let uuid = dataType.declaredKotlinSpringBootTypeID {
                     packages[uuid] = packages[uuid] ?? packageName
+                }
+                for type in dataType.inlineTypes {
+                    inlineTypes[type.uuid] = inlineTypes[type.uuid]
+                        ?? "\(packageName).\(type.path.map(\.kotlinSpringBootTypeName).joined(separator: "."))"
                 }
             }
         }
@@ -806,7 +819,7 @@ public struct KotlinSpringBootApiPackageGenerator {
                 )
             }
         }
-        return packages
+        return (packages, inlineTypes.filter { packages[$0.key] == nil })
     }
 
     private func makeDeclaredTypePackagesByName() -> [String: String] {
@@ -1031,10 +1044,10 @@ private extension ApiTypeSchema {
                 let fields = properties.filter(\.publishedAsField)
                 return protocols.contains("Identifiable")
                     && fields.contains { $0.propertyName.kotlinSpringBootPropertyName == "id" }
-                    || fields.contains { $0.dataType.needsKotlinSpringBootIdentifiableImport }
+                    || nestedDeclarations.contains(where: \.needsKotlinSpringBootIdentifiableImport)
             case let .dynamicObject(_, _, _, _, objectTypes, supportGarbage, _, _, extraProperties):
                 return KotlinDynamicObjectIdentity(objectTypes: objectTypes, extraProperties: extraProperties, supportGarbage: supportGarbage) != nil
-                    || objectTypes.contains { $0.objectType.needsKotlinSpringBootIdentifiableImport }
+                    || nestedDeclarations.contains(where: \.needsKotlinSpringBootIdentifiableImport)
             case .stringEnum,
                  .intEnum:
                 return true

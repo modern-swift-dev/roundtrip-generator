@@ -92,4 +92,12 @@ struct ApiRestResourceDXTests {
         #expect(definitions[1].operations[1].parameters.map(\.rawName) == ["user_key", "photo_key"])
         #expect(definitions[1].operations.allSatisfy { $0.security == .unsecured })
     }
+
+    @Test func `the patch model is registered only with a patch operation`() {
+        func registeredNames(_ operationTypes: [ApiRestResource.Operation]) -> [String?] {
+            ApiRestResource(dataType: user, operationTypes: operationTypes).generateDefinitions()[0].referencedTypes.map(\.typeName)
+        }
+        #expect(registeredNames([.create, .patch]) == ["User", "IdentifiedUser", "IdUser", "PatchedUser"])
+        #expect(registeredNames([.create, .retrieve]) == ["User", "IdentifiedUser", "IdUser"])
+    }
 }

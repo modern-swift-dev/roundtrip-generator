@@ -1,3 +1,4 @@
+import Foundation
 import GeneratorModels
 @testable import SwiftApiGenerator
 import Testing
@@ -18,5 +19,16 @@ struct ReferenceDiagnosticsTests {
                 #expect(message.contains(expected))
             }
         }
+    }
+
+    @Test func `patch models use the inline types of the original model`() throws {
+        let status = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "open", rawName: "open")])
+        let project = ApiTypeSchema.object("Project") { ApiModelProperty.object("status", of: status) }
+        let package = ApiPackage(name: "Admin", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiRestResourceGroup(name: "Admin", resources: [ApiRestResource(dataType: project)]).module()
+        ])
+        let file = try #require(ApiPackageGenerator(package: package).generatedFiles().first { $0.relativePath.hasSuffix("PatchedProject.generated.swift") })
+        #expect(file.contents.contains("PatchableValue<Project.Status>"))
+        #expect(!file.contents.contains("enum Status"))
     }
 }

@@ -86,6 +86,24 @@ struct KotlinTypeNameTests {
     }
 
     @Test(arguments: KotlinTarget.allCases)
+    func `a reference to an inline type uses the one nested in the model that declares it`(target: KotlinTarget) throws {
+        let status = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "open", rawName: "open")])
+        let order = ApiTypeSchema.object(typeName: "Order", properties: [ApiModelProperty.object("status", of: status)])
+        let change = ApiTypeSchema.object(typeName: "Change", properties: [.ref("status", of: status)])
+        // Its own inline type has the same name as the one it refers to.
+        let event = ApiTypeSchema.object(typeName: "Event", properties: [
+            .ref("before", of: status),
+            ApiModelProperty.object("status", of: .stringEnum(typeName: "Status", values: [(name: "sent", rawName: "sent")]))
+        ])
+        let files = try target.files(package([], serviceReferences: [order, change, event]))
+        #expect(try #require(files["orders/lines/models/Change.kt"]).contains("import com.example.api.orders.lines.models.Order.Status\n"))
+        let eventModel = try #require(files["orders/lines/models/Event.kt"])
+        #expect(eventModel.contains("import com.example.api.orders.lines.models.Order.Status as OrderStatus\n"))
+        #expect(eventModel.contains("val before: OrderStatus,"))
+        #expect(eventModel.contains("val status: Status,"))
+    }
+
+    @Test(arguments: KotlinTarget.allCases)
     func `an event named like its data holds the model`(target: KotlinTarget) throws {
         let progress = ApiTypeSchema.object(typeName: "Progress", properties: [.double("percent")])
         let files = try target.files(package(

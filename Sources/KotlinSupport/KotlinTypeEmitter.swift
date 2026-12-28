@@ -7,6 +7,8 @@ package struct KotlinTypeEmitter {
     /// The runtime's package when this is the type of a property of a serializable class. Binary data and times in it
     /// are then a `Base64ByteArray` and an `ApiLocalTime`, the runtime's aliases that name their serializers.
     package let serializablePropertyRuntimePackage: String?
+    /// Whether `dataType` is what a reference points to, rather than a type written out where it is used.
+    private var isReferenced = false
 
     package init(dataType: ApiTypeSchema, mappings: [KotlinTypeMapping], serializablePropertyRuntimePackage: String? = nil) {
         self.dataType = dataType
@@ -16,6 +18,17 @@ package struct KotlinTypeEmitter {
 
     private func innerTypeName(_ dataType: ApiTypeSchema) -> KotlinTypeName {
         Self(dataType: dataType, mappings: mappings, serializablePropertyRuntimePackage: serializablePropertyRuntimePackage).typeName
+    }
+
+    private func referenced(_ dataType: ApiTypeSchema) -> Self {
+        var emitter = Self(dataType: dataType, mappings: mappings, serializablePropertyRuntimePackage: serializablePropertyRuntimePackage)
+        emitter.isReferenced = true
+        return emitter
+    }
+
+    private func contractName(_ typeName: String, id: UUID) -> String {
+        let name = typeName.kotlinTypeReferenceName
+        return isReferenced ? KotlinContractName.outerReference(name, id: id) : KotlinContractName.reference(name, id: id)
     }
 
     package var typeDeclaration: String {
@@ -75,10 +88,10 @@ package struct KotlinTypeEmitter {
                 if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
                 }
-                return KotlinTypeName(KotlinContractName.reference(typeName.kotlinTypeReferenceName, id: id))
+                return KotlinTypeName(contractName(typeName, id: id))
             case let .reference(typeName, strict, imports, _, dataType):
                 if let dataType {
-                    return innerTypeName(dataType)
+                    return referenced(dataType).typeName
                 }
                 if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
@@ -151,7 +164,7 @@ package struct KotlinTypeEmitter {
                       let selectedCase = values.first(where: { $0.name == initialValue }) else {
                     return nil
                 }
-                return "\(KotlinContractName.reference(typeName.kotlinTypeReferenceName, id: id)).\(selectedCase.name.kotlinEnumCaseName)"
+                return "\(contractName(typeName, id: id)).\(selectedCase.name.kotlinEnumCaseName)"
             case let .intEnum(typeName, values, initialValue, id):
                 guard mappings.mapping(for: typeName) == nil,
                       let initialValue,
@@ -161,12 +174,12 @@ package struct KotlinTypeEmitter {
                 let caseName = selectedCase.name?.isEmpty == false
                     ? selectedCase.name?.kotlinEnumCaseName
                     : selectedCase.rawValue.kotlinEnumCaseName
-                return caseName.map { "\(KotlinContractName.reference(typeName.kotlinTypeReferenceName, id: id)).\($0)" }
+                return caseName.map { "\(contractName(typeName, id: id)).\($0)" }
             case let .reference(typeName, _, _, _, dataType):
                 guard mappings.mapping(for: typeName) == nil else {
                     return nil
                 }
-                return dataType.flatMap { Self(dataType: $0, mappings: mappings).defaultValue(required: required) }
+                return dataType.flatMap { referenced($0).defaultValue(required: required) }
             default:
                 return nil
         }

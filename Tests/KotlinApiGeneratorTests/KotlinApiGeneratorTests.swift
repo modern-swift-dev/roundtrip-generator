@@ -2538,4 +2538,15 @@ import Testing
             imports: [],
         )
     }
+
+    @Test func `patch models use the inline types of the original model`() throws {
+        let status = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "open", rawName: "open")])
+        let project = ApiTypeSchema.object("Project") { ApiModelProperty.object("status", of: status) }
+        let package = ApiPackage(name: "Admin", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiRestResourceGroup(name: "Admin", resources: [ApiRestResource(dataType: project)]).module()
+        ])
+        let file = try #require(KotlinApiPackageGenerator(package: package).generatedFiles().first { $0.relativePath.hasSuffix("PatchedProject.kt") })
+        #expect(file.contents.contains("import com.example.api.admin.project.models.Project.Status\n"))
+        #expect(!file.contents.contains("class Status"))
+    }
 }

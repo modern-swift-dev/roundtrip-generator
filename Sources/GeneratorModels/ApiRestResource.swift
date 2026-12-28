@@ -80,7 +80,7 @@ public struct ApiRestResource: Sendable {
     /// The response data type for persisted resources.
     public let identifiedDataType: ApiTypeSchema
 
-    /// The request data type used for patch operations.
+    /// The request data type used for patch operations. It uses the enums and objects ``dataType`` declares inline.
     public let patchableDatatype: ApiTypeSchema
 
     /// The sub-resources (if any)
@@ -154,7 +154,7 @@ public struct ApiRestResource: Sendable {
                     ApiModelProperty(
                         rawName: prop.rawName,
                         propertyName: prop.propertyName,
-                        dataType: prop.dataType.asPatchable,
+                        dataType: prop.dataType.asRef.asPatchable,
                         required: prop.required,
                         equatable: prop.equatable,
                         hashable: prop.hashable,
@@ -173,6 +173,16 @@ public struct ApiRestResource: Sendable {
         self.subResources = subResources
         self.references = references
         self.subOperations = subOperations
+    }
+
+    private var hasPatchOperation: Bool {
+        operationTypes.contains { operation in
+            if case .patch = operation {
+                true
+            } else {
+                false
+            }
+        }
     }
 
     private func resourcePath(parentPath: String) -> String {
@@ -310,8 +320,8 @@ public struct ApiRestResource: Sendable {
     /// Returns a service for this resource, followed by those of its sub-resources, depth first.
     ///
     /// A sub-resource's service is named after its parents and itself, and its paths sit under the parent's
-    /// identifier. Each service registers the resource's four data types, its ``references`` and its
-    /// parents' references.
+    /// identifier. Each service registers the resource's data types, its ``references`` and its parents'
+    /// references. The patch data type is only registered with a ``Operation/patch`` operation.
     ///
     /// - Parameters:
     ///   - parentTypeName: The prefix of the service name.
@@ -330,9 +340,8 @@ public struct ApiRestResource: Sendable {
             references: [
                 dataType,
                 identifiedDataType,
-                referenceDataType,
-                patchableDatatype
-            ] + references + parentReferences,
+                referenceDataType
+            ] + (hasPatchOperation ? [patchableDatatype] : []) + references + parentReferences,
         )
         definitions.append(definition)
 
