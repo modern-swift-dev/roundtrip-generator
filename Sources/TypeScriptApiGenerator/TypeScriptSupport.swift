@@ -65,6 +65,9 @@ struct TypeScriptTypeEmitter {
     }
 
     var declaration: String {
+        if let mapping = options.mapping(for: dataType) {
+            return mapping.typeScriptType
+        }
         switch dataType {
             case .uuid,
                  .string,
@@ -95,21 +98,15 @@ struct TypeScriptTypeEmitter {
                 let record = "Record".builtInType(hiddenBy: declaredTypeNames)
                 return "\(record)<string, \(nested(type).declaration)\(isOptional ? " | null" : "")>"
             case let .array(type):
-                return "\(nested(type).declaration)[]"
+                return nested(type).declaration.typeScriptArray
             case let .stringEnum(typeName, _, _, _, _),
                  let .intEnum(typeName, _, _, _),
                  let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                if let mapping = options.mapping(for: typeName) {
-                    return mapping.typeScriptType
-                }
                 return "\(declaredTypePrefix)\(typeName.tsTypeName)"
             case let .reference(typeName, strict, _, _, referencedDataType):
                 if let referencedDataType {
                     return nested(referencedDataType).declaration
-                }
-                if let mapping = options.mapping(for: typeName) {
-                    return mapping.typeScriptType
                 }
                 return strict ? "\(declaredTypePrefix)\(typeName.tsTypeName)" : typeName
             case let .genericReference(typeName, types):
@@ -236,7 +233,7 @@ struct TypeScriptParameterEmitter {
                 TypeScriptTypeEmitter(dataType: type, options: options, declaredTypePrefix: declaredTypePrefix).declaration
             case let .stringEnumArray(type, _),
                  let .intEnumArray(type, _):
-                "\(TypeScriptTypeEmitter(dataType: type, options: options, declaredTypePrefix: declaredTypePrefix).declaration)[]"
+                TypeScriptTypeEmitter(dataType: type, options: options, declaredTypePrefix: declaredTypePrefix).declaration.typeScriptArray
         }
     }
 
@@ -343,6 +340,26 @@ extension String {
         javaScriptStringLiteral
     }
 
+    /// The type of an array whose elements have this type. A union, or any other type of several words, needs parentheses.
+    var typeScriptArray: String {
+        var depth = 0
+        let isSimple = allSatisfy { character in
+            switch character {
+                case "<",
+                     "(",
+                     "[",
+                     "{": depth += 1
+                case ">",
+                     ")",
+                     "]",
+                     "}": depth -= 1
+                default: break
+            }
+            return depth > 0 || !(character.isWhitespace || "|&?=".contains(character))
+        }
+        return isSimple ? "\(self)[]" : "(\(self))[]"
+    }
+
     /// The string as the name of a property or method. A name that the contract escaped, because it is a keyword in Swift, is kept.
     var tsPropertyName: String {
         unescapedSwiftKeyword ?? camelized.tsIdentifierWithValidLeadingCharacter.tsIdentifier
@@ -414,10 +431,14 @@ extension ApiTypeSchema {
         }
     }
 
-    func appendDeclaredTypeScriptDataTypes(to result: inout [ApiTypeSchema], seen: inout Set<UUID>) {
+    func appendDeclaredTypeScriptDataTypes(to result: inout [ApiTypeSchema], seen: inout Set<UUID>, options: TypeScriptGeneratorOptions) {
+        // A mapped type is declared elsewhere, with the types that only it uses.
+        guard options.mapping(for: self) == nil else {
+            return
+        }
         // Reference wrappers share their UUID with the declaration they resolve to.
         if case let .reference(_, _, _, _, dataType) = self {
-            dataType?.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen)
+            dataType?.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: options)
             return
         }
         if let uuid = declaredTypeScriptTypeID {
@@ -429,21 +450,21 @@ extension ApiTypeSchema {
         switch self {
             case let .object(_, properties, _, _, _, _):
                 for property in properties where property.publishedAsField {
-                    property.dataType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen)
+                    property.dataType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: options)
                 }
             case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, extraProperties):
                 for objectType in objectTypes {
-                    objectType.objectType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen)
+                    objectType.objectType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: options)
                 }
                 for property in extraProperties where property.publishedAsField {
-                    property.dataType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen)
+                    property.dataType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: options)
                 }
             case let .array(type),
                  let .keyedByString(type, _):
-                type.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen)
+                type.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: options)
             case let .genericReference(_, types):
                 for type in types {
-                    type.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen)
+                    type.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: options)
                 }
             default:
                 break
@@ -451,6 +472,9 @@ extension ApiTypeSchema {
     }
 
     func externalTypeNames(options: TypeScriptGeneratorOptions, seen: inout Set<UUID>) -> [String] {
+        if options.mapping(for: self) != nil {
+            return []
+        }
         switch self {
             case .object,
                  .dynamicObject:
@@ -462,9 +486,6 @@ extension ApiTypeSchema {
         }
         switch self {
             case let .reference(typeName, _, _, _, dataType):
-                if options.mapping(for: typeName) != nil {
-                    return []
-                }
                 if let dataType {
                     return dataType.externalTypeNames(options: options, seen: &seen)
                 }
@@ -475,17 +496,11 @@ extension ApiTypeSchema {
             case let .array(type),
                  let .keyedByString(type, _):
                 return type.externalTypeNames(options: options, seen: &seen)
-            case let .object(typeName, properties, _, _, _, _):
-                if options.mapping(for: typeName) != nil {
-                    return []
-                }
+            case let .object(_, properties, _, _, _, _):
                 return properties
                     .filter(\.publishedAsField)
                     .flatMap { $0.dataType.externalTypeNames(options: options, seen: &seen) }
-            case let .dynamicObject(typeName, _, _, _, objectTypes, _, _, _, extraProperties):
-                if options.mapping(for: typeName) != nil {
-                    return []
-                }
+            case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, extraProperties):
                 return objectTypes.flatMap { $0.objectType.externalTypeNames(options: options, seen: &seen) }
                     + extraProperties.flatMap { $0.dataType.externalTypeNames(options: options, seen: &seen) }
             default:

@@ -27,13 +27,14 @@ struct TypeScriptOperationFileEmitter {
         let modules = package.generateApiModules ? apiModulesSource() : ""
 
         let content = [requests, builders, services, modules].joined(separator: "\n\n")
-        let identifiers = Set(content.matches(of: /[A-Za-z_$][\w$]*/).map { String($0.output) })
+        let identifiers = content.referencedTypeScriptIdentifiers
+        let mappedImports = options.mappedImports(usedBy: identifiers).map { "\($0)\n" }.joined()
         let runtimeImports = TypeScriptRuntimeEmitter().source().exportedTypeScriptNames.intersection(identifiers).sorted().joined(separator: ",\n    ")
 
         return """
         // Generated code. Do not edit.
 
-        import {
+        \(mappedImports)import {
             \(runtimeImports)
         } from \(options.runtimeModule.tsStringLiteral);
         import type * as Models from "./models.js";

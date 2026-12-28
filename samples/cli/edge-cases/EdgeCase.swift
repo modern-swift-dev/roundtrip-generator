@@ -1,5 +1,6 @@
 import Foundation
 import GeneratorModels
+import TypeScriptApiGenerator
 
 /// An unusual but valid contract that every target must generate working code for, or refuse with a known error.
 ///
@@ -14,6 +15,8 @@ struct EdgeCase {
     let kotlinFeatures: Set<KotlinFeature>
     /// The base package of the generated Kotlin code.
     let kotlinBasePackage: String
+    /// The type mappings of the TypeScript client, besides the default ones.
+    let typeScriptMappings: [TypeScriptTypeMapping]
 
     /// - Parameters:
     ///   - package: The contract, with the `targetDirUrl` ``Foundation/URL/unused``.
@@ -21,18 +24,21 @@ struct EdgeCase {
     ///   - refusals: The targets that must refuse the contract, whether or not `targets` has them, and a part of their error.
     ///   - kotlinFeatures: The optional parts of the Kotlin clients to generate.
     ///   - kotlinBasePackage: The base package of the generated Kotlin code.
+    ///   - typeScriptMappings: The type mappings of the TypeScript client, besides the default ones.
     init(
         _ package: ApiPackage,
         targets: Set<Target> = Set(Target.allCases),
         refusals: [Target: String] = [:],
         kotlinFeatures: Set<KotlinFeature> = [],
         kotlinBasePackage: String = "com.example.api",
+        typeScriptMappings: [TypeScriptTypeMapping] = [],
     ) {
         self.package = package
         self.targets = targets.subtracting(refusals.keys)
         self.refusals = refusals
         self.kotlinFeatures = kotlinFeatures
         self.kotlinBasePackage = kotlinBasePackage
+        self.typeScriptMappings = typeScriptMappings
     }
 }
 

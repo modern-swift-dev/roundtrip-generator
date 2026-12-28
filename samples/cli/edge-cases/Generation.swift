@@ -28,8 +28,11 @@ extension EdgeCase {
                     options: .init(moduleName: check.moduleName, generatePackage: false, generateRunTarget: false),
                 ).generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
             case .typescript:
-                try TypeScriptApiPackageGenerator(package: clientPackage, options: .standaloneProject(flavor: .tanStackQuery))
-                    .generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
+                try TypeScriptApiPackageGenerator(
+                    package: clientPackage,
+                    options: typeScriptMappings.reduce(.standaloneProject(flavor: .tanStackQuery)) { $0.mapping($1) },
+                )
+                .generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
             case .express:
                 try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
             case .openapi:

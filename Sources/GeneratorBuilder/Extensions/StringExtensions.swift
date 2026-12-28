@@ -167,4 +167,12 @@ public extension String {
             line.firstMatch(of: declaration).map { String($0.1) }
         })
     }
+
+    /// The identifiers that this TypeScript source refers to: not those in text and comments, nor names of members.
+    var referencedTypeScriptIdentifiers: Set<String> {
+        let code = replacing(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|\/\/[^\n]*|\/\*(?s:.)*?\*\//, with: "\"\"")
+        return Set(code.matches(of: /(\.*)([A-Za-z_$][\w$]*)(\??:)?/).compactMap { match in
+            match.1 == "." || match.3 != nil ? nil : String(match.2)
+        })
+    }
 }

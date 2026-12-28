@@ -11,11 +11,22 @@ public struct TypeScriptApiPackageGenerator {
     public let package: ApiPackage
     /// The generator options.
     public let options: TypeScriptGeneratorOptions
+    /// ``options`` without the default mappings of names that the contract declares a model with.
+    private let emitterOptions: TypeScriptGeneratorOptions
 
     /// Creates a generator. Backend-only operations are removed from `package`.
     public init(package: ApiPackage, options: TypeScriptGeneratorOptions = .init()) {
         self.package = package.clientAudiencePackage
         self.options = options
+        var declared: [ApiTypeSchema] = []
+        var seen: Set<UUID> = []
+        for dataType in self.package.typeScriptRootDataTypes {
+            dataType.appendDeclaredTypeScriptDataTypes(to: &declared, seen: &seen, options: options.with(typeMappings: []))
+        }
+        let declaredNames = Set(declared.compactMap(\.typeName))
+        emitterOptions = options.with(typeMappings: options.typeMappings.filter {
+            !(declaredNames.contains($0.apiTypeName) && TypeScriptTypeMapping.defaultMappings.contains($0))
+        })
     }
 
     /// Generates the files and writes them under the package's `targetDirUrl`.
@@ -50,7 +61,7 @@ public struct TypeScriptApiPackageGenerator {
     public func generatedFiles() throws -> [TypeScriptGeneratedTextFile] {
         try package.requireResolvedMajors()
         try package.validateContract()
-        let rootDataTypes = rootDataTypes()
+        let rootDataTypes = package.typeScriptRootDataTypes
         let dataTypes = allGeneratedDataTypes(from: rootDataTypes)
         try validate(dataTypes: dataTypes, rootDataTypes: rootDataTypes)
 
@@ -59,13 +70,13 @@ public struct TypeScriptApiPackageGenerator {
         if options.generateRuntime {
             files.append(sourceFile(name: "runtime.ts", contents: runtime))
         }
-        let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: options, checkedTypeIDs: checkedTypeIDs(in: dataTypes)).source()
+        let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: emitterOptions, checkedTypeIDs: checkedTypeIDs(in: dataTypes)).source()
         files.append(sourceFile(name: "models.ts", contents: models))
-        let operations = TypeScriptOperationFileEmitter(package: package, options: options).source()
+        let operations = TypeScriptOperationFileEmitter(package: package, options: emitterOptions).source()
         files.append(sourceFile(name: "operations.ts", contents: operations))
         var indexedSources = [(name: "runtime.ts", source: runtime), (name: "models.ts", source: models), (name: "operations.ts", source: operations)]
         if options.flavor == .tanStackQuery {
-            let tanStackQuery = TypeScriptTanStackQueryEmitter(package: package, options: options).source()
+            let tanStackQuery = TypeScriptTanStackQueryEmitter(package: package, options: emitterOptions).source()
             files.append(sourceFile(name: "tanstack-query.ts", contents: tanStackQuery))
             indexedSources.append((name: "tanstack-query.ts", source: tanStackQuery))
         }
@@ -227,6 +238,11 @@ public struct TypeScriptApiPackageGenerator {
         try validateGeneratedNames()
 
         for typeName in unresolvedExternalTypeNames(in: rootDataTypes) {
+            if options.mapping(for: typeName) != nil {
+                throw TypeScriptGeneratorError.invalidPackage(
+                    reason: "the contract declares a model named \(typeName) and also uses the generic type \(typeName); rename the model",
+                )
+            }
             throw TypeScriptGeneratorError.unresolvedExternalType(typeName)
         }
 
@@ -236,7 +252,7 @@ public struct TypeScriptApiPackageGenerator {
                 throw TypeScriptGeneratorError.typedResponseWithBodylessStatus(operationName: operation.name, statusCode: bodyless)
             }
             for parameter in operation.parameters {
-                let emitter = TypeScriptParameterEmitter(dataType: parameter.dataType, options: options, declaredTypePrefix: "")
+                let emitter = TypeScriptParameterEmitter(dataType: parameter.dataType, options: emitterOptions, declaredTypePrefix: "")
                 if let value = emitter.inexactDefault {
                     throw TypeScriptGeneratorError.inexactDefault(operationName: operation.name, parameterName: parameter.rawName, value: value)
                 }
@@ -276,7 +292,7 @@ public struct TypeScriptApiPackageGenerator {
             service.operations.map { operation in
                 (
                     path: "\(module.name).\(service.name).\(operation.name)",
-                    generatedName: TypeScriptOperationEmitter(module: module, definition: service, operation: operation, options: options).operationPrefix,
+                    generatedName: TypeScriptOperationEmitter(module: module, definition: service, operation: operation, options: emitterOptions).operationPrefix,
                 )
             }
         })
@@ -337,14 +353,6 @@ public struct TypeScriptApiPackageGenerator {
         package.modules.flatMap { $0.definitions.flatMap(\.operations) }
     }
 
-    private func rootDataTypes() -> [ApiTypeSchema] {
-        package.references + package.modules.flatMap { module in
-            module.references + module.definitions.flatMap { definition in
-                definition.referencedTypes + definition.operations.flatMap(\.usedTypeScriptDataTypes)
-            }
-        }
-    }
-
     /// The declared types reachable from event data, server message data and dynamic objects, which get strict structural
     /// checks.
     private func checkedTypeIDs(in dataTypes: [ApiTypeSchema]) -> Set<UUID> {
@@ -366,7 +374,7 @@ public struct TypeScriptApiPackageGenerator {
         var result: [ApiTypeSchema] = []
         var seen: Set<UUID> = []
         for dataType in roots {
-            dataType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen)
+            dataType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: emitterOptions)
         }
         return result
     }
@@ -375,7 +383,7 @@ public struct TypeScriptApiPackageGenerator {
         var names: Set<String> = []
         var seen: Set<UUID> = []
         for dataType in roots {
-            names.formUnion(dataType.externalTypeNames(options: options, seen: &seen))
+            names.formUnion(dataType.externalTypeNames(options: emitterOptions, seen: &seen))
         }
         return names.sorted()
     }
@@ -384,6 +392,16 @@ public struct TypeScriptApiPackageGenerator {
         let paths = try files.map { try $0.validatedPathComponents().joined(separator: "/") }
         guard GeneratedFiles.collidingPaths(paths).isEmpty else {
             throw TypeScriptGeneratorError.invalidSourceDirectory(options.sourceDirectory)
+        }
+    }
+}
+
+private extension ApiPackage {
+    var typeScriptRootDataTypes: [ApiTypeSchema] {
+        references + modules.flatMap { module in
+            module.references + module.definitions.flatMap { definition in
+                definition.referencedTypes + definition.operations.flatMap(\.usedTypeScriptDataTypes)
+            }
         }
     }
 }

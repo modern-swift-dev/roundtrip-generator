@@ -71,18 +71,19 @@ struct TypeScriptModelEmitter {
             let check = checkDeclaration(for: dataType).map { "\n\n\($0)" } ?? ""
             return declaration(for: dataType).map { $0 + check }
         }
-        let mappedImports = options.typeMappings
-            .flatMap(\.imports)
-            .withoutDuplicates()
-            .joined(separator: "\n")
+        let content = declarations.joined(separator: "\n\n")
+        let identifiers = content.referencedTypeScriptIdentifiers
+        let runtimeTypes = ["DateInterval", "LocalizedData", "PagedResults", "PatchableValue"]
+            .filter { identifiers.contains($0) && !declaredTypeNames.contains($0) }
+        let imports = options.mappedImports(usedBy: identifiers)
+            + (runtimeTypes.isEmpty ? [] : ["import type { \(runtimeTypes.joined(separator: ", ")) } from \(options.runtimeModule.tsStringLiteral);"])
+            + ["import * as runtime from \(options.runtimeModule.tsStringLiteral);"]
         return """
         // Generated code. Do not edit.
 
-        \(mappedImports)
-        import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from \(options.runtimeModule.tsStringLiteral);
-        import * as runtime from \(options.runtimeModule.tsStringLiteral);
+        \(imports.joined(separator: "\n"))
 
-        \(declarations.joined(separator: "\n\n"))
+        \(content)
         """
     }
 
@@ -237,7 +238,7 @@ struct TypeScriptModelEmitter {
         }
         .joined(separator: "\n")
         // A declared case whose payload or extra properties do not fit is an error, not garbage.
-        let check = options.mapping(for: typeName) == nil ? "check\(name)(value, \(name.tsStringLiteral));" : ""
+        let check = "check\(name)(value, \(name.tsStringLiteral));"
         let unknownCase = supportGarbage
             ? """
             if (typeof objectType !== "string") {
@@ -304,7 +305,7 @@ struct TypeScriptModelEmitter {
         let name: String
         let body: String
         switch dataType {
-            case let .object(typeName, properties, _, _, _, _) where options.mapping(for: typeName) == nil:
+            case let .object(typeName, properties, _, _, _, _):
                 name = typeName.tsTypeName
                 body = "\(destination.runtimePrefix)checkJsonObject(value, path, \(propertyChecks(properties)));"
             case let .dynamicObject(
@@ -317,7 +318,7 @@ struct TypeScriptModelEmitter {
                 _,
                 _,
                 extraProperties,
-            ) where options.mapping(for: typeName) == nil:
+            ):
                 name = typeName.tsTypeName
                 let payloadPath = objectDataPropertyName == "__self__" ? "path" : "path + \(".\(objectDataPropertyName)".tsStringLiteral)"
                 let payloadSource = objectDataPropertyName == "__self__"
@@ -376,6 +377,9 @@ struct TypeScriptModelEmitter {
 
     /// A `JsonCheck` expression accepting exactly the JSON kinds the schema's decoder expects.
     func checkExpression(for dataType: ApiTypeSchema) -> String {
+        if options.mapping(for: dataType) != nil {
+            return "\(destination.runtimePrefix)checkJsonAny"
+        }
         switch dataType {
             case .uuid,
                  .string,
@@ -408,12 +412,12 @@ struct TypeScriptModelEmitter {
                 return "\(destination.runtimePrefix)checkJsonArray(\(checkExpression(for: type)))"
             case let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                return options.mapping(for: typeName) == nil ? "\(destination.codecPrefix)check\(typeName.tsTypeName)" : "\(destination.runtimePrefix)checkJsonAny"
+                return "\(destination.codecPrefix)check\(typeName.tsTypeName)"
             case let .reference(typeName, _, _, _, referencedDataType):
                 if let referencedDataType {
                     return checkExpression(for: referencedDataType)
                 }
-                return options.mapping(for: typeName) == nil ? "\(destination.codecPrefix)check\(typeName.tsTypeName)" : "\(destination.runtimePrefix)checkJsonAny"
+                return "\(destination.codecPrefix)check\(typeName.tsTypeName)"
             case .genericReference:
                 if let patchedType = patchedType(of: dataType) {
                     return "\(destination.runtimePrefix)checkJsonNullable(\(checkExpression(for: patchedType)))"
@@ -502,6 +506,8 @@ struct TypeScriptModelEmitter {
     func decodeExpression(for dataType: ApiTypeSchema, value: String, optional: Bool = false) -> String {
         let expression: String
         switch dataType {
+            case _ where options.mapping(for: dataType) != nil:
+                expression = "\(value) as \(typeDeclaration(for: dataType))"
             case .uuid,
                  .string,
                  .timelessDate,
@@ -537,16 +543,10 @@ struct TypeScriptModelEmitter {
                  let .intEnum(typeName, _, _, _),
                  let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                if options.mapping(for: typeName) != nil {
-                    expression = "\(value) as \(typeDeclaration(for: dataType))"
-                } else {
-                    expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
-                }
+                expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
             case let .reference(typeName, _, _, _, referencedDataType):
                 if let referencedDataType {
                     expression = decodeExpression(for: referencedDataType, value: value)
-                } else if options.mapping(for: typeName) != nil {
-                    expression = "\(value) as \(typeDeclaration(for: dataType))"
                 } else {
                     expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
                 }
@@ -569,6 +569,9 @@ struct TypeScriptModelEmitter {
     }
 
     func encodeExpression(for dataType: ApiTypeSchema, value: String) -> String {
+        if options.mapping(for: dataType) != nil {
+            return value
+        }
         switch dataType {
             case let .array(type):
                 let item = encodeExpression(for: type, value: "item")
@@ -581,16 +584,10 @@ struct TypeScriptModelEmitter {
                  let .intEnum(typeName, _, _, _),
                  let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                if options.mapping(for: typeName) != nil {
-                    return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
-                }
                 return "\(destination.codecPrefix)encode\(typeName.tsTypeName)(\(value))"
             case let .reference(typeName, _, _, _, referencedDataType):
                 if let referencedDataType {
                     return encodeExpression(for: referencedDataType, value: value)
-                }
-                if options.mapping(for: typeName) != nil {
-                    return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
                 }
                 return "\(destination.codecPrefix)encode\(typeName.tsTypeName)(\(value))"
             case .genericReference:
@@ -599,7 +596,7 @@ struct TypeScriptModelEmitter {
                     return "\(destination.runtimePrefix)encode\(generic.typeName)(\(value), (item) => \(item))"
                 }
                 guard let patchedType = patchedType(of: dataType) else {
-                    return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
+                    return value
                 }
                 let item = encodeExpression(for: patchedType, value: "item")
                 return "\(destination.runtimePrefix)encodePatchableValue(\(value), (item) => \(item))"

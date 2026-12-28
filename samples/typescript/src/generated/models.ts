@@ -1,7 +1,6 @@
 // Generated code. Do not edit. Generator: TypeScriptApiGenerator.
 
-
-import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from "./runtime.js";
+import type { DateInterval, LocalizedData, PatchableValue } from "./runtime.js";
 import * as runtime from "./runtime.js";
 
 export interface IdObject {
@@ -938,7 +937,7 @@ export function encodePrimitiveMatrix(value: PrimitiveMatrix): unknown {
     output["score"] = encodeSampleScore(value.score);
     output["audit"] = encodeAuditStamp(value.audit);
     output["related"] = value.related.map((item) => encodeNamedObject(item));
-    output["external_window"] = runtime.encodeJsonValue(value.externalWindow);
+    output["external_window"] = value.externalWindow;
     output["archived"] = runtime.encodeJsonValue(value.archived);
     return output;
 }

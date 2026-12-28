@@ -1,7 +1,5 @@
 // Generated code. Do not edit. Generator: TypeScriptApiGenerator.
 
-
-import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from "../runtime.js";
 import * as runtime from "../runtime.js";
 
 export interface ApiMeta {

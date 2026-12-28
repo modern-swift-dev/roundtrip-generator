@@ -458,6 +458,10 @@ export function encodeJsonValue(value: unknown): unknown {
         return value.map(encodeJsonValue);
     }
     if (value && typeof value === "object") {
+        if ("toJSON" in value && typeof value.toJSON === "function") {
+            // A type of the application, which `JSON.stringify` writes in its own way.
+            return value;
+        }
         const output: Record<string, unknown> = {};
         Object.entries(value).forEach(([key, item]) => {
             if (item !== undefined) {

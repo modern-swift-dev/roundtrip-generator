@@ -239,7 +239,7 @@ import Testing
         let index = try #require(files.first { $0.relativePath == "src/generated/index.ts" }?.contents)
 
         #expect(models.contains("import * as runtime from \"./runtime.js\";"))
-        #expect(models.contains("import type { DateInterval, LocalizedData, PagedResults, PatchableValue } from \"./runtime.js\";"))
+        #expect(!models.contains("import type {"))
         #expect(!models.contains("} from \"./runtime.js\";\n\nexport"))
         #expect(models.contains("export function decodeUrl("))
         #expect(models.contains("export function encodeJsonValue("))
@@ -374,8 +374,10 @@ import Testing
         )
         .generatedFiles()
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
+        let operations = try #require(files.first { $0.relativePath == "src/generated/operations.ts" }?.contents)
 
-        #expect(models.contains("import type { ExternalThing } from \"external-lib\";"))
+        #expect(!models.contains("external-lib"))
+        #expect(operations.contains("import type { ExternalThing } from \"external-lib\";"))
     }
 
     @Test func `shared schema graph generates each declaration once`() throws {

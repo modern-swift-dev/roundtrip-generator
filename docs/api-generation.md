@@ -305,6 +305,10 @@ let options = TypeScriptGeneratorOptions()
 
 Passing `typeMappings:` to the initializer still replaces the entire mapping list. Use the fluent helper for normal additions and overrides.
 
+In the TypeScript client, a mapped type can be used everywhere: as a request, a response, a parameter, a stream event, a channel message, or inside a model or a list. The client generates no model for it, even when the contract declares one, and passes its values on as they are in the JSON: what you receive is the parsed JSON, and what you send is written with `JSON.stringify`, including the `toJSON()` of a class. Each generated file gets the `imports` of the mapped types it uses, so write their paths relative to `sourceDirectory`. The type can be any TypeScript type, such as `string | number`.
+
+The default mappings are for the runtime's `DateInterval`, `LocalizedData`, `PagedResults` and `PatchableValue`. A model that your contract declares with one of these names is used instead. A contract that uses both a model named `PagedResults` and paged results is refused.
+
 ## Preview Generated Output
 
 All eight generators expose `generatedFiles()` so you can inspect relative paths and contents before writing:
@@ -1830,6 +1834,10 @@ Each generator used to check a contract with its own rules, and the TypeScript a
 ### TypeScript clients convert every value of a body
 
 A response, event or server message that is a date, a URL or binary data now has the type its declaration says; it used to be the string on the wire. The models inside `LocalizedData`, and those inside a `PagedResults` that you send, now use their mapped property names, such as `zipCode` for `zip_code`. If your code converts these values itself, remove that. Bodies that are single values, or lists or maps of them, and dynamic objects without garbage now compile.
+
+### TypeScript type mappings replace the model
+
+A type with a TypeScript mapping no longer gets a generated model, decoder or encoder, even when the contract declares it, and the client no longer converts its values. If you import that model from the client, import your own type instead. The `imports` of a mapping are now also written to `operations.ts`, and only to the files that use the type. A model named `DateInterval`, `LocalizedData`, `PagedResults` or `PatchableValue`, which did not compile, is now generated.
 
 ### TypeScript targets keep the names of the contract
 

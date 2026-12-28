@@ -1,4 +1,6 @@
 import Foundation
+import GeneratorBuilder
+import GeneratorModels
 
 /// Options for the TypeScript client that ``TypeScriptApiPackageGenerator`` writes.
 public struct TypeScriptGeneratorOptions: Sendable, Equatable {
@@ -12,10 +14,11 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
     ///
     /// It can't be empty or contain a backslash or a `.`, `..` or empty component.
     public let sourceDirectory: String
-    /// The TypeScript types that stand in for API types of the same name.
+    /// The TypeScript types that stand in for API types of the same name, wherever the contract uses them.
     ///
-    /// No model is declared for a mapped type. The import statements of all mappings are added to `models.ts` only:
-    /// `operations.ts` uses a mapped type's name without importing it.
+    /// No model is generated for a mapped type, also when the contract declares it, and its values are passed on as they are
+    /// in the JSON. `models.ts` and `operations.ts` each get the import statements of the mapped types they use. A model that
+    /// the contract declares with the name of a default mapping takes its place.
     public let typeMappings: [TypeScriptTypeMapping]
     /// Whether to write `runtime.ts`, the client runtime, into ``sourceDirectory``.
     public let generateRuntime: Bool
@@ -89,11 +92,15 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
 
     /// Adds a mapping while preserving existing mappings, replacing any mapping for the same API type.
     public func mapping(_ mapping: TypeScriptTypeMapping) -> Self {
+        with(typeMappings: typeMappings.filter { $0.apiTypeName != mapping.apiTypeName } + [mapping])
+    }
+
+    func with(typeMappings: [TypeScriptTypeMapping]) -> Self {
         Self(
             packageName: packageName,
             packageVersion: packageVersion,
             sourceDirectory: sourceDirectory,
-            typeMappings: typeMappings.filter { $0.apiTypeName != mapping.apiTypeName } + [mapping],
+            typeMappings: typeMappings,
             generateRuntime: generateRuntime,
             runtimeModule: runtimeModule,
             flavor: flavor,
@@ -107,6 +114,19 @@ public struct TypeScriptGeneratorOptions: Sendable, Equatable {
     /// Returns the type mapping for an API type name, or `nil` if the type isn't mapped.
     public func mapping(for apiTypeName: String) -> TypeScriptTypeMapping? {
         typeMappings.first { $0.apiTypeName == apiTypeName }
+    }
+
+    /// The import statements of the mappings that a source with these identifiers uses.
+    func mappedImports(usedBy identifiers: Set<String>) -> [String] {
+        typeMappings.flatMap(\.imports).withoutDuplicates().filter { statement in
+            let imported = statement.referencedTypeScriptIdentifiers.subtracting(["import", "type", "from", "as"])
+            return imported.isEmpty || !imported.isDisjoint(with: identifiers)
+        }
+    }
+
+    /// Returns the mapping of a declared or external type, or `nil` for any other type and when the type isn't mapped.
+    func mapping(for dataType: ApiTypeSchema) -> TypeScriptTypeMapping? {
+        dataType.declaredTypeScriptTypeID == nil ? nil : dataType.typeName.flatMap(mapping(for:))
     }
 }
 
