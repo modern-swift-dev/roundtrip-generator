@@ -35,8 +35,9 @@ import { GeneratedValidationError, type GeneratedResponse, type GeneratedBodyLim
 import * as Models from "./models.js";
 
 const generatedSchema1 = lazySchema(() => z.array(z.string()));
-const generatedSchema2 = lazySchema(() => Models.PagedResultsWireSchema(Models.LocalizedNamedObjectWireSchema()));
-const generatedSchema3 = lazySchema(() => Models.PagedResultsWireSchema(Models.IdentifiedUserWireSchema()));
+const generatedSchema2 = lazySchema(() => z.array(Models.ProductCategoryWireSchema()));
+const generatedSchema3 = lazySchema(() => Models.PagedResultsWireSchema(Models.LocalizedNamedObjectWireSchema()));
+const generatedSchema4 = lazySchema(() => Models.PagedResultsWireSchema(Models.IdentifiedUserWireSchema()));
 
 export type GeneratedOperationId =
     | "Future.Profiles.GetProfile"
@@ -91,7 +92,11 @@ export type GeneratedOperationId =
     | "Admin.User.Get"
     | "Admin.Consent.Create"
     | "Admin.Consent.Patch"
-    | "Admin.Consent.Get";
+    | "Admin.Consent.Get"
+    | "V1Catalog.Products.ListCategories"
+    | "V1Catalog.Products.Get"
+    | "V2Catalog.Products.ListCategories"
+    | "V2Catalog.Products.Get";
 
 export type GeneratedSchemaBinding<Output = unknown, Input = unknown> = z.ZodType<Output, Input>;
 
@@ -313,6 +318,10 @@ export interface GeneratedSchemaBindings {
     adminConsentCreate?: GeneratedOperationBinding<unknown, unknown, Models.IdConsent>;
     adminConsentPatch?: GeneratedOperationBinding<unknown, unknown, Models.IdConsent>;
     adminConsentGet?: GeneratedOperationBinding<unknown, unknown, Models.IdentifiedConsent>;
+    v1CatalogProductsListCategories?: GeneratedOperationBinding<unknown, unknown, Models.ProductCategory[]>;
+    v1CatalogProductsGet?: GeneratedOperationBinding<unknown, unknown, Models.V1CatalogProduct>;
+    v2CatalogProductsListCategories?: GeneratedOperationBinding<unknown, unknown, Models.ProductCategory[]>;
+    v2CatalogProductsGet?: GeneratedOperationBinding<unknown, unknown, Models.V2CatalogProduct>;
 }
 
 export type GeneratedHandlerInput<Binding, Default> = Binding extends { input?: infer Schema }
@@ -801,6 +810,22 @@ export interface AdminConsentGetInput {
 
 export type AdminConsentGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminConsentGet"], AdminConsentGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminConsentGet"], Models.IdentifiedConsent>;
 
+
+export type V1CatalogProductsListCategoriesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["v1CatalogProductsListCategories"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["v1CatalogProductsListCategories"], Models.ProductCategory[]>;
+export interface V1CatalogProductsGetInput {
+    productId: string;
+}
+
+export type V1CatalogProductsGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["v1CatalogProductsGet"], V1CatalogProductsGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["v1CatalogProductsGet"], Models.V1CatalogProduct>;
+
+
+export type V2CatalogProductsListCategoriesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["v2CatalogProductsListCategories"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["v2CatalogProductsListCategories"], Models.ProductCategory[]>;
+export interface V2CatalogProductsGetInput {
+    productId: string;
+}
+
+export type V2CatalogProductsGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["v2CatalogProductsGet"], V2CatalogProductsGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["v2CatalogProductsGet"], Models.V2CatalogProduct>;
+
 export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
     futureProfilesGetProfile?: FutureProfilesGetProfileHandler<Bindings, Integration>;
     futureProfilesPatchProfile?: FutureProfilesPatchProfileHandler<Bindings, Integration>;
@@ -855,6 +880,10 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     adminConsentCreate?: AdminConsentCreateHandler<Bindings, Integration>;
     adminConsentPatch?: AdminConsentPatchHandler<Bindings, Integration>;
     adminConsentGet?: AdminConsentGetHandler<Bindings, Integration>;
+    v1CatalogProductsListCategories?: V1CatalogProductsListCategoriesHandler<Bindings, Integration>;
+    v1CatalogProductsGet?: V1CatalogProductsGetHandler<Bindings, Integration>;
+    v2CatalogProductsListCategories?: V2CatalogProductsListCategoriesHandler<Bindings, Integration>;
+    v2CatalogProductsGet?: V2CatalogProductsGetHandler<Bindings, Integration>;
 }
 
 export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
@@ -994,6 +1023,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_adminConsentCreate = handlers.adminConsentCreate;
     const handler_adminConsentPatch = handlers.adminConsentPatch;
     const handler_adminConsentGet = handlers.adminConsentGet;
+    const handler_v1CatalogProductsListCategories = handlers.v1CatalogProductsListCategories;
+    const handler_v1CatalogProductsGet = handlers.v1CatalogProductsGet;
+    const handler_v2CatalogProductsListCategories = handlers.v2CatalogProductsListCategories;
+    const handler_v2CatalogProductsGet = handlers.v2CatalogProductsGet;
     const router = express.Router({ caseSensitive: true });
     router.use(generatedPathNormalizer);
     if (handler_showcasePathsWildcards) {
@@ -2530,6 +2563,184 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_v1CatalogProductsGet) {
+                    const sendPublicError_v1CatalogProductsGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/api/v1/products/:product_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.v1CatalogProductsGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: V1CatalogProductsGetInput;
+                            try {
+                                        const raw_productId = readRequestParameter(request, "path", "product_id");
+                                    const parsed_productId = parseParameterString(raw_productId, "product_id", true);
+
+                                    decodedInput = {
+                                        productId: parsed_productId,
+                                    } as V1CatalogProductsGetInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("V1Catalog.Products.Get", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["v1CatalogProductsGet"], V1CatalogProductsGetInput>;
+                            try {
+                                input = (bindings?.v1CatalogProductsGet?.input ? bindings.v1CatalogProductsGet.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["v1CatalogProductsGet"], V1CatalogProductsGetInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("V1Catalog.Products.Get", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_v1CatalogProductsGet(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_v1CatalogProductsGet(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["v1CatalogProductsGet"], Models.V1CatalogProduct>;
+                                                    try {
+                                                        publicOutput = (bindings?.v1CatalogProductsGet?.output ? bindings.v1CatalogProductsGet.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["v1CatalogProductsGet"], Models.V1CatalogProduct>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("V1Catalog.Products.Get", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeV1CatalogProduct(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("V1Catalog.Products.Get", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_v1CatalogProductsGet(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("V1Catalog.Products.Get", "output", failure));
+                        }
+                    });
+    }
+    if (handler_v2CatalogProductsGet) {
+                    const sendPublicError_v2CatalogProductsGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/api/v2/products/:product_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.v2CatalogProductsGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: V2CatalogProductsGetInput;
+                            try {
+                                        const raw_productId = readRequestParameter(request, "path", "product_id");
+                                    const parsed_productId = parseParameterString(raw_productId, "product_id", true);
+
+                                    decodedInput = {
+                                        productId: parsed_productId,
+                                    } as V2CatalogProductsGetInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("V2Catalog.Products.Get", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["v2CatalogProductsGet"], V2CatalogProductsGetInput>;
+                            try {
+                                input = (bindings?.v2CatalogProductsGet?.input ? bindings.v2CatalogProductsGet.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["v2CatalogProductsGet"], V2CatalogProductsGetInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("V2Catalog.Products.Get", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_v2CatalogProductsGet(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_v2CatalogProductsGet(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["v2CatalogProductsGet"], Models.V2CatalogProduct>;
+                                                    try {
+                                                        publicOutput = (bindings?.v2CatalogProductsGet?.output ? bindings.v2CatalogProductsGet.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["v2CatalogProductsGet"], Models.V2CatalogProduct>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("V2Catalog.Products.Get", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeV2CatalogProduct(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("V2Catalog.Products.Get", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_v2CatalogProductsGet(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("V2Catalog.Products.Get", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseEventStreamsWatchNotifications) {
                     const sendPublicError_showcaseEventStreamsWatchNotifications = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
@@ -4049,6 +4260,174 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_v1CatalogProductsListCategories) {
+                    const sendPublicError_v1CatalogProductsListCategories = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/api/v1/categories", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.v1CatalogProductsListCategories ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("V1Catalog.Products.ListCategories", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["v1CatalogProductsListCategories"], void>;
+                            try {
+                                input = (bindings?.v1CatalogProductsListCategories?.input ? bindings.v1CatalogProductsListCategories.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["v1CatalogProductsListCategories"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("V1Catalog.Products.ListCategories", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_v1CatalogProductsListCategories(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_v1CatalogProductsListCategories(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["v1CatalogProductsListCategories"], Models.ProductCategory[]>;
+                                                    try {
+                                                        publicOutput = (bindings?.v1CatalogProductsListCategories?.output ? bindings.v1CatalogProductsListCategories.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["v1CatalogProductsListCategories"], Models.ProductCategory[]>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("V1Catalog.Products.ListCategories", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = generatedSchema2().parse(publicOutput.map((item) => Models.encodeUnvalidated_ProductCategory(item)));
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("V1Catalog.Products.ListCategories", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_v1CatalogProductsListCategories(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("V1Catalog.Products.ListCategories", "output", failure));
+                        }
+                    });
+    }
+    if (handler_v2CatalogProductsListCategories) {
+                    const sendPublicError_v2CatalogProductsListCategories = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/api/v2/categories", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.v2CatalogProductsListCategories ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("V2Catalog.Products.ListCategories", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["v2CatalogProductsListCategories"], void>;
+                            try {
+                                input = (bindings?.v2CatalogProductsListCategories?.input ? bindings.v2CatalogProductsListCategories.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["v2CatalogProductsListCategories"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("V2Catalog.Products.ListCategories", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_v2CatalogProductsListCategories(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_v2CatalogProductsListCategories(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["v2CatalogProductsListCategories"], Models.ProductCategory[]>;
+                                                    try {
+                                                        publicOutput = (bindings?.v2CatalogProductsListCategories?.output ? bindings.v2CatalogProductsListCategories.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["v2CatalogProductsListCategories"], Models.ProductCategory[]>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("V2Catalog.Products.ListCategories", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = generatedSchema2().parse(publicOutput.map((item) => Models.encodeUnvalidated_ProductCategory(item)));
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("V2Catalog.Products.ListCategories", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_v2CatalogProductsListCategories(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("V2Catalog.Products.ListCategories", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseWebSocketsChat) {
                     const sendPublicError_showcaseWebSocketsChat = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
@@ -4478,7 +4857,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                             let decodedInput: Models.PagedResults<Models.LocalizedNamedObject>;
                             try {
-                                        decodedInput = (() => { const pagedResultsObject = generatedSchema2().parse(parseJsonBody(request.body)) as { results: unknown[]; next?: string | null; count?: number | null }; return { results: pagedResultsObject.results.map((item) => Models.decodeValidated_LocalizedNamedObject(item)), next: pagedResultsObject.next, count: pagedResultsObject.count }; })();
+                                        decodedInput = (() => { const pagedResultsObject = generatedSchema3().parse(parseJsonBody(request.body)) as { results: unknown[]; next?: string | null; count?: number | null }; return { results: pagedResultsObject.results.map((item) => Models.decodeValidated_LocalizedNamedObject(item)), next: pagedResultsObject.next, count: pagedResultsObject.count }; })();
                             } catch (error) {
                                 next(new GeneratedValidationError("Future.Bodies.Names", "input", error));
                                 return;
@@ -4506,7 +4885,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Future.Bodies.Names", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = generatedSchema2().parse({ results: publicOutput.results.map((item) => Models.encodeUnvalidated_LocalizedNamedObject(item)), next: publicOutput.next, count: publicOutput.count });
+                                                    const body = generatedSchema3().parse({ results: publicOutput.results.map((item) => Models.encodeUnvalidated_LocalizedNamedObject(item)), next: publicOutput.next, count: publicOutput.count });
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -5688,7 +6067,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.List", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = generatedSchema3().parse({ results: publicOutput.results.map((item) => Models.encodeUnvalidated_IdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
+                                                    const body = generatedSchema4().parse({ results: publicOutput.results.map((item) => Models.encodeUnvalidated_IdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);

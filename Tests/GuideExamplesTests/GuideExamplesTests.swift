@@ -315,8 +315,8 @@ final class GuideExamplesTests {
 
     @Test func `api majors`() throws {
         let category = ApiTypeSchema.object("Category") { .string("name") }
-        let productV1 = ApiTypeSchema.object("ProductV1") { .string("name") }
-        let productV2 = ApiTypeSchema.object("ProductV2") { .string("title") }
+        let productV1 = ApiTypeSchema.object("Product") { .string("name") }
+        let productV2 = ApiTypeSchema.object("Product") { .string("title") }
         let productId = ApiParameter.path("product_id", .int64())
         let catalog = ApiModule(name: "Catalog", definitions: [
             ApiService(name: "Products", operations: [
@@ -347,6 +347,10 @@ final class GuideExamplesTests {
             package: v1.output(to: web),
             options: .existingProject(sourceDirectory: "src/api/v1", runtimeModule: "../runtime.js")
         ).write()
+
+        #expect(try !SwiftVaporApiPackageGenerator(package: basePackage).generatedFiles().isEmpty)
+        #expect(try !KotlinSpringBootApiPackageGenerator(package: basePackage).generatedFiles().isEmpty)
+        #expect(try !TypeScriptBackendApiPackageGenerator(package: basePackage).generatedFiles().isEmpty)
     }
 
     @Test func `existing projects`() throws {

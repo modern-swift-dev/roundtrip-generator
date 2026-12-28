@@ -53,10 +53,11 @@ public struct TypeScriptBackendApiPackageGenerator {
     public func generatedFiles() throws -> [TypeScriptBackendGeneratedTextFile] {
         try validate()
         let types = generatedDataTypes()
+        let typeNames = try generatedTypeNames(types)
         let runtime = TypeScriptBackendRuntimeEmitter(includesMessageChannels: hasMessageChannels).source()
-        let models = TypeScriptBackendModelEmitter(dataTypes: types, recursiveTypeIDs: package.recursiveTypeIDs).source()
-        let routes = TypeScriptBackendRoutesEmitter(package: package, models: .init(dataTypes: types, destination: .routes)).source()
-        if types.contains(where: { $0.backendDeclaredTypeName?.backendTypeName == "PagedResults" }), (models + routes).contains("PagedResults<") {
+        let models = TypeScriptBackendModelEmitter(dataTypes: types, typeNames: typeNames, recursiveTypeIDs: package.recursiveTypeIDs).source()
+        let routes = TypeScriptBackendRoutesEmitter(package: package, models: .init(dataTypes: types, typeNames: typeNames, destination: .routes)).source()
+        if typeNames.values.contains("PagedResults"), (models + routes).contains("PagedResults<") {
             throw TypeScriptBackendGeneratorError.invalidPackage(
                 reason: "the contract declares a model named PagedResults and also has paged results; rename the model",
             )
@@ -99,7 +100,6 @@ public struct TypeScriptBackendApiPackageGenerator {
             }
         }
         try validateHandlerNames()
-        try validateGeneratedTypeNames(generatedDataTypes())
         for case let .object(typeName, properties, _, _, _, _) in generatedDataTypes() {
             let names = properties.map(\.propertyName.backendPropertyName)
             guard Set(names).count == names.count else {
@@ -160,23 +160,61 @@ public struct TypeScriptBackendApiPackageGenerator {
         return result.map { type in type.backendDeclaredTypeID.flatMap { declarations[$0] } ?? type }
     }
 
-    private func validateGeneratedTypeNames(_ dataTypes: [ApiTypeSchema]) throws {
-        var names: [String: (id: UUID, source: String)] = [:]
-        for dataType in dataTypes {
-            guard let id = dataType.backendDeclaredTypeID,
-                  let source = dataType.backendDeclaredTypeName else {
-                continue
+    /// The generated name of each type. All models are in one file, so types whose names clash get the name of their module
+    /// in front, and that of their service if they still clash.
+    private func generatedTypeNames(_ dataTypes: [ApiTypeSchema]) throws -> [UUID: String] {
+        let scopes = typeScopes()
+        let types = dataTypes.compactMap { type -> (id: UUID, source: String, names: [String])? in
+            guard let id = type.backendDeclaredTypeID, let source = type.backendDeclaredTypeName else {
+                return nil
             }
-            let generatedName = source.backendTypeName
-            if let existing = names[generatedName], existing.id != id {
-                throw TypeScriptBackendGeneratorError.typeNameCollision(
-                    generatedName: generatedName,
-                    firstType: existing.source,
-                    secondType: source,
-                )
-            }
-            names[generatedName] = (id, source)
+            let scope = scopes[id] ?? []
+            return (id, source, (0 ... scope.count).map { "\(scope.prefix($0).joined())\(source.backendTypeName)" })
         }
+        var scopeLengths: [UUID: Int] = [:]
+        while true {
+            let clashes = Dictionary(grouping: types) { $0.names[scopeLengths[$0.id, default: 0]] }.filter { $0.value.count > 1 }
+            guard !clashes.isEmpty else {
+                return Dictionary(uniqueKeysWithValues: types.map { ($0.id, $0.names[scopeLengths[$0.id, default: 0]]) })
+            }
+            for clash in clashes.sorted(by: { $0.key < $1.key }).map(\.value) {
+                let extendable = clash.filter { scopeLengths[$0.id, default: 0] < $0.names.count - 1 }
+                guard !extendable.isEmpty else {
+                    throw TypeScriptBackendGeneratorError.typeNameCollision(
+                        generatedName: clash[1].source.backendTypeName,
+                        firstType: clash[0].source,
+                        secondType: clash[1].source,
+                    )
+                }
+                for type in extendable {
+                    scopeLengths[type.id, default: 0] += 1
+                }
+            }
+        }
+    }
+
+    /// The names of the module and the service that declare each type. A type written out in another one has its scope.
+    private func typeScopes() -> [UUID: [String]] {
+        var scopes: [UUID: [String]] = [:]
+        func add(_ types: [ApiTypeSchema], _ scope: [String]) {
+            for id in types.flatMap(\.withInlineTypes).compactMap(\.uuid) where scopes[id] == nil {
+                scopes[id] = scope
+            }
+        }
+        add(package.references + package.commonReferences, [])
+        let modules = package.modules + package.referencedModules
+        for module in modules {
+            add(module.references, [module.name.backendTypeName])
+            for definition in module.definitions {
+                add(definition.referencedTypes, [module.name.backendTypeName, definition.name.backendTypeName])
+            }
+        }
+        for module in modules {
+            for definition in module.definitions {
+                add(definition.operations.flatMap(\.backendDataTypes), [module.name.backendTypeName, definition.name.backendTypeName])
+            }
+        }
+        return scopes
     }
 
     private func packageDataTypes() -> [ApiTypeSchema] {

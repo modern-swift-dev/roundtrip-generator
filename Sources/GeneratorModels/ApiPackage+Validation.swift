@@ -2,10 +2,14 @@ import Foundation
 
 public extension ApiPackage {
     /// Validates the rules that hold whatever the target: every generator calls it first, then checks only the names it generates.
-    /// Referenced modules belong to another package, which validates them.
+    /// Referenced modules belong to another package, which validates them. A contract with API majors is validated as
+    /// ``allMajors(pathPrefix:)`` returns it, so errors name modules such as `V1Catalog`.
     ///
     /// - parameter mappedTypeNames: The models that a target's options replace with other types. They need no declaration.
     func validateContract(mappedTypeNames: Set<String> = []) throws {
+        guard majors.isEmpty else {
+            return try allMajors().validateContract(mappedTypeNames: mappedTypeNames)
+        }
         try validateEventStreams()
         try validateMessageChannels()
 

@@ -5,10 +5,18 @@ import GeneratorModels
 public struct ApiPackageValidator {
     /// The package to check.
     public let package: ApiPackage
+    private let hasTypeScopes: Bool
 
     /// Creates a validator for `package`, which is checked as given: backend-only operations are not removed.
     public init(package: ApiPackage) {
+        self.init(package: package, hasTypeScopes: true)
+    }
+
+    /// - parameter hasTypeScopes: Whether operations can only use the types of the package and of their own module and
+    ///   service. A target that generates all types side by side has no such scopes.
+    package init(package: ApiPackage, hasTypeScopes: Bool) {
         self.package = package
+        self.hasTypeScopes = hasTypeScopes
     }
 
     /// Checks the target-independent contract rules, then the Swift ones: unique type and module names,
@@ -41,9 +49,11 @@ public struct ApiPackageValidator {
         }
 
         // perform on all sub definitions
-        for module in package.referencedModules + package.modules {
+        let modules = package.referencedModules + package.modules
+        let moduleTypes = hasTypeScopes ? [] : modules.flatMap { $0.references + $0.definitions.flatMap(\.referencedTypes) }
+        for module in modules {
             try ApiModuleValidator(module: module)
-                .validate(globalTypes: globalReferences)
+                .validate(globalTypes: globalReferences + moduleTypes)
         }
     }
 

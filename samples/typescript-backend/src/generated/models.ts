@@ -37,6 +37,41 @@ export function PagedResultsWireSchema<T extends z.ZodTypeAny>(itemSchema: T) {
     });
 }
 
+export interface ProductCategory {
+    id: string;
+    name: string;
+}
+
+export const ProductCategoryWireSchema = lazySchema(() => z.object({
+    "id": z.string(),
+    "name": z.string(),
+}));
+
+export function decodeProductCategory(value: unknown): ProductCategory {
+    return decodeValidated_ProductCategory(ProductCategoryWireSchema().parse(value));
+}
+
+/** Decodes a value that `ProductCategoryWireSchema` has already parsed. */
+export function decodeValidated_ProductCategory(value: unknown): ProductCategory {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as string,
+        name: object["name"] as string,
+    };
+}
+
+export function encodeProductCategory(value: ProductCategory): unknown {
+    return ProductCategoryWireSchema().parse(encodeUnvalidated_ProductCategory(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ProductCategoryWireSchema`. */
+export function encodeUnvalidated_ProductCategory(value: ProductCategory): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "name": value.name,
+    };
+}
+
 export interface Profile {
     id: string;
     firstName: string;
@@ -1805,5 +1840,118 @@ export function encodeUnvalidated_PatchedConsent(value: PatchedConsent): Record<
         "accepted": (value.accepted === undefined || String(value.accepted.state) === "unmodified" ? undefined : (value.accepted.state === "unmodified" ? undefined : value.accepted.value == null ? null : value.accepted.value)),
         "nickname": (value.nickname === undefined || String(value.nickname.state) === "unmodified" ? undefined : (value.nickname.state === "unmodified" ? undefined : value.nickname.value == null ? null : value.nickname.value)),
         "comment": (value.comment === undefined || String(value.comment.state) === "unmodified" ? undefined : (value.comment.state === "unmodified" ? undefined : value.comment.value == null ? null : value.comment.value)),
+    };
+}
+
+export interface V1CatalogProduct {
+    id: string;
+    name: string;
+    priceCents: bigint;
+}
+
+export const V1CatalogProductWireSchema = lazySchema(() => z.object({
+    "id": z.string(),
+    "name": z.string(),
+    "price_cents": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
+}));
+
+export function decodeV1CatalogProduct(value: unknown): V1CatalogProduct {
+    return decodeValidated_V1CatalogProduct(V1CatalogProductWireSchema().parse(value));
+}
+
+/** Decodes a value that `V1CatalogProductWireSchema` has already parsed. */
+export function decodeValidated_V1CatalogProduct(value: unknown): V1CatalogProduct {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as string,
+        name: object["name"] as string,
+        priceCents: object["price_cents"] as bigint,
+    };
+}
+
+export function encodeV1CatalogProduct(value: V1CatalogProduct): unknown {
+    return V1CatalogProductWireSchema().parse(encodeUnvalidated_V1CatalogProduct(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `V1CatalogProductWireSchema`. */
+export function encodeUnvalidated_V1CatalogProduct(value: V1CatalogProduct): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "name": value.name,
+        "price_cents": value.priceCents,
+    };
+}
+
+export interface V2CatalogProduct {
+    id: string;
+    title: string;
+    price: Money;
+}
+
+export const V2CatalogProductWireSchema = lazySchema(() => z.object({
+    "id": z.string(),
+    "title": z.string(),
+    "price": MoneyWireSchema(),
+}));
+
+export function decodeV2CatalogProduct(value: unknown): V2CatalogProduct {
+    return decodeValidated_V2CatalogProduct(V2CatalogProductWireSchema().parse(value));
+}
+
+/** Decodes a value that `V2CatalogProductWireSchema` has already parsed. */
+export function decodeValidated_V2CatalogProduct(value: unknown): V2CatalogProduct {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as string,
+        title: object["title"] as string,
+        price: decodeValidated_Money(object["price"]),
+    };
+}
+
+export function encodeV2CatalogProduct(value: V2CatalogProduct): unknown {
+    return V2CatalogProductWireSchema().parse(encodeUnvalidated_V2CatalogProduct(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `V2CatalogProductWireSchema`. */
+export function encodeUnvalidated_V2CatalogProduct(value: V2CatalogProduct): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "title": value.title,
+        "price": encodeUnvalidated_Money(value.price),
+    };
+}
+
+export interface Money {
+    amount: string;
+    currency: string;
+}
+
+export const MoneyWireSchema = lazySchema(() => z.object({
+    "amount": z.string(),
+    "currency": z.string(),
+}));
+
+export function decodeMoney(value: unknown): Money {
+    return decodeValidated_Money(MoneyWireSchema().parse(value));
+}
+
+/** Decodes a value that `MoneyWireSchema` has already parsed. */
+export function decodeValidated_Money(value: unknown): Money {
+    const object = value as Record<string, unknown>;
+    return {
+        amount: object["amount"] as string,
+        currency: object["currency"] as string,
+    };
+}
+
+export function encodeMoney(value: Money): unknown {
+    return MoneyWireSchema().parse(encodeUnvalidated_Money(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `MoneyWireSchema`. */
+export function encodeUnvalidated_Money(value: Money): Record<string, unknown> {
+    return {
+        "amount": value.amount,
+        "currency": value.currency,
     };
 }

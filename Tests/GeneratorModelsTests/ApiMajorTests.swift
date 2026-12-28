@@ -102,6 +102,91 @@ struct ApiMajorTests {
         #expect(modulesDeclareNoTypes)
     }
 
+    @Test func `types with one name that several majors share keep their module and service`() {
+        func type(_ name: String) -> ApiTypeSchema {
+            .object(typeName: name, properties: [.string("name")])
+        }
+        func list(_ name: String, _ type: ApiTypeSchema) -> ApiOperation {
+            .get(name: name, path: .relative("/\(name)"), response: .array(type.asRef))
+        }
+        let catalogCategory = type("Category"), blogCategory = type("Category"), tag = type("Tag")
+        let itemSummary = type("Summary"), storeSummary = type("Summary")
+        let all = ApiPackage(name: "Api", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Catalog", definitions: [
+                ApiService(name: "Items", operations: [
+                    list("categories", catalogCategory).versioned(.v1, .v2),
+                    list("items", itemSummary).versioned(.v1, .v2)
+                ], references: [itemSummary]),
+                ApiService(name: "Stores", operations: [
+                    list("stores", storeSummary).versioned(.v1, .v2),
+                    list("open_stores", storeSummary)
+                ], references: [storeSummary])
+            ], references: [catalogCategory]),
+            ApiModule(name: "Blog", definitions: [
+                ApiService(name: "Posts", operations: [
+                    list("topics", blogCategory).versioned(.v1, .v2),
+                    list("tags", tag).versioned(.v1, .v2)
+                ])
+            ], references: [blogCategory, tag])
+        ]).allMajors()
+
+        #expect(all.modules.map(\.name) == ["Catalog", "Blog", "V1Catalog", "V1Blog", "V2Catalog", "V2Blog"])
+        #expect(all.modules[0].references.map(\.uuid) == [catalogCategory.uuid])
+        #expect(all.modules[0].definitions.map(\.name) == ["Items", "Stores"])
+        #expect(all.modules[0].definitions.map { $0.referencedTypes.map(\.uuid) } == [[itemSummary.uuid], [storeSummary.uuid]])
+        #expect(all.modules[0].definitions.map { $0.operations.map(\.name) } == [[], ["OpenStores"]])
+        #expect(all.modules[1].references.map(\.uuid) == [blogCategory.uuid])
+        // The only type with its name still moves to the package.
+        #expect(all.references.map(\.uuid) == [tag.uuid])
+        #expect(all.modules[2...].flatMap { $0.references + $0.definitions.flatMap(\.referencedTypes) }.isEmpty)
+    }
+
+    @Test func `types of the package with one name move to the major that uses them`() {
+        let ownItem = ApiTypeSchema.object(typeName: "Item", properties: [.string("id")])
+        func package(references: [ApiTypeSchema]) -> ApiPackage {
+            ApiPackage(name: "Api", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+                ApiModule(name: "Catalog", definitions: [ApiService(name: "Items", operations: [
+                    .get(name: "get", path: .relative("/item"), response: item.asRef).versioned(.v1),
+                    .get(name: "get", path: .relative("/item"), response: itemV2.asRef).versioned(.v2),
+                    .get(name: "own", path: .relative("/own"), response: ownItem.asRef),
+                    .get(name: "categories", path: .relative("/categories"), response: .array(category.asRef)).versioned(.v1)
+                ])])
+            ], references: references)
+        }
+
+        let all = package(references: [item, itemV2, ownItem, category]).allMajors()
+        #expect(all.references.map(\.uuid) == [ownItem.uuid, category.uuid])
+        #expect(all.modules.map(\.name) == ["Catalog", "V1", "V2", "V1Catalog", "V2Catalog"])
+        #expect(all.modules[1].references.map(\.uuid) == [item.uuid])
+        #expect(all.modules[2].references.map(\.uuid) == [itemV2.uuid])
+    }
+
+    @Test(arguments: [
+        ("/", "/v2/items/{id}"), ("", "/v2/items/{id}"), ("/api/", "/api/v2/items/{id}"), ("api", "/api/v2/items/{id}"),
+        ("//shop//api//", "/shop/api/v2/items/{id}")
+    ])
+    func `extra slashes in the path prefix make no difference`(pathPrefix: String, path: String) {
+        for resolved in [package.major(.v2, pathPrefix: pathPrefix), package.allMajors(pathPrefix: pathPrefix)] {
+            let paths = resolved.modules.flatMap(\.definitions).flatMap(\.operations).map(\.relativePath)
+            #expect(paths.contains(path))
+            #expect(!paths.contains { $0?.contains("//") == true })
+        }
+    }
+
+    @Test func `a contract with majors is validated as the servers generate it`() throws {
+        let list = ApiOperation.get(name: "list", path: .relative("/items"))
+        func package(_ operations: ApiOperation...) -> ApiPackage {
+            ApiPackage(name: "Api", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+                ApiModule(name: "Catalog", definitions: [ApiService(name: "Items", operations: operations)])
+            ])
+        }
+        try package(list.versioned(.v1), list.versioned(.v2), list).validateContract()
+
+        #expect(throws: ApiValidationError.failed("Operation V2Catalog.Items.List is declared more than once")) {
+            try package(list.versioned(.v1, .v2), list.versioned(.v2)).validateContract()
+        }
+    }
+
     @Test func `a contract with pending majors names the projection to use`() {
         let error = #expect(throws: ApiValidationError.self) {
             try package.requireResolvedMajors()

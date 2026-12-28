@@ -57,8 +57,7 @@ extension EdgeCase {
         refusals: [
             // The protocol of the service `ofService` and its model `Service`.
             .vapor: "would declare the type NamesOfServiceService twice",
-            .typescript: "has duplicate generated type names",
-            .express: "type name collision"
+            .typescript: "has duplicate generated type names"
         ],
         kotlinFeatures: [.mocks, .sharedRuntime],
     )

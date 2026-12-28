@@ -626,14 +626,14 @@ let catalog = ApiModule(name: "Catalog", definitions: [
 ], references: [category])
 ```
 
-Diverging types may share a name, such as `Product` above, because each major's code keeps them apart. Use `ApiMajor(3)` past the predefined `.v1`, `.v2` and `.v3`.
+Diverging types may share a name, such as `Product` above, because each major's code keeps them apart: `v1catalog.products.models.Product` in Spring Boot, `V1CatalogProductsProduct` in Vapor and `V1CatalogProduct` in Express. Use `ApiMajor(3)` past the predefined `.v1`, `.v2` and `.v3`.
 
 Resolve the majors before generating code:
 
 - `package.major(.v1)` returns the contract of one major: its operations move under `/api/v1`, unversioned operations keep their path, and operations and types only other majors use are removed. Generate each client and each OpenAPI description from it. Client and OpenAPI generators refuse a contract whose majors are not resolved.
-- `package.allMajors()` returns one contract serving every major: each major's operations move into a copy of their module named after the major (`V1Catalog`, `V2Catalog`). A type several majors use moves to the package references so its generated name, such as `ProductCategory`, outlives any major. The Spring Boot, Vapor and Express generators apply it themselves, so one server serves every major from the unresolved contract.
+- `package.allMajors()` returns one contract serving every major: each major's operations move into a copy of their module named after the major (`V1Catalog`, `V2Catalog`). A type several majors use moves to the package references so its generated name, such as `ProductCategory`, outlives any major. When another type there has that name, it stays in its module or service instead, such as `CatalogProductCategory` in Vapor. Types of the package that share a name move into a module of the one major that uses each, such as `V1` and `V2`. The Spring Boot, Vapor and Express generators apply it themselves, so one server serves every major from the unresolved contract.
 
-Both take a `pathPrefix`, `/api` by default, placed before the major segment. Absolute and runtime paths are not prefixed. Server generators resolve with the default prefix; to serve another one, pass `package.allMajors(pathPrefix:)` to the server generator, which leaves an already-resolved contract unchanged.
+Both take a `pathPrefix`, `/api` by default, placed before the major segment. Slashes around it make no difference: `/api/` is the same as `/api`, and `/` the same as no prefix. Absolute and runtime paths are not prefixed. Server generators resolve with the default prefix; to serve another one, pass `package.allMajors(pathPrefix:)` to the server generator, which leaves an already-resolved contract unchanged.
 
 An app carries one client per major the server still serves. Generate each into its own place so both can be used side by side, and let the older major's client use the newer one's runtime:
 
@@ -658,7 +658,7 @@ try TypeScriptApiPackageGenerator(
 - Kotlin Multiplatform and Android: one base package per major. Clients may share a source root as long as neither base package contains the other: each generator only removes stale files inside its own base package. `runtimePackage` points a client at another client's runtime, so it generates none and its services take the same `RestClient`. A Kotlin Multiplatform client's `objCNamePrefix`, such as `V1`, prefixes the Swift names of its types (`V1CatalogProductsProduct`), so both majors can be exported in one iOS framework; see [Swift names](#swift-names).
 - TypeScript: one source directory per major, which may sit inside another client's, such as `src/api/v1` inside `src/api`: each generator writes its files directly into its source directory and only removes stale generated files there, never in subdirectories. `runtimeModule`, relative to the source directory, points a client at another client's `runtime.js`, so its services take the same `ApiClient`. A v1 client inside a standalone package's source directory is compiled with it.
 
-With a shared runtime, one client instance serves every major: the Swift `RestClient`, the Android `RestClient`, the Kotlin Multiplatform `KtorRestClient`, and the TypeScript `ApiClient`. Kotlin clients decode with the serializer that each operation passes in its `ApiResponseType`, so majors whose types share names, such as `Product`, still decode their own shape. The repository sample serves both catalog majors from Spring Boot and Vapor, and uses a v1 and a v2 client side by side, on one runtime, in the Swift, Kotlin Multiplatform, Android and TypeScript samples.
+With a shared runtime, one client instance serves every major: the Swift `RestClient`, the Android `RestClient`, the Kotlin Multiplatform `KtorRestClient`, and the TypeScript `ApiClient`. Kotlin clients decode with the serializer that each operation passes in its `ApiResponseType`, so majors whose types share names, such as `Product`, still decode their own shape. The repository sample serves both catalog majors from Spring Boot, Vapor and Express, and uses a v1 and a v2 client side by side, on one runtime, in the Swift, Kotlin Multiplatform, Android and TypeScript samples.
 
 ## Standalone and Existing Projects
 
@@ -1711,6 +1711,14 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Types with one name in servers
+
+Express used to refuse two types with one name. It now puts the name of the module in front of both, and the name of the service when that is not enough: `V1CatalogProduct` and `V2CatalogProduct`, or `CatalogItemsSummary` and `CatalogStoresSummary`. A type of the package keeps its own name, and so do names that do not clash. A clash that remains, such as two inline types in one model, is still refused.
+
+Vapor and Spring Boot refused types with one name that several API majors share, or that the package declares for each major. [API majors](#api-majors) says where these types go. Generated names of contracts that were accepted before do not change. An operation in Vapor can now use a type that another module declares, as in Spring Boot and Express.
+
+A `pathPrefix` of `/` or `/api/` used to give paths such as `//v1/items`, except in Vapor. `validateContract()` checks a contract with API majors as the servers generate it, instead of reporting operations with one name in different majors as duplicates.
 
 ### References to models that nothing declares are refused
 

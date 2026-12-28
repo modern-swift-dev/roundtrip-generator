@@ -555,6 +555,18 @@ try {
         assert.deepEqual(await response.json(), expected);
     }
 
+    // One server serves every API major, each with its own Product.
+    for (const [path, expected] of [
+        ["/api/v1/products/p1", { id: "p1", name: "Lamp", price_cents: 1999 }],
+        ["/api/v2/products/p1", { id: "p1", title: "Lamp", price: { amount: "19.99", currency: "CAD" } }],
+        ["/api/v1/categories", [{ id: "c1", name: "Lighting" }]],
+        ["/api/v2/categories", [{ id: "c1", name: "Lighting" }]]
+    ]) {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`);
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), expected);
+    }
+
     // A patch only takes the values that the contract allows.
     for (const [body, status] of [
         [{ accepted: true, nickname: "Ada", comment: null }, 200],

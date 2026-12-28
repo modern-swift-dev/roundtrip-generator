@@ -4,6 +4,45 @@ info:
   title: "BackendExample"
   version: "1.0.0"
 paths:
+  "/api/v2/categories":
+    get:
+      operationId: "CatalogProductsListCategories"
+      summary: "ListCategories"
+      tags:
+        - "Catalog.Products"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/ProductCategory"
+  "/api/v2/products/{product_id}":
+    get:
+      operationId: "CatalogProductsGet"
+      summary: "Get"
+      tags:
+        - "Catalog.Products"
+      security:
+        - {}
+      parameters:
+        -
+          name: "product_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
   "/bodies/drawing":
     post:
       operationId: "FutureBodiesDrawing"
@@ -2636,6 +2675,39 @@ components:
               type: "null"
       required:
         - "upload_ids"
+    ProductCategory:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+        name:
+          type: "string"
+      required:
+        - "id"
+        - "name"
+    Product:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+        title:
+          type: "string"
+        price:
+          $ref: "#/components/schemas/Money"
+      required:
+        - "id"
+        - "title"
+        - "price"
+    Money:
+      type: "object"
+      properties:
+        amount:
+          type: "string"
+        currency:
+          type: "string"
+      required:
+        - "amount"
+        - "currency"
     User:
       type: "object"
       properties:

@@ -6,8 +6,8 @@ private let userStatusID = UUID()
 private let userStatus = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "active", rawName: "active")], uuid: userStatusID)
 
 extension EdgeCase {
-    /// A default for an enum of one module, while another module has an enum with the same name. The targets that generate
-    /// every model in one place refuse the clash.
+    /// A default for an enum of one module, while another module has an enum with the same name. The TypeScript
+    /// client and OpenAPI refuse the clash.
     static let enumsWithOneName = EdgeCase(ApiPackage(name: "Example", targetDirUrl: .unused) {
         ApiModule(name: "Tickets", references: [ticketStatus]) {
             ApiService(name: "All") {
@@ -25,7 +25,6 @@ extension EdgeCase {
         }
     }, refusals: [
         .typescript: "has duplicate generated type names",
-        .express: "type name collision for Status",
         .openapi: "duplicateSchemaName(\"Status\")"
     ])
 }

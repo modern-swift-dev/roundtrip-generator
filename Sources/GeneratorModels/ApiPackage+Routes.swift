@@ -6,7 +6,7 @@ extension ApiPackage {
     /// `GET`: some servers tell them apart, and the generators of the others refuse the pair.
     func validateRoutes() throws {
         var routes: [String: (name: String, path: String)] = [:]
-        for module in allMajors().modules {
+        for module in modules {
             for definition in module.definitions {
                 for operation in definition.operations {
                     guard case let .relative(path) = operation.path else {

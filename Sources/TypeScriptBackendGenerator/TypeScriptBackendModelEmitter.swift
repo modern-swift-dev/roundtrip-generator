@@ -34,15 +34,22 @@ struct TypeScriptBackendModelEmitter {
 
     let dataTypes: [ApiTypeSchema]
     let destination: Destination
+    private let typeNames: [UUID: String]
     private let declaredTypeNames: Set<String>
     /// The models that lead back to themselves. TypeScript cannot infer the types of their schemas.
     private let recursiveTypeIDs: Set<UUID>
 
-    init(dataTypes: [ApiTypeSchema], recursiveTypeIDs: Set<UUID> = [], destination: Destination = .models) {
+    /// - parameter typeNames: The generated name of each type in `dataTypes`.
+    init(dataTypes: [ApiTypeSchema], typeNames: [UUID: String], recursiveTypeIDs: Set<UUID> = [], destination: Destination = .models) {
         self.dataTypes = dataTypes
+        self.typeNames = typeNames
         self.recursiveTypeIDs = recursiveTypeIDs
         self.destination = destination
-        declaredTypeNames = destination == .models ? Set(dataTypes.compactMap { $0.backendDeclaredTypeName?.backendTypeName }) : []
+        declaredTypeNames = destination == .models ? Set(typeNames.values) : []
+    }
+
+    private func name(_ typeName: String, _ id: UUID) -> String {
+        typeNames[id] ?? typeName.backendTypeName
     }
 
     /// A type built into TypeScript or its platform, which a model of the same name may hide in the file.
@@ -106,14 +113,14 @@ struct TypeScriptBackendModelEmitter {
     private func declaration(for dataType: ApiTypeSchema, schemas: TypeScriptBackendSchemaCache) -> String {
         switch dataType {
             case let .object(typeName, properties, _, _, _, id):
-                objectDeclaration(typeName: typeName, id: id, properties: properties, schemas: schemas)
-            case let .stringEnum(typeName, values, _, _, _):
-                stringEnumDeclaration(typeName: typeName, values: values.map(\.rawName))
-            case let .intEnum(typeName, values, _, _):
-                intEnumDeclaration(typeName: typeName, values: values.map(\.rawValue))
+                objectDeclaration(typeName: name(typeName, id), id: id, properties: properties, schemas: schemas)
+            case let .stringEnum(typeName, values, _, id, _):
+                stringEnumDeclaration(typeName: name(typeName, id), values: values.map(\.rawName))
+            case let .intEnum(typeName, values, _, id):
+                intEnumDeclaration(typeName: name(typeName, id), values: values.map(\.rawValue))
             case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, _, _, id, extraProperties):
                 dynamicObjectDeclaration(
-                    typeName: typeName,
+                    typeName: name(typeName, id),
                     id: id,
                     objectTypePropertyName: objectTypePropertyName,
                     objectDataPropertyName: objectDataPropertyName,
@@ -169,31 +176,31 @@ struct TypeScriptBackendModelEmitter {
             return "\(property.rawName.backendStringLiteral): \(optional),"
         }.joined(separator: "\n")
         return """
-        export interface \(typeName.backendTypeName) {
+        export interface \(typeName) {
         \(interfaceFields.prepad())
         }
 
-        export const \(typeName.backendTypeName)WireSchema\(schemaAnnotation(id)) = lazySchema(() => z.object({
+        export const \(typeName)WireSchema\(schemaAnnotation(id)) = lazySchema(() => z.object({
         \(schemaFields.prepad())
         }));
 
-        export function decode\(typeName.backendTypeName)(value: unknown): \(typeName.backendTypeName) {
-            return decodeValidated_\(typeName.backendTypeName)(\(typeName.backendTypeName)WireSchema().parse(value));
+        export function decode\(typeName)(value: unknown): \(typeName) {
+            return decodeValidated_\(typeName)(\(typeName)WireSchema().parse(value));
         }
 
-        /** Decodes a value that `\(typeName.backendTypeName)WireSchema` has already parsed. */
-        export function decodeValidated_\(typeName.backendTypeName)(\(decodeParameterName): unknown): \(typeName.backendTypeName) {
+        /** Decodes a value that `\(typeName)WireSchema` has already parsed. */
+        export function decodeValidated_\(typeName)(\(decodeParameterName): unknown): \(typeName) {
             \(decodedObject)return {
         \(decodedFields.prepad(2))
             };
         }
 
-        export function encode\(typeName.backendTypeName)(value: \(typeName.backendTypeName)): unknown {
-            return \(typeName.backendTypeName)WireSchema().parse(encodeUnvalidated_\(typeName.backendTypeName)(value));
+        export function encode\(typeName)(value: \(typeName)): unknown {
+            return \(typeName)WireSchema().parse(encodeUnvalidated_\(typeName)(value));
         }
 
-        /** Encodes without validating; the caller must parse the result with a schema containing `\(typeName.backendTypeName)WireSchema`. */
-        export function encodeUnvalidated_\(typeName.backendTypeName)(\(encodeParameterName): \(typeName.backendTypeName)): \(recordType) {
+        /** Encodes without validating; the caller must parse the result with a schema containing `\(typeName)WireSchema`. */
+        export function encodeUnvalidated_\(typeName)(\(encodeParameterName): \(typeName)): \(recordType) {
             return {
         \(encodedFields.prepad(2))
             };
@@ -205,16 +212,16 @@ struct TypeScriptBackendModelEmitter {
         let literalValues = values.map(\.backendStringLiteral).joined(separator: " | ")
         let schemaValues = values.map(\.backendStringLiteral).joined(separator: ", ")
         return """
-        export type \(typeName.backendTypeName) = \(literalValues);
+        export type \(typeName) = \(literalValues);
 
-        export const \(typeName.backendTypeName)WireSchema = lazySchema(() => z.enum([\(schemaValues)]));
+        export const \(typeName)WireSchema = lazySchema(() => z.enum([\(schemaValues)]));
 
-        export function decode\(typeName.backendTypeName)(value: unknown): \(typeName.backendTypeName) {
-            return \(typeName.backendTypeName)WireSchema().parse(value);
+        export function decode\(typeName)(value: unknown): \(typeName) {
+            return \(typeName)WireSchema().parse(value);
         }
 
-        export function encode\(typeName.backendTypeName)(value: \(typeName.backendTypeName)): unknown {
-            return \(typeName.backendTypeName)WireSchema().parse(value);
+        export function encode\(typeName)(value: \(typeName)): unknown {
+            return \(typeName)WireSchema().parse(value);
         }
         """
     }
@@ -224,16 +231,16 @@ struct TypeScriptBackendModelEmitter {
         let literalValues = literals.joined(separator: " | ")
         let schema = "\(schemaExpression(for: .int64())).pipe(z.literal([\(literals.joined(separator: ", "))]))"
         return """
-        export type \(typeName.backendTypeName) = \(literalValues);
+        export type \(typeName) = \(literalValues);
 
-        export const \(typeName.backendTypeName)WireSchema = lazySchema(() => \(schema));
+        export const \(typeName)WireSchema = lazySchema(() => \(schema));
 
-        export function decode\(typeName.backendTypeName)(value: unknown): \(typeName.backendTypeName) {
-            return \(typeName.backendTypeName)WireSchema().parse(value);
+        export function decode\(typeName)(value: unknown): \(typeName) {
+            return \(typeName)WireSchema().parse(value);
         }
 
-        export function encode\(typeName.backendTypeName)(value: \(typeName.backendTypeName)): unknown {
-            return \(typeName.backendTypeName)WireSchema().parse(value);
+        export function encode\(typeName)(value: \(typeName)): unknown {
+            return \(typeName)WireSchema().parse(value);
         }
         """
     }
@@ -321,27 +328,27 @@ struct TypeScriptBackendModelEmitter {
                 output[\(objectTypePropertyName.backendStringLiteral)] = value.objectType;
             \(extras.prepad())
                 \(payloadLine)
-                return \(typeName.backendTypeName)WireSchema().parse(output);
+                return \(typeName)WireSchema().parse(output);
             """
         }.joined(separator: "\n")
 
         return """
-        export type \(typeName.backendTypeName) =
+        export type \(typeName) =
             | \(typeCases);
 
-        export const \(typeName.backendTypeName)WireSchema\(schemaAnnotation(id)) = lazySchema(() => \(wireSchema));
+        export const \(typeName)WireSchema\(schemaAnnotation(id)) = lazySchema(() => \(wireSchema));
 
-        export function decode\(typeName.backendTypeName)(value: unknown): \(typeName.backendTypeName) {
-            const object = \(typeName.backendTypeName)WireSchema().parse(value) as \(recordType);
+        export function decode\(typeName)(value: unknown): \(typeName) {
+            const object = \(typeName)WireSchema().parse(value) as \(recordType);
             const objectType = object[\(objectTypePropertyName.backendStringLiteral)];
             switch (objectType) {
         \(decoderCases.prepad())
                 default:
-                    throw new Error(`Unknown \(typeName.backendTypeName) discriminator: ${String(objectType)}`);
+                    throw new Error(`Unknown \(typeName) discriminator: ${String(objectType)}`);
             }
         }
 
-        export function encode\(typeName.backendTypeName)(value: \(typeName.backendTypeName)): unknown {
+        export function encode\(typeName)(value: \(typeName)): unknown {
             const output: \(recordType) = {};
             switch (value.objectType) {
         \(encoderCases.prepad())
@@ -382,11 +389,11 @@ struct TypeScriptBackendModelEmitter {
                 type.isBackendPatchableValue ? "(\(typeDeclaration(for: type)))[]" : "\(typeDeclaration(for: type))[]"
             case let .keyedByString(type, isOptional):
                 "\(builtIn("Record"))<string, \(typeDeclaration(for: type))\(isOptional ? " | null" : "")>"
-            case let .object(typeName, _, _, _, _, _),
-                 let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _),
-                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                "\(destination.modelPrefix)\(typeName.backendTypeName)"
+            case let .object(typeName, _, _, _, _, id),
+                 let .stringEnum(typeName, _, _, id, _),
+                 let .intEnum(typeName, _, _, id),
+                 let .dynamicObject(typeName, _, _, _, _, _, _, id, _):
+                "\(destination.modelPrefix)\(name(typeName, id))"
             case let .reference(_, _, _, _, dataType):
                 dataType.map(typeDeclaration(for:)) ?? "unknown"
             case let .genericReference(typeName, types):
@@ -439,11 +446,11 @@ struct TypeScriptBackendModelEmitter {
             case let .keyedByString(type, isOptional):
                 let valueSchema = schemaExpression(for: type) + (isOptional ? ".nullable()" : "")
                 return "z.record(z.string(), \(valueSchema))"
-            case let .object(typeName, _, _, _, _, _),
-                 let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _),
-                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                return "\(destination.modelPrefix)\(typeName.backendTypeName)WireSchema()"
+            case let .object(typeName, _, _, _, _, id),
+                 let .stringEnum(typeName, _, _, id, _),
+                 let .intEnum(typeName, _, _, id),
+                 let .dynamicObject(typeName, _, _, _, _, _, _, id, _):
+                return "\(destination.modelPrefix)\(name(typeName, id))WireSchema()"
             case let .reference(_, _, _, _, dataType):
                 return dataType.map(schemaExpression(for:)) ?? "z.unknown()"
             case let .genericReference(typeName, types):
@@ -575,17 +582,17 @@ struct TypeScriptBackendModelEmitter {
 
     private func decodeNamedTypeExpression(for dataType: ApiTypeSchema, value: String, wireValue: WireValue) -> String {
         switch (dataType, wireValue) {
-            case let (.object(typeName, _, _, _, _, _), .validated):
-                "\(destination.modelPrefix)decodeValidated_\(typeName.backendTypeName)(\(value))"
-            case let (.stringEnum(typeName, _, _, _, _), .validated),
-                 let (.intEnum(typeName, _, _, _), .validated):
-                "\(value) as \(destination.modelPrefix)\(typeName.backendTypeName)"
-            case let (.object(typeName, _, _, _, _, _), .unvalidated),
-                 let (.stringEnum(typeName, _, _, _, _), .unvalidated),
-                 let (.intEnum(typeName, _, _, _), .unvalidated),
+            case let (.object(typeName, _, _, _, _, id), .validated):
+                "\(destination.modelPrefix)decodeValidated_\(name(typeName, id))(\(value))"
+            case let (.stringEnum(typeName, _, _, id, _), .validated),
+                 let (.intEnum(typeName, _, _, id), .validated):
+                "\(value) as \(destination.modelPrefix)\(name(typeName, id))"
+            case let (.object(typeName, _, _, _, _, id), .unvalidated),
+                 let (.stringEnum(typeName, _, _, id, _), .unvalidated),
+                 let (.intEnum(typeName, _, _, id), .unvalidated),
                  // An enclosing schema leaves a dynamic object's payload unvalidated, so its decoder always parses.
-                 let (.dynamicObject(typeName, _, _, _, _, _, _, _, _), _):
-                "\(destination.modelPrefix)decode\(typeName.backendTypeName)(\(value))"
+                 let (.dynamicObject(typeName, _, _, _, _, _, _, id, _), _):
+                "\(destination.modelPrefix)decode\(name(typeName, id))(\(value))"
             default:
                 fatalError("Not a named data type")
         }
@@ -605,20 +612,20 @@ struct TypeScriptBackendModelEmitter {
                 let encoded = encodeExpression(for: type, value: "item", validation: validation, schemas: schemas)
                 let item = isOptional ? "(item == null ? item : \(encoded))" : encoded
                 return "Object.fromEntries(dictionaryEntries(\(value)).map(([key, item]) => [key, \(item)]))"
-            case let .object(typeName, _, _, _, _, _):
+            case let .object(typeName, _, _, _, _, id):
                 return switch validation {
-                    case .encoder: "\(destination.modelPrefix)encode\(typeName.backendTypeName)(\(value))"
-                    case .enclosingSchema: "\(destination.modelPrefix)encodeUnvalidated_\(typeName.backendTypeName)(\(value))"
+                    case .encoder: "\(destination.modelPrefix)encode\(name(typeName, id))(\(value))"
+                    case .enclosingSchema: "\(destination.modelPrefix)encodeUnvalidated_\(name(typeName, id))(\(value))"
                 }
-            case let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _):
+            case let .stringEnum(typeName, _, _, id, _),
+                 let .intEnum(typeName, _, _, id):
                 return switch validation {
-                    case .encoder: "\(destination.modelPrefix)encode\(typeName.backendTypeName)(\(value))"
+                    case .encoder: "\(destination.modelPrefix)encode\(name(typeName, id))(\(value))"
                     case .enclosingSchema: value
                 }
-            case let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
+            case let .dynamicObject(typeName, _, _, _, _, _, _, id, _):
                 // An enclosing schema leaves the payload unvalidated, so the encoder always parses.
-                return "\(destination.modelPrefix)encode\(typeName.backendTypeName)(\(value))"
+                return "\(destination.modelPrefix)encode\(name(typeName, id))(\(value))"
             case let .reference(_, _, _, _, dataType):
                 return dataType.map { encodeExpression(for: $0, value: value, validation: validation, schemas: schemas) } ?? value
             case let .genericReference(typeName, types) where typeName == "PatchableValue":

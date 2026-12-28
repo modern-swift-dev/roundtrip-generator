@@ -377,7 +377,11 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
     showcasePartialPathsItemCancel: async (input) => ({ operation: "itemCancel", values: [input.id] }),
     showcasePartialPathsFile: async (input) => ({ operation: "file", values: [input.name] }),
     showcasePartialPathsPrice: async (input) => ({ operation: "price", values: [input.amount] }),
-    showcasePartialPathsRange: async (input) => ({ operation: "range", values: [input.low, input.high] })
+    showcasePartialPathsRange: async (input) => ({ operation: "range", values: [input.low, input.high] }),
+    v1CatalogProductsListCategories: async () => [{ id: "c1", name: "Lighting" }],
+    v1CatalogProductsGet: async (input) => ({ id: input.productId, name: "Lamp", priceCents: 1999n }),
+    v2CatalogProductsListCategories: async () => [{ id: "c1", name: "Lighting" }],
+    v2CatalogProductsGet: async (input) => ({ id: input.productId, title: "Lamp", price: { amount: "19.99", currency: "CAD" } })
 };
 
 export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChannels?: GeneratedMessageChannelOptions, bodyLimits?: GeneratedBodyLimits) {

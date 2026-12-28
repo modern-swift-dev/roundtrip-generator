@@ -62,7 +62,8 @@ extension ApiPackage {
     }()
 
     /// What the sample clients are generated from: the v2 major and the unversioned operations.
-    /// The Spring Boot and Vapor servers are generated from ``global`` and serve every major.
+    /// The Spring Boot and Vapor servers are generated from ``global`` and serve every major. The Express server of
+    /// ``globalBackend`` does too.
     static let globalV2 = global.major(.v2)
 
     static let globalKotlin = globalV2.output(
@@ -219,6 +220,7 @@ extension ApiPackage {
                     definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport],
                     references: ApiModule.showcase.references,
                 ),
+                .catalog,
                 // The client sample patches a user of this backend.
                 ApiRestResourceGroup(name: "Admin", resources: [.user, .consent]).module()
             ],
@@ -236,7 +238,7 @@ extension ApiPackage {
     )
 
     /// The document of the TypeScript backend, which `samples/openapi-tests` compares with its traffic.
-    static let globalOpenApiBackend = globalBackend.output(
+    static let globalOpenApiBackend = globalBackend.major(.v2).output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi/backend"),
     )

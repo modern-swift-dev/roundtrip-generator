@@ -50,7 +50,8 @@ public extension ApiPackage {
     /// and operations and types only other majors use are removed. Absolute and runtime paths are not prefixed.
     ///
     /// - parameter major: The API major to keep.
-    /// - parameter pathPrefix: The path before the major segment. Ex: `/api` serves `v1` under `/api/v1`.
+    /// - parameter pathPrefix: The path before the major segment. Ex: `/api` serves `v1` under `/api/v1`. Slashes around it
+    ///   make no difference.
     func major(_ major: ApiMajor, pathPrefix: String = "/api") -> ApiPackage {
         removingOperations { !$0.majors.isEmpty && !$0.majors.contains(major) }
             .resolvingMajor(major, pathPrefix: pathPrefix)
@@ -61,23 +62,28 @@ public extension ApiPackage {
     /// Unversioned operations stay in their module. Each major's operations move into a copy of their module named
     /// after the major, such as `V1Catalog` and `V2Catalog`, under `"\(pathPrefix)/v\(number)"`.
     /// Each copy keeps the types only its major uses. A type several majors use moves to the package references,
-    /// visible to every module, so its generated name outlives any major. Absolute and runtime paths are not prefixed.
+    /// visible to every module, so its generated name outlives any major. When the package would then have several types
+    /// with that name, the type stays in its module or service instead, in a module with the original name.
+    /// Types of the package with one name move into a module named after the major, such as `V1`, when only that major
+    /// uses them. Absolute and runtime paths are not prefixed.
     ///
-    /// - parameter pathPrefix: The path before the major segment. Ex: `/api` serves `v1` under `/api/v1`.
+    /// - parameter pathPrefix: The path before the major segment. Ex: `/api` serves `v1` under `/api/v1`. Slashes around it
+    ///   make no difference.
     func allMajors(pathPrefix: String = "/api") -> ApiPackage {
         let majors = majors
         guard !majors.isEmpty else {
             return self
         }
-        let unversioned = removingOperations { !$0.majors.isEmpty }.modules
-        let copies = majors.flatMap { major in
-            removingOperations { !$0.majors.contains(major) }
-                .resolvingMajor(major, pathPrefix: pathPrefix)
-                .modules
+        let unversioned = removingOperations { !$0.majors.isEmpty }
+        let versioned = majors.map { major in
+            (major: major, package: removingOperations { !$0.majors.contains(major) }.resolvingMajor(major, pathPrefix: pathPrefix))
+        }
+        let copies = versioned.flatMap { major, package in
+            package.modules
                 .filter { module in module.definitions.contains { !$0.operations.isEmpty } }
                 .map { (major: major, module: $0) }
         }
-        let declarers: [(scope: MajorScope, module: ApiModule)] = unversioned.map { (.unversioned, $0) }
+        let declarers: [(scope: MajorScope, module: ApiModule)] = unversioned.modules.map { (.unversioned, $0) }
             + copies.map { (.major($0.major), $0.module) }
         var scopesByType: [UUID: Set<MajorScope>] = [:]
         for declarer in declarers {
@@ -86,29 +92,27 @@ public extension ApiPackage {
             }
         }
         let shared = Set(scopesByType.filter { $0.value.count > 1 }.keys)
-        func isShared(_ type: ApiTypeSchema) -> Bool {
-            type.uuid.map(shared.contains) ?? false
+
+        let ownTypes = typesOfOneMajor(projections: [(.unversioned, unversioned)] + versioned.map { (.major($0.major), $0.package) })
+        let ownTypeIDs = Set(ownTypes.values.joined().compactMap(\.uuid))
+        let packageTypes = references.filter { $0.uuid.map { !ownTypeIDs.contains($0) } ?? true }
+
+        var declared = Set(packageTypes.compactMap(\.uuid))
+        let candidates = declarers.flatMap(\.module.declaredTypes).filter { type in
+            type.uuid.map { shared.contains($0) && declared.insert($0).inserted } ?? false
         }
-        var declared = Set(references.compactMap(\.uuid))
-        let moved = declarers.flatMap(\.module.declaredTypes).filter { type in
-            isShared(type) && type.uuid.map { declared.insert($0).inserted } == true
-        }
-        func withoutShared(_ module: ApiModule, name: String) -> ApiModule {
-            ApiModule(
-                name: name,
-                definitions: module.definitions.map { definition in
-                    ApiService(name: definition.name, operations: definition.operations, references: definition.referencedTypes.filter { !isShared($0) })
-                },
-                references: module.references.filter { !isShared($0) },
-                isInternal: module.isInternal,
-            )
-        }
+        let repeatedNames = (packageTypes + commonReferences + candidates).repeatedTypeNames
+        let moved = candidates.filter { !$0.hasName(in: repeatedNames) }
+        let scoped = candidates.filter { $0.hasName(in: repeatedNames) }
+
         return ApiPackage(
             name: name,
             targetDirUrl: targetDirUrl,
-            modules: unversioned.map { withoutShared($0, name: $0.name) } + copies.map { withoutShared($0.module, name: "V\($0.major.number)\($0.module.name)") },
+            modules: modules(of: unversioned, without: shared, keeping: Set(scoped.compactMap(\.uuid)))
+                + majors.compactMap { major in ownTypes[major].map { ApiModule(name: major.moduleName, definitions: [], references: $0) } }
+                + copies.map { $0.module.with(name: "\($0.major.moduleName)\($0.module.name)", removing: shared) },
             referencedModules: referencedModules,
-            references: references + moved,
+            references: packageTypes + moved,
             commonReferences: commonReferences,
             imports: imports,
             generateApiModules: generateApiModules,
@@ -139,7 +143,85 @@ private enum MajorScope: Hashable {
     case major(ApiMajor)
 }
 
+private extension ApiMajor {
+    /// Starts the names of the modules that `allMajors` makes for this major.
+    var moduleName: String {
+        "V\(number)"
+    }
+}
+
+private extension [ApiTypeSchema] {
+    /// The names that different types have, as `namingKey`.
+    var repeatedTypeNames: Set<String> {
+        let ids = Dictionary(grouping: self) { $0.typeName?.namingKey }.mapValues { Set($0.compactMap(\.uuid)) }
+        return Set(ids.filter { $0.value.count > 1 }.keys.compactMap(\.self))
+    }
+}
+
+private extension ApiTypeSchema {
+    func hasName(in names: Set<String>) -> Bool {
+        typeName.map { names.contains($0.namingKey) } ?? false
+    }
+
+    func isIn(_ ids: Set<UUID>) -> Bool {
+        uuid.map(ids.contains) ?? false
+    }
+}
+
+private extension ApiModule {
+    func with(name: String, removing types: Set<UUID>) -> ApiModule {
+        ApiModule(
+            name: name,
+            definitions: definitions.map { definition in
+                ApiService(name: definition.name, operations: definition.operations, references: definition.referencedTypes.filter { !$0.isIn(types) })
+            },
+            references: references.filter { !$0.isIn(types) },
+            isInternal: isInternal,
+        )
+    }
+}
+
 private extension ApiPackage {
+    /// The types of the package that only one major uses and that share their name with another one, by major.
+    ///
+    /// - parameter projections: The package with only the operations of each scope. It keeps the types they use.
+    func typesOfOneMajor(projections: [(scope: MajorScope, package: ApiPackage)]) -> [ApiMajor: [ApiTypeSchema]] {
+        let repeatedNames = references.repeatedTypeNames
+        var types: [ApiMajor: [ApiTypeSchema]] = [:]
+        for type in references where type.hasName(in: repeatedNames) {
+            let scopes = projections.filter { $0.package.references.contains { $0.uuid == type.uuid } }.map(\.scope)
+            if scopes.count == 1, case let .major(major) = scopes[0] {
+                types[major, default: []].append(type)
+            }
+        }
+        return types
+    }
+
+    /// The modules with their unversioned operations, without the `shared` types except those in `kept`, which stay where
+    /// this package declares them first. That can take a module or service that has no unversioned operations.
+    func modules(of unversioned: ApiPackage, without shared: Set<UUID>, keeping kept: Set<UUID>) -> [ApiModule] {
+        var declared: Set<UUID> = []
+        func keep(_ types: [ApiTypeSchema]) -> [ApiTypeSchema] {
+            types.filter { type in type.uuid.map { kept.contains($0) && declared.insert($0).inserted } ?? false }
+        }
+        return modules.compactMap { module in
+            let rest = unversioned.modules.first { $0.name == module.name }?.with(name: module.name, removing: shared)
+            let types = keep(module.references)
+            let definitions = module.definitions.compactMap { definition -> ApiService? in
+                let rest = rest?.definitions.first { $0.name == definition.name }
+                let types = keep(definition.referencedTypes)
+                guard rest != nil || !types.isEmpty else {
+                    return nil
+                }
+                return ApiService(name: definition.name, operations: rest?.operations ?? [], references: (rest?.referencedTypes ?? []) + types)
+            }
+            guard rest != nil || !types.isEmpty || !definitions.isEmpty else {
+                return nil
+            }
+            return ApiModule(name: module.name, definitions: definitions, references: (rest?.references ?? []) + types, isInternal: module.isInternal)
+        }
+    }
+
     func resolvingMajor(_ major: ApiMajor, pathPrefix: String) -> ApiPackage {
         let modules = modules.map { module in
             ApiModule(
@@ -173,7 +255,7 @@ private extension ApiOperation {
         guard majors.contains(major) else {
             return self
         }
-        let prefix = "\(pathPrefix)/v\(major.number)"
+        let prefix = pathPrefix.split(separator: "/").map { "/\($0)" }.joined() + "/v\(major.number)"
         let resolvedPath: ApiOperationPath = switch path {
             case let .relative(value):
                 .relative(value.hasPrefix("/") || value.isEmpty ? prefix + value : "\(prefix)/\(value)")
