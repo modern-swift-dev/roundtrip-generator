@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
@@ -831,7 +832,12 @@ class KtorRestClient(
     }
 
     // A copy of the client that shares its engine and adds WebSockets, so callers need not install the plugin.
-    private val webSocketClient: HttpClient by lazy { httpClient.config { install(WebSockets) } }
+    // Closing the original does not close the copy, so the copy ends with it.
+    private val webSocketClient: HttpClient by lazy {
+        val client = httpClient.config { install(WebSockets) }
+        httpClient.coroutineContext.job.invokeOnCompletion { client.cancel() }
+        client
+    }
 
     override val errors: SharedFlow<ApiError> = errorFlow
 
@@ -1001,10 +1007,16 @@ class KtorRestClient(
                                 opened.complete(channel)
                                 channel.receiveUntilClosed()
                             }
+                    } catch (failure: CancellationException) {
+                        throw failure
                     } catch (failure: Throwable) {
                         opened.completeExceptionally(failure)
                     }
                 }
+            // The connection never starts when the HttpClient is closed.
+            connection.invokeOnCompletion { cause ->
+                opened.completeExceptionally(MessageChannelClosedException(1006, "The connection was cancelled", cause))
+            }
             try {
                 opened.await()
             } catch (failure: Throwable) {

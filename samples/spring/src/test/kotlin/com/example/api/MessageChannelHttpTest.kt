@@ -13,6 +13,7 @@ import jakarta.servlet.Filter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.runBlocking
@@ -106,6 +107,12 @@ class MessageChannelHttpTest {
                 "failing" -> flow { error("room failed") }
                 "timeout" -> flow { withTimeout(50) { awaitCancellation() } }
                 "stalled" -> flow { awaitCancellation() }
+                "greeting" ->
+                    flow {
+                        incoming.first()
+                        emit(ShowcaseWebSocketsChatServerMessage.MemberTyping(ChatMember("greeter")))
+                        awaitCancellation()
+                    }
                 else -> chat(request.nickname ?: "anonymous", incoming, watched = request.roomId == "watched")
             }
         }
@@ -430,6 +437,21 @@ class MessageChannelHttpTest {
             assertEquals(1001, closeCode)
         }
         runBlocking { withTimeout(STUCK_AFTER_SECONDS * 1_000) { ChatService.cancelled.await() } }
+    }
+
+    @Test
+    fun aServiceMayStopReadingWithoutEndingTheChannel() {
+        val recorder = Recorder()
+        val channel = connect("greeting", recorder = recorder)
+
+        channel.sendText("""{"type":"typing"}""", true).get()
+        assertEquals("""{"type":"member_typing","data":{"nickname":"greeter"}}""", recorder.next())
+        // More messages than the buffer of 4 holds.
+        repeat(10) { channel.sendText("""{"type":"typing"}""", true).get() }
+
+        assertEquals(null, recorder.nextWithin(500))
+        channel.sendText("not json", true).get()
+        assertEquals("close 1007", recorder.next())
     }
 
     @Test

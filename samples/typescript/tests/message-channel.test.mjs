@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { getEventListeners } from "node:events";
 import http from "node:http";
 import test from "node:test";
 import { ApiClient, ApiError, MessageChannelClosedError } from "../dist/generated/runtime.js";
@@ -222,6 +223,37 @@ test("aborting the signal closes the channel, and an aborted signal rejects the 
         assert.equal((await peers[0].closed).code, 1000);
         await assert.rejects(api.chat({ roomId: "lobby" }, AbortSignal.abort()), { name: "AbortError" });
     });
+});
+
+test("a closed channel leaves no listener on its signal", async () => {
+    const endings = {
+        "closed by the client": async (channel) => channel.close(),
+        "left early": async (channel, peer) => {
+            peer.send('{"type":"room_closing"}');
+            for await (const _ of channel) break;
+        },
+        "closed by the server": async (channel, peer) => {
+            peer.close(1000);
+            await collect(channel);
+        },
+        "dropped": async (channel, peer) => {
+            peer.socket.destroy();
+            await collectFailure(channel);
+        },
+        "failed by an invalid message": async (channel, peer) => {
+            peer.send("not json");
+            await collectFailure(channel);
+        }
+    };
+    for (const [name, end] of Object.entries(endings)) {
+        await withChannelServer({}, async (api, peers) => {
+            const { signal } = new AbortController();
+            const channel = await api.chat({ roomId: "lobby" }, signal);
+            assert.equal(getEventListeners(signal, "abort").length, 1, name);
+            await end(channel, peers[0]);
+            assert.equal(getEventListeners(signal, "abort").length, 0, name);
+        });
+    }
 });
 
 test("leaving iteration early closes the channel with 1000", async () => {

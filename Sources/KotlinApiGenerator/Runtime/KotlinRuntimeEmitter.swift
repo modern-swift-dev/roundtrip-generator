@@ -55,6 +55,7 @@ struct KotlinRuntimeEmitter {
                 "kotlinx.coroutines.currentCoroutineContext",
                 "kotlinx.coroutines.ensureActive",
                 "kotlinx.coroutines.flow.receiveAsFlow",
+                "kotlinx.coroutines.job",
                 "kotlinx.coroutines.sync.Mutex",
                 "kotlinx.coroutines.sync.withLock",
                 "kotlinx.coroutines.coroutineScope",
@@ -819,7 +820,12 @@ struct KotlinRuntimeEmitter {
             }
 
             // A copy of the client that shares its engine and adds WebSockets, so callers need not install the plugin.
-            private val webSocketClient: HttpClient by lazy { httpClient.config { install(WebSockets) } }
+            // Closing the original does not close the copy, so the copy ends with it.
+            private val webSocketClient: HttpClient by lazy {
+                val client = httpClient.config { install(WebSockets) }
+                httpClient.coroutineContext.job.invokeOnCompletion { client.cancel() }
+                client
+            }
 
             override val errors: SharedFlow<ApiError> = errorFlow
 
@@ -989,10 +995,16 @@ struct KotlinRuntimeEmitter {
                                         opened.complete(channel)
                                         channel.receiveUntilClosed()
                                     }
+                            } catch (failure: CancellationException) {
+                                throw failure
                             } catch (failure: Throwable) {
                                 opened.completeExceptionally(failure)
                             }
                         }
+                    // The connection never starts when the HttpClient is closed.
+                    connection.invokeOnCompletion { cause ->
+                        opened.completeExceptionally(MessageChannelClosedException(1006, "The connection was cancelled", cause))
+                    }
                     try {
                         opened.await()
                     } catch (failure: Throwable) {

@@ -847,14 +847,16 @@ struct SwiftVaporRuntimeEmitter {
                                 try? await socket.close(code: .unexpectedServerError)
                             }
                         }
+                        // Ends the client messages before it cancels the writer: a service that stops reading when its server
+                        // messages are cancelled would otherwise miss the close code.
                         socket.onClose.whenComplete { _ in
-                            writer.cancel()
                             let code = closeCode(socket)
                             if code == 1000 {
                                 continuation.finish()
                             } else {
                                 continuation.finish(throwing: GeneratedMessageChannelClosed(code: code))
                             }
+                            writer.cancel()
                         }
                     }
                     """,

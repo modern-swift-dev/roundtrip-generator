@@ -330,6 +330,28 @@ import Vapor
             }
         }
     }
+
+    /// The sample service cancels its reader when its server messages are cancelled, as most services do.
+    @Test func `a service that stops reading when cancelled still sees how the channel closed`() async throws {
+        for (code, expected) in [(WebSocketErrorCode.normalClosure, nil), (.goingAway, 1001), (.unexpectedServerError, 1011)] as [(WebSocketErrorCode, Int?)] {
+            let ending = ChatEnding(stopsReadingWhenCancelled: true)
+            try await withChatServer(service: ending) { server in
+                try await server.connect().socket.close(code: code)
+
+                let result = await eventually(within: 5) { ending.result }
+                #expect(result == .some(expected.map(GeneratedMessageChannelClosed.init(code:))))
+            }
+        }
+        let ending = ChatEnding(stopsReadingWhenCancelled: true)
+        try await withChatServer(service: ending) { server in
+            let connection = try await server.rawHandshake()
+            #expect(try await connection.responseHead().status == 101)
+            try await connection.channel.close()
+
+            let result = await eventually(within: 5) { ending.result }
+            #expect(result == .some(GeneratedMessageChannelClosed(code: 1006)))
+        }
+    }
 }
 
 /// Opens the channel and keeps the client messages without consuming them.
@@ -366,8 +388,13 @@ private struct RefusingChatService: ShowcaseWebSocketsService {
 
 /// Records how the client messages ended: `nil` normally, or the close error.
 private final class ChatEnding: ShowcaseWebSocketsService, @unchecked Sendable {
+    private let stopsReadingWhenCancelled: Bool
     private let lock = NSLock()
     private var ending: GeneratedMessageChannelClosed??
+
+    init(stopsReadingWhenCancelled: Bool = false) {
+        self.stopsReadingWhenCancelled = stopsReadingWhenCancelled
+    }
 
     var result: GeneratedMessageChannelClosed?? {
         lock.withLock { ending }
@@ -377,7 +404,7 @@ private final class ChatEnding: ShowcaseWebSocketsService, @unchecked Sendable {
         _: ShowcaseWebSocketsChatOperationRequest,
         messages: AsyncThrowingStream<ShowcaseWebSocketsChatOperationClientMessage, any Error>,
     ) async throws -> AsyncThrowingStream<ShowcaseWebSocketsChatOperationServerMessage, any Error> {
-        Task {
+        let reader = Task {
             var closed: GeneratedMessageChannelClosed?
             do {
                 for try await _ in messages {}
@@ -386,7 +413,13 @@ private final class ChatEnding: ShowcaseWebSocketsService, @unchecked Sendable {
             }
             lock.withLock { ending = .some(closed) }
         }
-        return AsyncThrowingStream { _ in }
+        return AsyncThrowingStream { continuation in
+            continuation.onTermination = { [stopsReadingWhenCancelled] _ in
+                if stopsReadingWhenCancelled {
+                    reader.cancel()
+                }
+            }
+        }
     }
 }
 

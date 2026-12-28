@@ -450,7 +450,9 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                                     closeLater(CloseStatus.BAD_DATA)
                                     return
                                 } ?: return
-                            if (incoming.trySend(message).isFailure) {
+                            val result = incoming.trySend(message)
+                            // A closed buffer means that the service stopped reading, so nobody misses the message.
+                            if (result.isFailure && !result.isClosed) {
                                 closeLater(CloseStatus.POLICY_VIOLATION)
                             }
                         }

@@ -848,19 +848,20 @@ class WebSocketMessageChannel<ClientMessage, ServerMessage> implements MessageCh
     private readonly buffered: ServerMessage[] = [];
     private readonly waiting: { resolve(result: IteratorResult<ServerMessage>): void; reject(error: unknown): void }[] = [];
     private ending: { readonly error?: unknown } | undefined;
+    private readonly abort = (): void => this.close();
 
     constructor(
         private readonly socket: WebSocket,
         private readonly encode: (message: ClientMessage) => ChannelMessageEnvelope,
         private readonly decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined,
         private readonly limits: MessageChannelLimits,
-        signal?: AbortSignal
+        private readonly signal?: AbortSignal
     ) {
         socket.addEventListener("message", (event) => this.receive(event.data));
         socket.addEventListener("close", (event) => {
             this.finish(event.code === 1000 ? undefined : new MessageChannelClosedError(event.code, event.reason));
         });
-        signal?.addEventListener("abort", () => this.close(), { once: true });
+        signal?.addEventListener("abort", this.abort);
     }
 
     send(message: ClientMessage): void {
@@ -947,6 +948,8 @@ class WebSocketMessageChannel<ClientMessage, ServerMessage> implements MessageCh
             return;
         }
         this.ending = { error };
+        // The signal may live much longer, and would keep the channel in memory.
+        this.signal?.removeEventListener("abort", this.abort);
         for (const waiter of this.waiting.splice(0)) {
             if (error === undefined) {
                 waiter.resolve({ value: undefined, done: true });

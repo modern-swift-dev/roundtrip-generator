@@ -289,6 +289,38 @@ class MessageChannelTest {
     }
 
     @Test
+    fun closingTheHttpClientEndsItsChannelsAndPreventsNewOnes() {
+        val disconnected = CompletableDeferred<Unit>()
+        withServer(chat = {
+            try {
+                closeReason.await()
+            } finally {
+                disconnected.complete(Unit)
+            }
+        }) { api, _, _, httpClient ->
+            val channel = api.chat(ChatOperation.Request(roomId = "lobby"))
+
+            httpClient.close()
+
+            assertEquals(1006, assertFailsWith<MessageChannelClosedException> { channel.incoming.toList() }.code)
+            assertEquals(1006, assertFailsWith<MessageChannelClosedException> { channel.send(ChatOperation.ClientMessage.Typing) }.code)
+            disconnected.await()
+            assertEquals(
+                1006,
+                assertFailsWith<MessageChannelClosedException> { api.chat(ChatOperation.Request(roomId = "lobby")) }.code,
+            )
+        }
+    }
+
+    @Test
+    fun aClosedHttpClientOpensNoFirstChannelEither() =
+        withServer { api, _, _, httpClient ->
+            httpClient.close()
+
+            assertFailsWith<MessageChannelClosedException> { api.chat(ChatOperation.Request(roomId = "lobby")) }
+        }
+
+    @Test
     fun anIdleChannelOutlivesTheEngineReadTimeout() =
         withServer(chat = {
             // Longer than OkHttp's default 10 second read timeout, without pings.
@@ -371,7 +403,12 @@ class MessageChannelTest {
         maxChannelMessageSize: Int = 1_048_576,
         channelMessageBufferSize: Int = 64,
         block: suspend (api: ShowcaseWebSocketsApiService, client: KtorRestClient) -> Unit,
-    ) = withServer(chat, apiKey, refusal, maxChannelMessageSize, channelMessageBufferSize) { api, client, _ -> block(api, client) }
+    ) = withServer(chat, apiKey, refusal, maxChannelMessageSize, channelMessageBufferSize) { api, client, _, _ -> block(api, client) }
+
+    private fun withServer(
+        chat: suspend DefaultWebSocketServerSession.() -> Unit,
+        block: suspend (api: ShowcaseWebSocketsApiService, client: KtorRestClient, server: EmbeddedServer<*, *>) -> Unit,
+    ) = withServer(chat, "Bearer test") { api, client, server, _ -> block(api, client, server) }
 
     private fun withServer(
         chat: suspend DefaultWebSocketServerSession.() -> Unit = { showcaseChat() },
@@ -379,7 +416,12 @@ class MessageChannelTest {
         refusal: HttpStatusCode? = null,
         maxChannelMessageSize: Int = 1_048_576,
         channelMessageBufferSize: Int = 64,
-        block: suspend (api: ShowcaseWebSocketsApiService, client: KtorRestClient, server: EmbeddedServer<*, *>) -> Unit,
+        block: suspend (
+            api: ShowcaseWebSocketsApiService,
+            client: KtorRestClient,
+            server: EmbeddedServer<*, *>,
+            httpClient: HttpClient,
+        ) -> Unit,
     ) = runBlocking {
         val server: EmbeddedServer<*, *> =
             embeddedServer(CIO, port = 0) {
@@ -406,7 +448,7 @@ class MessageChannelTest {
                     maxChannelMessageSize = maxChannelMessageSize,
                     channelMessageBufferSize = channelMessageBufferSize,
                 )
-            withTimeout(30.seconds) { block(ShowcaseWebSocketsApiService(client), client, server) }
+            withTimeout(30.seconds) { block(ShowcaseWebSocketsApiService(client), client, server, httpClient) }
         } finally {
             httpClient.close()
             server.stopSuspend(gracePeriodMillis = 0, timeoutMillis = 1_000)

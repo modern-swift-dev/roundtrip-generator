@@ -805,7 +805,7 @@ Each channel buffers 64 server messages by default. Set another size when creati
 let api = ShowcaseWebSocketsApi(client: client, incomingMessageBufferSize: 256)
 ```
 
-roundtrip-swift sends the client's close frame best effort: `URLSessionWebSocketTask` sometimes ends the connection without it, so servers see an abrupt disconnect instead.
+The server may not receive the close code the client ends a channel with. `URLSessionWebSocketTask` closes the connection right after it sends the close frame, so a server that is still sending at that moment can lose the frame and see an abrupt disconnect (`1006`). This is most likely when the client closes with `1008`, because the server is then sending faster than the client reads. The client's own `MessageChannelError` always carries the right code.
 
 Recommended setup:
 
@@ -947,6 +947,10 @@ fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<Strea
 - The generated runtime parses `text/event-stream` itself (`ServerSentEventParser`) and passes events through a `channelFlow` without a buffer: Ktor 3.5.0 runs a streaming response block on the engine's dispatcher on native and JS (and on the JVM with `-Dio.ktor.client.statement.useEngineDispatcher=true`, the default from Ktor 4), where a plain `flow` must not emit. The standalone project's host tests set that property, so they cover the native path.
 - `RestClient.eventStream` has a default implementation, so a `RestClient` written before event streams still compiles. Collecting a stream operation through such a client fails with `UnsupportedOperationException("event streams need a RestClient that implements eventStream")`; `KtorRestClient` implements it. A real default is not possible, because the other `RestClient` members return the whole response body.
 - Ktor 3.5.0 delivered `bodyAsChannel()` incrementally and closed the connection when the collector stopped early with the OkHttp and CIO engines on the JVM, with the Darwin and CIO engines on macOS native, and with the Darwin engine on an iOS 27.3 simulator (iPhone 17 Pro, `iosSimulatorArm64`, Kotlin 2.4.0, Xcode 27.3). Each engine was checked against a local server that sent the second event only after the client had confirmed receipt of the first. On the iOS simulator the check ran the generated `KtorRestClient.eventStream` and also confirmed the idle timeout. Other engines were not checked.
+
+### Message channels in Kotlin Multiplatform
+
+The app owns the `HttpClient` it passes to `KtorRestClient`, and closing it also ends the client's message channels: `incoming` and `send` throw a `MessageChannelClosedException` with code `1006`, and opening another channel fails the same way.
 
 ## Native Kotlin Android Client Integration
 
@@ -1470,7 +1474,7 @@ Every message is a JSON text frame, `{"type": "<wire name>", "data": <data>}`. T
 - `1009` on a client message larger than the size limit;
 - `1011` when the returned sequence throws or a server message fails JSON encoding.
 
-`messages` ends normally when the channel closes with `1000`, and throws `GeneratedMessageChannelClosed`, which carries the close code, otherwise (`1006` when the client disconnects without a close frame). The client closing or disconnecting also cancels the returned sequence. The server pings every 15 seconds and terminates a channel that has not answered the previous ping. Change the ping interval, the size limit (1 MiB) and the incoming buffer (64 messages) at runtime:
+`messages` ends normally when the channel closes with `1000`, and throws `GeneratedMessageChannelClosed`, which carries the close code, otherwise (`1006` when the client disconnects without a close frame). The client closing or disconnecting also cancels the returned sequence, after `messages` has ended, so a service that stops reading when it is cancelled still sees the close code. The server pings every 15 seconds and terminates a channel that has not answered the previous ping. Change the ping interval, the size limit (1 MiB) and the incoming buffer (64 messages) at runtime:
 
 ```swift
 app.generatedMessageChannels = GeneratedMessageChannelConfiguration(pingInterval: 30, maxMessageSize: 64 * 1024, incomingBufferSize: 16)
@@ -1600,7 +1604,7 @@ The generated controller registers each channel with spring-websocket, staying o
 - Header parameters and `Authorization` fall back to the `roundtrip.header.<name>.<value>` subprotocol entries that browsers send, and a header the request really carries wins. [Reserved headers](#headers-in-subprotocol-entries) are ignored. The server selects the `roundtrip` subprotocol when offered. Channels accept handshakes from any origin, because credentials travel in headers rather than cookies.
 - The `Flow` completing closes the channel with `1000`, and an exception, a timeout inside the `Flow` (`withTimeout`) included, or a server message that fails to encode, closes it with `1011`. A client close or disconnect completes `incoming` and cancels the collection of the `Flow`. When the application stops, channels that are open or opening close with `1001`. The application waits for that before it stops the web server, but no longer than 5 seconds. Handshakes that arrive in the meantime get a `503` response.
 - Received messages of undeclared types are skipped. A binary message closes with `1003`, and a malformed message or undecodable data closes with `1007`.
-- A received message is limited to `generated.message-channels.max-message-size` (default `1MB`, any Spring `DataSize`), measured in UTF-8 bytes, and closes with `1009` beyond. Up to `generated.message-channels.incoming-buffer-size` received messages (default `64`) wait for the service to consume them, and a full buffer closes with `1008`.
+- A received message is limited to `generated.message-channels.max-message-size` (default `1MB`, any Spring `DataSize`), measured in UTF-8 bytes, and closes with `1009` beyond. Up to `generated.message-channels.incoming-buffer-size` received messages (default `64`) wait for the service to consume them, and a full buffer closes with `1008`. A service may stop collecting `incoming` while its `Flow` keeps sending: the channel stays open and drops the messages that follow.
 - The server pings every `generated.message-channels.ping-interval` (default `15s`) and closes with `1001` a connection that has not answered the previous ping.
 - A client that stops reading holds up only its own channel, because each channel runs on its own virtual threads. A message that cannot be sent within `generated.message-channels.send-timeout` (default `20s`) ends the connection and cancels the collection of the `Flow`. The setting applies to Tomcat; other web servers use their own limit.
 
