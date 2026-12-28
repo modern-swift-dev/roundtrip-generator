@@ -20,6 +20,7 @@ import {
     generatedResponseHasBody,
     generatedUploadLimit,
     isGeneratedBodyTooLarge,
+    isGeneratedHandshake,
     lazySchema,
     normalizeGeneratedResponse,
     parseJsonBody,
@@ -1000,6 +1001,91 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_v2CatalogProductsListCategories = handlers.v2CatalogProductsListCategories;
     const handler_v2CatalogProductsGet = handlers.v2CatalogProductsGet;
     const router = express.Router({ caseSensitive: true });
+    if (handler_showcaseWebSocketsChat) {
+                    const sendPublicError_showcaseWebSocketsChat = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/rooms/:room_id/chat", generatedHandshakeFilter, ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseWebSocketsChat ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, _response: Response, next: NextFunction) => {
+                            const upgrade = takeGeneratedUpgrade(request);
+                            if (!upgrade) {
+                                next("route");
+                                return;
+                            }
+                            let decodedInput: ShowcaseWebSocketsChatInput;
+                            try {
+                                        const raw_roomId = readRequestParameter(request, "path", "room_id");
+                                    const parsed_roomId = parseParameterString(raw_roomId, "room_id", true);
+                                    const raw_nickname = readRequestParameter(request, "query", "nickname");
+                                    const parsed_nickname = parseParameterString(raw_nickname, "nickname", false);
+                                    const raw_clientVersion = readRequestParameter(request, "header", "X-Client-Version");
+                                    const parsed_clientVersion = parseParameterString(raw_clientVersion, "X-Client-Version", false);
+                                    const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+
+                                    decodedInput = {
+                                        roomId: parsed_roomId,
+                                        nickname: parsed_nickname,
+                                        clientVersion: parsed_clientVersion,
+                                        apiKey: parsed_apiKey,
+                                    } as ShowcaseWebSocketsChatInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.WebSockets.Chat", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>;
+                            try {
+                                input = (bindings?.showcaseWebSocketsChat?.input ? bindings.showcaseWebSocketsChat.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.WebSockets.Chat", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+                            try {
+                                await serveGeneratedMessageChannel(
+                                    messageChannels,
+                                    upgrade,
+                                    "Showcase.WebSockets.Chat",
+                                    (incoming: AsyncIterable<ShowcaseWebSocketsChatClientMessage>, signal: AbortSignal) => handler_showcaseWebSocketsChat(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request), incoming, signal),
+                                    decodeShowcaseWebSocketsChatClientMessage,
+                                    (message: ShowcaseWebSocketsChatServerMessage) => stringifyJsonResponse(encodeShowcaseWebSocketsChatServerMessage(message))
+                                );
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseWebSocketsChat(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.WebSockets.Chat", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcasePathsWildcards) {
                     const sendPublicError_showcasePathsWildcards = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
@@ -4399,91 +4485,6 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
-    if (handler_showcaseWebSocketsChat) {
-                    const sendPublicError_showcaseWebSocketsChat = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
-
-                        return false;
-                    };
-
-                        router.get("/showcase/rooms/:room_id/chat", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseWebSocketsChat ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
-                            const upgrade = takeGeneratedUpgrade(request);
-                            if (!upgrade) {
-                                response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
-                                return;
-                            }
-                            let decodedInput: ShowcaseWebSocketsChatInput;
-                            try {
-                                        const raw_roomId = readRequestParameter(request, "path", "room_id");
-                                    const parsed_roomId = parseParameterString(raw_roomId, "room_id", true);
-                                    const raw_nickname = readRequestParameter(request, "query", "nickname");
-                                    const parsed_nickname = parseParameterString(raw_nickname, "nickname", false);
-                                    const raw_clientVersion = readRequestParameter(request, "header", "X-Client-Version");
-                                    const parsed_clientVersion = parseParameterString(raw_clientVersion, "X-Client-Version", false);
-                                    const raw_apiKey = readRequestParameter(request, "header", "Authorization");
-                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
-
-                                    decodedInput = {
-                                        roomId: parsed_roomId,
-                                        nickname: parsed_nickname,
-                                        clientVersion: parsed_clientVersion,
-                                        apiKey: parsed_apiKey,
-                                    } as ShowcaseWebSocketsChatInput;
-                            } catch (error) {
-                                next(new GeneratedValidationError("Showcase.WebSockets.Chat", "input", error));
-                                return;
-                            }
-
-                            let input: GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>;
-                            try {
-                                input = (bindings?.showcaseWebSocketsChat?.input ? bindings.showcaseWebSocketsChat.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseWebSocketsChat"], ShowcaseWebSocketsChatInput>;
-                            } catch (error) {
-                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.WebSockets.Chat", "input", error) : generatedThrownError(error));
-                                return;
-                            }
-
-                            try {
-                                await serveGeneratedMessageChannel(
-                                    messageChannels,
-                                    upgrade,
-                                    "Showcase.WebSockets.Chat",
-                                    (incoming: AsyncIterable<ShowcaseWebSocketsChatClientMessage>, signal: AbortSignal) => handler_showcaseWebSocketsChat(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request), incoming, signal),
-                                    decodeShowcaseWebSocketsChatClientMessage,
-                                    (message: ShowcaseWebSocketsChatServerMessage) => stringifyJsonResponse(encodeShowcaseWebSocketsChatServerMessage(message))
-                                );
-                            } catch (error) {
-                                next(generatedThrownError(error));
-                            }
-                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
-                        if (response.headersSent || response.writableEnded) {
-                            next(error);
-                            return;
-                        }
-                        if (error instanceof GeneratedValidationError && error.phase === "output") {
-                            next(error);
-                            return;
-                        }
-                        if (!options?.mapError) {
-                            next(error);
-                            return;
-                        }
-                        try {
-                            const mapped = await options.mapError(error);
-                            if (!mapped) {
-                                if (isGeneratedBodyTooLarge(error)) {
-                                    next(error);
-                                    return;
-                                }
-                                throw new Error("Unmapped operation error");
-                            }
-                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
-                            if (!sendPublicError_showcaseWebSocketsChat(output, response)) {
-                                throw new Error("Undeclared public error status");
-                            }
-                        } catch (failure) {
-                            next(new GeneratedValidationError("Showcase.WebSockets.Chat", "output", failure));
-                        }
-                    });
-    }
     if (handler_futureProfilesRawReceipts) {
                     const sendPublicError_futureProfilesRawReceipts = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
@@ -6336,6 +6337,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_showcaseWebSocketsChat) { router.get("/showcase/rooms/:room_id/chat", generatedUpgradeRequired); }
     app.use((request, response, next) => {
         const target = request.url;
         request.url = generatedRequestTarget(target);
@@ -6345,6 +6347,19 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
         });
     });
 }
+
+/** Leaves every request that is not a handshake to the routes after a message channel. */
+const generatedHandshakeFilter: RequestHandler = (request, _response, next) => {
+    if (isGeneratedHandshake(request)) {
+        next();
+    } else {
+        next("route");
+    }
+};
+
+const generatedUpgradeRequired: RequestHandler = (_request, response) => {
+    response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
+};
 
 function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {
     return async (request, response, next) => {

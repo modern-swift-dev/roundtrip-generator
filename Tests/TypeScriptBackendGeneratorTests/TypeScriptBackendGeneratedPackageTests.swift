@@ -3227,6 +3227,110 @@ extension TypeScriptBackendGeneratedPackageTests {
         """#)
     }
 
+    private func channel(_ name: String, _ path: String, security: ApiAuthorizationHeaderPolicy, parameters: [ApiParameter] = []) -> ApiOperation {
+        .webSocket(
+            name: name,
+            path: .relative(path),
+            security: security,
+            parameters: parameters,
+            clientMessages: [ApiChannelMessage("ping")],
+            serverMessages: [ApiChannelMessage("name", .string())],
+        )
+    }
+
+    /// Node code that sends a request over its own socket, with the `Upgrade` headers of a handshake or without.
+    private var channelClient: String { #"""
+    import net from "node:net";
+    const ask = (port, path, { handshake = false, key = "none", method = "GET" } = {}) => new Promise((resolve, reject) => {
+        const upgrade = ["Connection: Upgrade", "Upgrade: websocket", "Sec-WebSocket-Version: 13", "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ=="];
+        const socket = net.connect(port, "127.0.0.1", () => {
+            socket.write([`${method} ${path} HTTP/1.1`, "Host: x", "Authorization: any", `X-Key: ${key}`, ...(handshake ? upgrade : ["Connection: close"]), "", ""].join("\r\n"));
+        });
+        let text = "";
+        socket.setEncoding("latin1");
+        socket.on("data", (chunk) => {
+            text += chunk;
+            // The channel's first message names the operation. Its close frame would wait for an answer.
+            if (text.startsWith("HTTP/1.1 101 ") && text.includes('"}')) socket.destroy();
+        });
+        socket.on("error", reject);
+        socket.on("close", () => {
+            const [head, body] = text.split("\r\n\r\n");
+            const status = Number(head.split(" ")[1]);
+            resolve([status, status === 101 ? JSON.parse(body.slice(body.indexOf("{"), body.lastIndexOf("}") + 1)).data : body === "" ? undefined : JSON.parse(body.slice(body.indexOf('"'), body.lastIndexOf('"') + 1))]);
+        });
+    });
+    """# }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil), arguments: [false, true])
+    func `generated package serves handshakes with channels and other requests with ordinary routes`(channelsFirst: Bool) throws {
+        let id = ApiParameter.path("id", .string())
+        let channels = [
+            channel("join", "/rooms", security: .secured),
+            channel("live", "/live/{id}", security: .unsecured, parameters: [id]),
+            channel("alone", "/alone", security: .secured)
+        ]
+        let gets: [ApiOperation] = [
+            .get(name: "history", path: .relative("/rooms"), security: .unsecured, response: .string()),
+            .get(name: "stats", path: .relative("/live/stats"), security: .secured, response: .string()),
+            .get(name: "plain", path: .relative("/plain"), security: .unsecured, response: .string())
+        ]
+        let package = ApiPackage(name: "Sharing", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "Rooms", operations: channelsFirst ? channels + gets : gets + channels)])
+        ])
+        try runRuntimeTest(package: package, script: channelClient + #"""
+
+        import assert from "node:assert/strict";
+        import express from "express";
+        import { attachGeneratedWebSockets } from "./dist/generated/runtime.js";
+        import { registerGeneratedRoutes } from "./dist/generated/routes.js";
+
+        const policies = [];
+        const policy = (name, key) => ({
+            middleware: [(request, response, next) => {
+                policies.push(name);
+                return key === undefined || request.get("x-key") === key ? next() : response.status(401).json("refused");
+            }],
+            context: () => ({})
+        });
+        const channel = (name) => async () => (async function* () { yield { type: "name", data: name }; })();
+        const get = (name) => async () => name;
+        const app = express();
+        registerGeneratedRoutes(app, {
+            apiRoomsJoin: channel("join"), apiRoomsLive: channel("live"), apiRoomsAlone: channel("alone"),
+            apiRoomsHistory: get("history"), apiRoomsStats: get("stats"), apiRoomsPlain: get("plain")
+        }, undefined, { integration: { secured: policy("secured", "ok"), unsecured: policy("unsecured") } });
+        const server = app.listen(0, "127.0.0.1");
+        await new Promise((resolve) => server.once("listening", resolve));
+        attachGeneratedWebSockets(server, app);
+        const { port } = server.address();
+        const handshake = true;
+        try {
+            for (const [path, options, expected, ran] of [
+                ["/rooms", { handshake }, [401, "refused"], ["secured"]],
+                ["/rooms", { handshake, key: "ok" }, [101, "join"], ["secured"]],
+                ["/rooms", {}, [200, "history"], ["unsecured"]],
+                ["/live/stats", { handshake }, [101, "live"], ["unsecured"]],
+                ["/live/stats", {}, [401, "refused"], ["secured"]],
+                ["/live/stats", { key: "ok" }, [200, "stats"], ["secured"]],
+                // Only a `GET` can be a handshake.
+                ["/rooms", { handshake, method: "HEAD" }, [200, undefined], ["unsecured"]],
+                // Without a channel or a `GET` that matches.
+                ["/plain", { handshake }, [200, "plain"], ["unsecured"]],
+                ["/alone", { key: "ok" }, [426, undefined], []],
+                ["/live/7", {}, [426, undefined], []]
+            ]) {
+                policies.length = 0;
+                assert.deepEqual(await ask(port, path, options), expected, `${path} ${JSON.stringify(options)}`);
+                assert.deepEqual(policies, ran, `${path} ${JSON.stringify(options)}`);
+            }
+        } finally {
+            server.closeAllConnections();
+            await new Promise((resolve) => server.close(resolve));
+        }
+        """#)
+    }
+
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
     func `generated package cancels message channels whose client left before the upgrade`() throws {
         let package = ApiPackage(name: "Leaving", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [

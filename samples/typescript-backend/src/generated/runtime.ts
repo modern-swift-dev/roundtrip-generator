@@ -734,6 +734,11 @@ function destroyWhenClientLeaves(socket: Duplex): () => void {
     };
 }
 
+/** Whether `request` is the handshake of a message channel, which `attachGeneratedWebSockets` received. */
+export function isGeneratedHandshake(request: IncomingMessage): boolean {
+    return request.method === "GET" && generatedUpgrades.has(request);
+}
+
 /** The WebSocket upgrade of `request`, if `attachGeneratedWebSockets` received it. Each upgrade is taken once. */
 export function takeGeneratedUpgrade(request: IncomingMessage): GeneratedUpgrade | undefined {
     const upgrade = generatedUpgrades.get(request);

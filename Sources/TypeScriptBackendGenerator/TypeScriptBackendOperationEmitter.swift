@@ -1007,7 +1007,7 @@ extension TypeScriptBackendOperationEmitter {
     }
 
     /// Runs the operation's middleware and input decoding as for any route, then hands the handler to the runtime, which upgrades
-    /// the connection once the handler returns. A request that is not a WebSocket upgrade gets `426 Upgrade Required`.
+    /// the connection once the handler returns. A request that is not a handshake goes on to the ordinary routes.
     private func messageChannelRouteSource() -> String {
         let routeMiddleware = [
             "...(options?.integration?.\(requestPolicy.rawValue)?.middleware ?? [])",
@@ -1016,10 +1016,10 @@ extension TypeScriptBackendOperationEmitter {
         ]
         .joined(separator: ", ")
         return """
-            router.get(\(routePattern.backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
+            router.get(\(routePattern.backendStringLiteral), generatedHandshakeFilter, ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, _response: Response, next: NextFunction) => {
                 const upgrade = takeGeneratedUpgrade(request);
                 if (!upgrade) {
-                    response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
+                    next("route");
                     return;
                 }
         \(inputDecodingSource())
@@ -1038,6 +1038,13 @@ extension TypeScriptBackendOperationEmitter {
                 }
             }, \(errorMiddlewareSource()));
         """
+    }
+
+    /// Answers `426 Upgrade Required` on a channel's path. Registered last, it only gets requests that no other route serves.
+    func upgradeRequiredSource() -> String? {
+        messageChannel.map { _ in
+            "if (\(handlerVariable)) { router.get(\(routePattern.backendStringLiteral), generatedUpgradeRequired); }"
+        }
     }
 }
 
@@ -1061,12 +1068,15 @@ struct TypeScriptBackendRoutesEmitter {
         let operationIds = operations.map(\.operationIdentifier.backendStringLiteral)
         let operationIdType = operationIds.isEmpty ? "never" : "\n    | " + operationIds.joined(separator: "\n    | ")
         let fields = operations.map { $0.handlerField() }.joined(separator: "\n")
-        // Express serves a request with the first route that matches, so more specific routes come first.
         let checks = operations.map { $0.registrationCheckSource() }.joined(separator: "\n")
-        let routes = operations
-            .sorted { $1.pathSpecificity.lexicographicallyPrecedes($0.pathSpecificity) }
-            .map { $0.registrationSource() }
-            .joined(separator: "\n")
+        // Express serves a request with the first route that matches, so more specific routes come first. Channels come before
+        // all others, because they only take handshakes, which must reach them whatever `GET` matches the same path.
+        let sorted = operations.sorted { $1.pathSpecificity.lexicographicallyPrecedes($0.pathSpecificity) }
+        let routes = (
+            (sorted.filter { $0.messageChannel != nil } + sorted.filter { $0.messageChannel == nil }).map { $0.registrationSource() }
+                + sorted.compactMap { $0.upgradeRequiredSource() }
+        )
+        .joined(separator: "\n")
         let publicErrorBodies = operations.flatMap { $0.operation.publicErrors.map(\.response) }.map { response -> String in
             switch response {
                 case let .json(type): type.map { models.typeDeclaration(for: $0) } ?? "undefined"
@@ -1289,6 +1299,21 @@ struct TypeScriptBackendRoutesEmitter {
     /// The functions and constants that only some routes use. Each one comes before those that it uses.
     private var helpers: [(name: String, source: String)] {
         [
+            (name: "generatedHandshakeFilter", source: """
+            /** Leaves every request that is not a handshake to the routes after a message channel. */
+            const generatedHandshakeFilter: RequestHandler = (request, _response, next) => {
+                if (isGeneratedHandshake(request)) {
+                    next();
+                } else {
+                    next("route");
+                }
+            };
+            """),
+            (name: "generatedUpgradeRequired", source: """
+            const generatedUpgradeRequired: RequestHandler = (_request, response) => {
+                response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
+            };
+            """),
             (name: "generatedRequestContextMiddleware", source: """
             function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {
                 return async (request, response, next) => {
