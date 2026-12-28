@@ -7,53 +7,43 @@ import RoundTrip
 import RoundTripREST
 public extension ShowcaseApi {
     enum NotificationEnvelope: Codable, Sendable, Identifiable {
-        case garbage
+        /// An object of a type this version does not know, with its full JSON.
+        case garbage(GeneratedJSONValue)
         case email(SampleVisibility, Date?, EmailNotification)
         case push(SampleVisibility, Date?, PushNotification)
         public init(from decoder: Decoder) throws {
-            do {
-                let container = try decoder.container(keyedBy: CodingKeys.self)
-                let contentType = try container.decode(ObjectType.self, forKey: .contentType)
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let contentType = try ObjectType(rawValue: container.decode(String.self, forKey: .contentType)) ?? .garbage
+            switch contentType {
+            case .garbage:
+                self = try .garbage(GeneratedJSONValue(from: decoder))
+            case .email:
                 let visibility = try container.decode(SampleVisibility.self, forKey: .visibility)
                 let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
-                switch contentType {
-                case .garbage:
-                    self = .garbage
-                case .email:
-                    do {
-                        self = try .email(visibility, sentAt, NotificationEnvelope.decodeCustomType(container))
-                    }
-                    catch {
-                        self = .garbage
-                    }
-                case .push:
-                    do {
-                        self = try .push(visibility, sentAt, NotificationEnvelope.decodeCustomType(container))
-                    }
-                    catch {
-                        self = .garbage
-                    }
-                }
-            }
-            catch {
-                self = .garbage
+                    self = .email(visibility, sentAt, try NotificationEnvelope.decodeCustomType(container))
+            case .push:
+                let visibility = try container.decode(SampleVisibility.self, forKey: .visibility)
+                let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
+                    self = .push(visibility, sentAt, try NotificationEnvelope.decodeCustomType(container))
             }
         }
         /// Encoder to JSON
         public func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(objectType, forKey: .contentType)
             switch self {
-            case .garbage:
-                break
+            case let .garbage(value):
+                try value.encode(to: encoder)
             case let .email(visibility, sentAt, value):
-                try container.encode(visibility, forKey: .visibility)
-                try container.encodeIfPresent(sentAt, forKey: .sentAt)
-                    try container.encode(value, forKey: .extras)
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(objectType, forKey: .contentType)
+            try container.encode(visibility, forKey: .visibility)
+            try container.encodeIfPresent(sentAt, forKey: .sentAt)
+                try container.encode(value, forKey: .extras)
             case let .push(visibility, sentAt, value):
-                try container.encode(visibility, forKey: .visibility)
-                try container.encodeIfPresent(sentAt, forKey: .sentAt)
-                    try container.encode(value, forKey: .extras)
+                var container = encoder.container(keyedBy: CodingKeys.self)
+                try container.encode(objectType, forKey: .contentType)
+            try container.encode(visibility, forKey: .visibility)
+            try container.encodeIfPresent(sentAt, forKey: .sentAt)
+                try container.encode(value, forKey: .extras)
             }
         }
         /// Utility method that allows to decode from `extras`
@@ -66,7 +56,9 @@ public extension ShowcaseApi {
                 return value
             }
 
-            throw CocoaError(.coderInvalidValue)
+            throw DecodingError.dataCorrupted(
+                DecodingError.Context(codingPath: container.codingPath, debugDescription: "Missing object data")
+            )
         }
         /// The coding keys
         public enum CodingKeys: String, CodingKey {

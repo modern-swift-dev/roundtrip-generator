@@ -989,15 +989,15 @@ import Testing
         #expect(model.contents.contains("let container = try decoder.container(keyedBy: CodingKeys.self)"))
         #expect(model.contents.contains("let traceId = try container.decodeIfPresent(String.self, forKey: .traceId)"))
         #expect(model.contents.contains("self = .pushEvent(traceId, value, try Self.decodeCustomType(container))"))
-        #expect(model.contents.contains("self = .garbage"))
+        #expect(model.contents.contains("case garbage(GeneratedJSONValue)"))
+        #expect(model.contents.contains("self = try .garbage(GeneratedJSONValue(from: decoder))"))
+        #expect(!model.contents.contains("catch"))
         #expect(model.contents.contains("let container = try decoder.singleValueContainer()"))
         #expect(model.contents.contains("self = Self(rawValue: value) ?? .garbage"))
         #expect(model.contents.contains("case let .pushEvent(traceId, value, value1):"))
         #expect(model.contents.contains("try container.encodeIfPresent(traceId, forKey: .traceId)"))
         #expect(model.contents.contains("try container.encodeIfPresent(value, forKey: .value)"))
         #expect(model.contents.contains("try container.encode(value1, forKey: .extras)"))
-        #expect(!model.contents.contains("rawValue: GeneratedJSONValue"))
-        #expect(!model.contents.contains("init(rawValue: GeneratedJSONValue)"))
         #expect(controller.contents.contains("let body = try GeneratedBodyReader.json(AdminEventsEventEnvelope.self, from: req)"))
         #expect(service.contents.contains("func echo(_ request: AdminEventsEchoOperationRequest) async throws -> GeneratedResponse<AdminEventsEventEnvelope>"))
     }
@@ -1163,7 +1163,7 @@ import Testing
         #expect(hashableModel.contents.contains("hasher.combine(self.hasher)"))
     }
 
-    @Test func `dynamic object garbage does not require extra properties`() throws {
+    @Test func `only declared variants of a dynamic object require its extra properties`() throws {
         let payload = ApiTypeSchema.object(
             typeName: "Payload",
             properties: [
@@ -1193,6 +1193,8 @@ import Testing
         let extraDecodeRange = try #require(model.contents.range(of: "let visibility = try container.decode(String.self, forKey: .visibility)"))
 
         #expect(garbageRange.lowerBound < extraDecodeRange.lowerBound)
+        // A missing extra property is an error, not garbage.
+        #expect(!model.contents.contains("catch"))
     }
 
     @Test func `invalid package names are rejected before manifest emission`() {

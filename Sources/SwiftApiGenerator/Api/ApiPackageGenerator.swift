@@ -206,5 +206,10 @@ public struct ApiPackageGenerator {
         if package.generateApiModules, !modulesWithDefinitions.isEmpty {
             ApiPackageServiceGenerator(package: package).write(to: directory)
         }
+
+        // Dynamic objects can be declared inline at any depth, so the rendered files tell best whether one needs the type.
+        if directory.files.contains(where: { $0.contents.contains("case garbage(\(SwiftJSONValue.typeName))") }) {
+            JSONValueSupportGenerator().write(to: directory)
+        }
     }
 }

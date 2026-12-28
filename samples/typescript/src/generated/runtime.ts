@@ -534,7 +534,7 @@ export function checkJsonBoolean(value: unknown, path: string): void {
 }
 
 /** Accepts any value, for types whose JSON shape the client does not know, such as mapped types. */
-export function checkJsonAny(): void {}
+export const checkJsonAny: JsonCheck = () => {};
 
 /** Accepts an absent value, but not `null`. */
 export function checkJsonOptional(check: JsonCheck): JsonCheck {

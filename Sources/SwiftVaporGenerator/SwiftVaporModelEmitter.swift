@@ -187,19 +187,24 @@ struct SwiftVaporModelEmitter {
                 }
                 try VariableDeclSyntax("public var id: String { rawValue }")
                 if supportGarbage {
-                    try InitializerDeclSyntax("public init(from decoder: Decoder) throws") {
-                        """
-                        do {
-                            let container = try decoder.singleValueContainer()
-                            let value = try container.decode(String.self)
-                            self = Self(rawValue: value) ?? .garbage
-                        } catch {
-                            self = .garbage
-                        }
-                        """
-                    }
+                    tolerantStringEnumInitDeclaration()
                 }
             }
+        }
+    }
+
+    /// Decodes a text that no case declares to `garbage`. Any other JSON type is a decoding error.
+    private func tolerantStringEnumInitDeclaration() -> InitializerDeclSyntax {
+        SwiftGeneratedSyntax.parse("tolerant string enum init") {
+            try InitializerDeclSyntax(
+                """
+                public init(from decoder: Decoder) throws {
+                    let container = try decoder.singleValueContainer()
+                    let value = try container.decode(String.self)
+                    self = Self(rawValue: value) ?? .garbage
+                }
+                """,
+            )
         }
     }
 
@@ -240,7 +245,12 @@ struct SwiftVaporModelEmitter {
         return SwiftGeneratedSyntax.parse("dynamic object \(name)") {
             try EnumDeclSyntax("public enum \(raw: name): \(raw: conformances)") {
                 if supportGarbage {
-                    try EnumCaseDeclSyntax("case garbage")
+                    try EnumCaseDeclSyntax(
+                        """
+                        /// An object of a type this version does not know, with its full JSON.
+                        case garbage(\(raw: SwiftJSONValue.typeName))
+                        """,
+                    )
                 }
                 for objectType in objectTypes {
                     dynamicObjectCaseLine(objectType, extraProperties: extraProperties)
@@ -325,30 +335,15 @@ struct SwiftVaporModelEmitter {
             containerName: containerName,
         )
 
-        let body = """
-                let \(containerName) = try decoder.container(keyedBy: CodingKeys.self)
-                let \(contentTypeName) = try \(containerName).decode(ObjectType.self, forKey: .contentType)
-                switch \(contentTypeName) {
-        \(switchLines)
-                }
-        """
-        let bodySource = if supportGarbage {
-            """
-                    do {
-            \(body.prepad(2))
-                    } catch {
-                        self = .garbage
-                    }
-            """
-        } else {
-            body.prepad(1)
-        }
-
         return SwiftGeneratedSyntax.parse("dynamicObjectInitDeclaration") {
             try InitializerDeclSyntax(
                 """
                     public init(from decoder: Decoder) throws {
-                \(raw: bodySource)
+                        let \(raw: containerName) = try decoder.container(keyedBy: CodingKeys.self)
+                        let \(raw: contentTypeName) = try \(raw: containerName).decode(ObjectType.self, forKey: .contentType)
+                        switch \(raw: contentTypeName) {
+                \(raw: switchLines)
+                        }
                     }
                 """,
             )
@@ -366,7 +361,7 @@ struct SwiftVaporModelEmitter {
         var lines = supportGarbage ? [
             """
                     case .garbage:
-                        self = .garbage
+                        self = try .garbage(\(SwiftJSONValue.typeName)(from: decoder))
             """
         ] : []
         lines.append(contentsOf: objectTypes.map { objectType in
@@ -384,17 +379,6 @@ struct SwiftVaporModelEmitter {
                 : "try Self.decodeCustomType(\(containerName))"
             let arguments = (extraBindings.map(\.localName) + [decodedObjectArgument]).joined(separator: ", ")
             let extraDecodeBlock = extraDecodes.isEmpty ? "" : "\n\(extraDecodes)"
-            if supportGarbage {
-                let garbageExtraDecodeBlock = extraDecodes.isEmpty ? "" : "\n\(extraDecodes.prepad(1))"
-                return """
-                        case .\(caseName):
-                            do {\(garbageExtraDecodeBlock)
-                                self = .\(caseName)(\(arguments))
-                            } catch {
-                                self = .garbage
-                            }
-                """
-            }
             return """
                     case .\(caseName):\(extraDecodeBlock)
                         self = .\(caseName)(\(arguments))
@@ -420,8 +404,8 @@ struct SwiftVaporModelEmitter {
         )
         var switchLines = supportGarbage ? [
             """
-                    case .garbage:
-                        break
+                    case let .garbage(\(payloadName)):
+                        try \(payloadName).encode(to: encoder)
             """
         ] : []
         switchLines.append(contentsOf: objectTypes.map { objectType in
@@ -440,6 +424,8 @@ struct SwiftVaporModelEmitter {
             let encodes = ([extraEncodes, valueEncode].filter { !$0.isEmpty }).joined(separator: "\n")
             return """
                     case let .\(caseName)(\(patternValues)):
+                            var \(containerName) = encoder.container(keyedBy: CodingKeys.self)
+                            try \(containerName).encode(objectType, forKey: .contentType)
             \(encodes)
             """
         })
@@ -448,8 +434,6 @@ struct SwiftVaporModelEmitter {
             try FunctionDeclSyntax(
                 """
                     public func encode(to encoder: Encoder) throws {
-                        var \(raw: containerName) = encoder.container(keyedBy: CodingKeys.self)
-                        try \(raw: containerName).encode(objectType, forKey: .contentType)
                         switch self {
                 \(raw: switchLines.joined(separator: "\n"))
                         }
@@ -562,17 +546,7 @@ struct SwiftVaporModelEmitter {
                 }
                 try VariableDeclSyntax("public var id: String { rawValue }")
                 if supportGarbage {
-                    try InitializerDeclSyntax("public init(from decoder: Decoder) throws") {
-                        """
-                        do {
-                            let container = try decoder.singleValueContainer()
-                            let value = try container.decode(String.self)
-                            self = Self(rawValue: value) ?? .garbage
-                        } catch {
-                            self = .garbage
-                        }
-                        """
-                    }
+                    tolerantStringEnumInitDeclaration()
                 }
             }
         }
@@ -649,8 +623,8 @@ struct SwiftVaporModelEmitter {
     ) -> FunctionDeclSyntax {
         var lines = supportGarbage ? [
             """
-                    case (.garbage, .garbage):
-                        return true
+                    case let (.garbage(lhsPayload), .garbage(rhsPayload)):
+                        return lhsPayload == rhsPayload
             """
         ] : []
         lines.append(contentsOf: objectTypes.map { objectType in
@@ -690,8 +664,9 @@ struct SwiftVaporModelEmitter {
     ) -> FunctionDeclSyntax {
         var lines = supportGarbage ? [
             """
-                    case .garbage:
+                    case let .garbage(valuePayload):
                         hasher.combine(ObjectType.garbage)
+                        hasher.combine(valuePayload)
             """
         ] : []
         lines.append(contentsOf: objectTypes.map { objectType in

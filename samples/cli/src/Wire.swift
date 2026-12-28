@@ -74,7 +74,6 @@ private extension ApiService {
             objectTypePropertyName: "kind",
             objectDataPropertyName: "size",
             objectTypes: [("circle", "circle", circle.asRef)],
-            supportGarbage: false,
             extraProperties: [created],
         )
         let blobs = ApiTypeSchema.array(.binary)

@@ -805,27 +805,17 @@ struct KotlinSpringBootModelEmitter {
                                         "?: throw SerializationException(\"\(reference) can only be decoded from JSON\")"
                                     }
                                     "val element = jsonDecoder.decodeJsonElement()"
-                                    if supportGarbage {
-                                        "return runCatching {"
-                                        Indentation {
-                                            "val objectType = element.jsonObject[\(objectTypePropertyName.kotlinSpringBootStringLiteral)]?.jsonPrimitive?.contentOrNull"
-                                            "when (objectType) {"
-                                            Indentation {
-                                                NodeList(serializerDecodeCases.map { "\($0)" as any Node })
-                                                unknownObjectTypeCase
-                                            }
-                                            "}"
-                                        }
-                                        "}.getOrElse { Garbage(element) }"
-                                    } else {
-                                        "val objectType = element.jsonObject[\(objectTypePropertyName.kotlinSpringBootStringLiteral)]?.jsonPrimitive?.contentOrNull"
-                                        "return when (objectType) {"
-                                        Indentation {
-                                            NodeList(serializerDecodeCases.map { "\($0)" as any Node })
-                                            unknownObjectTypeCase
-                                        }
-                                        "}"
+                                    // Only a text that no case declares is garbage. Anything else that does not fit is a decoding error.
+                                    "val objectType = ((element as? JsonObject)?.get(\(objectTypePropertyName.kotlinSpringBootStringLiteral)) as? JsonPrimitive)?.takeIf { it.isString }?.content"
+                                    Indentation {
+                                        "?: throw SerializationException(\"\(typeName.kotlinSpringBootTypeName) must be an object with a text discriminator\")"
                                     }
+                                    "return when (objectType) {"
+                                    Indentation {
+                                        NodeList(serializerDecodeCases.map { "\($0)" as any Node })
+                                        unknownObjectTypeCase
+                                    }
+                                    "}"
                                 }
                                 "}"
                                 NewLine()
@@ -1083,11 +1073,9 @@ struct KotlinSpringBootModelEmitter {
                             "kotlinx.serialization.json.JsonEncoder",
                             "kotlinx.serialization.json.JsonObject",
                             "kotlinx.serialization.json.JsonPrimitive",
-                            "kotlinx.serialization.json.contentOrNull",
                             "kotlinx.serialization.json.decodeFromJsonElement",
                             "kotlinx.serialization.json.encodeToJsonElement",
-                            "kotlinx.serialization.json.jsonObject",
-                            "kotlinx.serialization.json.jsonPrimitive"
+                            "kotlinx.serialization.json.jsonObject"
                         ]
                         : []
                 return

@@ -1,5 +1,6 @@
 package com.example.wire
 
+import com.example.api.ApiError
 import com.example.api.ApiKeyProvider
 import com.example.api.BaseUrlProvider
 import com.example.api.LocalizedData
@@ -24,6 +25,7 @@ import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
 
@@ -81,6 +83,32 @@ class JsonBodiesTest {
             """{"created_at":"a","size":{"radius":1.5},"kind":"circle"}""",
             NamedShape.Circle(createdAt = "a", payload = CircleSize(1.5)),
         ) { namedShape(it).value }
+    }
+
+    @Test
+    fun anUnknownVariantIsEchoedUnchanged() {
+        val json =
+            """{"size":{"sides":[3,null,9007199254740993,{"a":true}]},"kind":"polygon","CamelKey":"x","snake_key":null}"""
+        assertEchoes<NamedShape>(json, NamedShape.Garbage(Json.parseToJsonElement(json))) { namedShape(it).value }
+    }
+
+    @Test
+    fun aMalformedVariantIsADecodingError() {
+        for (json in listOf(
+            """{"kind":"circle","created_at":"a","size":{"radius":"x"}}""",
+            """{"kind":"circle","created_at":"a"}""",
+            """{"kind":"circle","size":{"radius":1.5}}""",
+            """{"created_at":"a"}""",
+            """{"kind":5}""",
+            "[]",
+            "5",
+        )) {
+            // The server echoes the body, so any JSON can be sent as an unknown variant.
+            val shape = NamedShape.Garbage(Json.parseToJsonElement(json))
+            assertThrows(json, ApiError.Decoding::class.java) {
+                runBlocking { service.namedShape(shape) }
+            }
+        }
     }
 
     @Test

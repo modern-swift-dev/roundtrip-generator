@@ -830,6 +830,23 @@ private func validate(operation: ApiOperation) throws {
         #expect(!file.contents.contains("import os"))
     }
 
+    @Test(arguments: [true, false])
+    func `the JSON value type is generated only for dynamic objects that keep unknown variants`(supportGarbage: Bool) throws {
+        let payload = ApiTypeSchema.object(typeName: "Payload", properties: [.string("value")])
+        let dynamicObject = ApiTypeSchema.dynamicObject(
+            typeName: "Event",
+            objectTypes: [(objectTypeName: "payload", objectTypeRawName: "payload", objectType: payload)],
+            supportGarbage: supportGarbage,
+        )
+        let package = ApiPackage(
+            name: "TestApi", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [], referencedModules: [],
+            references: [dynamicObject], commonReferences: [], imports: [],
+        )
+
+        let names = try ApiPackageGenerator(package: package).generatedFiles().map(\.relativePath)
+        #expect(names.contains("GeneratedJSONValue.generated.swift") == supportGarbage)
+    }
+
     @Test func `dynamic object validator rejects duplicate nested type declarations`() {
         let firstPayload = ApiTypeSchema.object(typeName: "Payload", properties: [
             .string("value")

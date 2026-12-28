@@ -116,6 +116,37 @@ class JsonBodiesHttpTest {
     }
 
     @Test
+    fun anUnknownVariantIsEchoedUnchanged() {
+        assertEchoes(
+            "named-shape",
+            """{"size":{"sides":[3,null,1.5,9007199254740993,{"a":true}]},"kind":"polygon","CamelKey":"x","snake_key":null}""",
+        )
+    }
+
+    @ParameterizedTest
+    @CsvSource(
+        delimiter = ' ',
+        quoteCharacter = '~',
+        value = [
+            """{"kind":"circle","created_at":"a","size":{"radius":"x"}}""",
+            """{"kind":"circle","created_at":"a","size":{}}""",
+            """{"kind":"circle","created_at":"a"}""",
+            """{"kind":"circle","size":{"radius":1.5}}""",
+            """{"created_at":"a"}""",
+            """{"kind":5}""",
+            """{"kind":null}""",
+            "[]",
+            "5",
+            "\"circle\"",
+            "null",
+        ],
+    )
+    fun aMalformedVariantAnswers400(body: String) {
+        assertEquals(400, post("named-shape", body).statusCode())
+        assertEquals(null, received)
+    }
+
+    @Test
     fun binaryDataIsBase64Everywhere() {
         assertEchoes("binary/nullable-map", """{"a":"AQID","b":null}""")
         assertEchoes("binary/lists", """{"a":["AQID",""],"b":[]}""")

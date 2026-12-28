@@ -18,11 +18,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.time.Instant
 
 // Generated code. Modify at your own risk.
@@ -85,14 +83,13 @@ sealed class NotificationEnvelope : Identifiable<String> {
             val jsonDecoder = decoder as? JsonDecoder
                 ?: throw SerializationException("NotificationEnvelope can only be decoded from JSON")
             val element = jsonDecoder.decodeJsonElement()
-            return runCatching {
-                val objectType = element.jsonObject["channel"]?.jsonPrimitive?.contentOrNull
-                when (objectType) {
-                    "email" -> jsonDecoder.json.decodeFromJsonElement(Email.serializer(), element.withoutObjectType())
-                    "push" -> jsonDecoder.json.decodeFromJsonElement(Push.serializer(), element.withoutObjectType())
-                    else -> Garbage(element)
-                }
-            }.getOrElse { Garbage(element) }
+            val objectType = ((element as? JsonObject)?.get("channel") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SerializationException("NotificationEnvelope must be an object with a text discriminator")
+            return when (objectType) {
+                "email" -> jsonDecoder.json.decodeFromJsonElement(Email.serializer(), element.withoutObjectType())
+                "push" -> jsonDecoder.json.decodeFromJsonElement(Push.serializer(), element.withoutObjectType())
+                else -> Garbage(element)
+            }
         }
 
         override fun serialize(encoder: Encoder, value: NotificationEnvelope) {

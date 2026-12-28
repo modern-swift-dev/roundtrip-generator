@@ -59,7 +59,7 @@ public struct TypeScriptApiPackageGenerator {
         if options.generateRuntime {
             files.append(sourceFile(name: "runtime.ts", contents: runtime))
         }
-        let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: options, checkedTypeIDs: eventDataTypeIDs()).source()
+        let models = TypeScriptModelEmitter(dataTypes: dataTypes, options: options, checkedTypeIDs: checkedTypeIDs(in: dataTypes)).source()
         files.append(sourceFile(name: "models.ts", contents: models))
         let operations = TypeScriptOperationFileEmitter(package: package, options: options).source()
         files.append(sourceFile(name: "operations.ts", contents: operations))
@@ -353,13 +353,21 @@ public struct TypeScriptApiPackageGenerator {
         }
     }
 
-    /// The declared types reachable from event data and server message data, which get strict structural checks.
-    private func eventDataTypeIDs() -> Set<UUID> {
+    /// The declared types reachable from event data, server message data and dynamic objects, which get strict structural
+    /// checks.
+    private func checkedTypeIDs(in dataTypes: [ApiTypeSchema]) -> Set<UUID> {
         let eventDataTypes = allOperations().flatMap { operation in
             (operation.response.eventStream?.events.compactMap(\.dataType) ?? [])
                 + (operation.response.messageChannel?.serverMessages.compactMap(\.dataType) ?? [])
         }
-        return Set(allGeneratedDataTypes(from: eventDataTypes).compactMap(\.declaredTypeScriptTypeID))
+        let dynamicObjects = dataTypes.filter {
+            if case .dynamicObject = $0 {
+                true
+            } else {
+                false
+            }
+        }
+        return Set(allGeneratedDataTypes(from: eventDataTypes + dynamicObjects).compactMap(\.declaredTypeScriptTypeID))
     }
 
     private func allGeneratedDataTypes(from roots: [ApiTypeSchema]) -> [ApiTypeSchema] {

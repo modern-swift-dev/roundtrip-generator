@@ -29,7 +29,7 @@ struct TypeScriptModelEmitter {
     let dataTypes: [ApiTypeSchema]
     let options: TypeScriptGeneratorOptions
     let destination: Destination
-    /// The declared types used as event data, which get a strict structural check.
+    /// The declared types that get a strict structural check: event data and dynamic objects.
     let checkedTypeIDs: Set<UUID>
 
     init(
@@ -214,8 +214,15 @@ struct TypeScriptModelEmitter {
             """
         }
         .joined(separator: "\n")
+        // A declared case whose payload or extra properties do not fit is an error, not garbage.
+        let check = options.mapping(for: typeName) == nil ? "check\(name)(value, \(name.tsStringLiteral));" : ""
         let unknownCase = supportGarbage
-            ? "return { objectType: \"__garbage__\", rawValue: value };"
+            ? """
+            if (typeof objectType !== "string") {
+                throw new Error("\(name) has no text discriminator");
+            }
+            return { objectType: "__garbage__", rawValue: value };
+            """
             : "throw new Error(`Unknown \(name) discriminator: ${String(objectType)}`);"
 
         let encoderCases = objectTypes.map { objectType in
@@ -239,12 +246,13 @@ struct TypeScriptModelEmitter {
             | \(typeUnion);
 
         export function decode\(name)(value: unknown): \(name) {
+        \(check.prepad())
             const object = (value ?? {}) as Record<string, unknown>;
             const objectType = object[\(objectTypePropertyName.tsStringLiteral)];
             switch (objectType) {
         \(decoderCases.prepad())
                 default:
-                    \(unknownCase)
+        \(unknownCase.prepad(3))
             }
         }
 
@@ -260,7 +268,7 @@ struct TypeScriptModelEmitter {
         """
     }
 
-    /// A check function for an object type used as event data; enums are checked inline by JSON kind.
+    /// A check function for an object type in `checkedTypeIDs`; enums are checked inline by JSON kind.
     private func checkDeclaration(for dataType: ApiTypeSchema) -> String? {
         guard let uuid = dataType.declaredTypeScriptTypeID, checkedTypeIDs.contains(uuid) else {
             return nil

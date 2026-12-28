@@ -46,9 +46,11 @@ import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondText
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotEquals
 
 /** Compares the JSON of whole bodies. The server answers every request with the body it received. */
@@ -72,6 +74,32 @@ class JsonBodiesTest {
                 """{"created_at":"a","size":{"radius":1.5},"kind":"circle"}""",
                 NamedShape.Circle(createdAt = "a", payload = CircleSize(1.5)),
             ) { namedShape(NamedShapeOperation.Request(it)).value }
+        }
+
+    @Test
+    fun anUnknownVariantIsEchoedUnchanged() =
+        withClient {
+            val json = """{"size":{"sides":[3,null,1.5,9007199254740993,{"a":true}]},"kind":"polygon","CamelKey":"x","snake_key":null}"""
+            assertEchoes<NamedShape>(json, NamedShape.Garbage(Json.parseToJsonElement(json))) { namedShape(NamedShapeOperation.Request(it)).value }
+        }
+
+    @Test
+    fun aMalformedVariantIsADecodingError() =
+        withClient {
+            for (json in listOf(
+                """{"kind":"circle","created_at":"a","size":{"radius":"x"}}""",
+                """{"kind":"circle","created_at":"a"}""",
+                """{"kind":"circle","size":{"radius":1.5}}""",
+                """{"created_at":"a"}""",
+                """{"kind":5}""",
+                "[]",
+                "5",
+            )) {
+                // The server echoes the body, so any JSON can be sent as an unknown variant.
+                assertFailsWith<SerializationException>(json) {
+                    service.namedShape(NamedShapeOperation.Request(NamedShape.Garbage(Json.parseToJsonElement(json))))
+                }
+            }
         }
 
     @Test

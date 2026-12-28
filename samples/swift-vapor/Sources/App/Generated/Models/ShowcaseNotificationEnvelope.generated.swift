@@ -3,48 +3,39 @@ import Foundation
 import Vapor
 
 public enum ShowcaseNotificationEnvelope: Codable, Sendable, Identifiable, Equatable, Hashable {
-    case garbage
+    /// An object of a type this version does not know, with its full JSON.
+    case garbage(GeneratedJSONValue)
     case email(ShowcaseSampleVisibility, Date?, ShowcaseEmailNotification)
     case push(ShowcaseSampleVisibility, Date?, ShowcasePushNotification)
         public init(from decoder: Decoder) throws {
-            do {
-                    let container = try decoder.container(keyedBy: CodingKeys.self)
-                    let contentType = try container.decode(ObjectType.self, forKey: .contentType)
-                    switch contentType {
-                    case .garbage:
-                        self = .garbage
-                    case .email:
-                        do {
-                            let visibility = try container.decode(ShowcaseSampleVisibility.self, forKey: .visibility)
-                            let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
-                            self = .email(visibility, sentAt, try Self.decodeCustomType(container))
-                        } catch {
-                            self = .garbage
-                        }
-                    case .push:
-                        do {
-                            let visibility = try container.decode(ShowcaseSampleVisibility.self, forKey: .visibility)
-                            let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
-                            self = .push(visibility, sentAt, try Self.decodeCustomType(container))
-                        } catch {
-                            self = .garbage
-                        }
-                    }
-            } catch {
-                self = .garbage
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            let contentType = try container.decode(ObjectType.self, forKey: .contentType)
+            switch contentType {
+            case .garbage:
+                self = try .garbage(GeneratedJSONValue(from: decoder))
+            case .email:
+                let visibility = try container.decode(ShowcaseSampleVisibility.self, forKey: .visibility)
+                let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
+                self = .email(visibility, sentAt, try Self.decodeCustomType(container))
+            case .push:
+                let visibility = try container.decode(ShowcaseSampleVisibility.self, forKey: .visibility)
+                let sentAt = try container.decodeIfPresent(Date.self, forKey: .sentAt)
+                self = .push(visibility, sentAt, try Self.decodeCustomType(container))
             }
         }
         public func encode(to encoder: Encoder) throws {
-            var container = encoder.container(keyedBy: CodingKeys.self)
-            try container.encode(objectType, forKey: .contentType)
             switch self {
-            case .garbage:
-                break
+            case let .garbage(value):
+                try value.encode(to: encoder)
             case let .email(visibility, sentAt, value):
+                    var container = encoder.container(keyedBy: CodingKeys.self)
+                    try container.encode(objectType, forKey: .contentType)
                     try container.encode(visibility, forKey: .visibility)
                     try container.encodeIfPresent(sentAt, forKey: .sentAt)
                     try container.encode(value, forKey: .extras)
             case let .push(visibility, sentAt, value):
+                    var container = encoder.container(keyedBy: CodingKeys.self)
+                    try container.encode(objectType, forKey: .contentType)
                     try container.encode(visibility, forKey: .visibility)
                     try container.encodeIfPresent(sentAt, forKey: .sentAt)
                     try container.encode(value, forKey: .extras)
@@ -78,13 +69,9 @@ public enum ShowcaseNotificationEnvelope: Codable, Sendable, Identifiable, Equat
             rawValue
         }
         public init(from decoder: Decoder) throws {
-            do {
-                let container = try decoder.singleValueContainer()
-                let value = try container.decode(String.self)
-                self = Self(rawValue: value) ?? .garbage
-            } catch {
-                self = .garbage
-            }
+            let container = try decoder.singleValueContainer()
+            let value = try container.decode(String.self)
+            self = Self(rawValue: value) ?? .garbage
         }
     }
         public var objectType: ObjectType {
@@ -109,8 +96,8 @@ public enum ShowcaseNotificationEnvelope: Codable, Sendable, Identifiable, Equat
         }
         public static func == (lhs: Self, rhs: Self) -> Bool {
             switch (lhs, rhs) {
-            case (.garbage, .garbage):
-                return true
+            case let (.garbage(lhsPayload), .garbage(rhsPayload)):
+                return lhsPayload == rhsPayload
             case let (.email(lhsExtra0, lhsExtra1, lhsPayload), .email(rhsExtra0, rhsExtra1, rhsPayload)):
                 return lhsExtra0 == rhsExtra0 && lhsExtra1 == rhsExtra1 && lhsPayload == rhsPayload
             case let (.push(lhsExtra0, lhsExtra1, lhsPayload), .push(rhsExtra0, rhsExtra1, rhsPayload)):
@@ -121,8 +108,9 @@ public enum ShowcaseNotificationEnvelope: Codable, Sendable, Identifiable, Equat
         }
         public func hash(into hasher: inout Hasher) {
             switch self {
-            case .garbage:
+            case let .garbage(valuePayload):
                 hasher.combine(ObjectType.garbage)
+                hasher.combine(valuePayload)
             case let .email(valueExtra0, valueExtra1, valuePayload):
                 hasher.combine(ObjectType.email)
                 hasher.combine(valueExtra0)

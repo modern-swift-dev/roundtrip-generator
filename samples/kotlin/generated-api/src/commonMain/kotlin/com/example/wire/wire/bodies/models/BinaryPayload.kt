@@ -22,11 +22,9 @@ import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -102,7 +100,8 @@ sealed class BinaryPayload {
             val jsonDecoder = decoder as? JsonDecoder
                 ?: throw SerializationException("BinaryPayload can only be decoded from JSON")
             val element = jsonDecoder.decodeJsonElement()
-            val objectType = element.jsonObject["kind"]?.jsonPrimitive?.contentOrNull
+            val objectType = ((element as? JsonObject)?.get("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SerializationException("BinaryPayload must be an object with a text discriminator")
             return when (objectType) {
                 "one" -> jsonDecoder.json.decodeFromJsonElement(One.serializer(), element.withoutObjectType())
                 "many" -> jsonDecoder.json.decodeFromJsonElement(Many.serializer(), element.withoutObjectType())

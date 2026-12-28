@@ -180,7 +180,7 @@ struct ApiTypeSchemaGenerator {
                 let enumDeclaration = SwiftGeneratedSyntax.parse("data type \(swiftTypeName)") {
                     try EnumDeclSyntax("\(raw: visibilityPrefix)enum \(raw: swiftTypeName): \(raw: conformances.joined(separator: ", "))") {
                         if garbage {
-                            try EnumCaseDeclSyntax("case garbage")
+                            Self.dynamicObjectGarbageCaseDeclaration(typeName: swiftTypeName)
                         }
 
                         for objectType in objectTypes {
@@ -425,6 +425,17 @@ struct ApiTypeSchemaGenerator {
         }
     }
 
+    private static func dynamicObjectGarbageCaseDeclaration(typeName: String) -> EnumCaseDeclSyntax {
+        SwiftGeneratedSyntax.parse("data type \(typeName) garbage case") {
+            try EnumCaseDeclSyntax(
+                """
+                /// An object of a type this version does not know, with its full JSON.
+                case garbage(\(raw: SwiftJSONValue.typeName))
+                """,
+            )
+        }
+    }
+
     private static func swiftTypeDeclaration(for property: ApiModelProperty) -> String {
         let declaration = ApiTypeSchemaGenerator(dataType: property.dataType).swiftTypeDeclaration
         return property.required ? declaration : "\(declaration)?"
@@ -458,7 +469,9 @@ struct ApiTypeSchemaGenerator {
                         return value
                     }
 
-                    throw CocoaError(.coderInvalidValue)
+                    throw DecodingError.dataCorrupted(
+                        DecodingError.Context(codingPath: container.codingPath, debugDescription: "Missing object data")
+                    )
                 }
                 """,
             )
@@ -533,7 +546,7 @@ struct ApiTypeSchemaGenerator {
             extraProperties: extraProperties,
             reservedNames: Set([payloadVariableName, containerVariableName]),
         )
-        let garbageCase = garbage ? "case .garbage: break\n" : ""
+        let garbageCase = garbage ? "case let .garbage(\(payloadVariableName)): try \(payloadVariableName).encode(to: encoder)\n" : ""
         let objectTypeCases = objectTypes.map { objectType in
             let caseName = objectType.objectTypeName.swiftEnumValueDeclaration
             let associatedValues = extraBindings.map(\.localName).joined(separator: ", ")
@@ -552,6 +565,8 @@ struct ApiTypeSchemaGenerator {
 
             return """
             case let .\(caseName)(\(patternValues)):
+                var \(containerVariableName) = encoder.container(keyedBy: CodingKeys.self)
+                try \(containerVariableName).encode(objectType, forKey: .contentType)
             \(extraEncodes)
                 \(valueEncode)
             """
@@ -562,8 +577,6 @@ struct ApiTypeSchemaGenerator {
                 """
                 /// Encoder to JSON
                 public func encode(to encoder: Encoder) throws {
-                    var \(raw: containerVariableName) = encoder.container(keyedBy: CodingKeys.self)
-                    try \(raw: containerVariableName).encode(objectType, forKey: .contentType)
                     switch self {
                     \(raw: garbageCase)\(raw: objectTypeCases)
                     }
@@ -639,65 +652,36 @@ struct ApiTypeSchemaGenerator {
             }
             return "let \(binding.localName) = try \(containerVariableName).decodeIfPresent(\(typeName).self, forKey: .\(binding.property.propertyName))"
         }.joined(separator: "\n")
-        let garbageCase = garbage ? "case .garbage: self = .garbage\n" : ""
+        // Only a text that no case declares is garbage. Anything else that does not fit is a decoding error.
+        let contentType = garbage
+            ? "try ObjectType(rawValue: \(containerVariableName).decode(String.self, forKey: .contentType)) ?? .garbage"
+            : "try \(containerVariableName).decode(ObjectType.self, forKey: .contentType)"
+        let garbageCase = garbage ? "case .garbage: self = try .garbage(\(SwiftJSONValue.typeName)(from: decoder))\n" : ""
         let objectTypeCases = objectTypes.map { objectType -> String in
             let caseName = objectType.objectTypeName.swiftEnumValueDeclaration
-            let extraArguments = extraBindings.map(\.localName)
             let decodedObjectArgument = if objectDataPropertyName == "__self__" {
-                garbage ? ".init(from: decoder)" : "try .init(from: decoder)"
+                "try .init(from: decoder)"
             } else {
-                garbage ? "\(context).decodeCustomType(\(containerVariableName))" : "try \(context).decodeCustomType(\(containerVariableName))"
+                "try \(context).decodeCustomType(\(containerVariableName))"
             }
-            let arguments = (extraArguments + [decodedObjectArgument]).joined(separator: ", ")
-
-            if garbage {
-                return """
-                case .\(caseName):
-                    do {
-                        self = try .\(caseName)(\(arguments))
-                    }
-                    catch {
-                        self = .garbage
-                    }
-                """
-            }
+            let arguments = (extraBindings.map(\.localName) + [decodedObjectArgument]).joined(separator: ", ")
 
             return """
             case .\(caseName):
+            \(extraDecodes)
                 self = .\(caseName)(\(arguments))
             """
         }.joined(separator: "\n")
-
-        let bodySource = if garbage {
-            """
-            do {
-                let \(containerVariableName) = try decoder.container(keyedBy: CodingKeys.self)
-                let contentType = try \(containerVariableName).decode(ObjectType.self, forKey: .contentType)
-            \(extraDecodes)
-                switch contentType {
-                \(garbageCase)\(objectTypeCases)
-                }
-            }
-            catch {
-                self = .garbage
-            }
-            """
-        } else {
-            """
-            let \(containerVariableName) = try decoder.container(keyedBy: CodingKeys.self)
-            let contentType = try \(containerVariableName).decode(ObjectType.self, forKey: .contentType)
-            \(extraDecodes)
-            switch contentType {
-            \(objectTypeCases)
-            }
-            """
-        }
 
         return SwiftGeneratedSyntax.parse("data type \(context) init") {
             try InitializerDeclSyntax(
                 """
                 public init(from decoder: Decoder) throws {
-                \(raw: bodySource)
+                    let \(raw: containerVariableName) = try decoder.container(keyedBy: CodingKeys.self)
+                    let contentType = \(raw: contentType)
+                    switch contentType {
+                    \(raw: garbageCase)\(raw: objectTypeCases)
+                    }
                 }
                 """,
             )

@@ -649,6 +649,7 @@ sentAt?: Date | null; }
     | { objectType: "__garbage__"; rawValue: unknown };
 
 export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope {
+    checkNotificationEnvelope(value, "NotificationEnvelope");
     const object = (value ?? {}) as Record<string, unknown>;
     const objectType = object["channel"];
     switch (objectType) {
@@ -669,6 +670,9 @@ export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope
             sentAt: object["sent_at"] == null ? null : runtime.decodeDate(object["sent_at"]),
         };
         default:
+            if (typeof objectType !== "string") {
+                throw new Error("NotificationEnvelope has no text discriminator");
+            }
             return { objectType: "__garbage__", rawValue: value };
     }
 }

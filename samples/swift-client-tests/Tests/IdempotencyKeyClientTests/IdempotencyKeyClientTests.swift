@@ -53,7 +53,7 @@ private func withRecordingServer(_ body: (RestClient) async throws -> Void) asyn
         }
         app.post("showcase", "notifications") { request async -> Response in
             await receivedKeys.record(request.headers.first(name: "Idempotency-Key"))
-            return jsonResponse(#"{"channel":"email","payload":{"id":"\#(UUID())","subject":"Hi","body":"Body","recipients":[]}}"#)
+            return jsonResponse(#"{"channel":"email","visibility":"public","payload":{"id":"\#(UUID())","subject":"Hi","body":"Body","recipients":[]}}"#)
         }
         try await app.server.start(address: .hostname("127.0.0.1", port: 0))
         let port = try #require(app.http.server.shared.localAddress?.port)

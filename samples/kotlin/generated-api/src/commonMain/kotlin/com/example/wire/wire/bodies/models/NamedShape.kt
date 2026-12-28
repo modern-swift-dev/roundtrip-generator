@@ -19,11 +19,9 @@ import kotlinx.serialization.json.JsonEncoder
 import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.encodeToJsonElement
 import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName
 
@@ -41,6 +39,11 @@ sealed class NamedShape {
         val createdAt: String,
         @SerialName("size")
         val payload: CircleSize,
+    ) : NamedShape()
+
+    @Serializable
+    data class Garbage(
+        val raw: JsonElement? = null,
     ) : NamedShape()
 
 
@@ -65,10 +68,11 @@ sealed class NamedShape {
             val jsonDecoder = decoder as? JsonDecoder
                 ?: throw SerializationException("NamedShape can only be decoded from JSON")
             val element = jsonDecoder.decodeJsonElement()
-            val objectType = element.jsonObject["kind"]?.jsonPrimitive?.contentOrNull
+            val objectType = ((element as? JsonObject)?.get("kind") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                ?: throw SerializationException("NamedShape must be an object with a text discriminator")
             return when (objectType) {
                 "circle" -> jsonDecoder.json.decodeFromJsonElement(Circle.serializer(), element.withoutObjectType())
-                else -> throw SerializationException("Unknown NamedShape discriminator: $objectType")
+                else -> Garbage(element)
             }
         }
 
@@ -77,6 +81,7 @@ sealed class NamedShape {
                 ?: throw SerializationException("NamedShape can only be encoded to JSON")
             when (value) {
                 is Circle -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(Circle.serializer(), value).withObjectType("circle"))
+                is Garbage -> jsonEncoder.encodeJsonElement(value.raw ?: JsonObject(emptyMap()))
             }
         }
     }

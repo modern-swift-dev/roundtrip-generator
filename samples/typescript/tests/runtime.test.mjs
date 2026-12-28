@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { decodePatchedProject, encodePatchedProject } from "../dist/generated/models.js";
+import { decodeNotificationEnvelope, decodePatchedProject, encodeNotificationEnvelope, encodePatchedProject } from "../dist/generated/models.js";
 import { arrayBufferToBase64, base64ToArrayBuffer } from "../dist/generated/runtime.js";
 
 test("base64 encoding preserves padding and bytes across chunk boundaries", () => {
@@ -577,6 +577,32 @@ test("objects with unknown fields and unknown enum values decode", () => {
     assert.equal("archived_by" in project, false);
 });
 
+test("an unknown variant keeps its full JSON and encodes back unchanged", () => {
+    const json = { channel: "fax", payload: { list: [null, true, 1.5], snake_key: {} }, CamelKey: "a" };
+    const envelope = decodeNotificationEnvelope(structuredClone(json));
+    assert.equal(envelope.objectType, "__garbage__");
+    assert.deepEqual(encodeNotificationEnvelope(envelope), json);
+});
+
+test("a malformed variant is a decoding error", () => {
+    const payload = { id: "e1", subject: "Hi", body: "Body", recipients: [] };
+    assert.equal(decodeNotificationEnvelope({ channel: "email", visibility: "public", payload }).objectType, "email");
+    for (const json of [
+        { channel: "email", visibility: "public", payload: { ...payload, subject: 5 } },
+        { channel: "email", visibility: "public", payload: {} },
+        { channel: "email", visibility: "public" },
+        { channel: "email", payload },
+        { payload },
+        { channel: 5 },
+        [1],
+        5,
+        "email",
+        null,
+    ]) {
+        assert.throws(() => decodeNotificationEnvelope(json), Error, JSON.stringify(json));
+    }
+});
+
 const { TenantProjectApiService, ShowcaseSampleModelsApiService } = await import("../dist/generated/operations.js");
 
 async function withRecordingServer(responseBody, run) {
@@ -611,7 +637,7 @@ test("idempotency key is sent and a retry sends the same key", async () => {
 });
 
 test("optional idempotency key is omitted when not given", async () => {
-    const envelope = '{"channel":"email","payload":{"id":"e1","subject":"Hi","body":"Body","recipients":[]}}';
+    const envelope = '{"channel":"email","visibility":"public","payload":{"id":"e1","subject":"Hi","body":"Body","recipients":[]}}';
     const receivedKeys = await withRecordingServer(envelope, async (client) => {
         const body = { objectType: "email", payload: { id: "e1", subject: "Hi", body: "Body", recipients: [] }, visibility: "public" };
         await new ShowcaseSampleModelsApiService(client).createNotification({ body });
