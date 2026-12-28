@@ -29,7 +29,7 @@ struct KotlinSpringBootMessageChannelTests {
     private func package(chat: ApiOperation) -> ApiPackage {
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         return ApiPackage(name: "Channels", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Rooms", operations: [status, chat])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Rooms", operations: [status, chat], references: [draft, note])])
         ])
     }
 

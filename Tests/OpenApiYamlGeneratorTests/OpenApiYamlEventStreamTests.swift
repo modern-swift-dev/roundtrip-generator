@@ -14,7 +14,7 @@ struct OpenApiYamlEventStreamTests {
             events: .eventStream(resumable: resumable, events: events),
         )
         return ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [watch])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [watch], references: [delta])])
         ])
     }
 
@@ -102,7 +102,7 @@ struct OpenApiYamlEventStreamTests {
             publicErrors: [.init(status: 409, response: .json(failure.asRef))],
         )
         let package = ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [watch])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [watch], references: [failure])])
         ])
 
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents

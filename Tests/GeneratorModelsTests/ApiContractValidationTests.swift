@@ -105,6 +105,48 @@ struct ApiContractValidationTests {
     }
 
     @Test(arguments: [
+        (ApiTypeSchema.reference(typeName: "Missing"), "Operation Store.Items.Get: missing reference Missing."),
+        (.array(.reference(typeName: "Missing", uuid: UUID())), "Operation Store.Items.Get: missing reference Missing."),
+        (ApiTypeSchema.object(typeName: "Missing", properties: []).asRef, "Operation Store.Items.Get: missing reference Missing."),
+        (
+            .object(typeName: "Order", properties: [.object("buyer", of: .reference(typeName: "Missing"))]),
+            "Model Order, property buyer: missing reference Missing.",
+        ),
+        (
+            .dynamicObject(typeName: "Event", objectTypes: [(objectTypeName: "sale", objectTypeRawName: "sale", objectType: .reference(typeName: "Missing"))]),
+            "Dynamic object Event, object type sale: missing reference Missing.",
+        )
+    ])
+    func `a reference to a model that nothing declares is rejected`(response: ApiTypeSchema, message: String) throws {
+        let operation = ApiOperation.get(name: "get", path: .relative("/item"), response: response)
+        let error = #expect(throws: ApiValidationError.self) {
+            try package(operation).validateContract()
+        }
+        #expect(try #require(error).localizedDescription.hasPrefix(message))
+        try package(operation).validateContract(mappedTypeNames: ["Missing"])
+    }
+
+    @Test func `types of the application need no declaration`() throws {
+        try package(.get(name: "get", path: .relative("/item"), response: .reference(typeName: "External", strict: false))).validateContract()
+    }
+
+    @Test func `a default is checked against the enum with the identifier of the reference`() throws {
+        let id = UUID()
+        let first = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "open", rawName: "open")])
+        let second = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "active", rawName: "active")], uuid: id)
+        func list(_ value: String) -> ApiPackage {
+            package(
+                .get(name: "list", path: .relative("/items"), parameters: [.query("status", .stringEnumValue(type: .reference(typeName: "Status", uuid: id), defaultValue: value))]),
+                references: [first, second],
+            )
+        }
+        try list("active").validateContract()
+        #expect(throws: ApiValidationError.failed("Operation List has query parameter status whose default open is not a value of its enum")) {
+            try list("open").validateContract()
+        }
+    }
+
+    @Test(arguments: [
         ("/items/{id}", "/items/{name}"),
         ("/items/{id}/parts/{part}", "/items/{part}/parts/{id}"),
         ("/items", "/items"),

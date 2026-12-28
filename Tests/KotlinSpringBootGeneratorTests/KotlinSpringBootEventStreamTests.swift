@@ -8,10 +8,10 @@ struct KotlinSpringBootEventStreamTests {
         ApiOperation.get(name: "watch", path: .relative("/watch"), security: .unsecured, events: .eventStream(events: events))
     }
 
-    private func package(watch: ApiOperation) -> ApiPackage {
+    private func package(watch: ApiOperation, references: [ApiTypeSchema] = []) -> ApiPackage {
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         return ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch], references: references)])
         ])
     }
 
@@ -25,7 +25,7 @@ struct KotlinSpringBootEventStreamTests {
         let package = package(watch: watch(events: [
             ApiStreamEvent("row_ready", row.asRef, propertyName: "rowReady"),
             ApiStreamEvent("heartbeat")
-        ]))
+        ]), references: [row])
         let event = try file("/live/feed/LiveFeedWatchEvent.kt", in: package)
         #expect(event.contains("import com.example.api.live.feed.models.Row"))
         #expect(event.contains("""
@@ -56,7 +56,7 @@ struct KotlinSpringBootEventStreamTests {
             .string("title", initialValue: "Untitled"),
             .int("count", initialValue: 1, required: false)
         ])
-        let package = package(watch: watch(events: [ApiStreamEvent("added", row.asRef)]))
+        let package = package(watch: watch(events: [ApiStreamEvent("added", row.asRef)]), references: [row])
         let model = try file("/live/feed/models/Row.kt", in: package)
         #expect(model.contains("import kotlinx.serialization.EncodeDefault"))
         #expect(model.contains("@OptIn(ExperimentalSerializationApi::class)\n@Serializable"))

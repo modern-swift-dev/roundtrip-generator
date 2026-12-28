@@ -202,7 +202,7 @@ public struct KotlinSpringBootApiPackageGenerator {
     }
 
     private func validate() throws {
-        try package.validateContract()
+        try package.validateContract(mappedTypeNames: Set(options.typeMappings.map(\.apiTypeName)))
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinSpringBootGeneratorError.invalidBasePackage(options.basePackage)
         }

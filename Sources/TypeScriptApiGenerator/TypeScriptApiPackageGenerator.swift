@@ -60,7 +60,7 @@ public struct TypeScriptApiPackageGenerator {
     ///   external type, or a package that still has operations that belong to API majors.
     public func generatedFiles() throws -> [TypeScriptGeneratedTextFile] {
         try package.requireResolvedMajors()
-        try package.validateContract()
+        try package.validateContract(mappedTypeNames: Set(options.typeMappings.map(\.apiTypeName)))
         let rootDataTypes = package.typeScriptRootDataTypes
         let dataTypes = allGeneratedDataTypes(from: rootDataTypes)
         try validate(dataTypes: dataTypes, rootDataTypes: rootDataTypes)
@@ -376,7 +376,8 @@ public struct TypeScriptApiPackageGenerator {
         for dataType in roots {
             dataType.appendDeclaredTypeScriptDataTypes(to: &result, seen: &seen, options: emitterOptions)
         }
-        return result
+        let declarations = package.declarationsByID
+        return result.map { type in type.uuid.flatMap { declarations[$0] } ?? type }
     }
 
     private func unresolvedExternalTypeNames(in roots: [ApiTypeSchema]) -> [String] {

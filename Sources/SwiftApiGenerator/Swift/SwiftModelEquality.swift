@@ -65,14 +65,14 @@ package extension ApiTypeSchema {
     /// - parameter externalTypes: The answer for types that the generator does not declare.
     func conforms(to equality: SwiftEqualityProtocol, externalTypes: Bool) -> Bool {
         var seen = Set<UUID>()
-        return conforms(to: equality, externalTypes: externalTypes, seen: &seen)
+        return conforms(to: equality, externalTypes: externalTypes, declarations: reachableDeclarations, seen: &seen)
     }
 
-    private func conforms(to equality: SwiftEqualityProtocol, externalTypes: Bool, seen: inout Set<UUID>) -> Bool {
+    private func conforms(to equality: SwiftEqualityProtocol, externalTypes: Bool, declarations: [UUID: ApiTypeSchema], seen: inout Set<UUID>) -> Bool {
         switch self {
             case let .keyedByString(type, _),
                  let .array(type):
-                return type.conforms(to: equality, externalTypes: externalTypes, seen: &seen)
+                return type.conforms(to: equality, externalTypes: externalTypes, declarations: declarations, seen: &seen)
             case let .object(_, properties, protocols, _, _, _):
                 let published = properties.filter(\.publishedAsField)
                 return switch equality {
@@ -87,14 +87,14 @@ package extension ApiTypeSchema {
                     return true
                 }
                 return (objectTypes.map(\.objectType) + extraProperties.map(\.dataType))
-                    .allSatisfy { $0.conforms(to: equality, externalTypes: externalTypes, seen: &seen) }
-            case let .reference(_, _, _, _, dataType):
-                return dataType?.conforms(to: equality, externalTypes: externalTypes, seen: &seen) ?? externalTypes
+                    .allSatisfy { $0.conforms(to: equality, externalTypes: externalTypes, declarations: declarations, seen: &seen) }
+            case let .reference(_, _, _, id, dataType):
+                return (dataType ?? declarations[id])?.conforms(to: equality, externalTypes: externalTypes, declarations: declarations, seen: &seen) ?? externalTypes
             case let .genericReference(typeName, types):
                 guard typeName == "PatchableValue" else {
                     return externalTypes
                 }
-                return types.allSatisfy { $0.conforms(to: equality, externalTypes: externalTypes, seen: &seen) }
+                return types.allSatisfy { $0.conforms(to: equality, externalTypes: externalTypes, declarations: declarations, seen: &seen) }
             default:
                 return true
         }

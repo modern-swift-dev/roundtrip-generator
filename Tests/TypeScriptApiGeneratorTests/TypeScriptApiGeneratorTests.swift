@@ -382,14 +382,16 @@ import Testing
 
     @Test func `shared schema graph generates each declaration once`() throws {
         var type = ApiTypeSchema.object(typeName: "SharedLeaf", properties: [.string("value")])
+        var types = [type]
         for depth in 0 ..< 24 {
             type = .object(typeName: "SharedNode\(depth)", properties: [
                 .init(rawName: "left", propertyName: "left", dataType: type.asRef),
                 .init(rawName: "right", propertyName: "right", dataType: type.asRef)
             ])
+            types.append(type)
         }
         let files = try TypeScriptApiPackageGenerator(
-            package: testPackage(response: type.asRef, references: []),
+            package: testPackage(response: type.asRef, references: types),
         ).generatedFiles()
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
         #expect(models.components(separatedBy: "export interface ").count - 1 == 25)
@@ -397,17 +399,17 @@ import Testing
         #expect(models.contains("export interface SharedNode23"))
     }
 
-    @Test func `nested reference declarations are collected`() throws {
+    @Test func `referenced declarations are generated once`() throws {
         let child = ApiTypeSchema.object(typeName: "Child", properties: [.string("value")])
         let parent = ApiTypeSchema.object(typeName: "Parent", properties: [
             .init(rawName: "child", propertyName: "child", dataType: child.asRef)
         ])
         let files = try TypeScriptApiPackageGenerator(
-            package: testPackage(operations: [], references: [parent]),
+            package: testPackage(operations: [], references: [parent, child]),
         ).generatedFiles()
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
         #expect(models.contains("export interface Parent"))
-        #expect(models.contains("export interface Child"))
+        #expect(models.components(separatedBy: "export interface Child").count == 2)
     }
 
     @Test func `duplicate generated type script operation names fail validation`() {

@@ -35,9 +35,12 @@ struct TypeScriptBackendModelEmitter {
     let dataTypes: [ApiTypeSchema]
     let destination: Destination
     private let declaredTypeNames: Set<String>
+    /// The models that lead back to themselves. TypeScript cannot infer the types of their schemas.
+    private let recursiveTypeIDs: Set<UUID>
 
-    init(dataTypes: [ApiTypeSchema], destination: Destination = .models) {
+    init(dataTypes: [ApiTypeSchema], recursiveTypeIDs: Set<UUID> = [], destination: Destination = .models) {
         self.dataTypes = dataTypes
+        self.recursiveTypeIDs = recursiveTypeIDs
         self.destination = destination
         declaredTypeNames = destination == .models ? Set(dataTypes.compactMap { $0.backendDeclaredTypeName?.backendTypeName }) : []
     }
@@ -102,15 +105,16 @@ struct TypeScriptBackendModelEmitter {
 
     private func declaration(for dataType: ApiTypeSchema, schemas: TypeScriptBackendSchemaCache) -> String {
         switch dataType {
-            case let .object(typeName, properties, _, _, _, _):
-                objectDeclaration(typeName: typeName, properties: properties, schemas: schemas)
+            case let .object(typeName, properties, _, _, _, id):
+                objectDeclaration(typeName: typeName, id: id, properties: properties, schemas: schemas)
             case let .stringEnum(typeName, values, _, _, _):
                 stringEnumDeclaration(typeName: typeName, values: values.map(\.rawName))
             case let .intEnum(typeName, values, _, _):
                 intEnumDeclaration(typeName: typeName, values: values.map(\.rawValue))
-            case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, _, _, _, extraProperties):
+            case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, _, _, id, extraProperties):
                 dynamicObjectDeclaration(
                     typeName: typeName,
+                    id: id,
                     objectTypePropertyName: objectTypePropertyName,
                     objectDataPropertyName: objectDataPropertyName,
                     alternateObjectDataPropertyName: alternateObjectDataPropertyName,
@@ -123,7 +127,7 @@ struct TypeScriptBackendModelEmitter {
         }
     }
 
-    private func objectDeclaration(typeName: String, properties: [ApiModelProperty], schemas: TypeScriptBackendSchemaCache) -> String {
+    private func objectDeclaration(typeName: String, id: UUID, properties: [ApiModelProperty], schemas: TypeScriptBackendSchemaCache) -> String {
         let publishedProperties = properties.filter(\.publishedAsField)
         let encodeParameterName = publishedProperties.isEmpty ? "_value" : "value"
         let decodeParameterName = publishedProperties.isEmpty ? "_value" : "value"
@@ -169,7 +173,7 @@ struct TypeScriptBackendModelEmitter {
         \(interfaceFields.prepad())
         }
 
-        export const \(typeName.backendTypeName)WireSchema = lazySchema(() => z.object({
+        export const \(typeName.backendTypeName)WireSchema\(schemaAnnotation(id)) = lazySchema(() => z.object({
         \(schemaFields.prepad())
         }));
 
@@ -236,6 +240,7 @@ struct TypeScriptBackendModelEmitter {
 
     private func dynamicObjectDeclaration(
         typeName: String,
+        id: UUID,
         objectTypePropertyName: String,
         objectDataPropertyName: String,
         alternateObjectDataPropertyName: String,
@@ -324,7 +329,7 @@ struct TypeScriptBackendModelEmitter {
         export type \(typeName.backendTypeName) =
             | \(typeCases);
 
-        export const \(typeName.backendTypeName)WireSchema = lazySchema(() => \(wireSchema));
+        export const \(typeName.backendTypeName)WireSchema\(schemaAnnotation(id)) = lazySchema(() => \(wireSchema));
 
         export function decode\(typeName.backendTypeName)(value: unknown): \(typeName.backendTypeName) {
             const object = \(typeName.backendTypeName)WireSchema().parse(value) as \(recordType);
@@ -459,7 +464,14 @@ struct TypeScriptBackendModelEmitter {
             case nil:
                 schemaExpression(for: patchedType ?? property.dataType)
         }
-        return patchedType != nil && property.patchAcceptsNull ? "\(schema).nullable()" : schema
+        let nullableSchema = patchedType != nil && property.patchAcceptsNull ? "\(schema).nullable()" : schema
+        // The schema of a recursive model would need itself while it is built.
+        let isRecursive = property.dataType.references.contains { $0.referenceUUID.map(recursiveTypeIDs.contains) == true }
+        return isRecursive ? "z.lazy(() => \(nullableSchema))" : nullableSchema
+    }
+
+    private func schemaAnnotation(_ id: UUID) -> String {
+        recursiveTypeIDs.contains(id) ? ": () => z.ZodTypeAny" : ""
     }
 
     /// A schema expression that is cheap to evaluate per call: named types are already shared, everything else goes through `schemas`.

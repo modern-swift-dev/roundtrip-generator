@@ -1,8 +1,8 @@
 import Foundation
 import GeneratorModels
 
-private let status = ApiTypeSchema.reference(typeName: "ExternalStatus")
-private let level = ApiTypeSchema.reference(typeName: "ExternalLevel")
+private let status = ApiTypeSchema.reference(typeName: "ExternalStatus", strict: false)
+private let level = ApiTypeSchema.reference(typeName: "ExternalLevel", strict: false)
 
 extension EdgeCase {
     /// Enum parameters whose types the application has.

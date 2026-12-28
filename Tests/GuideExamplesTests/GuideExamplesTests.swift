@@ -493,6 +493,15 @@ final class GuideExamplesTests {
         #expect(try !OpenApiYamlPackageGenerator(package: package).generatedFiles().isEmpty)
     }
 
+    @Test func `recursive models`() throws {
+        let categoryID = UUID()
+        let category = ApiTypeSchema.object(typeName: "Category", properties: [
+            .string("name"),
+            .array("children", of: .reference(typeName: "Category", uuid: categoryID))
+        ], uuid: categoryID)
+        try generate([.get(name: "get", path: .relative("/category"), response: category.asRef)], references: [category])
+    }
+
     /// The code lines without indentation, blank lines and imports, each between line breaks.
     private static func normalized(_ code: String) -> String {
         code.split(separator: "\n")

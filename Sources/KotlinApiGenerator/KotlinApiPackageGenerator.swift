@@ -235,7 +235,7 @@ public struct KotlinApiPackageGenerator {
     }
 
     private func validate() throws {
-        try package.validateContract()
+        try package.validateContract(mappedTypeNames: Set(options.typeMappings.map(\.apiTypeName)))
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -1129,14 +1129,9 @@ private extension ApiTypeSchema {
 
     func externalTypeNames(options: KotlinGeneratorOptions) -> [String] {
         switch self {
-            case let .reference(typeName, _, _, _, dataType):
-                if options.mapping(for: typeName) != nil {
-                    return []
-                }
-                if let dataType {
-                    return dataType.externalTypeNames(options: options)
-                }
-                return [typeName]
+            case let .reference(typeName, strict, _, _, dataType):
+                // A declared model is checked where it is declared.
+                return options.mapping(for: typeName) != nil || strict && dataType != nil ? [] : [typeName]
             case let .genericReference(typeName, types):
                 let current = options.mapping(for: typeName) == nil ? [typeName] : []
                 return current + types.flatMap { $0.externalTypeNames(options: options) }

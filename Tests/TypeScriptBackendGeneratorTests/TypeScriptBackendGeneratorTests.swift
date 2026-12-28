@@ -1213,7 +1213,7 @@ struct TypeScriptBackendGeneratorTests {
 
         #expect(throws: TypeScriptBackendGeneratorError.invalidSourceDirectory("package.json")) {
             try TypeScriptBackendApiPackageGenerator(
-                package: testPackage(operation: operation),
+                package: testPackage(operation: operation, references: [user]),
                 options: options,
             ).generatedFiles()
         }

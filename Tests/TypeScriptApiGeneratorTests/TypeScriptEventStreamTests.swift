@@ -15,10 +15,10 @@ struct TypeScriptEventStreamTests {
         )
     }
 
-    private func package(watch: ApiOperation) -> ApiPackage {
+    private func package(watch: ApiOperation, references: [ApiTypeSchema] = []) -> ApiPackage {
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         return ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch], references: [delta] + references)])
         ])
     }
 
@@ -70,7 +70,7 @@ struct TypeScriptEventStreamTests {
             .keyedByString("labels", valueOptional: true),
             .uuid("hidden").unpublished
         ])
-        let models = try generatedFile("models.ts", package: package(watch: watch(events: [ApiStreamEvent("update", update.asRef)])))
+        let models = try generatedFile("models.ts", package: package(watch: watch(events: [ApiStreamEvent("update", update.asRef)]), references: [status, item, update]))
 
         #expect(models.contains("""
         export function checkUpdate(value: unknown, path: string): void {
@@ -100,7 +100,7 @@ struct TypeScriptEventStreamTests {
             ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [
                 status,
                 watch(events: [ApiStreamEvent("delta", delta.asRef), ApiStreamEvent("names", .array(.string()))])
-            ])])
+            ], references: [delta, other])])
         ])
         let models = try generatedFile("models.ts", package: package)
         let operations = try generatedFile("operations.ts", package: package)
@@ -123,7 +123,7 @@ struct TypeScriptEventStreamTests {
             supportGarbage: true,
             extraProperties: [.bool("visible", required: false)],
         )
-        let models = try generatedFile("models.ts", package: package(watch: watch(events: [ApiStreamEvent("envelope", envelope.asRef)])))
+        let models = try generatedFile("models.ts", package: package(watch: watch(events: [ApiStreamEvent("envelope", envelope.asRef)]), references: [payload, envelope]))
 
         #expect(models.contains("""
         export function checkEnvelope(value: unknown, path: string): void {

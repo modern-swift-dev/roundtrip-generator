@@ -1314,8 +1314,25 @@ import Testing
         }
     }
 
+    @Test func `models that lead back to themselves are named after where they are registered`() throws {
+        let threadID = UUID()
+        let message = ApiTypeSchema.object(typeName: "Message", properties: [.array("replies", of: .reference(typeName: "Discussion", uuid: threadID))])
+        let discussion = ApiTypeSchema.object(typeName: "Discussion", properties: [.array("messages", of: message.asRef)], uuid: threadID)
+        for references in [[message, discussion], [discussion, message]] {
+            let package = ApiPackage(name: "Test", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+                ApiModule(name: "Forum", definitions: [ApiService(name: "Posts", operations: [], references: references)])
+            ])
+            let paths = try SwiftVaporApiPackageGenerator(package: package).generatedFiles().map(\.relativePath).filter { $0.contains("/Models/") }
+
+            #expect(Set(paths) == [
+                "Sources/App/Generated/Models/ForumPostsMessage.generated.swift",
+                "Sources/App/Generated/Models/ForumPostsDiscussion.generated.swift"
+            ])
+        }
+    }
+
     @Test func `skipped operation types are not validated or generated`() throws {
-        let externalType = ApiTypeSchema.reference(typeName: "ExternalThing", strict: true)
+        let externalType = ApiTypeSchema.reference(typeName: "ExternalThing", strict: false)
         let operation = ApiOperation.get(
             name: "external",
             path: .absolute("https://api.example.com/external"),

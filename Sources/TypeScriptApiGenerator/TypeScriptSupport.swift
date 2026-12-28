@@ -485,11 +485,12 @@ extension ApiTypeSchema {
                 break
         }
         switch self {
-            case let .reference(typeName, _, _, _, dataType):
+            case let .reference(typeName, strict, _, _, dataType):
                 if let dataType {
                     return dataType.externalTypeNames(options: options, seen: &seen)
                 }
-                return [typeName]
+                // Validation found the declaration of every strict reference.
+                return strict ? [] : [typeName]
             case let .genericReference(typeName, types):
                 let current = options.mapping(for: typeName) == nil ? [typeName] : []
                 return current + types.flatMap { $0.externalTypeNames(options: options, seen: &seen) }

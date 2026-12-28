@@ -3,7 +3,9 @@ import Foundation
 public extension ApiPackage {
     /// Validates the rules that hold whatever the target: every generator calls it first, then checks only the names it generates.
     /// Referenced modules belong to another package, which validates them.
-    func validateContract() throws {
+    ///
+    /// - parameter mappedTypeNames: The models that a target's options replace with other types. They need no declaration.
+    func validateContract(mappedTypeNames: Set<String> = []) throws {
         try validateEventStreams()
         try validateMessageChannels()
 
@@ -17,14 +19,16 @@ public extension ApiPackage {
         }
 
         let operations = modules.flatMap(\.definitions).flatMap(\.operations)
+        let catalog = ApiDeclarationCatalog(declarationsByID)
+        try validateReferences(catalog: catalog, mappedTypeNames: mappedTypeNames)
+
         var validator = ApiDataTypeValidator()
         for dataType in references + commonReferences + modules.flatMap(\.declaredTypes) + operations.flatMap(\.rootDataTypes) {
             try validator.validate(dataType)
         }
 
-        let enums = ApiEnumCatalog(validator.enums)
         for operation in operations {
-            try operation.validateParameters(enums: enums)
+            try operation.validateParameters(catalog: catalog)
             try operation.validateStatuses()
             try operation.validateMultipartParts()
             try operation.validatePath()
@@ -53,6 +57,84 @@ extension String {
     }
 }
 
+// MARK: References
+
+private extension ApiPackage {
+    func validateReferences(catalog: ApiDeclarationCatalog, mappedTypeNames: Set<String>) throws {
+        let validator = ApiReferenceValidator(catalog: catalog, mappedTypeNames: mappedTypeNames)
+        for type in references {
+            try validator.validate(type, in: "Package \(name)")
+        }
+        for module in modules {
+            for type in module.references {
+                try validator.validate(type, in: "Module \(module.name)")
+            }
+            for service in module.definitions {
+                for type in service.referencedTypes {
+                    try validator.validate(type, in: "ApiService \(module.name).\(service.name)")
+                }
+                for operation in service.operations {
+                    for type in operation.rootDataTypes {
+                        try validator.validate(type, in: "Operation \(module.name).\(service.name).\(operation.name)")
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Finds references to models that nothing declares. A reference that is not strict stands for a type of the application.
+private struct ApiReferenceValidator {
+    let catalog: ApiDeclarationCatalog
+    let mappedTypeNames: Set<String>
+
+    /// - parameter user: What the type is written in, for the error.
+    func validate(_ type: ApiTypeSchema, in user: String) throws {
+        if let name = type.typeName, mappedTypeNames.contains(name) {
+            return
+        }
+        switch type {
+            case let .reference(typeName, strict, _, _, embedded):
+                guard strict, catalog.declaration(of: type) == nil else {
+                    return
+                }
+                let isNameDeclared = catalog.declares(name: typeName)
+                // Several models have the name. Targets with scopes can tell them apart.
+                if isNameDeclared, embedded == nil {
+                    return
+                }
+                let mismatch = isNameDeclared
+                    ? " A type with this name is registered but has a different UUID; reuse the same ApiTypeSchema value when creating .asRef and registering it."
+                    : ""
+                throw ApiValidationError.failed(
+                    "\(user): missing reference \(typeName). Register the type in ApiService.references, ApiModule.references, or ApiPackage.references; use ApiPackage.commonReferences for types supplied by another package, and .reference(typeName:strict:) with strict: false for types of the application.\(mismatch)",
+                )
+            case let .array(type),
+                 let .keyedByString(type, _):
+                try validate(type, in: user)
+            case let .genericReference(_, types):
+                for type in types {
+                    try validate(type, in: user)
+                }
+            case let .object(typeName, properties, _, _, _, _):
+                try validate(properties, of: "Model \(typeName)")
+            case let .dynamicObject(typeName, _, _, _, objectTypes, _, _, _, extraProperties):
+                for objectType in objectTypes {
+                    try validate(objectType.objectType, in: "Dynamic object \(typeName), object type \(objectType.objectTypeName)")
+                }
+                try validate(extraProperties, of: "Dynamic object \(typeName)")
+            default:
+                break
+        }
+    }
+
+    private func validate(_ properties: [ApiModelProperty], of model: String) throws {
+        for property in properties where property.publishedAsField {
+            try validate(property.dataType, in: "\(model), property \(property.propertyName)")
+        }
+    }
+}
+
 // MARK: Data types
 
 /// The value every tolerant enum and dynamic object decodes unknown values to.
@@ -60,7 +142,6 @@ private let garbageRawName = "__garbage__"
 
 private struct ApiDataTypeValidator {
     private var seen: Set<UUID> = []
-    private(set) var enums: [ApiTypeSchema] = []
 
     mutating func validate(_ dataType: ApiTypeSchema) throws {
         if let uuid = dataType.uuid, !seen.insert(uuid).inserted {
@@ -85,7 +166,6 @@ private struct ApiDataTypeValidator {
                     try validate(type)
                 }
             case let .stringEnum(typeName, values, initialValue, _, supportGarbage):
-                enums.append(dataType)
                 try requireNotEmpty(values, "Enum \(typeName) has no values")
                 try requireUnique(values.map(\.name), "Enum \(typeName) declares case")
                 try requireUnique(values.map(\.rawName), "Enum \(typeName) declares value")
@@ -94,7 +174,6 @@ private struct ApiDataTypeValidator {
                     throw ApiValidationError.failed("Enum \(typeName) has no case for its initial value \(initialValue)")
                 }
             case let .intEnum(typeName, values, initialValue, _):
-                enums.append(dataType)
                 try requireNotEmpty(values, "Enum \(typeName) has no values")
                 try requireUnique(values.compactMap(\.name), "Enum \(typeName) declares case")
                 try requireUnique(values.map(\.rawValue), "Enum \(typeName) declares value")
@@ -174,20 +253,13 @@ private extension ApiTypeSchema {
 
 // MARK: Operations
 
-/// The enums a package declares, for references that only carry a name.
-private struct ApiEnumCatalog {
-    private let enumsByName: [String: ApiTypeSchema]
-
-    init(_ enums: [ApiTypeSchema]) {
-        enumsByName = Dictionary(enums.compactMap { type in type.typeName.map { ($0, type) } }, uniquingKeysWith: { first, _ in first })
-    }
-
-    /// The declaration `type` refers to, or `nil` when the package does not declare it.
-    func resolve(_ type: ApiTypeSchema) -> ApiTypeSchema? {
-        guard case let .reference(typeName, _, _, _, resolved) = type else {
-            return type
+private extension ApiTypeSchema {
+    /// The declaration of an enum, or nil when the contract does not declare it.
+    func enumDeclaration(in catalog: ApiDeclarationCatalog) -> ApiTypeSchema? {
+        guard case let .reference(_, _, _, _, embedded) = self else {
+            return self
         }
-        return resolved.map(resolve) ?? enumsByName[typeName]
+        return catalog.declaration(of: self) ?? embedded?.enumDeclaration(in: catalog)
     }
 }
 
@@ -198,7 +270,7 @@ extension ApiOperation {
 }
 
 private extension ApiOperation {
-    func validateParameters(enums: ApiEnumCatalog) throws {
+    func validateParameters(catalog: ApiDeclarationCatalog) throws {
         let parameters = expandedParameters
         if let name = parameters.map(\.propertyName).firstDuplicate(by: \.self) {
             throw fail("declares parameter \(name) more than once")
@@ -216,23 +288,23 @@ private extension ApiOperation {
             throw fail("cannot combine a Cookie header parameter with cookie parameters")
         }
         for parameter in parameters {
-            try validateEnum(of: parameter, enums: enums)
+            try validateEnum(of: parameter, catalog: catalog)
         }
     }
 
-    private func validateEnum(of parameter: ApiParameter, enums: ApiEnumCatalog) throws {
+    private func validateEnum(of parameter: ApiParameter, catalog: ApiDeclarationCatalog) throws {
         switch parameter.dataType {
             case .stringEnumArray where parameter.location == .path,
                  .intEnumArray where parameter.location == .path:
                 throw fail("cannot use an enum array as path parameter \(parameter.rawName)")
             case let .stringEnumValue(type, value):
-                try validateEnum(of: parameter, type: enums.resolve(type), defaults: value.map { [$0] } ?? [], values: \.stringEnumRawNames)
+                try validateEnum(of: parameter, type: type.enumDeclaration(in: catalog), defaults: value.map { [$0] } ?? [], values: \.stringEnumRawNames)
             case let .stringEnumArray(type, values):
-                try validateEnum(of: parameter, type: enums.resolve(type), defaults: values ?? [], values: \.stringEnumRawNames)
+                try validateEnum(of: parameter, type: type.enumDeclaration(in: catalog), defaults: values ?? [], values: \.stringEnumRawNames)
             case let .intEnumValue(type, value):
-                try validateEnum(of: parameter, type: enums.resolve(type), defaults: value.map { [$0] } ?? [], values: \.intEnumRawValues)
+                try validateEnum(of: parameter, type: type.enumDeclaration(in: catalog), defaults: value.map { [$0] } ?? [], values: \.intEnumRawValues)
             case let .intEnumArray(type, values):
-                try validateEnum(of: parameter, type: enums.resolve(type), defaults: values ?? [], values: \.intEnumRawValues)
+                try validateEnum(of: parameter, type: type.enumDeclaration(in: catalog), defaults: values ?? [], values: \.intEnumRawValues)
             default:
                 break
         }

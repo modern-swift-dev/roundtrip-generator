@@ -140,7 +140,7 @@ struct TypeScriptBackendMessageChannelTests {
     }
 
     @Test func `express backend rejects channel messages whose data needs a schema binding`() {
-        let package = package(chat: chat(serverMessages: [ApiChannelMessage("external", .reference(typeName: "External"))]))
+        let package = package(chat: chat(serverMessages: [ApiChannelMessage("external", .reference(typeName: "External", strict: false))]))
         #expect(throws: TypeScriptBackendGeneratorError.invalidPackage(
             reason: "operation Chat has a channel message whose data needs a schema binding, which message channels do not support",
         )) {

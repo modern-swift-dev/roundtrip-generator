@@ -282,6 +282,9 @@ public indirect enum ApiTypeSchema: Sendable {
     /// someDataType.asRef
     /// ```
     ///
+    /// A reference with the `uuid` of a model stands for that model, also inside the model itself. When it is part of an
+    /// ``ApiPackage``, its `dataType` is that model.
+    ///
     /// An external reference (where `strict` is false) is simple, you simply write it
     ///
     /// ```swift

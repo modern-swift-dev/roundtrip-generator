@@ -1173,12 +1173,6 @@ import Testing
 
     @Test func `spring generator does not validate skipped operation types`() {
         let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
-        let skippedPayload = ApiTypeSchema.object(
-            typeName: "SkippedPayload",
-            properties: [
-                .object("external", of: .reference(typeName: "UnmappedSkippedExternal", strict: false))
-            ],
-        )
         let package = ApiPackage(
             name: "Test",
             targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(
@@ -1195,7 +1189,7 @@ import Testing
                                     name: "runtime",
                                     path: .runtime,
                                     security: .unsecured,
-                                    response: skippedPayload.asRef,
+                                    response: .reference(typeName: "UnmappedSkippedExternal", strict: false),
                                 ),
                                 .get(
                                     name: "relative",

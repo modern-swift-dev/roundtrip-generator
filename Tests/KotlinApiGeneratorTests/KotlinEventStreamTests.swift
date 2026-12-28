@@ -9,10 +9,10 @@ struct KotlinEventStreamTests {
         ApiOperation.get(name: "watch", path: .relative("/watch"), security: .unsecured, events: .eventStream(events: events))
     }
 
-    private func package(watch: ApiOperation) -> ApiPackage {
+    private func package(watch: ApiOperation, references: [ApiTypeSchema] = []) -> ApiPackage {
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         return ApiPackage(name: "Streams", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Feed", operations: [status, watch], references: references)])
         ])
     }
 
@@ -26,7 +26,7 @@ struct KotlinEventStreamTests {
             ApiStreamEvent("posted", notice.asRef),
             ApiStreamEvent("row_ready", .array(notice.asRef), propertyName: "rowReady"),
             ApiStreamEvent("heartbeat")
-        ]))
+        ]), references: [notice])
         let files = try KotlinApiPackageGenerator(package: package).generatedFiles()
         let operation = try file("WatchOperation.kt", in: files)
 
@@ -58,7 +58,7 @@ struct KotlinEventStreamTests {
 
     @Test func `event stream operations return a cold flow decoded from the declared events`() throws {
         let notice = ApiTypeSchema.object(typeName: "Notice", properties: [.string("text")])
-        let package = package(watch: watch(events: [ApiStreamEvent("posted", notice.asRef), ApiStreamEvent("heartbeat")]))
+        let package = package(watch: watch(events: [ApiStreamEvent("posted", notice.asRef), ApiStreamEvent("heartbeat")]), references: [notice])
         let files = try KotlinApiPackageGenerator(package: package).generatedFiles()
         let service = try file("LiveFeedApi.kt", in: files)
         let operation = try file("WatchOperation.kt", in: files)

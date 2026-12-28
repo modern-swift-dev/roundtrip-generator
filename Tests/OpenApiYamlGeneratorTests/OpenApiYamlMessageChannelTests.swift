@@ -14,10 +14,10 @@ struct OpenApiYamlMessageChannelTests {
         )
     }
 
-    private func package(chat: ApiOperation) -> ApiPackage {
+    private func package(chat: ApiOperation, references: [ApiTypeSchema] = []) -> ApiPackage {
         let status = ApiOperation.get(name: "status", path: .relative("/status"), security: .unsecured)
         return ApiPackage(name: "Channels", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
-            ApiModule(name: "Live", definitions: [ApiService(name: "Rooms", operations: [status, chat])])
+            ApiModule(name: "Live", definitions: [ApiService(name: "Rooms", operations: [status, chat], references: references)])
         ])
     }
 
@@ -114,7 +114,7 @@ struct OpenApiYamlMessageChannelTests {
             serverMessages: [ApiChannelMessage("member_typing", member.asRef, propertyName: "memberTyping")],
         )
 
-        let yaml = try OpenApiYamlPackageGenerator(package: package(chat: chat)).generatedFile().contents
+        let yaml = try OpenApiYamlPackageGenerator(package: package(chat: chat, references: [draft, member])).generatedFile().contents
 
         #expect(yaml.contains("""
             LiveRoomsChatClientMessage:
@@ -177,7 +177,7 @@ struct OpenApiYamlMessageChannelTests {
             serverMessages: [ApiChannelMessage("message")],
         )
 
-        let yaml = try OpenApiYamlPackageGenerator(package: package(chat: chat)).generatedFile().contents
+        let yaml = try OpenApiYamlPackageGenerator(package: package(chat: chat, references: [draft])).generatedFile().contents
 
         #expect(yaml.contains("""
             Draft:

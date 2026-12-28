@@ -122,7 +122,7 @@ struct TypeScriptBackendEventStreamTests {
     }
 
     @Test func `express backend applies application schema bindings to event data`() throws {
-        let external = ApiTypeSchema.reference(typeName: "External")
+        let external = ApiTypeSchema.reference(typeName: "External", strict: false)
         let routes = try routes(package(watch: watch(events: [
             ApiStreamEvent("external", external),
             ApiStreamEvent("tool_call", delta.asRef),

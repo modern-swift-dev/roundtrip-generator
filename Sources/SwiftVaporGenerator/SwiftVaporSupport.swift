@@ -16,12 +16,16 @@ struct SwiftVaporRegisteredType: Equatable {
 
 struct SwiftVaporTypeRegistry {
     private(set) var types: [SwiftVaporRegisteredType] = []
+    private var declarations: [UUID: ApiTypeSchema] = [:]
+    private var recursiveTypeIDs: Set<UUID> = []
     private var namesByID: [UUID: String] = [:]
     private var suppliedCommonTypeIDs: Set<UUID> = []
     private var visitedGeneratedTypeIDs: Set<UUID> = []
     private var visitedSuppliedTypeIDs: Set<UUID> = []
 
     mutating func registerPackage(_ package: ApiPackage) {
+        declarations = package.declarationsByID
+        recursiveTypeIDs = package.recursiveTypeIDs
         suppliedCommonTypeIDs = Set(package.commonReferences.compactMap(\.declaredSwiftVaporTypeID))
         for type in package.commonReferences {
             registerSupplied(type)
@@ -84,8 +88,9 @@ struct SwiftVaporTypeRegistry {
             return
         }
         switch dataType {
-            case let .reference(_, strict, _, _, dataType):
-                if strict, let dataType {
+            case let .reference(_, strict, _, id, dataType):
+                // A recursive model takes its name from where it is declared, whichever model of the cycle comes first.
+                if strict, let dataType, !recursiveTypeIDs.contains(id) {
                     register(dataType, prefix: prefix)
                 }
             case let .array(type),
@@ -243,7 +248,7 @@ struct SwiftVaporTypeRegistry {
         }
         let name = generatedName(rawName: rawName, prefix: prefix)
         namesByID[uuid] = name
-        types.append(.init(id: uuid, name: name, dataType: dataType))
+        types.append(.init(id: uuid, name: name, dataType: declarations[uuid] ?? dataType))
     }
 
     private func generatedName(rawName: String, prefix: String) -> String {

@@ -119,8 +119,9 @@ extension ApiTypeSchema {
 
     var containsBackendCustomizableType: Bool {
         switch self {
-            case let .reference(_, _, _, _, resolved):
-                resolved == nil || resolved?.containsBackendCustomizableType == true
+            case let .reference(_, strict, _, _, resolved):
+                // A strict reference without its declaration is in a model that leads back to itself and has it elsewhere.
+                resolved?.containsBackendCustomizableType ?? !strict
             case let .genericReference(typeName, types):
                 typeName != "PatchableValue" || types.contains(where: \.containsBackendCustomizableType)
             case let .array(type),

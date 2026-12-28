@@ -10,16 +10,16 @@ public struct ApiPackage: Sendable {
     public let name: String
 
     /// The list of modules to generate.
-    public let modules: [ApiModule]
+    public internal(set) var modules: [ApiModule]
 
     /// Modules from parent packages whose generated types can be referenced.
-    public let referencedModules: [ApiModule]
+    public internal(set) var referencedModules: [ApiModule]
 
     /// Shared data types generated at the package root.
-    public let references: [ApiTypeSchema]
+    public internal(set) var references: [ApiTypeSchema]
 
     /// Shared data types supplied by parent packages.
-    public let commonReferences: [ApiTypeSchema]
+    public internal(set) var commonReferences: [ApiTypeSchema]
 
     /// The directory where generated REST code is written.
     ///
@@ -34,7 +34,10 @@ public struct ApiPackage: Sendable {
     /// Controls generation of the package-level API modules container.
     public let generateApiModules: Bool
 
-    /// Initializer
+    /// Creates a package, and puts the declaration of each referenced model into its references.
+    ///
+    /// A reference stands for the model with its identifier in one of the lists of the package, its modules and its services.
+    /// A reference that only has a name stands for the only model with that name.
     ///
     /// - parameter name: The package name. Ex: `Api`
     /// - parameter targetDirUrl: The target directory `URL` for code generation.
@@ -62,6 +65,7 @@ public struct ApiPackage: Sendable {
         self.commonReferences = commonReferences
         self.imports = imports
         self.generateApiModules = generateApiModules
+        resolveReferences()
     }
 
     /// Returns the same API contract configured for another output directory.

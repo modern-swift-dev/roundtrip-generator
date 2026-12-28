@@ -1084,7 +1084,7 @@ import Testing
             reason: "definition Users references are not all referenceable: [\"[String]\"]",
         )) {
             try KotlinAndroidApiPackageGenerator(
-                package: testPackage(response: nil, references: [nonReferenceable]),
+                package: testPackage(response: .string(), references: [nonReferenceable]),
             )
             .generatedFiles()
         }

@@ -214,7 +214,11 @@ extension ApiPackage {
                     ),
                     bodies
                 ]),
-                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport]),
+                ApiModule(
+                    name: "Showcase",
+                    definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport],
+                    references: ApiModule.showcase.references,
+                ),
                 // The client sample patches a user of this backend.
                 ApiRestResourceGroup(name: "Admin", resources: [.user, .consent]).module()
             ],

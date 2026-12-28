@@ -7,15 +7,17 @@ import Testing
     @Test func `shared reference graphs register each schema once`() throws {
         let depth = 24
         var model = ApiTypeSchema.object(typeName: "Leaf", properties: [.string("value")])
+        var models = [model]
         for level in 0 ..< depth {
             model = .object(typeName: "Level\(level)", properties: [
                 ApiModelProperty(rawName: "left", propertyName: "left", dataType: model.asRef),
                 ApiModelProperty(rawName: "right", propertyName: "right", dataType: model.asRef)
             ])
+            models.append(model)
         }
         let package = ApiPackage(
             name: "Shared", targetDirUrl: URL(fileURLWithPath: "/unused"),
-            modules: [], referencedModules: [], references: [model],
+            modules: [], referencedModules: [], references: models,
             commonReferences: [], imports: [],
         )
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
@@ -104,7 +106,7 @@ import Testing
             .init(rawName: "coordinates", propertyName: "coordinates", dataType: .genericReference(typeName: "PatchableValue", genericTypes: [coordinates.asRef]), required: false),
             .init(rawName: "tags", propertyName: "tags", dataType: .genericReference(typeName: "PatchableValue", genericTypes: [.array(.string())]), required: false)
         ])
-        let package = ApiPackage(name: "Patch", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [], references: [profile])
+        let package = ApiPackage(name: "Patch", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [], references: [profile, coordinates])
 
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
 
@@ -190,7 +192,7 @@ import Testing
         let yaml = try OpenApiYamlPackageGenerator(package: package(operations: [
             .patch(name: "patch", path: .relative("/jobs"), security: .unsecured, request: patch.asRef),
             .patch(name: "patchInline", path: .relative("/inline"), security: .unsecured, request: .object(typeName: "InlinePatch", properties: [.bool("enabled").omittable]))
-        ])).generatedFile().contents
+        ], references: [mode, patch])).generatedFile().contents
 
         #expect(yaml.contains("JobPatch:"))
         #expect(!yaml.contains("default:"))
@@ -206,7 +208,7 @@ import Testing
             .get(name: "names", path: .relative("/names"), response: generic("PagedResults", .string())),
             .get(name: "counts", path: .relative("/counts"), response: generic("PagedResults", .int())),
             .get(name: "title", path: .relative("/title"), response: generic("LocalizedData", .array(user.asRef)))
-        ])).generatedFile().contents
+        ], references: [user])).generatedFile().contents
 
         #expect(yaml.contains("""
             PagedResultsUser:
@@ -260,7 +262,7 @@ import Testing
                 extraProperties: [.string("color")],
             )
         }
-        let yaml = try yaml(references: [shape("Shape", data: "size"), shape("MergedShape", data: "__self__")])
+        let yaml = try yaml(references: [circle, shape("Shape", data: "size"), shape("MergedShape", data: "__self__")])
 
         #expect(yaml.contains("""
             Shape:
@@ -575,9 +577,9 @@ import Testing
         #expect(yaml.contains("enum:\n            - false"))
     }
 
-    private func package(operations: [ApiOperation]) -> ApiPackage {
+    private func package(operations: [ApiOperation], references: [ApiTypeSchema] = []) -> ApiPackage {
         ApiPackage(name: "Records", targetDirUrl: URL(fileURLWithPath: "/tmp/openapi"), modules: [
-            ApiModule(name: "Records", definitions: [ApiService(name: "Records", operations: operations)])
+            ApiModule(name: "Records", definitions: [ApiService(name: "Records", operations: operations, references: references)])
         ])
     }
 

@@ -54,7 +54,7 @@ public struct TypeScriptBackendApiPackageGenerator {
         try validate()
         let types = generatedDataTypes()
         let runtime = TypeScriptBackendRuntimeEmitter(includesMessageChannels: hasMessageChannels).source()
-        let models = TypeScriptBackendModelEmitter(dataTypes: types).source()
+        let models = TypeScriptBackendModelEmitter(dataTypes: types, recursiveTypeIDs: package.recursiveTypeIDs).source()
         let routes = TypeScriptBackendRoutesEmitter(package: package, models: .init(dataTypes: types, destination: .routes)).source()
         if types.contains(where: { $0.backendDeclaredTypeName?.backendTypeName == "PagedResults" }), (models + routes).contains("PagedResults<") {
             throw TypeScriptBackendGeneratorError.invalidPackage(
@@ -156,7 +156,8 @@ public struct TypeScriptBackendApiPackageGenerator {
         for dataType in packageDataTypes() {
             dataType.appendBackendDeclaredTypes(to: &result, seen: &seen)
         }
-        return result
+        let declarations = package.declarationsByID
+        return result.map { type in type.backendDeclaredTypeID.flatMap { declarations[$0] } ?? type }
     }
 
     private func validateGeneratedTypeNames(_ dataTypes: [ApiTypeSchema]) throws {

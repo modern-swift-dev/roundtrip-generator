@@ -17,6 +17,7 @@ public struct ApiPackageValidator {
     /// - Throws: `ApiValidationError`, `ApiEventStreamError` or `ApiMessageChannelError` for the first rule broken.
     public func validate() throws {
         try package.validateContract()
+        try SwiftRecursionValidator(package: package).validate()
         // Validate Data-Type Unicity
         try validatePackageLevel()
         try validateGeneratedModuleNames()

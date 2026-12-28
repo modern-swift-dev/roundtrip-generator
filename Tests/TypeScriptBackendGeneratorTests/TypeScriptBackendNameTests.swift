@@ -41,7 +41,7 @@ struct TypeScriptBackendNameTests {
 
     @Test func `an enum parameter with an external type needs an input binding`() throws {
         let routes = try #require(files(references: [], .get(
-            name: "list", path: .relative("/orders"), parameters: [.query("status", .stringEnumValue(type: .reference(typeName: "ExternalStatus"))).optional],
+            name: "list", path: .relative("/orders"), parameters: [.query("status", .stringEnumValue(type: .reference(typeName: "ExternalStatus", strict: false))).optional],
         )).first { $0.relativePath.hasSuffix("routes.ts") }?.contents)
 
         #expect(routes.contains("status?: unknown;"))

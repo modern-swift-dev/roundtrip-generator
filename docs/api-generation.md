@@ -263,7 +263,23 @@ Choose the owner based on where the model is used:
 | `ApiPackage(commonReferences:)` | Supplied by another package; not generated here |
 | `ApiPackage(referencedModules:)` | Modules supplied by parent packages |
 
-`.asRef` references a declaration; it does not register it. Separately constructing another object named `User` creates another model identity. Swift validation reports the module, definition, operation, and missing type, with guidance when a same-named declaration has a different identity.
+`.asRef` references a declaration; it does not register it. Separately constructing another object named `User` creates another model identity. Every generator refuses a reference to a model that is in none of these lists, unless a [type mapping](#customize-type-mappings) replaces it. The error names the missing model and the model and property, or the operation, that uses it, with guidance when a same-named declaration has a different identity.
+
+#### Recursive models
+
+A model that refers to itself cannot use its own `.asRef`. Give it an identifier, and refer to that:
+
+```swift
+let categoryID = UUID()
+let category = ApiTypeSchema.object(typeName: "Category", properties: [
+    .string("name"),
+    .array("children", of: .reference(typeName: "Category", uuid: categoryID))
+], uuid: categoryID)
+```
+
+Two models that refer to each other work the same way: one of them refers to the identifier of the other. A reference with an identifier always stands for the model with that identifier, even when another model has the same name.
+
+A Swift struct or enum cannot contain a value of its own type, so the Swift client and Vapor refuse a model that leads back to itself without an array or a map in between, such as a `Page` with an optional `parent` page. The error lists the properties of the cycle. Put one of them in an array or a map, or make one of the models a class with `isValueType: false`. The other targets generate such models.
 
 #### Type names in Swift and Vapor
 
@@ -288,7 +304,7 @@ The type of each property that counts must have the same protocol, or generation
 
 A class model is not `Sendable`. It can be a request body in both targets, and a JSON response in Vapor. The Swift client refuses it in responses, and both refuse it in events and channel messages. If your code shares its instances safely, give it the protocol `@unchecked Sendable`, and it works everywhere. The plain protocol `Sendable` is refused, because the properties of the class can change.
 
-For externally supplied types without a schema declaration, use `.reference(typeName: "ExternalUser", strict: false)` and provide the target's imports/type mapping. Keep scope explicit to control generated names and ownership.
+For externally supplied types without a schema declaration, use `.reference(typeName: "ExternalUser", strict: false)` and provide the target's imports/type mapping. Without `strict: false`, a reference stands for a model of the contract. Keep scope explicit to control generated names and ownership.
 
 ## Customize Type Mappings
 
@@ -1695,6 +1711,14 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### References to models that nothing declares are refused
+
+Every generator now refuses a reference to a model that is in no `references` or `commonReferences` list. The Swift client and Vapor already did for operations. Elsewhere the generated code did not compile, or, in the TypeScript client, Express and OpenAPI, the model was generated although it was not registered. Add the model to the `references` of the service, the module or the package. For a type of your application, such as one with an Express schema binding, write `.reference(typeName: "ExternalUser", strict: false)`.
+
+Models that refer to themselves now generate for every target, see [Recursive models](#recursive-models). In Express, their data is validated, while references by identifier used to need a schema binding.
+
+In Vapor, a model that others only referred to by identifier can get a longer name when one of them is registered first: `ShopOrdersOrderBuyer` instead of `ShopOrdersBuyer`, as with `.asRef`. Register it before the models that use it to keep the name.
 
 ### OpenAPI documents describe what the servers send
 

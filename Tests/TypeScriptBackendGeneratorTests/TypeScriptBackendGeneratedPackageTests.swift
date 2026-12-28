@@ -2475,7 +2475,7 @@ extension TypeScriptBackendGeneratedPackageTests {
             security: .unsecured,
             parameters: [.query("mode", .string())],
             events: .eventStream {
-                ApiStreamEvent("note", ApiTypeSchema.reference(typeName: "ExternalNote"))
+                ApiStreamEvent("note", ApiTypeSchema.reference(typeName: "ExternalNote", strict: false))
                 ApiStreamEvent("notice_sent", notice.asRef, propertyName: "noticeSent")
             },
         )
@@ -3499,7 +3499,7 @@ extension TypeScriptBackendGeneratedPackageTests {
                     path: .relative("/{id}/bound"),
                     security: .unsecured,
                     parameters: [.path("id", .string())],
-                    request: .reference(typeName: "External"),
+                    request: .reference(typeName: "External", strict: false),
                     response: .string()
                 ),
                 ApiOperation.postMultipart(name: "upload", path: .relative("/{id}/upload"), security: .unsecured, parameters: [.path("id", .string())], multiParts: ["file"], response: .string())
@@ -3597,7 +3597,7 @@ extension TypeScriptBackendGeneratedPackageTests {
             objectTypes: [(objectTypeName: "date", objectTypeRawName: "date", objectType: date.asRef)],
             extraProperties: [.string("payload")],
         )
-        let status = ApiTypeSchema.reference(typeName: "ExternalStatus")
+        let status = ApiTypeSchema.reference(typeName: "ExternalStatus", strict: false)
         let package = ApiPackage(name: "Names", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
             ApiModule(name: "Api", definitions: [ApiService(name: "All", operations: [
                 .post(name: "echo", path: .relative("/echo"), security: .unsecured, request: envelope.asRef, response: envelope.asRef, acceptableStatuses: [200]),
@@ -3646,6 +3646,47 @@ extension TypeScriptBackendGeneratedPackageTests {
 
     /// Generates `package`, compiles it and runs `script` as a Node module next to it.
     /// `sources` are extra files to compile, by path.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated codecs validate models that lead back to themselves`() throws {
+        let nodeID = UUID()
+        let node = ApiTypeSchema.object(typeName: "Node", properties: [
+            .string("name"),
+            .object("parent", of: .reference(typeName: "Node", uuid: nodeID)).optional,
+            .array("children", of: .reference(typeName: "Node", uuid: nodeID))
+        ], uuid: nodeID)
+        let blockID = UUID()
+        let group = ApiTypeSchema.object(typeName: "Group", properties: [.array("blocks", of: .reference(typeName: "Block", uuid: blockID))])
+        let block = ApiTypeSchema.dynamicObject(
+            typeName: "Block",
+            objectTypePropertyName: "type",
+            objectDataPropertyName: "data",
+            objectTypes: [
+                (objectTypeName: "text", objectTypeRawName: "text", objectType: .string()),
+                (objectTypeName: "group", objectTypeRawName: "group", objectType: group.asRef)
+            ],
+            uuid: blockID,
+        )
+        let package = ApiPackage(name: "Trees", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Trees", definitions: [ApiService(name: "All", operations: [
+                .post(name: "save", path: .relative("/node"), security: .unsecured, request: node.asRef, response: node.asRef),
+                .post(name: "add", path: .relative("/block"), security: .unsecured, request: block.asRef, response: block.asRef)
+            ], references: [node, group, block])])
+        ])
+        try runRuntimeTest(package: package, script: """
+        import assert from "node:assert/strict";
+        import { decodeBlock, decodeNode, encodeBlock, encodeNode } from "./dist/generated/models.js";
+
+        const leaf = { name: "leaf", children: [] };
+        const tree = { name: "tree", parent: leaf, children: [{ name: "branch", children: [leaf] }] };
+        assert.deepEqual(JSON.parse(JSON.stringify(encodeNode(decodeNode(tree)))), tree);
+        assert.throws(() => decodeNode({ name: "tree", children: [{ name: "branch", children: [{ name: 1, children: [] }] }] }), /children/);
+
+        const block = { type: "group", data: { blocks: [{ type: "text", data: "a" }, { type: "group", data: { blocks: [] } }] } };
+        assert.deepEqual(encodeBlock(decodeBlock(block)), block);
+        assert.throws(() => decodeBlock({ type: "group", data: { blocks: [{ type: "other" }] } }));
+        """)
+    }
+
     private func runRuntimeTest(package: ApiPackage, sources: [String: String] = [:], script: String) throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }
