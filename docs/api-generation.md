@@ -1408,6 +1408,7 @@ The rule covers calls, uploads, event streams, and message channels where the li
 
 - **Swift**: roundtrip-swift applies the rule since version 3.0.0.
 - **Android**: the `followRedirects` and `followSslRedirects` settings of your `OkHttpClient` apply. Headers that your interceptors add are dropped too. Your cookie jar, authenticator and network interceptors still see every request and decide for themselves what the new host gets. Message channels follow redirects by the same rule.
+- **Kotlin Multiplatform**: the `followRedirects` setting and the `HttpRedirect` plugin of your `HttpClient` apply; Ktor only follows redirects of `GET` and `HEAD` by default. Headers that your plugins and interceptors add are dropped too, except cookies that the storage of `HttpCookies` has for the new host. A redirected message channel opens with the CIO engine, and fails with the OkHttp, Darwin and Java engines. If you let an engine follow redirects itself in its own configuration, its rules apply instead.
 
 ## Vapor Server Integration
 
@@ -1785,7 +1786,7 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 
 ### Clients keep credentials on the origin of a request
 
-When a redirect leads to [another origin](#redirects-to-another-origin), the Swift and Android clients now drop every header of the app, `Cookie` included, except those for content negotiation and the body. Redirects on the same origin do not change. Regenerate each client, also the one whose runtime other clients use. If an endpoint of your API redirects to a server that needs one of these headers, call that server through an operation with a `.runtime` path.
+When a redirect leads to [another origin](#redirects-to-another-origin), the Swift, Android and Kotlin Multiplatform clients now drop every header of the app, `Cookie` included, except those for content negotiation and the body. Redirects on the same origin do not change. Regenerate each client, also the one whose runtime other clients use. If an endpoint of your API redirects to a server that needs one of these headers, call that server through an operation with a `.runtime` path.
 
 ### Types with one name in servers
 

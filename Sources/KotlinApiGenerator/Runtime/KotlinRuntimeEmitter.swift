@@ -21,6 +21,7 @@ struct KotlinRuntimeEmitter {
                 "io.ktor.websocket.close",
                 "io.ktor.websocket.readText",
                 "io.ktor.client.network.sockets.SocketTimeoutException",
+                "io.ktor.client.plugins.HttpResponseRedirectEvent",
                 "io.ktor.client.plugins.HttpTimeoutConfig",
                 "io.ktor.client.plugins.expectSuccess",
                 "io.ktor.client.plugins.onUpload",
@@ -28,6 +29,7 @@ struct KotlinRuntimeEmitter {
                 "io.ktor.client.request.forms.MultiPartFormDataContent",
                 "io.ktor.client.request.forms.formData",
                 "io.ktor.client.request.HttpRequestBuilder",
+                "io.ktor.client.request.HttpSendPipeline",
                 "io.ktor.client.request.header",
                 "io.ktor.client.request.prepareRequest",
                 "io.ktor.client.request.request",
@@ -41,6 +43,7 @@ struct KotlinRuntimeEmitter {
                 "io.ktor.http.content.ByteArrayContent",
                 "io.ktor.http.contentType",
                 "io.ktor.http.takeFrom",
+                "io.ktor.util.AttributeKey",
                 "io.ktor.utils.io.readAvailable",
                 "kotlin.io.encoding.Base64",
                 "kotlin.io.encoding.ExperimentalEncodingApi",
@@ -817,12 +820,14 @@ struct KotlinRuntimeEmitter {
                 require(eventStreamIdleTimeout.inWholeMilliseconds >= 1) { "eventStreamIdleTimeout must be at least 1 millisecond" }
                 require(maxChannelMessageSize >= 1) { "maxChannelMessageSize must be at least 1 byte" }
                 require(channelMessageBufferSize >= 1) { "channelMessageBufferSize must be at least 1 message" }
+                RequestRedirects.watch(httpClient)
             }
 
             // A copy of the client that shares its engine and adds WebSockets, so callers need not install the plugin.
             // Closing the original does not close the copy, so the copy ends with it.
             private val webSocketClient: HttpClient by lazy {
                 val client = httpClient.config { install(WebSockets) }
+                RequestRedirects.watch(client)
                 httpClient.coroutineContext.job.invokeOnCompletion { client.cancel() }
                 client
             }
@@ -1039,6 +1044,7 @@ struct KotlinRuntimeEmitter {
                 progress: ApiProgress? = null,
             ) {
                 expectSuccess = false
+                attributes.put(RequestRedirects.key, RequestRedirects())
                 method = HttpMethod(apiRequest.method)
                 val resolvedUrl = resolveUrl(apiRequest.path)
                 url.takeFrom(resolvedUrl)
@@ -1087,9 +1093,6 @@ struct KotlinRuntimeEmitter {
 
             private suspend fun baseUrl(): Url = resolveUrl(ApiRequestPath.Relative(""))
 
-            private fun Url.hasOriginOf(other: Url): Boolean =
-                protocol == other.protocol && host.equals(other.host, ignoreCase = true) && port == other.port
-
             @OptIn(ExperimentalEncodingApi::class)
             private fun HttpRequestBuilder.applyBody(request: ApiRequest) {
                 request.contentType?.let { contentType(ContentType.parse(it)) }
@@ -1125,6 +1128,64 @@ struct KotlinRuntimeEmitter {
                             ),
                         )
                     else -> setBody(body)
+                }
+            }
+        }
+
+        /** Compares scheme, host and port. The handshake of a WebSocket is HTTP, so `wss` is the same scheme as `https`. */
+        private fun Url.hasOriginOf(other: Url): Boolean =
+            protocol.isSecure() == other.protocol.isSecure() && host.equals(other.host, ignoreCase = true) && port == other.port
+
+        /**
+         * Drops the app's headers once a redirect takes a request to another origin, so no credentials go to another
+         * server. Ktor itself only drops some of them. The copies of a request that Ktor sends for redirects and
+         * retries share this object, so the headers stay dropped when a redirect returns to the first origin.
+         */
+        private class RequestRedirects {
+            private var redirectedFrom: Url? = null
+            private var hasLeftOrigin = false
+
+            private fun willSend(request: HttpRequestBuilder) {
+                val previous = redirectedFrom
+                redirectedFrom = null
+                if (previous != null && !request.url.build().hasOriginOf(previous)) hasLeftOrigin = true
+                if (hasLeftOrigin) {
+                    request.headers.names().filter { it.lowercase() !in crossOriginHeaders }.forEach { request.headers.remove(it) }
+                }
+            }
+
+            companion object {
+                val key = AttributeKey<RequestRedirects>("RequestRedirects")
+                private val watchKey = AttributeKey<Companion>("RequestRedirectsWatch")
+
+                /** Content negotiation, the description of the body, and what Ktor adds to a WebSocket handshake. */
+                private val crossOriginHeaders =
+                    setOf(
+                        "accept",
+                        "accept-language",
+                        "accept-encoding",
+                        "content-type",
+                        "content-length",
+                        "content-encoding",
+                        "content-language",
+                        "user-agent",
+                        "sec-websocket-extensions",
+                    )
+
+                /**
+                 * Watches the redirects [client] follows. Only requests of this runtime have a [key], so the app's own
+                 * requests do not change. A copy of the client would lose the interceptors the app added to it.
+                 */
+                fun watch(client: HttpClient) {
+                    client.attributes.computeIfAbsent(watchKey) {
+                        client.monitor.subscribe(HttpResponseRedirectEvent) { response ->
+                            response.call.attributes.getOrNull(key)?.redirectedFrom = response.call.request.url
+                        }
+                        client.sendPipeline.intercept(HttpSendPipeline.Before) {
+                            context.attributes.getOrNull(key)?.willSend(context)
+                        }
+                        this
+                    }
                 }
             }
         }
