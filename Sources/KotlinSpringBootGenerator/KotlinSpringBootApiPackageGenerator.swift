@@ -26,7 +26,7 @@ public enum KotlinSpringBootGeneratorError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
             case let .invalidBasePackage(value):
-                "Invalid Kotlin Spring Boot base package: \(value)"
+                "Invalid Kotlin Spring Boot base package: \(value). Use identifiers that are not Kotlin keywords, separated by dots"
             case let .invalidApplicationName(value):
                 "Invalid Kotlin Spring Boot application name: \(value)"
             case let .invalidProjectName(value):
@@ -200,7 +200,7 @@ public struct KotlinSpringBootApiPackageGenerator {
 
     private func validate() throws {
         try package.validateContract()
-        guard options.basePackage.isValidKotlinSpringBootPackage else {
+        guard options.basePackage.isValidKotlinPackage else {
             throw KotlinSpringBootGeneratorError.invalidBasePackage(options.basePackage)
         }
         guard options.layout == .existingProject || options.applicationName.isValidKotlinSpringBootIdentifier else {
@@ -244,6 +244,9 @@ public struct KotlinSpringBootApiPackageGenerator {
                 module.definitions.map { packageName(module: module, definition: $0) },
                 reason: "module \(module.name) has duplicate definition package names",
             )
+        }
+        if let reason = aggregateModules.kotlinServiceNameClash(typeName: { $1.kotlinSpringBootServiceTypeName(moduleName: $0.name) }) {
+            throw KotlinSpringBootGeneratorError.invalidPackage(reason: reason)
         }
 
         for module in package.modules {
@@ -316,6 +319,10 @@ public struct KotlinSpringBootApiPackageGenerator {
                     properties.map(\.propertyName.kotlinSpringBootPropertyName),
                     reason: "model \(typeName) has duplicate property names",
                 )
+                try validateUnique(
+                    fields.kotlinInlineTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }.compactMap(\.typeName?.kotlinSpringBootTypeName),
+                    reason: "model \(typeName) has different inline types with the same name",
+                )
                 try fields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
 
             case let .stringEnum(typeName, values, _, _, supportGarbage):
@@ -327,14 +334,14 @@ public struct KotlinSpringBootApiPackageGenerator {
                     if let name = value.name, !name.isEmpty {
                         return name.kotlinSpringBootEnumCaseName
                     }
-                    return value.rawValue.description.kotlinSpringBootEnumCaseName
+                    return value.rawValue.kotlinEnumCaseName
                 }
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
 
             case let .dynamicObject(
                 typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties,
             ):
-                let typeNames = objectTypes.map(\.objectTypeName.kotlinSpringBootTypeName) + (supportGarbage ? ["Garbage"] : [])
+                let typeNames = objectTypes.map(\.objectTypeName.kotlinNestedTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinSpringBootPropertyName)
@@ -457,14 +464,13 @@ public struct KotlinSpringBootApiPackageGenerator {
         }
     }
 
-    /// Message classes are nested in the operation's client or server message interface, beside its companion object.
+    /// Message classes are nested in the operation's client or server message interface, so none of them can have its name.
     private func validateMessageNames(_ operation: ApiOperation, moduleName: String, definitionName: String) throws {
         let channel = operation.response.messageChannel
         let names = ((channel?.clientMessages ?? []) + (channel?.serverMessages ?? [])).map(\.kotlinSpringBootTypeName)
         let collisions = Set(names).intersection([
             operation.kotlinSpringBootClientMessageTypeName(moduleName: moduleName, definitionName: definitionName),
-            operation.kotlinSpringBootServerMessageTypeName(moduleName: moduleName, definitionName: definitionName),
-            "Companion"
+            operation.kotlinSpringBootServerMessageTypeName(moduleName: moduleName, definitionName: definitionName)
         ])
         guard collisions.isEmpty else {
             throw invalidOperation(operation, "has message names that generated types already have: \(collisions.sorted())")
@@ -1026,28 +1032,14 @@ private extension ApiTypeSchema {
                 return protocols.contains("Identifiable")
                     && fields.contains { $0.propertyName.kotlinSpringBootPropertyName == "id" }
                     || fields.contains { $0.dataType.needsKotlinSpringBootIdentifiableImport }
-            case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, _):
-                return objectTypes.allSatisfy(\.objectType.supportsKotlinSpringBootDynamicObjectIdentifiable)
+            case let .dynamicObject(_, _, _, _, objectTypes, supportGarbage, _, _, extraProperties):
+                return KotlinDynamicObjectIdentity(objectTypes: objectTypes, extraProperties: extraProperties, supportGarbage: supportGarbage) != nil
                     || objectTypes.contains { $0.objectType.needsKotlinSpringBootIdentifiableImport }
             case .stringEnum,
                  .intEnum:
                 return true
             default:
                 return false
-        }
-    }
-
-    private var supportsKotlinSpringBootDynamicObjectIdentifiable: Bool {
-        switch self {
-            case let .object(_, _, protocols, _, _, _):
-                protocols.contains("Identifiable")
-            case let .reference(_, _, _, _, dataType):
-                dataType?.supportsKotlinSpringBootDynamicObjectIdentifiable ?? false
-            case .stringEnum,
-                 .intEnum:
-                true
-            default:
-                false
         }
     }
 

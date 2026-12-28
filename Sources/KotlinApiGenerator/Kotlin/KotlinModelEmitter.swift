@@ -46,9 +46,7 @@ struct KotlinModelEmitter {
                     return property
                 }
                 let interfaces = Self.interfaces(protocols: protocols, properties: fields, options: options)
-                let nestedDeclarations = fields
-                    .flatMap { Self.nestedEmitters(for: $0.dataType, options: options, excludedTypeIDs: excludedNestedTypeIDs) }
-                    .compactMap(\.declaration)
+                let nestedDeclarations = nestedEmitters(for: fields).compactMap(\.declaration)
 
                 return KotlinDataClass(
                     name: name,
@@ -156,7 +154,7 @@ struct KotlinModelEmitter {
                     let name = if let declaredName = value.name, !declaredName.isEmpty {
                         declaredName.kotlinEnumCaseName
                     } else {
-                        value.rawValue.description.kotlinEnumCaseName
+                        value.rawValue.kotlinEnumCaseName
                     }
                     return KotlinEnumCase(name: KotlinContractName.constant(name), arguments: [value.rawValue.kotlinLongLiteral])
                 }
@@ -220,15 +218,21 @@ struct KotlinModelEmitter {
                 let selfEncoded = objectDataPropertyName == "__self__"
                 let usesCustomSerializer = supportGarbage || selfEncoded || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties
-                let supportsIdentity = objectTypes.allSatisfy { Self.supportsDynamicObjectIdentifiable($0.objectType) }
-                let inheritance = supportsIdentity
-                    ? " : Identifiable<String>"
-                    : ""
+                let identity = KotlinDynamicObjectIdentity(objectTypes: objectTypes, extraProperties: extraProperties, supportGarbage: supportGarbage)
+                let inheritance = switch identity {
+                    case nil: ""
+                    case .payload: " : Identifiable<String>"
+                    case let .property(id, _): " : \(Self.identifiableInterface(id, options: options))"
+                }
                 let cases = objectTypes.map { objectType -> any Node in
-                    let name = KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)
+                    let name = KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)
                     let payloadParam = payloadProperty(objectType.objectType, rawName: objectDataPropertyName)
                     let extraParams = extraFields.map { property in
-                        property.kotlinProperty(options: options)
+                        var parameter = property.kotlinProperty(options: options)
+                        if case let .property(id, _) = identity, property.propertyName == id.propertyName {
+                            parameter.modifiers = ["override"]
+                        }
+                        return parameter
                     }
                     let params = extraParams + [payloadParam]
                     return KotlinDataClass(
@@ -249,10 +253,10 @@ struct KotlinModelEmitter {
                 let decodeElement = selfEncoded ? "element.withNestedPayload()" : "element.withoutObjectType()"
                 let encodeElement = selfEncoded ? "withFlattenedPayload" : "withObjectType"
                 let serializerDecodeCases = objectTypes.map { objectType in
-                    "\(objectType.objectTypeRawName.kotlinStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)).serializer(), \(decodeElement))"
+                    "\(objectType.objectTypeRawName.kotlinStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)).serializer(), \(decodeElement))"
                 }
                 let serializerEncodeCases = objectTypes.map { objectType in
-                    "is \(KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)) -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)).serializer(), value).\(encodeElement)(\(objectType.objectTypeRawName.kotlinStringLiteral)))"
+                    "is \(KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)) -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)).serializer(), value).\(encodeElement)(\(objectType.objectTypeRawName.kotlinStringLiteral)))"
                 }
                 let unknownObjectTypeCase = supportGarbage
                     ? "else -> Garbage(element)"
@@ -373,12 +377,11 @@ struct KotlinModelEmitter {
                     }
                     .toString()
                     : ""
-                let idDeclaration = supportsIdentity
-                    ? dynamicObjectIDDeclaration(
-                        objectTypes: objectTypes,
-                        supportGarbage: supportGarbage,
-                    )
-                    : ""
+                let idDeclaration = if case .payload = identity {
+                    dynamicObjectIDDeclaration(objectTypes: objectTypes, supportGarbage: supportGarbage)
+                } else {
+                    ""
+                }
                 return Block {
                     "// Generated code. Modify at your own risk."
                     NodeList(objCNameAnnotations(typeName: typeName).map { $0 as any Node })
@@ -395,7 +398,15 @@ struct KotlinModelEmitter {
                             Indentation {
                                 "val raw: JsonElement? = null,"
                             }
-                            ") : \(reference)()"
+                            if case let .property(id, garbageID?) = identity {
+                                ") : \(reference)() {"
+                                Indentation {
+                                    "override val id: \(Self.identifierType(id, options: options)) get() = \(garbageID)"
+                                }
+                                "}"
+                            } else {
+                                ") : \(reference)()"
+                            }
                         }
                         idDeclaration
                         serializerDeclaration
@@ -418,7 +429,7 @@ struct KotlinModelEmitter {
         ] : []
         cases.append(
             contentsOf: objectTypes.map { objectType in
-                let caseName = KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)
+                let caseName = KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)
                 let payloadID = Self.dynamicObjectPayloadIDExpression(objectType.objectType)
                 return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinStringLiteral) + \(payloadID)"
             },
@@ -495,20 +506,6 @@ struct KotlinModelEmitter {
         ]
     }
 
-    private static func supportsDynamicObjectIdentifiable(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case let .object(_, _, protocols, _, _, _):
-                protocols.contains("Identifiable")
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(supportsDynamicObjectIdentifiable) ?? false
-            case .stringEnum,
-                 .intEnum:
-                true
-            default:
-                false
-        }
-    }
-
     var imports: Set<String> {
         switch dataType {
             case let .object(_, properties, _, _, _, _):
@@ -517,8 +514,7 @@ struct KotlinModelEmitter {
                 let propertyImports = fields
                     .map { $0.kotlinProperty(options: options).imports }
                     .reduce(Set<String>()) { $0.union($1) }
-                let nestedImports = fields
-                    .flatMap { Self.nestedEmitters(for: $0.dataType, options: options, excludedTypeIDs: excludedNestedTypeIDs) }
+                let nestedImports = nestedEmitters(for: fields)
                     .map(\.imports)
                     .reduce(Set<String>()) { $0.union($1) }
                 return propertyImports
@@ -596,31 +592,9 @@ struct KotlinModelEmitter {
         }
     }
 
-    private static func nestedEmitters(
-        for dataType: ApiTypeSchema,
-        options: KotlinGeneratorOptions,
-        excludedTypeIDs: Set<UUID>,
-    ) -> [KotlinModelEmitter] {
-        if let typeName = dataType.typeName,
-           options.mapping(for: typeName) != nil {
-            return []
-        }
-        if let uuid = dataType.declaredKotlinTypeID,
-           excludedTypeIDs.contains(uuid) {
-            return []
-        }
-
-        switch dataType {
-            case .object,
-                 .stringEnum,
-                 .intEnum,
-                 .dynamicObject:
-                return [KotlinModelEmitter(dataType: dataType, options: options, excludedNestedTypeIDs: excludedTypeIDs)]
-            case let .array(type),
-                 let .keyedByString(type, _):
-                return nestedEmitters(for: type, options: options, excludedTypeIDs: excludedTypeIDs)
-            default:
-                return []
+    private func nestedEmitters(for fields: [ApiModelProperty]) -> [KotlinModelEmitter] {
+        fields.kotlinInlineTypes { excludedNestedTypeIDs.contains($0) || options.mapping(for: $1) != nil }.map {
+            KotlinModelEmitter(dataType: $0, options: options, excludedNestedTypeIDs: excludedNestedTypeIDs)
         }
     }
 
@@ -633,10 +607,18 @@ struct KotlinModelEmitter {
               let id = properties.first(where: { $0.propertyName.kotlinPropertyName == "id" }) else {
             return []
         }
+        return [identifiableInterface(id, options: options)]
+    }
+
+    private static func identifiableInterface(_ id: ApiModelProperty, options: KotlinGeneratorOptions) -> String {
+        "Identifiable<\(identifierType(id, options: options))>"
+    }
+
+    private static func identifierType(_ id: ApiModelProperty, options: KotlinGeneratorOptions) -> String {
         var typeName = id.dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
         if !id.required, !typeName.hasSuffix("?") {
             typeName += "?"
         }
-        return ["Identifiable<\(typeName)>"]
+        return typeName
     }
 }

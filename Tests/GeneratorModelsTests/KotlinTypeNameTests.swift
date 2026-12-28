@@ -98,4 +98,55 @@ struct KotlinTypeNameTests {
                 && contents.contains("val data: ModelsProgress,")
         })
     }
+
+    @Test(arguments: KotlinTarget.allCases)
+    func `an inline type that several properties use is declared once`(target: KotlinTarget) throws {
+        let color = ApiTypeSchema.stringEnum(typeName: "Color", values: [(name: "red", rawName: "red")])
+        let theme = ApiTypeSchema.object(typeName: "Theme", properties: [.object("text", of: color), .object("accents", of: .array(color))])
+        let model = try #require(target.files(package([], serviceReferences: [theme]))["orders/lines/models/Theme.kt"])
+        #expect(model.components(separatedBy: "enum class Color(").count == 2)
+        #expect(model.contains("val text: Color,\n    val accents: List<Color>,"))
+    }
+
+    @Test(arguments: KotlinTarget.allCases)
+    func `different inline types of one name are refused`(target: KotlinTarget) {
+        let line = ApiTypeSchema.object(typeName: "Line", properties: [
+            .object("start", of: .object(typeName: "Point", properties: [.int32("x")])),
+            .object("end", of: .object(typeName: "Point", properties: [.double("y")]))
+        ])
+        expect(target, refuses: package([], serviceReferences: [line]), with: #"model Line has different inline types with the same name: ["Point"]"#)
+    }
+
+    @Test(arguments: KotlinTarget.allCases)
+    func `services of different modules that generate the same type are refused`(target: KotlinTarget) {
+        let list = ApiOperation.get(name: "list", path: .relative("/user"))
+        let find = ApiOperation.get(name: "find", path: .relative("/group"))
+        let package = ApiPackage(name: "Test", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "User", definitions: [ApiService(name: "GroupItems", operations: [list])]),
+            ApiModule(name: "UserGroup", definitions: [ApiService(name: "Items", operations: [find])])
+        ])
+        expect(target, refuses: package, with: "services User.GroupItems and UserGroup.Items both generate the type UserGroupItems")
+    }
+
+    @Test(arguments: KotlinTarget.allCases)
+    func `a dynamic object is identified by its own id property where a garbage value can have one`(target: KotlinTarget) throws {
+        let label = ApiTypeSchema.object(typeName: "Label", properties: [.int64("id")], protocols: ["Identifiable"])
+        func declaration(of id: ApiModelProperty, supportGarbage: Bool) throws -> String {
+            let tag = ApiTypeSchema.dynamicObject(typeName: "Tag", objectTypes: [("text", "text", label.asRef)], supportGarbage: supportGarbage, extraProperties: [id])
+            let model = try #require(target.files(package([], serviceReferences: [label, tag]))["orders/lines/models/Tag.kt"])
+            return try #require(model.split(separator: "\n").first { $0.hasPrefix("sealed class ") }).description
+        }
+        #expect(try declaration(of: .string("id"), supportGarbage: true) == "sealed class Tag : Identifiable<String> {")
+        #expect(try declaration(of: .string("id").optional, supportGarbage: true) == "sealed class Tag : Identifiable<String?> {")
+        #expect(try declaration(of: .int64("id"), supportGarbage: false) == "sealed class Tag : Identifiable<Long> {")
+        #expect(try declaration(of: .int64("id"), supportGarbage: true) == "sealed class Tag {")
+    }
+
+    private func expect(_ target: KotlinTarget, refuses package: ApiPackage, with reason: String) {
+        #expect {
+            try target.files(package)
+        } throws: { error in
+            error.localizedDescription.contains(reason)
+        }
+    }
 }

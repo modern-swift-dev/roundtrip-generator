@@ -9,10 +9,12 @@ import com.example.wire.LocalizedData
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.Level
+import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
+import com.example.wire.wire.bodies.models.Tag
 import com.example.wire.wire.bodies.models.Values
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.datetime.LocalDate
@@ -687,5 +689,33 @@ class WireBodiesController(
             )
         val serviceResponse = service.namedShape(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<NamedShape>(), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/members", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun members(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesMembersRequest(
+                body = GeneratedJson.decodeBody(serializer<Members>(), body, servletRequest),
+            )
+        val serviceResponse = service.members(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Members>(), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/tag", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun tag(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesTagRequest(
+                body = GeneratedJson.decodeBody(serializer<Tag>(), body, servletRequest),
+            )
+        val serviceResponse = service.tag(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Tag>(), validStatusCodes = setOf(200))
     }
 }

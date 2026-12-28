@@ -54,10 +54,13 @@ package extension String {
     }
 
     var kotlinEnumCaseName: String {
-        removingSwiftIdentifierEscapes
-            .capitalCased
-            .kotlinIdentifierWithValidLeadingCharacter
-            .kotlinIdentifier
+        kotlinNestedTypeName
+    }
+
+    /// The name of a type nested in a generated type, such as a variant, an event or a message. `Companion` and `Serializer` are
+    /// members of generated types, so these names get a `_`.
+    var kotlinNestedTypeName: String {
+        ["Companion", "Serializer"].contains(kotlinTypeName) ? "\(kotlinTypeName)_" : kotlinTypeName
     }
 
     var kotlinTypeName: String {
@@ -115,5 +118,22 @@ package extension String {
             .kotlinIdentifierWithValidLeadingCharacter
             .kotlinIdentifier
             .replacingOccurrences(of: "`", with: "_")
+    }
+
+    /// Whether this is a package name whose segments are identifiers and not keywords.
+    var isValidKotlinPackage: Bool {
+        split(separator: ".", omittingEmptySubsequences: false).map(String.init).allSatisfy { segment in
+            guard !segment.isKotlinHardKeyword, let first = segment.first, first.isLetter || first == "_" else {
+                return false
+            }
+            return segment.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
+        }
+    }
+}
+
+package extension Int {
+    /// The name of an enum constant with this value and no name of its own.
+    var kotlinEnumCaseName: String {
+        self < 0 ? "Minus\(magnitude)" : "_\(self)"
     }
 }

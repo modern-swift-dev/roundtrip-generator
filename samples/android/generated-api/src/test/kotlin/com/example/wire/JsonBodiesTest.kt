@@ -3,6 +3,7 @@ package com.example.wire
 import com.example.api.ApiError
 import com.example.api.ApiKeyProvider
 import com.example.api.BaseUrlProvider
+import com.example.api.Identifiable
 import com.example.api.LocalizedData
 import com.example.api.PatchableValue
 import com.example.api.createRestClient
@@ -10,9 +11,12 @@ import com.example.wire.wire.bodies.WireBodiesApiService
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
+import com.example.wire.wire.bodies.models.Label
 import com.example.wire.wire.bodies.models.Level
+import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.Tag
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
@@ -109,6 +113,32 @@ class JsonBodiesTest {
                 runBlocking { service.namedShape(shape) }
             }
         }
+    }
+
+    @Test
+    fun namesThatClashWithGeneratedMembersKeepTheirWireValue() {
+        assertEchoes(
+            """{"role":"companion","first":-1,"second":1}""",
+            Members(Members.Role.Companion_, Members.Side.Minus1, Members.Side._1),
+        ) { members(it).value }
+        assertEchoes(
+            """{"role":"serializer","first":1,"second":1}""",
+            Members(Members.Role.Serializer_, Members.Side._1, Members.Side._1),
+        ) { members(it).value }
+        assertEchoes<Tag>(
+            """{"id":"a","value":{"id":1},"kind":"companion"}""",
+            Tag.Companion_("a", Label(1)),
+        ) { tag(it).value }
+        assertEchoes<Tag>(
+            """{"id":"b","value":{"id":2},"kind":"serializer"}""",
+            Tag.Serializer_("b", Label(2)),
+        ) { tag(it).value }
+    }
+
+    @Test
+    fun theIdOfADynamicObjectIsItsIdentifier() {
+        val tags = listOf<Identifiable<String>>(Tag.Companion_("a", Label(1)), Tag.Garbage())
+        assertEquals(listOf("a", "__garbage__"), tags.map { it.id })
     }
 
     @Test

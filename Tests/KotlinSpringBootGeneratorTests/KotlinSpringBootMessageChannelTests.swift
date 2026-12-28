@@ -229,9 +229,9 @@ struct KotlinSpringBootMessageChannelTests {
     @Test func `a message class cannot have the name of a generated type`() {
         #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
             operationName: "Chat",
-            reason: #"has message names that generated types already have: ["Companion"]"#,
+            reason: #"has message names that generated types already have: ["LiveRoomsChatServerMessage"]"#,
         )) {
-            try files(in: package(chat: chat(serverMessages: [ApiChannelMessage("companion")])))
+            try files(in: package(chat: chat(serverMessages: [ApiChannelMessage("live_rooms_chat_server_message")])))
         }
     }
 

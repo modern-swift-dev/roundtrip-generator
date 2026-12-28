@@ -96,6 +96,10 @@ object EventsOperation {
             val data: Presence,
         ) : Event
 
+        data class Companion_(
+            val data: String,
+        ) : Event
+
         companion object {
             internal val streamEvents: List<ApiStreamEventType<Event>> =
                 listOf(
@@ -105,6 +109,7 @@ object EventsOperation {
                     ApiStreamEventType.Data("hour", LocalTimeSerializer) { Hour(it) },
                     ApiStreamEventType.Data("number", serializer<Long>()) { Number(it) },
                     ApiStreamEventType.Data("fields", serializer<Presence>()) { Fields(it) },
+                    ApiStreamEventType.Data("companion", serializer<String>()) { Companion_(it) },
                 )
         }
     }

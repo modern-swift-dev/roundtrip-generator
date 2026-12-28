@@ -17,10 +17,12 @@ import com.example.api.apiContentHashCode
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.Level
+import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
+import com.example.wire.wire.bodies.models.Tag
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -214,6 +216,14 @@ interface WireBodiesApi {
     suspend fun namedShape(
         body: NamedShape,
     ): ApiOperationResult<NamedShape>
+
+    suspend fun members(
+        body: Members,
+    ): ApiOperationResult<Members>
+
+    suspend fun tag(
+        body: Tag,
+    ): ApiOperationResult<Tag>
 }
 
 
@@ -722,6 +732,28 @@ class WireBodiesApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<NamedShape>(typeName = "NamedShape", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun members(
+        body: Members,
+    ): ApiOperationResult<Members> {
+        val request = MembersOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Members>(typeName = "Members", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun tag(
+        body: Tag,
+    ): ApiOperationResult<Tag> {
+        val request = TagOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Tag>(typeName = "Tag", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

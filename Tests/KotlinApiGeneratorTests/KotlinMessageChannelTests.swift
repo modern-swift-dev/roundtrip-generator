@@ -125,8 +125,7 @@ struct KotlinMessageChannelTests {
 
     @Test(arguments: [
         (ApiChannelMessage("client_message"), "ClientMessage"),
-        (ApiChannelMessage("server_message"), "ServerMessage"),
-        (ApiChannelMessage("companion"), "Companion")
+        (ApiChannelMessage("server_message"), "ServerMessage")
     ])
     func `a message class cannot have the name of a generated type`(message: ApiChannelMessage, name: String) {
         let package = package(chat: chat(clientMessages: [message]))

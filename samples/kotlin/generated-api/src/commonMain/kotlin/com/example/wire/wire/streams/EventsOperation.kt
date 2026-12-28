@@ -103,6 +103,10 @@ object EventsOperation {
         data class Fields(
             val data: Presence,
         ) : Event
+
+        data class Companion_(
+            val data: String,
+        ) : Event
     }
 
     @NativeCoroutinesIgnore
@@ -117,6 +121,7 @@ object EventsOperation {
             "hour" -> Event.Hour(decoder.decode(event.data, ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = LocalTimeSerializer)))
             "number" -> Event.Number(decoder.decode(event.data, ApiResponseType<Long>(typeName = "Long", mimeType = "application/json", serializer = serializer())))
             "fields" -> Event.Fields(decoder.decode(event.data, ApiResponseType<Presence>(typeName = "Presence", mimeType = "application/json", serializer = serializer())))
+            "companion" -> Event.Companion_(decoder.decode(event.data, ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer())))
             else -> null
         }
 }

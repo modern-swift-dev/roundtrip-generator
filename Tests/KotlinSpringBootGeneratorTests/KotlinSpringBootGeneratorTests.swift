@@ -19,7 +19,7 @@ import Testing
     }
 
     @Test func `invalid base package fails validation`() {
-        for packageName in ["1.invalid", ".com", "com.", "com..example"] {
+        for packageName in ["1.invalid", ".com", "com.", "com..example", "in.acme.api"] {
             let options = KotlinSpringBootGeneratorOptions(basePackage: packageName)
 
             #expect(throws: KotlinSpringBootGeneratorError.invalidBasePackage(packageName)) {

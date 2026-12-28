@@ -3,6 +3,7 @@ package com.example.wire
 import com.example.wire.wire.bodies.WireBodiesController
 import com.example.wire.wire.bodies.WireBodiesService
 import com.example.wire.wire.bodies.models.Binaries
+import com.example.wire.wire.bodies.models.Tag
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
@@ -192,6 +193,16 @@ class JsonBodiesHttpTest {
             """{"created_at":"a","URL":"b","class":"c","owned_by":{"full_name":"d"},"phone_number":"e"}""",
         )
         assertEchoes("named-shape", """{"created_at":"a","size":{"radius":1.5},"kind":"circle"}""")
+    }
+
+    @Test
+    fun namesThatClashWithGeneratedMembersKeepTheirWireValue() {
+        assertEchoes("members", """{"role":"companion","first":-1,"second":1}""")
+        assertEchoes("members", """{"role":"serializer","first":1,"second":1}""")
+        assertEchoes("tag", """{"id":"a","value":{"id":1},"kind":"companion"}""")
+        assertEchoes("tag", """{"id":"b","value":{"id":2},"kind":"serializer"}""")
+        assertEquals("b", (received as Identifiable<*>).id)
+        assertEquals("__garbage__", Tag.Garbage().id)
     }
 
     @Test

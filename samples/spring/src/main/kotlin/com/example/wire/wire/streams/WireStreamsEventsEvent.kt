@@ -91,6 +91,12 @@ sealed interface WireStreamsEventsEvent : GeneratedStreamEvent {
         val data: Presence,
     ) : WireStreamsEventsEvent
 
+    @Serializable
+    @SerialName("companion")
+    data class Companion_(
+        val data: String,
+    ) : WireStreamsEventsEvent
+
     override fun toWireEvent(json: Json): GeneratedWireEvent =
         when (this) {
             is Bytes -> GeneratedWireEvent("bytes", json.encodeToJsonElement(ByteArrayBase64Serializer, data))
@@ -99,5 +105,6 @@ sealed interface WireStreamsEventsEvent : GeneratedStreamEvent {
             is Hour -> GeneratedWireEvent("hour", json.encodeToJsonElement(LocalTimeSerializer, data))
             is Number -> GeneratedWireEvent("number", json.encodeToJsonElement(serializer<Long>(), data))
             is Fields -> GeneratedWireEvent("fields", json.encodeToJsonElement(serializer<Presence>(), data))
+            is Companion_ -> GeneratedWireEvent("companion", json.encodeToJsonElement(serializer<String>(), data))
         }
 }

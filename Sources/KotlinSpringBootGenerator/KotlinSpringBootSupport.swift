@@ -427,7 +427,7 @@ struct KotlinSpringBootTypeEmitter {
                 let caseName =
                     selectedCase.name?.isEmpty == false
                         ? selectedCase.name?.kotlinSpringBootEnumCaseName
-                        : selectedCase.rawValue.description.kotlinSpringBootEnumCaseName
+                        : selectedCase.rawValue.kotlinEnumCaseName
                 return caseName.map { "\(KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, id: id)).\($0)" }
             case let .reference(typeName, _, _, _, dataType):
                 guard options.mapping(for: typeName) == nil else {
@@ -512,12 +512,7 @@ struct KotlinSpringBootModelEmitter {
                 }
                 let interfaces = Self.interfaces(protocols: protocols, properties: fields, options: options)
                 let nestedDeclarations =
-                    fields
-                        .flatMap {
-                            Self.nestedEmitters(
-                                for: $0.dataType, options: options, excludedTypeIDs: excludedNestedTypeIDs,
-                            )
-                        }
+                    nestedEmitters(for: fields)
                         .compactMap(\.declaration)
                 return KotlinSpringBootDataClass(
                     name: name,
@@ -604,7 +599,7 @@ struct KotlinSpringBootModelEmitter {
                         if let declaredName = value.name, !declaredName.isEmpty {
                             declaredName.kotlinSpringBootEnumCaseName
                         } else {
-                            value.rawValue.description.kotlinSpringBootEnumCaseName
+                            value.rawValue.kotlinEnumCaseName
                         }
                     return KotlinSpringBootEnumCase(name: KotlinContractName.constant(name), arguments: [value.rawValue.kotlinSpringBootLongLiteral])
                 }
@@ -653,17 +648,21 @@ struct KotlinSpringBootModelEmitter {
                 let selfEncoded = objectDataPropertyName == "__self__"
                 let usesCustomSerializer = supportGarbage || selfEncoded || alternateObjectDataPropertyName != objectDataPropertyName
                 let extraFields = extraProperties
-                let supportsIdentity = objectTypes.allSatisfy {
-                    Self.supportsDynamicObjectIdentifiable($0.objectType)
+                let identity = KotlinDynamicObjectIdentity(objectTypes: objectTypes, extraProperties: extraProperties, supportGarbage: supportGarbage)
+                let inheritance = switch identity {
+                    case nil: ""
+                    case .payload: " : Identifiable<String>"
+                    case let .property(id, _): " : \(Self.identifiableInterface(id, options: options))"
                 }
-                let inheritance = supportsIdentity
-                    ? " : Identifiable<String>"
-                    : ""
                 let cases = objectTypes.map { objectType -> any Node in
-                    let name = KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)
+                    let name = KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)
                     let payloadParam = payloadProperty(objectType.objectType, rawName: objectDataPropertyName)
                     let extraParams = extraFields.map { property in
-                        property.kotlinSpringBootProperty(options: options)
+                        var parameter = property.kotlinSpringBootProperty(options: options)
+                        if case let .property(id, _) = identity, property.propertyName == id.propertyName {
+                            parameter.modifiers = ["override"]
+                        }
+                        return parameter
                     }
                     let params =
                         extraParams + [payloadParam]
@@ -688,10 +687,10 @@ struct KotlinSpringBootModelEmitter {
                 let decodeElement = selfEncoded ? "element.withNestedPayload()" : "element.withoutObjectType()"
                 let encodeElement = selfEncoded ? "withFlattenedPayload" : "withObjectType"
                 let serializerDecodeCases = objectTypes.map { objectType in
-                    "\(objectType.objectTypeRawName.kotlinSpringBootStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)).serializer(), \(decodeElement))"
+                    "\(objectType.objectTypeRawName.kotlinSpringBootStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)).serializer(), \(decodeElement))"
                 }
                 let serializerEncodeCases = objectTypes.map { objectType in
-                    let typeName = KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)
+                    let typeName = KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)
                     return """
                     is \(typeName) -> jsonEncoder.encodeJsonElement(
                         jsonEncoder.json
@@ -845,13 +844,11 @@ struct KotlinSpringBootModelEmitter {
                         }
                         .toString()
                         : ""
-                let idDeclaration =
-                    supportsIdentity
-                        ? dynamicObjectIDDeclaration(
-                            objectTypes: objectTypes,
-                            supportGarbage: supportGarbage,
-                        )
-                        : ""
+                let idDeclaration = if case .payload = identity {
+                    dynamicObjectIDDeclaration(objectTypes: objectTypes, supportGarbage: supportGarbage)
+                } else {
+                    ""
+                }
                 return Block {
                     "// Generated code. Modify at your own risk."
                     "@OptIn(ExperimentalSerializationApi::class)"
@@ -867,7 +864,15 @@ struct KotlinSpringBootModelEmitter {
                             Indentation {
                                 "val raw: JsonElement? = null,"
                             }
-                            ") : \(reference)()"
+                            if case let .property(id, garbageID?) = identity {
+                                ") : \(reference)() {"
+                                Indentation {
+                                    "override val id: \(Self.identifierType(id, options: options)) get() = \(garbageID)"
+                                }
+                                "}"
+                            } else {
+                                ") : \(reference)()"
+                            }
                         }
                         idDeclaration
                         serializerDeclaration
@@ -890,7 +895,7 @@ struct KotlinSpringBootModelEmitter {
         ] : []
         cases.append(
             contentsOf: objectTypes.map { objectType in
-                let caseName = KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)
+                let caseName = KotlinContractName.declaration(objectType.objectTypeName.kotlinNestedTypeName)
                 let payloadID = Self.dynamicObjectPayloadIDExpression(objectType.objectType)
                 return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinSpringBootStringLiteral) + \(payloadID)"
             },
@@ -968,17 +973,9 @@ struct KotlinSpringBootModelEmitter {
         ]
     }
 
-    private static func supportsDynamicObjectIdentifiable(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case let .object(_, _, protocols, _, _, _):
-                protocols.contains("Identifiable")
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(supportsDynamicObjectIdentifiable) ?? false
-            case .stringEnum,
-                 .intEnum:
-                true
-            default:
-                false
+    private func nestedEmitters(for fields: [ApiModelProperty]) -> [KotlinSpringBootModelEmitter] {
+        fields.kotlinInlineTypes { excludedNestedTypeIDs.contains($0) || options.mapping(for: $1) != nil }.map {
+            KotlinSpringBootModelEmitter(dataType: $0, options: options, excludedNestedTypeIDs: excludedNestedTypeIDs)
         }
     }
 
@@ -991,11 +988,19 @@ struct KotlinSpringBootModelEmitter {
               let id = properties.first(where: { $0.propertyName.kotlinSpringBootPropertyName == "id" }) else {
             return []
         }
+        return [identifiableInterface(id, options: options)]
+    }
+
+    private static func identifiableInterface(_ id: ApiModelProperty, options: KotlinSpringBootGeneratorOptions) -> String {
+        "Identifiable<\(identifierType(id, options: options))>"
+    }
+
+    private static func identifierType(_ id: ApiModelProperty, options: KotlinSpringBootGeneratorOptions) -> String {
         var typeName = id.dataType.kotlinSpringBootTypeName(options: options).declaration
         if !id.required, !typeName.hasSuffix("?") {
             typeName += "?"
         }
-        return ["Identifiable<\(typeName)>"]
+        return typeName
     }
 
     var imports: Set<String> {
@@ -1008,12 +1013,7 @@ struct KotlinSpringBootModelEmitter {
                         .map { $0.kotlinSpringBootProperty(options: options).imports }
                         .reduce(Set<String>()) { $0.union($1) }
                 let nestedImports =
-                    fields
-                        .flatMap {
-                            Self.nestedEmitters(
-                                for: $0.dataType, options: options, excludedTypeIDs: excludedNestedTypeIDs,
-                            )
-                        }
+                    nestedEmitters(for: fields)
                         .map(\.imports)
                         .reduce(Set<String>()) { $0.union($1) }
                 return propertyImports
@@ -1089,38 +1089,6 @@ struct KotlinSpringBootModelEmitter {
                         ])
                         .union(usesCustomSerializer ? ["kotlinx.serialization.json.JsonElement"] : [])
                         .union(serializerImports)
-            default:
-                return []
-        }
-    }
-
-    private static func nestedEmitters(
-        for dataType: ApiTypeSchema,
-        options: KotlinSpringBootGeneratorOptions,
-        excludedTypeIDs: Set<UUID>,
-    ) -> [KotlinSpringBootModelEmitter] {
-        if let typeName = dataType.typeName,
-           options.mapping(for: typeName) != nil {
-            return []
-        }
-        if let uuid = dataType.declaredKotlinSpringBootTypeID,
-           excludedTypeIDs.contains(uuid) {
-            return []
-        }
-
-        switch dataType {
-            case .object,
-                 .stringEnum,
-                 .intEnum,
-                 .dynamicObject:
-                return [
-                    KotlinSpringBootModelEmitter(
-                        dataType: dataType, options: options, excludedNestedTypeIDs: excludedTypeIDs,
-                    )
-                ]
-            case let .array(type),
-                 let .keyedByString(type, _):
-                return nestedEmitters(for: type, options: options, excludedTypeIDs: excludedTypeIDs)
             default:
                 return []
         }
@@ -1522,14 +1490,14 @@ extension ApiOperation {
 extension ApiChannelMessage {
     /// The name of the message's class, nested in the operation's client or server message interface.
     var kotlinSpringBootTypeName: String {
-        propertyName.kotlinSpringBootTypeName
+        propertyName.kotlinNestedTypeName
     }
 }
 
 extension ApiStreamEvent {
     /// The name of the event's class, nested in the operation's event interface.
     var kotlinSpringBootTypeName: String {
-        propertyName.kotlinSpringBootTypeName
+        propertyName.kotlinNestedTypeName
     }
 }
 
@@ -1583,10 +1551,7 @@ extension String {
     }
 
     var kotlinSpringBootEnumCaseName: String {
-        removingSwiftIdentifierEscapes
-            .capitalCased
-            .kotlinSpringBootIdentifierWithValidLeadingCharacter
-            .kotlinSpringBootIdentifier
+        kotlinEnumCaseName
     }
 
     var kotlinSpringBootTypeName: String {
@@ -1648,17 +1613,6 @@ extension String {
 
     var kotlinSpringBootPackagePath: String {
         replacingOccurrences(of: ".", with: "/")
-    }
-
-    var isValidKotlinSpringBootPackage: Bool {
-        let segments = split(separator: ".", omittingEmptySubsequences: false).map(String.init)
-        return !segments.isEmpty
-            && segments.allSatisfy { segment in
-                guard let first = segment.first, first.isLetter || first == "_" else {
-                    return false
-                }
-                return segment.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
-            }
     }
 
     var isValidKotlinSpringBootIdentifier: Bool {

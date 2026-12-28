@@ -12,22 +12,27 @@ struct EdgeCase {
     let refusals: [Target: String]
     /// The optional parts of the Kotlin clients to generate.
     let kotlinFeatures: Set<KotlinFeature>
+    /// The base package of the generated Kotlin code.
+    let kotlinBasePackage: String
 
     /// - Parameters:
     ///   - package: The contract, with the `targetDirUrl` ``Foundation/URL/unused``.
     ///   - targets: The targets the contract is for. Say in a comment why a target is left out.
     ///   - refusals: The targets that must refuse the contract, whether or not `targets` has them, and a part of their error.
     ///   - kotlinFeatures: The optional parts of the Kotlin clients to generate.
+    ///   - kotlinBasePackage: The base package of the generated Kotlin code.
     init(
         _ package: ApiPackage,
         targets: Set<Target> = Set(Target.allCases),
         refusals: [Target: String] = [:],
         kotlinFeatures: Set<KotlinFeature> = [],
+        kotlinBasePackage: String = "com.example.api",
     ) {
         self.package = package
         self.targets = targets.subtracting(refusals.keys)
         self.refusals = refusals
         self.kotlinFeatures = kotlinFeatures
+        self.kotlinBasePackage = kotlinBasePackage
     }
 }
 

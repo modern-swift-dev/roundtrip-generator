@@ -748,6 +748,15 @@ data class Item(
 
 The runtime and the models in `ApiPackage(references:)` share the base package, so a package model cannot have the name of a runtime type, such as `ApiError` or `ApiResponse` in the clients; generation fails and names the type. Declare that model on a module or service instead, or set `runtimePackage` to use the runtime of another client.
 
+Some names change or are refused, in every Kotlin target:
+
+- Generated types have members named `Companion` and `Serializer`, so an enum value, dynamic-object variant, event or message with one of these names becomes `Companion_` or `Serializer_`. Its wire value does not change.
+- An integer enum value without a name is called `_1`, or `Minus1` when it is negative.
+- An object can use one inline type in several properties, as long as they share the same `ApiTypeSchema` value. Two different inline types of an object cannot have the same name.
+- An `id` in the `extraProperties` of a dynamic object is the object's identifier when its payloads are `Identifiable`. Without it, the identifier is made of the variant's and the payload's. A dynamic object that supports garbage is not `Identifiable` when its `id` is required and not a string, because an unknown object may not have one.
+- Two services cannot generate the same type: rename one of `User.GroupItems` and `UserGroup.Items`, which are both `UserGroupItems`.
+- The base package cannot contain a Kotlin keyword, as in `in.acme.api`.
+
 ### Swift names
 
 Kotlin/Native exports each class under its simple name and appends underscores to later classes of the same name, in declaration order, so adding an operation could rename existing types in Swift. Generated declarations set their own Swift and Objective-C name with `@ObjCName`, prefixed by the module and service they are generated in:
@@ -1573,6 +1582,10 @@ In the Swift client and Vapor, the `garbage` case of a dynamic object now has a 
 Every client, Vapor and Spring Boot used to turn anything they could not decode into `garbage`. That now happens only for [a discriminator no variant declares](#unknown-enum-values-and-fields). A declared variant that does not fit its type is a decoding error in the clients and a `400` from the servers, so peers that send incomplete variants start to fail. String enums of a Vapor server also refuse numbers and other JSON types, which used to be `garbage`.
 
 Vapor's `GeneratedJSONValue` keeps numbers exactly: `number` holds a `Decimal` instead of a `Double`, and the new case `double` holds numbers outside the range of `Decimal`.
+
+### Kotlin names that clashed with generated members
+
+Enum values, dynamic-object variants, events and messages named `companion` or `serializer` are now `Companion_` and `Serializer_` in all Kotlin targets. Most did not compile before, but a `serializer` value of an enum without garbage and a `companion` or `serializer` event of a Kotlin Multiplatform client did, and are renamed. An integer enum value without a name is now `Minus1` instead of `_1` when it is negative. The JSON does not change. See [Kotlin type names](#kotlin-type-names).
 
 ### Default statuses of typed responses
 

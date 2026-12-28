@@ -55,6 +55,7 @@ class StreamsHttpTest {
                             WireStreamsEventsEvent.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
                             WireStreamsEventsEvent.Hour(LocalTime(9, 0)),
                             WireStreamsEventsEvent.Number(5_000_000_000),
+                            WireStreamsEventsEvent.Companion_("a"),
                         ),
                     )
 
@@ -71,6 +72,7 @@ class StreamsHttpTest {
                             is WireStreamsChannelClientMessage.Hour -> WireStreamsChannelServerMessage.Hour(message.data)
                             is WireStreamsChannelClientMessage.Number -> WireStreamsChannelServerMessage.Number(message.data)
                             is WireStreamsChannelClientMessage.Fields -> WireStreamsChannelServerMessage.Fields(message.data)
+                            is WireStreamsChannelClientMessage.Companion_ -> WireStreamsChannelServerMessage.Companion_(message.data)
                         }
                     }
             }
@@ -93,6 +95,7 @@ class StreamsHttpTest {
                 "bytes_map" to """{"a":"AQID"}""",
                 "hour" to "\"09:00:00\"",
                 "number" to "5000000000",
+                "companion" to "\"a\"",
             ),
             response.body().trim().split("\n\n").map { event ->
                 val fields = event.lines().associate { it.substringBefore(":") to it.substringAfter(":").trim() }
@@ -110,6 +113,7 @@ class StreamsHttpTest {
                 """{"type":"bytes_map","data":{"a":"AQID"}}""",
                 """{"type":"hour","data":"09:00:00"}""",
                 """{"type":"number","data":5000000000}""",
+                """{"type":"companion","data":"a"}""",
             )
         val received = LinkedBlockingQueue<String>()
         val listener =

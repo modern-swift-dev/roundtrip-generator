@@ -91,6 +91,12 @@ sealed interface WireStreamsChannelClientMessage {
         val data: Presence,
     ) : WireStreamsChannelClientMessage
 
+    @Serializable
+    @SerialName("companion")
+    data class Companion_(
+        val data: String,
+    ) : WireStreamsChannelClientMessage
+
     companion object : GeneratedClientMessageDecoder<WireStreamsChannelClientMessage> {
         override fun fromWireMessage(
             message: GeneratedWireMessage,
@@ -103,6 +109,7 @@ sealed interface WireStreamsChannelClientMessage {
                 "hour" -> Hour(json.decodeFromJsonElement(LocalTimeSerializer, message.requireData()))
                 "number" -> Number(json.decodeFromJsonElement(serializer<Long>(), message.requireData()))
                 "fields" -> Fields(json.decodeFromJsonElement(serializer<Presence>(), message.requireData()))
+                "companion" -> Companion_(json.decodeFromJsonElement(serializer<String>(), message.requireData()))
                 else -> null
             }
     }

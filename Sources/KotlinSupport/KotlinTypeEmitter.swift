@@ -160,7 +160,7 @@ package struct KotlinTypeEmitter {
                 }
                 let caseName = selectedCase.name?.isEmpty == false
                     ? selectedCase.name?.kotlinEnumCaseName
-                    : selectedCase.rawValue.description.kotlinEnumCaseName
+                    : selectedCase.rawValue.kotlinEnumCaseName
                 return caseName.map { "\(KotlinContractName.reference(typeName.kotlinTypeReferenceName, id: id)).\($0)" }
             case let .reference(typeName, _, _, _, dataType):
                 guard mappings.mapping(for: typeName) == nil else {

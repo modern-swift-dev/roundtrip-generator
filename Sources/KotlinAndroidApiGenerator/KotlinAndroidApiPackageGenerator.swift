@@ -28,7 +28,7 @@ public enum KotlinAndroidGeneratorError: Error, LocalizedError, Equatable {
     public var errorDescription: String? {
         switch self {
             case let .invalidBasePackage(value):
-                "Invalid KotlinAndroid base package: \(value)"
+                "Invalid KotlinAndroid base package: \(value). Use identifiers that are not Kotlin keywords, separated by dots"
             case let .runtimeOutsideBasePackage(runtimePackage):
                 "The runtime is generated into the base package; pass generateRuntime: false to use the runtime in \(runtimePackage)"
             case let .invalidModuleName(value):
@@ -212,16 +212,16 @@ public struct KotlinAndroidApiPackageGenerator {
 
     private func validate() throws {
         try package.validateContract()
-        guard options.basePackage.isValidKotlinAndroidPackage else {
+        guard options.basePackage.isValidKotlinPackage else {
             throw KotlinAndroidGeneratorError.invalidBasePackage(options.basePackage)
         }
-        guard options.runtimePackage.isValidKotlinAndroidPackage else {
+        guard options.runtimePackage.isValidKotlinPackage else {
             throw KotlinAndroidGeneratorError.invalidPackage(reason: "invalid runtime package \(options.runtimePackage)")
         }
         if options.generateRuntime, options.runtimePackage != options.basePackage {
             throw KotlinAndroidGeneratorError.runtimeOutsideBasePackage(runtimePackage: options.runtimePackage)
         }
-        if options.layout == .standaloneProject, let namespace = options.gradle.namespace, !namespace.isValidKotlinAndroidPackage {
+        if options.layout == .standaloneProject, let namespace = options.gradle.namespace, !namespace.isValidKotlinPackage {
             throw KotlinAndroidGeneratorError.invalidPackage(reason: "has invalid Android namespace: \(namespace)")
         }
         guard options.layout == .existingProject || options.gradle.moduleName.isValidGradleModuleName else {
@@ -275,6 +275,9 @@ public struct KotlinAndroidApiPackageGenerator {
                 module.definitions.map { packageName(module: module, definition: $0) },
                 reason: "module \(module.name) has duplicate definition package names",
             )
+        }
+        if let reason = aggregateModules.kotlinServiceNameClash(typeName: { $1.kotlinApiTypeName(moduleName: $0.name) }) {
+            throw KotlinAndroidGeneratorError.invalidPackage(reason: reason)
         }
 
         for module in package.modules {
@@ -336,6 +339,10 @@ public struct KotlinAndroidApiPackageGenerator {
                     properties.map(\.propertyName.kotlinPropertyName),
                     reason: "model \(typeName) has duplicate property names",
                 )
+                try validateUnique(
+                    fields.kotlinInlineTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }.compactMap(\.typeName?.kotlinTypeName),
+                    reason: "model \(typeName) has different inline types with the same name",
+                )
                 try fields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
 
             case let .stringEnum(typeName, values, _, _, supportGarbage):
@@ -347,12 +354,12 @@ public struct KotlinAndroidApiPackageGenerator {
                     if let name = value.name, !name.isEmpty {
                         return name.kotlinEnumCaseName
                     }
-                    return value.rawValue.description.kotlinEnumCaseName
+                    return value.rawValue.kotlinEnumCaseName
                 }
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
 
             case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties):
-                let typeNames = objectTypes.map(\.objectTypeName.kotlinTypeName) + (supportGarbage ? ["Garbage"] : [])
+                let typeNames = objectTypes.map(\.objectTypeName.kotlinNestedTypeName) + (supportGarbage ? ["Garbage"] : [])
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinPropertyName)
@@ -431,20 +438,20 @@ public struct KotlinAndroidApiPackageGenerator {
         try validateMultipartParts(operation)
     }
 
-    /// Event classes are nested in the operation's `Event` interface, so none of them can have its name, or that of its companion object.
+    /// Event classes are nested in the operation's `Event` interface, so none of them can have its name.
     private func validateEventNames(_ operation: ApiOperation) throws {
-        let collisions = Set((operation.response.eventStream?.events ?? []).map(\.kotlinTypeName)).intersection(["Event", "Companion"])
+        let collisions = Set((operation.response.eventStream?.events ?? []).map(\.kotlinTypeName)).intersection(["Event"])
         guard collisions.isEmpty else {
             throw invalidOperation(operation, "has event names that generated types already have: \(collisions.sorted())")
         }
     }
 
-    /// Message classes are nested in the operation's `ClientMessage` and `ServerMessage` interfaces, beside the companion
-    /// object kotlinx.serialization generates for them.
+    /// Message classes are nested in the operation's `ClientMessage` and `ServerMessage` interfaces, so none of them can have
+    /// their names.
     private func validateChannelMessageNames(_ operation: ApiOperation) throws {
         let channel = operation.response.messageChannel
         let names = ((channel?.clientMessages ?? []) + (channel?.serverMessages ?? [])).map(\.kotlinTypeName)
-        let collisions = Set(names).intersection(["ClientMessage", "ServerMessage", "Companion"])
+        let collisions = Set(names).intersection(["ClientMessage", "ServerMessage"])
         guard collisions.isEmpty else {
             throw invalidOperation(operation, "has channel message names that generated types already have: \(collisions.sorted())")
         }
@@ -762,16 +769,6 @@ private extension String {
         replacingOccurrences(of: ".", with: "/")
     }
 
-    var isValidKotlinAndroidPackage: Bool {
-        let segments = split(separator: ".", omittingEmptySubsequences: false).map(String.init)
-        return !segments.isEmpty && segments.allSatisfy { segment in
-            guard !segment.isKotlinHardKeyword, let first = segment.first, first.isLetter || first == "_" else {
-                return false
-            }
-            return segment.allSatisfy { $0.isLetter || $0.isNumber || $0 == "_" }
-        }
-    }
-
     var isValidKotlinAndroidImport: Bool {
         let importAndAlias = components(separatedBy: " as ")
         guard importAndAlias.count <= 2 else {
@@ -927,28 +924,14 @@ private extension ApiTypeSchema {
                 return protocols.contains("Identifiable")
                     && fields.contains { $0.propertyName.kotlinPropertyName == "id" }
                     || fields.contains { $0.dataType.needsKotlinAndroidIdentifiableImport }
-            case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, _):
-                return objectTypes.allSatisfy(\.objectType.supportsKotlinAndroidDynamicObjectIdentifiable)
+            case let .dynamicObject(_, _, _, _, objectTypes, supportGarbage, _, _, extraProperties):
+                return KotlinDynamicObjectIdentity(objectTypes: objectTypes, extraProperties: extraProperties, supportGarbage: supportGarbage) != nil
                     || objectTypes.contains { $0.objectType.needsKotlinAndroidIdentifiableImport }
             case .stringEnum,
                  .intEnum:
                 return true
             default:
                 return false
-        }
-    }
-
-    private var supportsKotlinAndroidDynamicObjectIdentifiable: Bool {
-        switch self {
-            case let .object(_, _, protocols, _, _, _):
-                protocols.contains("Identifiable")
-            case let .reference(_, _, _, _, dataType):
-                dataType?.supportsKotlinAndroidDynamicObjectIdentifiable ?? false
-            case .stringEnum,
-                 .intEnum:
-                true
-            default:
-                false
         }
     }
 

@@ -56,7 +56,7 @@ extension EdgeCase {
                     )).generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
                 }
             case .spring:
-                try KotlinSpringBootApiPackageGenerator(package: package, options: .existingProject())
+                try KotlinSpringBootApiPackageGenerator(package: package, options: .existingProject(basePackage: kotlinBasePackage))
                     .generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
         }
     }
@@ -67,10 +67,10 @@ extension EdgeCase {
         generate: (_ package: ApiPackage, _ basePackage: String, _ runtimePackage: String?, _ features: Set<KotlinFeature>) throws -> [GeneratedFile],
     ) throws -> [GeneratedFile] {
         guard kotlinFeatures.contains(.sharedRuntime) else {
-            return try generate(package, "com.example.api", nil, kotlinFeatures)
+            return try generate(package, kotlinBasePackage, nil, kotlinFeatures)
         }
         let empty = ApiPackage(name: "Shared", targetDirUrl: .unused, modules: [])
-        return try generate(package, "com.example.api", "com.example.shared", kotlinFeatures) + generate(empty, "com.example.shared", nil, [])
+        return try generate(package, kotlinBasePackage, "com.example.shared", kotlinFeatures) + generate(empty, "com.example.shared", nil, [])
     }
 }
 

@@ -49,13 +49,13 @@ extension ApiOperation {
 extension ApiStreamEvent {
     /// The nested class or object generated for this event inside the operation's nested `Event` interface.
     var kotlinTypeName: String {
-        propertyName.kotlinTypeName
+        propertyName.kotlinNestedTypeName
     }
 }
 
 extension ApiChannelMessage {
     /// The nested class or object generated for this message inside the operation's `ClientMessage` or `ServerMessage` interface.
     var kotlinTypeName: String {
-        propertyName.kotlinTypeName
+        propertyName.kotlinNestedTypeName
     }
 }

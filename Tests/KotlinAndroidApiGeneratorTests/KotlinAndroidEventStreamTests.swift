@@ -119,16 +119,12 @@ struct KotlinAndroidEventStreamTests {
         #expect(mocks.contains("import com.example.api.StreamMessage\n"))
     }
 
-    @Test(arguments: [
-        (ApiStreamEvent("event"), "Event"),
-        (ApiStreamEvent("companion"), "Companion")
-    ])
-    func `an event class cannot have the name of a generated type`(event: ApiStreamEvent, name: String) {
+    @Test func `an event class cannot have the name of a generated type`() {
         #expect(throws: KotlinAndroidGeneratorError.invalidOperation(
             operationName: "Watch",
-            reason: "has event names that generated types already have: [\"\(name)\"]",
+            reason: "has event names that generated types already have: [\"Event\"]",
         )) {
-            try KotlinAndroidApiPackageGenerator(package: package(watch: watch(events: [event]))).generatedFiles()
+            try KotlinAndroidApiPackageGenerator(package: package(watch: watch(events: [ApiStreamEvent("event")]))).generatedFiles()
         }
     }
 

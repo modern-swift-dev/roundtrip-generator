@@ -91,6 +91,12 @@ sealed interface WireStreamsChannelServerMessage : GeneratedServerMessage {
         val data: Presence,
     ) : WireStreamsChannelServerMessage
 
+    @Serializable
+    @SerialName("companion")
+    data class Companion_(
+        val data: String,
+    ) : WireStreamsChannelServerMessage
+
     override fun toWireMessage(json: Json): GeneratedWireMessage =
         when (this) {
             is Bytes -> GeneratedWireMessage("bytes", json.encodeToJsonElement(ByteArrayBase64Serializer, data))
@@ -99,5 +105,6 @@ sealed interface WireStreamsChannelServerMessage : GeneratedServerMessage {
             is Hour -> GeneratedWireMessage("hour", json.encodeToJsonElement(LocalTimeSerializer, data))
             is Number -> GeneratedWireMessage("number", json.encodeToJsonElement(serializer<Long>(), data))
             is Fields -> GeneratedWireMessage("fields", json.encodeToJsonElement(serializer<Presence>(), data))
+            is Companion_ -> GeneratedWireMessage("companion", json.encodeToJsonElement(serializer<String>(), data))
         }
 }

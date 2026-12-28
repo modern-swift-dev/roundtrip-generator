@@ -104,6 +104,12 @@ object ChannelOperation {
         data class Fields(
             val data: Presence,
         ) : ClientMessage
+
+        @Serializable
+        @SerialName("companion")
+        data class Companion_(
+            val data: String,
+        ) : ClientMessage
     }
 
     @Serializable
@@ -175,6 +181,12 @@ object ChannelOperation {
         @SerialName("fields")
         data class Fields(
             val data: Presence,
+        ) : ServerMessage
+
+        @Serializable
+        @SerialName("companion")
+        data class Companion_(
+            val data: String,
         ) : ServerMessage
     }
 }

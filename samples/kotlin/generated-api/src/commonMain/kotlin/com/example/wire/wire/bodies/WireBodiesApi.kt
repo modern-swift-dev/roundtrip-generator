@@ -13,10 +13,12 @@ import com.example.api.RestClient
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.Level
+import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
+import com.example.wire.wire.bodies.models.Tag
 import com.example.wire.wire.bodies.models.Values
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.datetime.LocalDate
@@ -172,6 +174,12 @@ interface WireBodiesApi {
 
     @NativeCoroutines
     suspend fun namedShape(request: NamedShapeOperation.Request): ApiOperationResult<NamedShape>
+
+    @NativeCoroutines
+    suspend fun members(request: MembersOperation.Request): ApiOperationResult<Members>
+
+    @NativeCoroutines
+    suspend fun tag(request: TagOperation.Request): ApiOperationResult<Tag>
 }
 
 
@@ -547,6 +555,22 @@ class WireBodiesApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<NamedShape>(typeName = "NamedShape", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun members(request: MembersOperation.Request): ApiOperationResult<Members> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Members>(typeName = "Members", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun tag(request: TagOperation.Request): ApiOperationResult<Tag> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<Tag>(typeName = "Tag", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

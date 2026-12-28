@@ -101,6 +101,23 @@ private extension ApiService {
             supportGarbage: false,
             extraProperties: [ApiModelProperty(rawName: "previews", propertyName: "previews", dataType: blobs)],
         )
+        let side = ApiTypeSchema.intEnum(typeName: "Side", values: [(name: nil, rawValue: -1), (name: nil, rawValue: 1)])
+        let members = ApiTypeSchema.object(
+            typeName: "Members",
+            properties: [
+                .stringEnum("role", typeName: "Role", values: [(name: "companion", rawName: "companion"), (name: "serializer", rawName: "serializer")]),
+                ApiModelProperty(rawName: "first", propertyName: "first", dataType: side),
+                ApiModelProperty(rawName: "second", propertyName: "second", dataType: side)
+            ],
+        )
+        let label = ApiTypeSchema.object(typeName: "Label", properties: [.int32("id")], protocols: ["Identifiable"])
+        let tag = ApiTypeSchema.dynamicObject(
+            typeName: "Tag",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "value",
+            objectTypes: [("companion", "companion", label.asRef), ("serializer", "serializer", label.asRef)],
+            extraProperties: [.string("id")],
+        )
         func echo(_ name: String, _ path: String, _ type: ApiTypeSchema) -> ApiOperation {
             .post(name: name, path: .relative("/wire/bodies/\(path)"), security: .unsecured, request: type, response: type, acceptableStatuses: [200])
         }
@@ -122,9 +139,11 @@ private extension ApiService {
                 echo("shape", "shape", shape.asRef),
                 echo("names", "names", names.asRef),
                 echo("presence", "presence", presence.asRef),
-                echo("namedShape", "named-shape", namedShape.asRef)
+                echo("namedShape", "named-shape", namedShape.asRef),
+                echo("members", "members", members.asRef),
+                echo("tag", "tag", tag.asRef)
             ],
-            references: [level, object, circle, shape, names, namedShape, binaries, payload, presence],
+            references: [level, object, circle, shape, names, namedShape, binaries, payload, presence, members, label, tag],
         )
     }()
 
@@ -202,7 +221,8 @@ private extension ApiService {
             ("bytes_map", .keyedByString(.binary)),
             ("hour", .time),
             ("number", .int()),
-            ("fields", presence.asRef)
+            ("fields", presence.asRef),
+            ("companion", .string())
         ]
         return ApiService(
             name: "Streams",

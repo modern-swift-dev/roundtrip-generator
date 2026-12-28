@@ -6,10 +6,12 @@ import com.example.wire.LocalizedData
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.Level
+import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
+import com.example.wire.wire.bodies.models.Tag
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -111,6 +113,10 @@ interface WireBodiesService {
     suspend fun presence(request: WireBodiesPresenceRequest): GeneratedResponse<Presence>
 
     suspend fun namedShape(request: WireBodiesNamedShapeRequest): GeneratedResponse<NamedShape>
+
+    suspend fun members(request: WireBodiesMembersRequest): GeneratedResponse<Members>
+
+    suspend fun tag(request: WireBodiesTagRequest): GeneratedResponse<Tag>
 }
 
 @Fallback
@@ -252,5 +258,11 @@ class NotImplementedWireBodiesService : WireBodiesService {
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun namedShape(request: WireBodiesNamedShapeRequest): GeneratedResponse<NamedShape> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun members(request: WireBodiesMembersRequest): GeneratedResponse<Members> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun tag(request: WireBodiesTagRequest): GeneratedResponse<Tag> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 }
