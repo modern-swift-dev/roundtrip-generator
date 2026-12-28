@@ -8,7 +8,8 @@ import { parse } from "yaml";
 import { createApp } from "../typescript-backend/dist/server.js";
 
 const directory = new URL("../openapi/", import.meta.url);
-const documents = Object.fromEntries(readdirSync(directory).map((name) => [name, parse(readFileSync(new URL(`${name}/openapi.yaml`, directory), "utf8"))]));
+const texts = Object.fromEntries(readdirSync(directory).map((name) => [name, readFileSync(new URL(`${name}/openapi.yaml`, directory), "utf8")]));
+const documents = Object.fromEntries(Object.entries(texts).map(([name, text]) => [name, parse(text)]));
 
 const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const day = "\\d{4}-\\d{2}-\\d{2}";
@@ -56,6 +57,7 @@ const matrix = {
     callback_url: null, payload: "AQID", metadata: { a: "b", c: null }, aliases: ["a"], steps: [1], visibility: "public", score: 10,
     audit: { created_by: id, created_at: "2026-09-21T12:34:56Z" }, related: [{ id: 1, name: "n" }], external_window: {}, archived: false
 };
+const oddNames = { "1.0": 1, "1e3": 2, "0x1F": 3, Null: 4, yes: 5, "2024-01-01": 6, "~": 7, "a: b #c": 8, "é": 9 };
 const email = { id, subject: "s", body: "b", recipients: ["a@example.com"] };
 
 /** Bodies the server accepts, and bodies it refuses. */
@@ -98,6 +100,10 @@ const bodies = {
             { results: [] }
         ],
         refused: [{}, { results: [{ name: { values: {} } }] }, { results: [], next: 2 }, { results: [], count: -1 }]
+    },
+    "/bodies/oddNames": {
+        accepted: [oddNames],
+        refused: Object.keys(oddNames).flatMap((name) => [{ ...oddNames, [name]: undefined }, { ...oddNames, [name]: "text" }])
     }
 };
 
@@ -140,6 +146,10 @@ test("stream events match the document", async () => {
 });
 
 for (const [name, document] of Object.entries(documents)) {
+    test(`${name}: YAML 1.1 readers read the same document as YAML 1.2 readers`, () => {
+        assert.deepEqual(parse(texts[name], { version: "1.1" }), document);
+    });
+
     test(`${name}: every default is valid under its own schema`, () => {
         const schemas = [...objects(document)].filter(([value, path]) => "default" in value && path.at(-1) !== "properties");
         assert.ok(schemas.length > 0);

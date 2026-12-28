@@ -5,11 +5,29 @@ import GeneratorModels
 // swiftlint:disable cyclomatic_complexity
 
 /// Why ``OpenApiYamlPackageGenerator`` can't describe a package.
-public enum OpenApiYamlPackageGeneratorError: Error, Equatable {
+public enum OpenApiYamlPackageGeneratorError: Error, Equatable, LocalizedError {
     /// A message channel and another operation have the same HTTP method and path. The value names both, such as `GET /users`.
     case duplicateMethodAndPath(String)
+    /// Two operations would have the same `operationId`, even with their parts separated. The operations are named like `Shop.Orders.List`.
+    case duplicateOperationId(String, first: String, second: String)
     /// Two different types would be the same component of `components/schemas`.
-    case duplicateSchemaName(String)
+    case duplicateSchemaName(String, first: String, second: String)
+
+    /// A message naming the path, operations or types, and what to change.
+    public var errorDescription: String? {
+        switch self {
+            case let .duplicateMethodAndPath(methodAndPath):
+                "A message channel and another operation both have \(methodAndPath), and OpenAPI allows one operation per method and path; change the path of one"
+            case let .duplicateOperationId(operationId, first, second):
+                "Operations \(first) and \(second) would both have the operationId \(operationId) in OpenAPI; rename one"
+            case let .duplicateSchemaName(name, first, second):
+                if first == second {
+                    "Two different types named \(first) would both be the OpenAPI component \(name); rename one"
+                } else {
+                    "\(first) and \(second) would both be the OpenAPI component \(name); rename one"
+                }
+        }
+    }
 }
 
 /// Generates an OpenAPI 3.2.0 document in YAML for an `ApiPackage`.
@@ -60,6 +78,7 @@ public struct OpenApiYamlPackageGenerator {
         try contract.validateInternalReferences()
         try package.validateContract()
         try validateUniqueMethodAndPath()
+        try validateUniqueOperationIds()
         var context = OpenApiYamlRenderContext()
         registerComponents(in: &context)
         try validateUniqueSchemaNames(context)
@@ -114,32 +133,50 @@ public struct OpenApiYamlPackageGenerator {
             return yaml.output
         }
 
-        for (name, dataType) in context.redeclaredSchemas {
-            guard let first = context.schemas[name], rendered(first, name: name) == rendered(dataType, name: name) else {
-                throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name)
+        for redeclared in context.redeclaredSchemas {
+            let name = redeclared.name
+            guard let first = context.schemas[name], rendered(first, name: name) == rendered(redeclared.dataType, name: name) else {
+                throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name, first: context.typeNames[name, default: name], second: redeclared.typeName)
             }
         }
-        let channelSchemaNames = messageChannelOperations().flatMap { item -> [String] in
+        var owners = context.typeNames
+        func claim(_ name: String, for owner: String) throws {
+            if let first = owners.updateValue(owner, forKey: name) {
+                throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name, first: first, second: owner)
+            }
+        }
+        for dataType in context.schemaOrder.compactMap({ context.schemas[$0] }) {
+            guard case let .dynamicObject(typeName, _, _, _, variants, _, _, _, _) = dataType else {
+                continue
+            }
+            for (variant, name) in zip(variants, context.variantSchemaNames(of: dataType)) {
+                try claim(name, for: "Variant \(variant.objectTypeName) of \(typeName)")
+            }
+        }
+        for item in messageChannelOperations() {
             guard let channel = item.operation.response.messageChannel else {
-                return []
+                continue
             }
-            return [(ApiChannelDirection.client, channel.clientMessages), (.server, channel.serverMessages)].flatMap { direction, messages in
-                [context.channelSchemaName(operationId: item.operationId, direction: direction)]
-                    + messages.map { context.channelMessageSchemaName(operationId: item.operationId, direction: direction, message: $0) }
+            for (direction, messages) in [(ApiChannelDirection.client, channel.clientMessages), (.server, channel.serverMessages)] {
+                try claim(context.channelSchemaName(item, direction: direction), for: "The \(direction.rawValue) messages of \(item.name)")
+                for message in messages {
+                    try claim(
+                        context.channelMessageSchemaName(item, direction: direction, message: message),
+                        for: "The \(direction.rawValue) message \(message.propertyName) of \(item.name)",
+                    )
+                }
             }
-        }
-        let variantSchemaNames = context.schemaOrder.compactMap { context.schemas[$0] }.flatMap(context.variantSchemaNames)
-        var names = Set(context.schemaOrder)
-        for name in variantSchemaNames + channelSchemaNames where !names.insert(name).inserted {
-            throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name)
         }
     }
 
     /// Emits a type's component and, for a dynamic object, one component per variant.
     private func renderComponents(name: String, _ dataType: ApiTypeSchema, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
-        yaml.map(OpenApiYamlWriter.quotedKey(name)) {
-            if case let .genericReference(typeName, genericTypes) = dataType, let runtimeType = OpenApiYamlRuntimeType(typeName: typeName, genericTypes: genericTypes) {
-                renderRuntimeType(runtimeType, &yaml, context: &context)
+        yaml.map(OpenApiYamlWriter.quote(name)) {
+            if case let .genericReference(typeName, genericTypes) = dataType {
+                yaml.scalar("type", "object")
+                if let runtimeType = OpenApiYamlRuntimeType(typeName: typeName, genericTypes: genericTypes) {
+                    renderRuntimeType(runtimeType, &yaml, context: &context)
+                }
             } else if case let .object(_, properties, _, _, _, _) = dataType, context.patchBodyNames.contains(name) {
                 renderObjectSchema(properties: properties, withDefaults: false, &yaml, context: &context)
             } else {
@@ -150,17 +187,17 @@ public struct OpenApiYamlPackageGenerator {
             return
         }
         for (variant, variantName) in zip(variants, context.variantSchemaNames(of: dataType)) {
-            yaml.map(OpenApiYamlWriter.quotedKey(variantName)) {
+            yaml.map(OpenApiYamlWriter.quote(variantName)) {
                 let isMerged = dataPropertyName == "__self__"
                 func renderEnvelope() {
                     yaml.scalar("type", "object")
                     yaml.map("properties") {
-                        yaml.map(OpenApiYamlWriter.quotedKey(typePropertyName)) {
+                        yaml.map(OpenApiYamlWriter.quote(typePropertyName)) {
                             yaml.scalar("type", "string")
                             yaml.scalar("const", variant.objectTypeRawName)
                         }
                         if !isMerged {
-                            yaml.map(OpenApiYamlWriter.quotedKey(dataPropertyName)) {
+                            yaml.map(OpenApiYamlWriter.quote(dataPropertyName)) {
                                 renderSchema(variant.objectType, &yaml, context: &context)
                             }
                         }
@@ -184,9 +221,8 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
-    /// Emits the shape that the generated servers give a type of their runtime.
+    /// Emits the properties that the generated servers give a type of their runtime.
     private func renderRuntimeType(_ type: OpenApiYamlRuntimeType, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
-        yaml.scalar("type", "object")
         switch type {
             case let .pagedResults(item):
                 yaml.map("properties") {
@@ -233,9 +269,9 @@ public struct OpenApiYamlPackageGenerator {
         }
         for (direction, messages) in [(ApiChannelDirection.client, channel.clientMessages), (.server, channel.serverMessages)] {
             let envelopes = messages.map { message in
-                (message, context.channelMessageSchemaName(operationId: item.operationId, direction: direction, message: message))
+                (message, context.channelMessageSchemaName(item, direction: direction, message: message))
             }
-            yaml.map(OpenApiYamlWriter.quotedKey(context.channelSchemaName(operationId: item.operationId, direction: direction))) {
+            yaml.map(OpenApiYamlWriter.quote(context.channelSchemaName(item, direction: direction))) {
                 yaml.list("oneOf") {
                     for (_, envelope) in envelopes {
                         yaml.mapItem {
@@ -247,13 +283,13 @@ public struct OpenApiYamlPackageGenerator {
                     yaml.scalar("propertyName", "type")
                     yaml.map("mapping") {
                         for (message, envelope) in envelopes {
-                            yaml.scalar(OpenApiYamlWriter.quotedKey(message.rawName), "#/components/schemas/\(envelope)")
+                            yaml.scalar(OpenApiYamlWriter.quote(message.rawName), "#/components/schemas/\(envelope)")
                         }
                     }
                 }
             }
             for (message, envelope) in envelopes {
-                yaml.map(OpenApiYamlWriter.quotedKey(envelope)) {
+                yaml.map(OpenApiYamlWriter.quote(envelope)) {
                     yaml.scalar("type", "object")
                     yaml.map("properties") {
                         yaml.map("type") {
@@ -284,13 +320,22 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
+    private func validateUniqueOperationIds() throws {
+        var names: [String: String] = [:]
+        for item in groupedOperations().sorted(by: { $0.key < $1.key }).flatMap(\.value) {
+            if let first = names.updateValue(item.name, forKey: item.operationId) {
+                throw OpenApiYamlPackageGeneratorError.duplicateOperationId(item.operationId, first: first, second: item.name)
+            }
+        }
+    }
+
     private func renderPaths(_ yaml: inout OpenApiYamlWriter, context: OpenApiYamlRenderContext) {
         let grouped = groupedOperations()
         for path in grouped.keys.sorted() {
             guard let operations = grouped[path] else {
                 continue
             }
-            yaml.map(OpenApiYamlWriter.quotedKey(path)) {
+            yaml.map(OpenApiYamlWriter.quote(path)) {
                 for item in operations.sorted(by: { $0.operation.name < $1.operation.name }) {
                     yaml.map(item.operation.method.rawValue) {
                         renderOperation(item, &yaml, context: context)
@@ -311,10 +356,10 @@ public struct OpenApiYamlPackageGenerator {
         if operation.response.messageChannel != nil {
             yaml.map("x-websocket") {
                 yaml.map("clientMessages") {
-                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: item.operationId, direction: .client))")
+                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(item, direction: .client))")
                 }
                 yaml.map("serverMessages") {
-                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: item.operationId, direction: .server))")
+                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(item, direction: .server))")
                 }
             }
         }
@@ -338,7 +383,8 @@ public struct OpenApiYamlPackageGenerator {
                 }
         }
 
-        let parameters = operation.expandedParameters
+        // Without the API key of `expandedParameters`, which is a security scheme: OpenAPI ignores a parameter for it.
+        let parameters = operation.parameters
         let isResumable = operation.response.eventStream?.resumable == true
         if !parameters.isEmpty || operation.path.isRuntime || isResumable {
             yaml.list("parameters") {
@@ -383,13 +429,13 @@ public struct OpenApiYamlPackageGenerator {
         )
         yaml.map("responses") {
             for status in operation.acceptableStatuses.sorted() {
-                yaml.map(OpenApiYamlWriter.quotedKey("\(status)")) {
+                yaml.map(OpenApiYamlWriter.quote("\(status)")) {
                     yaml.scalar("description", OpenApiYamlStatusDescription.description(forStatus: status))
                     let success = operation.successResponses.first { $0.status == status }
                     if let success, !success.requiredHeaders.isEmpty {
                         yaml.map("headers") {
                             for header in success.requiredHeaders {
-                                yaml.map(OpenApiYamlWriter.quotedKey(header)) {
+                                yaml.map(OpenApiYamlWriter.quote(header)) {
                                     yaml.scalar("required", true)
                                     yaml.map("schema") {
                                         yaml.scalar("type", "string")
@@ -404,7 +450,7 @@ public struct OpenApiYamlPackageGenerator {
                 }
             }
             for error in operation.publicErrors.sorted(by: { $0.status < $1.status }) {
-                yaml.map(OpenApiYamlWriter.quotedKey("\(error.status)")) {
+                yaml.map(OpenApiYamlWriter.quote("\(error.status)")) {
                     yaml.scalar("description", OpenApiYamlStatusDescription.description(forStatus: error.status))
                     if error.status.canCarryResponseBody {
                         renderResponseContent(error.response, &yaml, context: context)
@@ -446,7 +492,7 @@ public struct OpenApiYamlPackageGenerator {
                 yaml.map("requestBody") {
                     yaml.scalar("required", true)
                     yaml.map("content") {
-                        yaml.map(OpenApiYamlWriter.quotedKey(mimeType)) {
+                        yaml.map(OpenApiYamlWriter.quote(mimeType)) {
                             yaml.map("schema") {
                                 yaml.scalar("type", "string")
                                 yaml.scalar("format", "binary")
@@ -458,7 +504,7 @@ public struct OpenApiYamlPackageGenerator {
                 yaml.map("requestBody") {
                     yaml.scalar("required", true)
                     yaml.map("content") {
-                        yaml.map(OpenApiYamlWriter.quotedKey("*/*")) {
+                        yaml.map(OpenApiYamlWriter.quote("*/*")) {
                             yaml.map("schema") {
                                 yaml.scalar("type", "string")
                                 yaml.scalar("format", "binary")
@@ -475,7 +521,7 @@ public struct OpenApiYamlPackageGenerator {
                                 yaml.scalar("type", "object")
                                 yaml.map("properties") {
                                     for part in parts {
-                                        yaml.map(OpenApiYamlWriter.quotedKey(part)) {
+                                        yaml.map(OpenApiYamlWriter.quote(part)) {
                                             if repeatedMultipartParts.contains(part) {
                                                 yaml.scalar("type", "array")
                                                 if let maxItems = maxMultipartParts[part] {
@@ -532,7 +578,7 @@ public struct OpenApiYamlPackageGenerator {
                 return
             case let .binary(mimeType):
                 yaml.map("content") {
-                    yaml.map(OpenApiYamlWriter.quotedKey(mimeType)) {
+                    yaml.map(OpenApiYamlWriter.quote(mimeType)) {
                         yaml.map("schema") {
                             yaml.scalar("type", "string")
                             yaml.scalar("format", "binary")
@@ -691,7 +737,7 @@ public struct OpenApiYamlPackageGenerator {
                     yaml.scalar("propertyName", typePropertyName)
                     yaml.map("mapping") {
                         for (variant, reference) in zip(variants, references) {
-                            yaml.scalar(OpenApiYamlWriter.quotedKey(variant.objectTypeRawName), reference)
+                            yaml.scalar(OpenApiYamlWriter.quote(variant.objectTypeRawName), reference)
                         }
                     }
                 }
@@ -734,7 +780,7 @@ public struct OpenApiYamlPackageGenerator {
             let patchedType = property.dataType.openApiPatchableValueType
             let acceptsNull = patchedType == nil ? property.presence == .optionalNullable : property.patchAcceptsNull
             let dataType = patchedType ?? property.dataType
-            yaml.map(OpenApiYamlWriter.quotedKey(property.rawName)) {
+            yaml.map(OpenApiYamlWriter.quote(property.rawName)) {
                 if acceptsNull {
                     renderNullableSchema(dataType, enumeration: enumeration, &yaml, context: &context)
                 } else {
@@ -972,7 +1018,15 @@ public struct OpenApiYamlPackageGenerator {
                 }
             }
         }
-        return result
+        // The parts of an id are separated only where two operations would share it, so other ids stay as they are.
+        let duplicates = Dictionary(grouping: result.values.joined().map(\.operationId), by: \.self).filter { $0.value.count > 1 }
+        return result.mapValues { operations in
+            operations.map { item in
+                var item = item
+                item.separatesNames = duplicates[item.operationId] != nil
+                return item
+            }
+        }
     }
 
     private func registerComponents(in context: inout OpenApiYamlRenderContext) {
@@ -1019,8 +1073,10 @@ public struct OpenApiYamlPackageGenerator {
 private struct OpenApiYamlRenderContext {
     private(set) var schemas: [String: ApiTypeSchema] = [:]
     private(set) var schemaOrder: [String] = []
-    /// Types declared under a name that another type already has.
-    private(set) var redeclaredSchemas: [(name: String, dataType: ApiTypeSchema)] = []
+    /// The name in the contract of the type that each component describes.
+    private(set) var typeNames: [String: String] = [:]
+    /// Types declared under a component name that another type already has.
+    private(set) var redeclaredSchemas: [(name: String, typeName: String, dataType: ApiTypeSchema)] = []
     /// The components that are the body of a `PATCH`.
     private(set) var patchBodyNames: Set<String> = []
     /// Names that are only referenced so far, without a declaration.
@@ -1037,8 +1093,8 @@ private struct OpenApiYamlRenderContext {
                  .genericReference:
                 registerUsed(type: dataType)
             default:
-                if let name = declaredSchemaName(for: dataType) {
-                    register(dataType, name: name)
+                if declaredSchemaName(for: dataType) != nil, let typeName = dataType.typeName {
+                    register(dataType, typeName: typeName)
                 } else {
                     registerNested(in: dataType)
                 }
@@ -1053,18 +1109,12 @@ private struct OpenApiYamlRenderContext {
         switch dataType {
             case let .reference(typeName, _, _, _, nested):
                 if let nested {
-                    register(nested, name: schemaName(for: typeName))
+                    register(nested, typeName: typeName)
                 } else {
                     registerPlaceholder(typeName: typeName)
                 }
             case let .genericReference(typeName, genericTypes):
-                let name = genericSchemaName(typeName: typeName, genericTypes: genericTypes)
-                if OpenApiYamlRuntimeType(typeName: typeName, genericTypes: genericTypes) != nil {
-                    register(dataType, name: name)
-                } else {
-                    registerPlaceholder(typeName: name)
-                    genericTypes.forEach { registerUsed(type: $0) }
-                }
+                register(dataType, name: genericSchemaName(typeName: typeName, genericTypes: genericTypes), typeName: dataType.typeName ?? typeName)
             case let .array(type):
                 registerUsed(type: type)
             case let .keyedByString(type, _):
@@ -1142,25 +1192,37 @@ private struct OpenApiYamlRenderContext {
     }
 
     /// The `oneOf` component that lists every message of one direction of a message channel.
-    func channelSchemaName(operationId: String, direction: ApiChannelDirection) -> String {
-        schemaName(for: "\(operationId)\(direction.schemaInfix)Message")
+    func channelSchemaName(_ channel: OpenApiYamlOperation, direction: ApiChannelDirection) -> String {
+        channelSchemaName(channel, suffix: "\(direction.schemaInfix)Message")
     }
 
-    /// The envelope component of one channel message: its wire name is the `type` constant.
-    func channelMessageSchemaName(operationId: String, direction: ApiChannelDirection, message: ApiChannelMessage) -> String {
-        schemaName(for: "\(operationId)\(direction.schemaInfix)\(message.rawName.capitalCased)Message")
+    /// The envelope component of one channel message. Its wire name is the `type` constant, but may only differ from
+    /// another's in punctuation, so the component has the name that generated code uses.
+    func channelMessageSchemaName(_ channel: OpenApiYamlOperation, direction: ApiChannelDirection, message: ApiChannelMessage) -> String {
+        channelSchemaName(channel, suffix: "\(direction.schemaInfix)\(message.propertyName.capitalCased)Message")
     }
 
-    private mutating func register(_ dataType: ApiTypeSchema, name: String) {
+    private func channelSchemaName(_ channel: OpenApiYamlOperation, suffix: String) -> String {
+        let prefix = channel.componentPrefix(schemaName)
+        return channel.separatesNames ? prefix + schemaName(for: suffix) : schemaName(for: prefix + suffix)
+    }
+
+    private mutating func register(_ dataType: ApiTypeSchema, typeName: String) {
+        register(dataType, name: schemaName(for: typeName), typeName: typeName)
+    }
+
+    private mutating func register(_ dataType: ApiTypeSchema, name: String, typeName: String) {
         if let existing = schemas[name] {
-            if placeholderNames.remove(name) != nil {
+            if placeholderNames.contains(name), isSameName(typeNames[name], typeName) {
+                placeholderNames.remove(name)
                 schemas[name] = dataType
             } else if existing.uuid == nil || existing.uuid != dataType.uuid {
-                redeclaredSchemas.append((name, dataType))
+                redeclaredSchemas.append((name, typeName, dataType))
             }
         } else {
             schemaOrder.append(name)
             schemas[name] = dataType
+            typeNames[name] = typeName
         }
         registerNested(in: dataType)
     }
@@ -1170,8 +1232,16 @@ private struct OpenApiYamlRenderContext {
         if schemas[name] == nil {
             schemaOrder.append(name)
             schemas[name] = .object(typeName: name, properties: [])
+            typeNames[name] = typeName
             placeholderNames.insert(name)
+        } else if !isSameName(typeNames[name], typeName) {
+            redeclaredSchemas.append((name, typeName, .reference(typeName: typeName)))
         }
+    }
+
+    /// Generated types are capitalized, so a reference may differ from its declaration in the first letter.
+    private func isSameName(_ first: String?, _ second: String) -> Bool {
+        first?.capitalCased == second.capitalCased
     }
 
     private mutating func registerNested(in dataType: ApiTypeSchema) {
@@ -1193,7 +1263,7 @@ private struct OpenApiYamlRenderContext {
                 registerUsed(type: type)
             case let .reference(typeName, _, _, _, nested):
                 if let nested {
-                    register(nested, name: schemaName(for: typeName))
+                    register(nested, typeName: typeName)
                 } else {
                     registerPlaceholder(typeName: typeName)
                 }
@@ -1230,7 +1300,17 @@ private struct OpenApiYamlRenderContext {
     private static func sanitizedSchemaName(_ typeName: String) -> String {
         let parts = typeName.components(separatedBy: CharacterSet.alphanumerics.inverted)
         let joined = parts.filter { !$0.isEmpty }.map(\.capitalCased).joined()
-        return joined.isEmpty ? "Value" : joined
+        return joined.isEmpty ? "Value" : joined.map(asciiName).joined()
+    }
+
+    /// A component name only has ASCII letters, digits, `.`, `-` and `_`. An accent is dropped, and any other character
+    /// becomes its code point.
+    private static func asciiName(for character: Character) -> String {
+        let scalars = String(character).decomposedStringWithCanonicalMapping.unicodeScalars
+        if let base = scalars.first, base.isASCII {
+            return String(base)
+        }
+        return scalars.map { String(format: "U%04X", $0.value) }.joined()
     }
 }
 
@@ -1240,6 +1320,8 @@ private struct OpenApiYamlOperation {
     let operation: ApiOperation
     /// The operation's own placeholder names, and those of the path item it is documented under.
     let pathParameterNames: [String: String]
+    /// Whether the `operationId` separates the names of the module, service and operation.
+    var separatesNames = false
 
     func documentedName(of parameter: ApiParameter) -> String {
         parameter.location == .path ? pathParameterNames[parameter.rawName, default: parameter.rawName] : parameter.rawName
@@ -1249,8 +1331,22 @@ private struct OpenApiYamlOperation {
         "\(moduleName).\(definitionName)"
     }
 
+    /// The operation's name in errors.
+    var name: String {
+        names.joined(separator: ".")
+    }
+
     var operationId: String {
-        "\(moduleName)\(definitionName)\(operation.name)".capitalCased
+        separatesNames ? names.map(\.capitalCased).joined(separator: "_") : names.joined().capitalCased
+    }
+
+    /// What the names of the operation's own components start with.
+    func componentPrefix(_ schemaName: (String) -> String) -> String {
+        separatesNames ? names.map(schemaName).joined(separator: "_") : operationId
+    }
+
+    private var names: [String] {
+        [moduleName, definitionName, operation.name].filter { !$0.isEmpty }
     }
 }
 
@@ -1271,8 +1367,12 @@ private final class OpenApiYamlWriter {
     }
 
     func map(_ key: String, body: () -> Void) {
+        let before = lines.count
         line("\(key):")
         indented(body)
+        if lines.count == before + 1 {
+            lines[lines.count - 1] = "\(indent)\(key): {}"
+        }
     }
 
     func list(_ key: String, body: () -> Void) {
@@ -1314,17 +1414,6 @@ private final class OpenApiYamlWriter {
         }
     }
 
-    static func quotedKey(_ key: String) -> String {
-        if key.range(of: #"^[A-Za-z0-9_.-]+$"#, options: .regularExpression) != nil,
-           key.range(of: #"^[0-9]+$"#, options: .regularExpression) == nil,
-           key != "true",
-           key != "false",
-           key != "null" {
-            return key
-        }
-        return quote(key)
-    }
-
     private var indent: String {
         String(repeating: "  ", count: indentLevel)
     }
@@ -1351,7 +1440,9 @@ private final class OpenApiYamlWriter {
     }
 
     /// A YAML double-quoted scalar on one line: line breaks and other non-printable characters are escaped.
-    private static func quote(_ value: String) -> String {
+    ///
+    /// Every name of the contract is quoted, because readers take a plain `1.0`, `Null` or `yes` for another value.
+    static func quote(_ value: String) -> String {
         let escaped = value.unicodeScalars.map { scalar in
             switch scalar {
                 case "\\":

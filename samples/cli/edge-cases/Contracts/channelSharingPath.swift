@@ -18,6 +18,6 @@ extension EdgeCase {
             }
         },
         // Vapor has one route per method and path, and OpenAPI one operation.
-        refusals: [.vapor: "Duplicate generated Swift Vapor routes", .openapi: "duplicateMethodAndPath"],
+        refusals: [.vapor: "Duplicate generated Swift Vapor routes", .openapi: "A message channel and another operation both have"],
     )
 }

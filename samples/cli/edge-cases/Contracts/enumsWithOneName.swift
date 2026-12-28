@@ -25,6 +25,6 @@ extension EdgeCase {
         }
     }, refusals: [
         .typescript: "has duplicate generated type names",
-        .openapi: "duplicateSchemaName(\"Status\")"
+        .openapi: "would both be the OpenAPI component Status"
     ])
 }

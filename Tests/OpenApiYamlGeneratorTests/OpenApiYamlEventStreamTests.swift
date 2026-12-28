@@ -57,7 +57,7 @@ struct OpenApiYamlEventStreamTests {
         #expect(!yaml.contains("Last-Event-ID"))
         #expect(yaml.contains("""
           schemas:
-            Delta:
+            "Delta":
               type: "object"
         """))
     }

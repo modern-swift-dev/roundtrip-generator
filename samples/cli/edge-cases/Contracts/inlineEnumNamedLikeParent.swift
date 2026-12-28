@@ -16,6 +16,6 @@ extension EdgeCase {
                 }
             }
         },
-        refusals: [.typescript: "has duplicate generated type names", .express: "type name collision for State", .openapi: "duplicateSchemaName"],
+        refusals: [.typescript: "has duplicate generated type names", .express: "type name collision for State", .openapi: "would both be the OpenAPI component"],
     )
 }

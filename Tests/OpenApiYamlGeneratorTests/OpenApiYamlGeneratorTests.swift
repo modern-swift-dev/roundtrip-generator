@@ -23,7 +23,7 @@ import Testing
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
         #expect(yaml.split(separator: "\n").filter { $0 == "      type: \"object\"" }.count == depth + 1)
         #expect(yaml.components(separatedBy: "#/components/schemas/Leaf").count - 1 == 2)
-        #expect(yaml.contains("    Leaf:"))
+        #expect(yaml.contains("    \"Leaf\":"))
     }
 
     @Test func `deeply nested models register each schema`() throws {
@@ -42,9 +42,9 @@ import Testing
         )
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
         #expect(yaml.split(separator: "\n").filter { $0 == "      type: \"object\"" }.count == depth + 1)
-        #expect(yaml.contains("    Leaf:"))
+        #expect(yaml.contains("    \"Leaf\":"))
         for level in 0 ..< depth {
-            #expect(yaml.contains("    Level\(level):"))
+            #expect(yaml.contains("    \"Level\(level)\":"))
         }
     }
 
@@ -63,13 +63,13 @@ import Testing
         """))
         #expect(yaml.contains(#""/users/{id}":"#))
         #expect(yaml.contains("operationId: \"AdminUsersGetUser\""))
-        #expect(yaml.contains("name: \"Authorization\""))
+        #expect(yaml.components(separatedBy: "\"Authorization\"").count == 2)
         #expect(yaml.contains("apiKey: []"))
         #expect(yaml.contains(#""200":"#))
         #expect(yaml.contains("$ref: \"#/components/schemas/User\""))
         #expect(yaml
             .contains(
-                "User:\n      type: \"object\"\n      properties:\n        id:\n          type: \"integer\"\n          format: \"int64\"\n        display_name:\n          type: \"string\"\n      required:\n        - \"id\"\n        - \"display_name\"",
+                "\"User\":\n      type: \"object\"\n      properties:\n        \"id\":\n          type: \"integer\"\n          format: \"int64\"\n        \"display_name\":\n          type: \"string\"\n      required:\n        - \"id\"\n        - \"display_name\"",
             ))
     }
 
@@ -81,7 +81,7 @@ import Testing
 
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
 
-        #expect(yaml.contains("name:\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
+        #expect(yaml.contains("\"name\":\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
         #expect(!yaml.contains("nullable:"))
         #expect(!yaml.contains("required:\n        - \"name\""))
     }
@@ -95,7 +95,8 @@ import Testing
 
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
 
-        #expect(yaml.contains("name:\n          type: \"string\"\n        nickname:\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
+        #expect(yaml
+            .contains("\"name\":\n          type: \"string\"\n        \"nickname\":\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
         #expect(!yaml.contains("required:\n        - \"name\""))
     }
 
@@ -110,11 +111,11 @@ import Testing
 
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
 
-        #expect(yaml.contains("name:\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
-        #expect(yaml.contains("coordinates:\n          anyOf:\n            -\n              $ref: \"#/components/schemas/Coordinates\"\n            -\n              type: \"null\""))
-        #expect(yaml.contains("tags:\n          anyOf:\n            -\n              type: \"array\""))
-        #expect(!yaml.contains("PatchableValueValue:"))
-        #expect(!yaml.contains("PatchableValueCoordinates:"))
+        #expect(yaml.contains("\"name\":\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
+        #expect(yaml.contains("\"coordinates\":\n          anyOf:\n            -\n              $ref: \"#/components/schemas/Coordinates\"\n            -\n              type: \"null\""))
+        #expect(yaml.contains("\"tags\":\n          anyOf:\n            -\n              type: \"array\""))
+        #expect(!yaml.contains("\"PatchableValueValue\":"))
+        #expect(!yaml.contains("\"PatchableValueCoordinates\":"))
     }
 
     private func yaml(references: [ApiTypeSchema], title: String? = nil) throws -> String {
@@ -127,7 +128,7 @@ import Testing
             .init(rawName: "name", propertyName: "name", dataType: .string().asPatchable)
         ])])
 
-        #expect(yaml.contains("name:\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
+        #expect(yaml.contains("\"name\":\n          anyOf:\n            -\n              type: \"string\"\n            -\n              type: \"null\""))
         #expect(!yaml.contains("required:"))
     }
 
@@ -140,11 +141,11 @@ import Testing
 
         let yaml = try yaml(references: [resource.patchableDatatype])
 
-        #expect(yaml.contains("nickname:\n          type: \"string\"\n        accepted:"))
-        #expect(yaml.contains("accepted:\n          type: \"boolean\"\n          enum:\n            - true\n        declined:"))
+        #expect(yaml.contains("\"nickname\":\n          type: \"string\"\n        \"accepted\":"))
+        #expect(yaml.contains("\"accepted\":\n          type: \"boolean\"\n          enum:\n            - true\n        \"declined\":"))
         #expect(yaml
             .contains(
-                "declined:\n          anyOf:\n            -\n              type: \"boolean\"\n              enum:\n                - false\n            -\n              type: \"null\""
+                "\"declined\":\n          anyOf:\n            -\n              type: \"boolean\"\n              enum:\n                - false\n            -\n              type: \"null\""
             ))
     }
 
@@ -170,7 +171,7 @@ import Testing
     ]) func `integers have their format and range`(dataType: ApiTypeSchema, format: String, range: [String]) throws {
         let yaml = try yaml(references: [.object(typeName: "Counter", properties: [.init(rawName: "count", propertyName: "count", dataType: dataType)])])
 
-        let lines = ["count:", "  type: \"integer\"", "  format: \"\(format)\""] + range.map { "  \($0)" }
+        let lines = ["\"count\":", "  type: \"integer\"", "  format: \"\(format)\""] + range.map { "  \($0)" }
         #expect(yaml.contains(lines.joined(separator: "\n        ") + "\n      required:"))
     }
 
@@ -179,7 +180,7 @@ import Testing
         let yaml = try yaml(references: [mode, .object(typeName: "Job", properties: [.ref("mode", of: mode)])])
 
         #expect(yaml.components(separatedBy: "default:").count == 2)
-        #expect(yaml.contains("mode:\n          $ref: \"#/components/schemas/Mode\"\n          default: \"FAST_MODE\""))
+        #expect(yaml.contains("\"mode\":\n          $ref: \"#/components/schemas/Mode\"\n          default: \"FAST_MODE\""))
     }
 
     @Test func `patch bodies have no defaults`() throws {
@@ -194,7 +195,7 @@ import Testing
             .patch(name: "patchInline", path: .relative("/inline"), security: .unsecured, request: .object(typeName: "InlinePatch", properties: [.bool("enabled").omittable]))
         ], references: [mode, patch])).generatedFile().contents
 
-        #expect(yaml.contains("JobPatch:"))
+        #expect(yaml.contains("\"JobPatch\":"))
         #expect(!yaml.contains("default:"))
     }
 
@@ -211,7 +212,7 @@ import Testing
         ], references: [user])).generatedFile().contents
 
         #expect(yaml.contains("""
-            PagedResultsUser:
+            "PagedResultsUser":
               type: "object"
               properties:
                 results:
@@ -234,10 +235,10 @@ import Testing
               required:
                 - "results"
         """))
-        #expect(yaml.contains("    PagedResultsString:\n"))
-        #expect(yaml.contains("    PagedResultsInt:\n"))
+        #expect(yaml.contains("    \"PagedResultsString\":\n"))
+        #expect(yaml.contains("    \"PagedResultsInt\":\n"))
         #expect(yaml.contains("""
-            LocalizedDataUserList:
+            "LocalizedDataUserList":
               type: "object"
               properties:
                 values:
@@ -265,24 +266,24 @@ import Testing
         let yaml = try yaml(references: [circle, shape("Shape", data: "size"), shape("MergedShape", data: "__self__")])
 
         #expect(yaml.contains("""
-            Shape:
+            "Shape":
               oneOf:
                 -
                   $ref: "#/components/schemas/ShapeRoundVariant"
               discriminator:
                 propertyName: "kind"
                 mapping:
-                  ROUND: "#/components/schemas/ShapeRoundVariant"
+                  "ROUND": "#/components/schemas/ShapeRoundVariant"
               x-supports-unknown-values: true
-            ShapeRoundVariant:
+            "ShapeRoundVariant":
               type: "object"
               properties:
-                kind:
+                "kind":
                   type: "string"
                   const: "ROUND"
-                size:
+                "size":
                   $ref: "#/components/schemas/Circle"
-                color:
+                "color":
                   type: "string"
               required:
                 - "kind"
@@ -290,17 +291,17 @@ import Testing
                 - "color"
         """))
         #expect(yaml.contains("""
-            MergedShapeRoundVariant:
+            "MergedShapeRoundVariant":
               allOf:
                 -
                   $ref: "#/components/schemas/Circle"
                 -
                   type: "object"
                   properties:
-                    kind:
+                    "kind":
                       type: "string"
                       const: "ROUND"
-                    color:
+                    "color":
                       type: "string"
                   required:
                     - "kind"
@@ -312,7 +313,7 @@ import Testing
     @Test func `binary model fields are base64 strings`() throws {
         let yaml = try yaml(references: [.object(typeName: "Attachment", properties: [.init(rawName: "bytes", propertyName: "bytes", dataType: .binary)])])
 
-        #expect(yaml.contains("bytes:\n          type: \"string\"\n          contentEncoding: \"base64\""))
+        #expect(yaml.contains("\"bytes\":\n          type: \"string\"\n          contentEncoding: \"base64\""))
     }
 
     @Test func `extra properties of dynamic objects follow the rules of model properties`() throws {
@@ -324,7 +325,7 @@ import Testing
             extraProperties: [.string("note").optional, .string("secret").unpublished, .string("id")],
         )])
 
-        #expect(yaml.contains("note:\n          anyOf:"))
+        #expect(yaml.contains("\"note\":\n          anyOf:"))
         #expect(!yaml.contains("secret"))
         #expect(yaml.contains("- \"data\"\n        - \"id\""))
     }
@@ -360,7 +361,7 @@ import Testing
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
 
         #expect(yaml.contains("""
-                rings_at:
+                "rings_at":
                   type: "string"
                   format: "time-local"
         """))
@@ -416,7 +417,7 @@ import Testing
         #expect(!yaml.contains(#""/_runtime/{runtimeUrl}":"#))
         #expect(!yaml.contains("x-runtime-url: true"))
         #expect(yaml.contains("multipart/form-data:"))
-        #expect(yaml.contains("file:\n                  type: \"string\"\n                  format: \"binary\""))
+        #expect(yaml.contains("\"file\":\n                  type: \"string\"\n                  format: \"binary\""))
         #expect(yaml.contains("\"application/zip\":"))
         #expect(yaml.contains("in: \"cookie\""))
         #expect(yaml.contains("- {}"))
@@ -447,7 +448,7 @@ import Testing
         #expect(!response302.contains("image/png"))
         #expect(!response302.contains("content:"))
         #expect(response302.contains("headers:"))
-        #expect(response302.contains("Location:"))
+        #expect(response302.contains("\"Location\":"))
         #expect(response302.contains("required: true"))
     }
 
@@ -473,7 +474,7 @@ import Testing
 
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
         #expect(yaml.contains("\"302\":"))
-        #expect(yaml.contains("Location:"))
+        #expect(yaml.contains("\"Location\":"))
         #expect(!yaml.contains("\"200\":"))
     }
 
@@ -491,11 +492,11 @@ import Testing
         )
 
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
-        let receipts = try #require(yaml.components(separatedBy: "receipts:\n").dropFirst().first?.components(separatedBy: "metadata:\n").first)
+        let receipts = try #require(yaml.components(separatedBy: "\"receipts\":\n").dropFirst().first?.components(separatedBy: "\"metadata\":\n").first)
         #expect(receipts.contains("type: \"array\""))
         #expect(receipts.contains("items:"))
         #expect(receipts.contains("format: \"binary\""))
-        let metadata = try #require(yaml.components(separatedBy: "metadata:\n").dropFirst().first)
+        let metadata = try #require(yaml.components(separatedBy: "\"metadata\":\n").dropFirst().first)
         #expect(metadata.contains("type: \"string\""))
     }
 
@@ -519,10 +520,10 @@ import Testing
         let required = try #require(yaml.components(separatedBy: "required:\n").dropFirst().first?.components(separatedBy: "responses:").first)
         #expect(required.contains("- \"answers\""))
         #expect(!required.contains("- \"files\""))
-        let files = try #require(yaml.components(separatedBy: "files:\n").dropFirst().first?.components(separatedBy: "required:\n").first)
+        let files = try #require(yaml.components(separatedBy: "\"files\":\n").dropFirst().first?.components(separatedBy: "required:\n").first)
         #expect(files.contains("type: \"array\""))
         #expect(files.contains("maxItems: 5"))
-        let answers = try #require(yaml.components(separatedBy: "answers:\n").dropFirst().first?.components(separatedBy: "files:\n").first)
+        let answers = try #require(yaml.components(separatedBy: "\"answers\":\n").dropFirst().first?.components(separatedBy: "\"files\":\n").first)
         #expect(answers.contains("type: \"string\""))
         #expect(!answers.contains("format: \"binary\""))
     }
@@ -601,9 +602,11 @@ import Testing
         let first = ApiTypeSchema.object(typeName: "Item", properties: [.string("name")])
         let second = ApiTypeSchema.object(typeName: "Item", properties: [.int("count")])
 
-        #expect(throws: OpenApiYamlPackageGeneratorError.duplicateSchemaName("Item")) {
+        let error = #expect(throws: OpenApiYamlPackageGeneratorError.self) {
             _ = try OpenApiYamlPackageGenerator(package: package(schemasByModule: [first, second])).generatedFile()
         }
+        #expect(error == .duplicateSchemaName("Item", first: "Item", second: "Item"))
+        #expect(error?.localizedDescription == "Two different types named Item would both be the OpenAPI component Item; rename one")
     }
 
     @Test func `the same type declared twice is one schema`() throws {
@@ -611,7 +614,7 @@ import Testing
 
         let yaml = try OpenApiYamlPackageGenerator(package: package(schemasByModule: declarations)).generatedFile().contents
 
-        #expect(yaml.components(separatedBy: "\n    Item:\n").count == 2)
+        #expect(yaml.components(separatedBy: "\n    \"Item\":\n").count == 2)
     }
 
     @Test func `a type referenced before its declaration keeps its properties`() throws {
@@ -622,7 +625,7 @@ import Testing
 
         let yaml = try OpenApiYamlPackageGenerator(package: package(schemasByModule: [external, item])).generatedFile().contents
 
-        #expect(yaml.contains("    Item:\n      type: \"object\"\n      properties:\n        name:"))
+        #expect(yaml.contains("    \"Item\":\n      type: \"object\"\n      properties:\n        \"name\":"))
     }
 
     @Test func `a message channel and another operation with the same path are rejected`() {
@@ -631,9 +634,10 @@ import Testing
             .webSocket(name: "watch", path: .relative("/records"), clientMessages: [ApiChannelMessage("ping")], serverMessages: [ApiChannelMessage("pong")])
         ])
 
-        #expect(throws: OpenApiYamlPackageGeneratorError.duplicateMethodAndPath("GET /records")) {
+        let error = #expect(throws: OpenApiYamlPackageGeneratorError.duplicateMethodAndPath("GET /records")) {
             try OpenApiYamlPackageGenerator(package: package).generatedFile()
         }
+        #expect(error?.localizedDescription.contains("GET /records") == true)
     }
 
     @Test func `paths that only name their placeholders differently share one path item`() throws {
@@ -709,6 +713,104 @@ import Testing
 }
 
 extension OpenApiYamlGeneratorTests {
+    private func yaml(modules: [ApiModule]) throws -> String {
+        let package = ApiPackage(name: "Shop", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: modules)
+        return try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
+    }
+
+    private func yaml(_ types: [ApiTypeSchema]) throws -> String {
+        try yaml(modules: [ApiModule(name: "Shop", definitions: [ApiService(name: "Items", operations: types.enumerated().map { index, type in
+            .get(name: "get\(index)", path: .relative("/\(index)"), security: .unsecured, response: type.asRef)
+        }, references: types.filter { $0.uuid != nil })])])
+    }
+
+    @Test func `names of the contract are quoted`() throws {
+        let names = ["1.0", "1e3", "0x1F", "Null", "True", "yes", "no", "on", "~", "2024-01-01", "name", "a: b #c"]
+        let odd = ApiTypeSchema.object(typeName: "Null", properties: names.enumerated().map { index, name in
+            ApiModelProperty(rawName: name, propertyName: "name\(index)", dataType: .string())
+        })
+        let yaml = try yaml([odd])
+
+        #expect(yaml.contains("\n    \"Null\":\n"))
+        for name in names {
+            #expect(yaml.contains("\n        \"\(name)\":\n"))
+        }
+    }
+
+    @Test func `operation ids only change where two operations would share one`() throws {
+        let yaml = try yaml(modules: [ApiModule(name: "Shop", definitions: [
+            ApiService(name: "Order", operations: [
+                .get(name: "itemList", path: .relative("/a"), security: .unsecured),
+                .get(name: "count", path: .relative("/b"), security: .unsecured)
+            ]),
+            ApiService(name: "OrderItem", operations: [.get(name: "list", path: .relative("/c"), security: .unsecured)])
+        ])])
+
+        let ids = yaml.split(separator: "\n").filter { $0.contains("operationId:") }.map { $0.split(separator: "\"")[1] }
+        #expect(ids == ["Shop_Order_ItemList", "ShopOrderCount", "Shop_OrderItem_List"])
+    }
+
+    @Test func `channels whose operation ids clash have their own components`() throws {
+        func chat(_ name: String, _ path: String) -> ApiOperation {
+            .webSocket(name: name, path: .relative(path), clientMessages: [ApiChannelMessage("leave")], serverMessages: [ApiChannelMessage("done")])
+        }
+        let yaml = try yaml(modules: [ApiModule(name: "Shop", definitions: [
+            ApiService(name: "Order", operations: [chat("itemChat", "/a")]),
+            ApiService(name: "OrderItem", operations: [chat("chat", "/b")])
+        ])])
+
+        #expect(yaml.contains("\"Shop_Order_ItemChatClientLeaveMessage\":"))
+        #expect(yaml.contains("\"Shop_OrderItem_ChatClientLeaveMessage\":"))
+    }
+
+    @Test func `operations that cannot get different ids are refused by name`() {
+        let error = #expect(throws: OpenApiYamlPackageGeneratorError.self) {
+            try yaml(modules: [("A", "_B", "/a"), ("A_", "B", "/b")].map { module, service, path in
+                ApiModule(name: module, definitions: [ApiService(name: service, operations: [.get(name: "get", path: .relative(path), security: .unsecured)])])
+            })
+        }
+        #expect(error == .duplicateOperationId("A_B_Get", first: "A._B.Get", second: "A_.B.Get"))
+        #expect(error?.localizedDescription.contains("A._B.Get and A_.B.Get") == true)
+    }
+
+    @Test func `a package with nothing to document has empty paths`() throws {
+        let probe = ApiOperation.get(name: "probe", path: .relative("/probe"), security: .unsecured).internal()
+
+        #expect(try yaml(modules: [ApiModule(name: "Probes", definitions: [ApiService(name: "Health", operations: [probe])])]).contains("\npaths: {}\n"))
+    }
+
+    @Test func `component names are ASCII`() throws {
+        let types = ["Café", "日本", "Straße"].map { ApiTypeSchema.object(typeName: $0, properties: [.string("name")]) }
+        let yaml = try yaml(types)
+
+        for name in ["Cafe", "U65E5U672C", "StraU00DFe"] {
+            #expect(yaml.contains("\n    \"\(name)\":\n"))
+            #expect(yaml.contains("$ref: \"#/components/schemas/\(name)\""))
+        }
+    }
+
+    @Test(arguments: [
+        (ApiTypeSchema.object(typeName: "Café", properties: [.string("name")]), ApiTypeSchema.object(typeName: "Cafe", properties: [.int("id")]), "Café", "Cafe"),
+        (.object(typeName: "Café", properties: [.string("name")]), .reference(typeName: "Cafe", strict: false), "Café", "Cafe"),
+        (.object(typeName: "PagedResultsString", properties: [.int("id")]), .genericReference(typeName: "PagedResults", genericTypes: [.string()]), "PagedResultsString", "PagedResults<String>"),
+        (.object(typeName: "PageString", properties: [.int("id")]), .genericReference(typeName: "Page", genericTypes: [.string()]), "PageString", "Page<String>")
+    ]) func `types that share a component name are refused by name`(first: ApiTypeSchema, second: ApiTypeSchema, firstName: String, secondName: String) {
+        for (types, names) in [([first, second], (firstName, secondName)), ([second, first], (secondName, firstName))] {
+            let error = #expect(throws: OpenApiYamlPackageGeneratorError.self) {
+                try yaml(modules: [ApiModule(name: "Shop", definitions: [ApiService(name: "Items", operations: types.enumerated().map { index, type in
+                    .get(name: "get\(index)", path: .relative("/\(index)"), security: .unsecured, response: type)
+                })])])
+            }
+            guard case let .duplicateSchemaName(_, first, second) = error else {
+                Issue.record("Unexpected error \(String(describing: error))")
+                continue
+            }
+            #expect(first == names.0)
+            #expect(second == names.1)
+            #expect(error?.localizedDescription.contains("\(first) and \(second)") == true)
+        }
+    }
+
     @Test func `backend audience remains documented`() throws {
         let secret = ApiTypeSchema.object(typeName: "SecretPayload", properties: [.string("value")])
         let operation = ApiOperation.get(name: "hidden", path: .relative("/hidden"), security: .unsecured, response: secret.asRef).backendOnly()
@@ -717,6 +819,6 @@ extension OpenApiYamlGeneratorTests {
         ])
         let yaml = try OpenApiYamlPackageGenerator(package: package).generatedFile().contents
         #expect(yaml.contains("\"/hidden\":"))
-        #expect(yaml.contains("SecretPayload:"))
+        #expect(yaml.contains("\"SecretPayload\":"))
     }
 }

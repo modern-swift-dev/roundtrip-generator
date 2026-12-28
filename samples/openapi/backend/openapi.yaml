@@ -127,6 +127,27 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/NotificationEnvelope"
+  "/bodies/oddNames":
+    post:
+      operationId: "FutureBodiesOddNames"
+      summary: "OddNames"
+      tags:
+        - "Future.Bodies"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Null"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Null"
   "/consent":
     post:
       operationId: "AdminConsentCreate"
@@ -229,13 +250,6 @@ paths:
             type: "array"
             items:
               type: "string"
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       responses:
         "200":
           description: "No Error"
@@ -264,13 +278,6 @@ paths:
           required: true
           schema:
             type: "string"
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -300,13 +307,6 @@ paths:
           required: true
           schema:
             type: "string"
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -336,13 +336,6 @@ paths:
           required: true
           schema:
             type: "string"
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -350,10 +343,10 @@ paths:
             schema:
               type: "object"
               properties:
-                file:
+                "file":
                   type: "string"
                   format: "binary"
-                metadata:
+                "metadata":
                   type: "string"
                   format: "binary"
               required:
@@ -454,14 +447,6 @@ paths:
       security:
         -
           apiKey: []
-      parameters:
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -616,14 +601,6 @@ paths:
       security:
         -
           apiKey: []
-      parameters:
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -631,13 +608,13 @@ paths:
             schema:
               type: "object"
               properties:
-                service:
+                "service":
                   type: "string"
                   format: "binary"
-                security:
+                "security":
                   type: "string"
                   format: "binary"
-                eventStreams:
+                "eventStreams":
                   type: "string"
                   format: "binary"
               required:
@@ -715,13 +692,6 @@ paths:
           required: false
           schema:
             type: "string"
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       responses:
         "200":
           description: "No Error"
@@ -1344,13 +1314,6 @@ paths:
           required: false
           schema:
             type: "string"
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       responses:
         "101":
           description: "Switching Protocols"
@@ -1456,14 +1419,6 @@ paths:
       security:
         -
           apiKey: []
-      parameters:
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -1499,13 +1454,6 @@ paths:
           required: false
           schema:
             type: "string"
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -1537,14 +1485,6 @@ paths:
       security:
         -
           apiKey: []
-      parameters:
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -1574,14 +1514,6 @@ paths:
       security:
         -
           apiKey: []
-      parameters:
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -1619,13 +1551,6 @@ paths:
           schema:
             type: "boolean"
             default: false
-        -
-          name: "Authorization"
-          in: "header"
-          required: true
-          schema:
-            type: "string"
-            default: ""
       requestBody:
         required: true
         content:
@@ -1633,12 +1558,12 @@ paths:
             schema:
               type: "object"
               properties:
-                file:
+                "file":
                   type: "string"
                   format: "binary"
-                metadata:
+                "metadata":
                   type: "string"
-                attachments:
+                "attachments":
                   type: "array"
                   maxItems: 2
                   items:
@@ -1811,49 +1736,49 @@ paths:
                 $ref: "#/components/schemas/IdUser"
 components:
   schemas:
-    Profile:
+    "Profile":
       type: "object"
       properties:
-        id:
+        "id":
           type: "string"
           format: "uuid"
-        first_name:
+        "first_name":
           type: "string"
-        biography:
+        "biography":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        created_at:
+        "created_at":
           type: "string"
           format: "date-time"
       required:
         - "id"
         - "first_name"
         - "created_at"
-    ProfilePatch:
+    "ProfilePatch":
       type: "object"
       properties:
-        first_name:
+        "first_name":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        biography:
+        "biography":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-    PhotoReceipt:
+    "PhotoReceipt":
       type: "object"
       properties:
-        profile_id:
+        "profile_id":
           type: "string"
           format: "uuid"
-        byte_count:
+        "byte_count":
           type: "integer"
           format: "int32"
           minimum: -2147483648
@@ -1861,14 +1786,14 @@ components:
       required:
         - "profile_id"
         - "byte_count"
-    LedgerBatch:
+    "LedgerBatch":
       type: "object"
       properties:
-        entries:
+        "entries":
           type: "array"
           items:
             $ref: "#/components/schemas/LedgerEntry"
-        totals:
+        "totals":
           type: "object"
           additionalProperties:
             type: "integer"
@@ -1877,18 +1802,18 @@ components:
       required:
         - "entries"
         - "totals"
-    LedgerEntry:
+    "LedgerEntry":
       type: "object"
       properties:
-        entry_name:
+        "entry_name":
           type: "string"
-        amount:
+        "amount":
           type: "integer"
           format: "int64"
-        captured_at:
+        "captured_at":
           type: "string"
           format: "date-time"
-        evidence:
+        "evidence":
           type: "string"
           contentEncoding: "base64"
       required:
@@ -1896,23 +1821,23 @@ components:
         - "amount"
         - "captured_at"
         - "evidence"
-    Circle:
+    "Circle":
       type: "object"
       properties:
-        radius:
+        "radius":
           type: "number"
           format: "double"
       required:
         - "radius"
-    Polygon:
+    "Polygon":
       type: "object"
       properties:
-        sides:
+        "sides":
           type: "integer"
           format: "uint8"
           minimum: 0
           maximum: 255
-        name:
+        "name":
           anyOf:
             -
               type: "string"
@@ -1920,7 +1845,7 @@ components:
               type: "null"
       required:
         - "sides"
-    Drawing:
+    "Drawing":
       oneOf:
         -
           $ref: "#/components/schemas/DrawingCircleVariant"
@@ -1929,22 +1854,22 @@ components:
       discriminator:
         propertyName: "shape"
         mapping:
-          circle: "#/components/schemas/DrawingCircleVariant"
-          polygon: "#/components/schemas/DrawingPolygonVariant"
+          "circle": "#/components/schemas/DrawingCircleVariant"
+          "polygon": "#/components/schemas/DrawingPolygonVariant"
       x-supports-unknown-values: true
-    DrawingCircleVariant:
+    "DrawingCircleVariant":
       allOf:
         -
           $ref: "#/components/schemas/Circle"
         -
           type: "object"
           properties:
-            shape:
+            "shape":
               type: "string"
               const: "circle"
-            color:
+            "color":
               type: "string"
-            layer:
+            "layer":
               type: "integer"
               format: "int32"
               minimum: -2147483648
@@ -1952,19 +1877,19 @@ components:
           required:
             - "shape"
             - "color"
-    DrawingPolygonVariant:
+    "DrawingPolygonVariant":
       allOf:
         -
           $ref: "#/components/schemas/Polygon"
         -
           type: "object"
           properties:
-            shape:
+            "shape":
               type: "string"
               const: "polygon"
-            color:
+            "color":
               type: "string"
-            layer:
+            "layer":
               type: "integer"
               format: "int32"
               minimum: -2147483648
@@ -1972,96 +1897,154 @@ components:
           required:
             - "shape"
             - "color"
-    PrimitiveMatrix:
+    "Null":
       type: "object"
       properties:
-        uuid:
+        "1.0":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "1e3":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "0x1F":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "Null":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "yes":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "2024-01-01":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "~":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "a: b #c":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        "é":
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+      required:
+        - "1.0"
+        - "1e3"
+        - "0x1F"
+        - "Null"
+        - "yes"
+        - "2024-01-01"
+        - "~"
+        - "a: b #c"
+        - "é"
+    "PrimitiveMatrix":
+      type: "object"
+      properties:
+        "uuid":
           type: "string"
           format: "uuid"
-        title:
+        "title":
           type: "string"
           default: "Untitled"
-        count:
+        "count":
           type: "integer"
           format: "int64"
           default: 1
-        large_count:
+        "large_count":
           type: "integer"
           format: "int64"
           default: 1
-        medium_count:
+        "medium_count":
           type: "integer"
           format: "int32"
           minimum: -2147483648
           maximum: 2147483647
           default: 1
-        small_count:
+        "small_count":
           type: "integer"
           format: "int16"
           minimum: -32768
           maximum: 32767
           default: 1
-        tiny_count:
+        "tiny_count":
           type: "integer"
           format: "int8"
           minimum: -128
           maximum: 127
           default: 1
-        unsigned_count:
+        "unsigned_count":
           type: "integer"
           format: "uint64"
           minimum: 0
           default: 1
-        unsigned_large_count:
+        "unsigned_large_count":
           type: "integer"
           format: "uint64"
           minimum: 0
           default: 1
-        unsigned_medium_count:
+        "unsigned_medium_count":
           type: "integer"
           format: "uint32"
           minimum: 0
           maximum: 4294967295
           default: 1
-        unsigned_small_count:
+        "unsigned_small_count":
           type: "integer"
           format: "uint16"
           minimum: 0
           maximum: 65535
           default: 1
-        unsigned_tiny_count:
+        "unsigned_tiny_count":
           type: "integer"
           format: "uint8"
           minimum: 0
           maximum: 255
           default: 1
-        ratio:
+        "ratio":
           type: "number"
           format: "double"
           default: 0.5
-        enabled:
+        "enabled":
           type: "boolean"
           default: true
-        created_at:
+        "created_at":
           type: "string"
           format: "date-time"
-        business_date:
+        "business_date":
           type: "string"
           format: "date"
-        business_time:
+        "business_time":
           type: "string"
           format: "time-local"
-        callback_url:
+        "callback_url":
           anyOf:
             -
               type: "string"
               format: "uri"
             -
               type: "null"
-        payload:
+        "payload":
           type: "string"
           contentEncoding: "base64"
-        metadata:
+        "metadata":
           type: "object"
           additionalProperties:
             anyOf:
@@ -2069,31 +2052,31 @@ components:
                 type: "string"
               -
                 type: "null"
-        aliases:
+        "aliases":
           type: "array"
           items:
             type: "string"
-        steps:
+        "steps":
           type: "array"
           items:
             type: "integer"
             format: "int64"
-        visibility:
+        "visibility":
           $ref: "#/components/schemas/SampleVisibility"
           default: "public"
-        score:
+        "score":
           $ref: "#/components/schemas/SampleScore"
           default: 50
-        audit:
+        "audit":
           type: "object"
           properties:
-            created_by:
+            "created_by":
               type: "string"
               format: "uuid"
-            created_at:
+            "created_at":
               type: "string"
               format: "date-time"
-            updated_at:
+            "updated_at":
               anyOf:
                 -
                   type: "string"
@@ -2103,13 +2086,13 @@ components:
           required:
             - "created_by"
             - "created_at"
-        related:
+        "related":
           type: "array"
           items:
             $ref: "#/components/schemas/NamedObject"
-        external_window:
+        "external_window":
           $ref: "#/components/schemas/DateInterval"
-        archived:
+        "archived":
           type: "boolean"
           default: false
       required:
@@ -2140,29 +2123,29 @@ components:
         - "related"
         - "external_window"
         - "archived"
-    SampleVisibility:
+    "SampleVisibility":
       type: "string"
       enum:
         - "public"
         - "internal"
         - "private"
       x-supports-unknown-values: true
-    SampleScore:
+    "SampleScore":
       type: "integer"
       enum:
         - 10
         - 50
         - 100
-    AuditStamp:
+    "AuditStamp":
       type: "object"
       properties:
-        created_by:
+        "created_by":
           type: "string"
           format: "uuid"
-        created_at:
+        "created_at":
           type: "string"
           format: "date-time"
-        updated_at:
+        "updated_at":
           anyOf:
             -
               type: "string"
@@ -2172,31 +2155,31 @@ components:
       required:
         - "created_by"
         - "created_at"
-    NamedObject:
+    "NamedObject":
       type: "object"
       properties:
-        id:
+        "id":
           type: "integer"
           format: "int64"
-        name:
+        "name":
           type: "string"
       required:
         - "id"
         - "name"
-    DateInterval:
+    "DateInterval":
       type: "object"
-    LocalizedNamedObject:
+    "LocalizedNamedObject":
       type: "object"
       properties:
-        id:
+        "id":
           type: "integer"
           format: "int64"
-        name:
+        "name":
           $ref: "#/components/schemas/LocalizedDataString"
       required:
         - "id"
         - "name"
-    LocalizedDataString:
+    "LocalizedDataString":
       type: "object"
       properties:
         values:
@@ -2205,7 +2188,7 @@ components:
             type: "string"
       required:
         - "values"
-    NotificationEnvelope:
+    "NotificationEnvelope":
       oneOf:
         -
           $ref: "#/components/schemas/NotificationEnvelopeEmailVariant"
@@ -2214,21 +2197,21 @@ components:
       discriminator:
         propertyName: "channel"
         mapping:
-          email: "#/components/schemas/NotificationEnvelopeEmailVariant"
-          push: "#/components/schemas/NotificationEnvelopePushVariant"
+          "email": "#/components/schemas/NotificationEnvelopeEmailVariant"
+          "push": "#/components/schemas/NotificationEnvelopePushVariant"
       x-supports-unknown-values: true
-    NotificationEnvelopeEmailVariant:
+    "NotificationEnvelopeEmailVariant":
       type: "object"
       properties:
-        channel:
+        "channel":
           type: "string"
           const: "email"
-        payload:
+        "payload":
           $ref: "#/components/schemas/EmailNotification"
-        visibility:
+        "visibility":
           $ref: "#/components/schemas/SampleVisibility"
           default: "public"
-        sent_at:
+        "sent_at":
           anyOf:
             -
               type: "string"
@@ -2239,18 +2222,18 @@ components:
         - "channel"
         - "payload"
         - "visibility"
-    NotificationEnvelopePushVariant:
+    "NotificationEnvelopePushVariant":
       type: "object"
       properties:
-        channel:
+        "channel":
           type: "string"
           const: "push"
-        payload:
+        "payload":
           $ref: "#/components/schemas/PushNotification"
-        visibility:
+        "visibility":
           $ref: "#/components/schemas/SampleVisibility"
           default: "public"
-        sent_at:
+        "sent_at":
           anyOf:
             -
               type: "string"
@@ -2261,17 +2244,17 @@ components:
         - "channel"
         - "payload"
         - "visibility"
-    EmailNotification:
+    "EmailNotification":
       type: "object"
       properties:
-        id:
+        "id":
           type: "string"
           format: "uuid"
-        subject:
+        "subject":
           type: "string"
-        body:
+        "body":
           type: "string"
-        recipients:
+        "recipients":
           type: "array"
           items:
             type: "string"
@@ -2280,17 +2263,17 @@ components:
         - "subject"
         - "body"
         - "recipients"
-    PushNotification:
+    "PushNotification":
       type: "object"
       properties:
-        id:
+        "id":
           type: "string"
           format: "uuid"
-        title:
+        "title":
           type: "string"
-        body:
+        "body":
           type: "string"
-        custom_data:
+        "custom_data":
           type: "object"
           additionalProperties:
             anyOf:
@@ -2303,7 +2286,7 @@ components:
         - "title"
         - "body"
         - "custom_data"
-    PagedResultsLocalizedNamedObject:
+    "PagedResultsLocalizedNamedObject":
       type: "object"
       properties:
         results:
@@ -2325,12 +2308,12 @@ components:
               type: "null"
       required:
         - "results"
-    ReportRequest:
+    "ReportRequest":
       type: "object"
       properties:
-        query:
+        "query":
           type: "string"
-        row_limit:
+        "row_limit":
           anyOf:
             -
               type: "integer"
@@ -2339,87 +2322,87 @@ components:
               type: "null"
       required:
         - "query"
-    ReportProgress:
+    "ReportProgress":
       type: "object"
       properties:
-        percent:
+        "percent":
           type: "number"
           format: "double"
       required:
         - "percent"
-    ReportRow:
+    "ReportRow":
       type: "object"
       properties:
-        index:
+        "index":
           type: "integer"
           format: "int64"
-        value:
+        "value":
           type: "string"
       required:
         - "index"
         - "value"
-    ReportSummary:
+    "ReportSummary":
       type: "object"
       properties:
-        row_count:
+        "row_count":
           type: "integer"
           format: "int64"
-        completed_at:
+        "completed_at":
           type: "string"
           format: "date-time"
       required:
         - "row_count"
         - "completed_at"
-    ReportFailure:
+    "ReportFailure":
       type: "object"
       properties:
-        code:
+        "code":
           type: "string"
-        message:
+        "message":
           type: "string"
       required:
         - "code"
         - "message"
-    ChatDraft:
+    "ChatDraft":
       type: "object"
       properties:
-        request_id:
+        "request_id":
           type: "string"
-        text:
+        "text":
           type: "string"
       required:
         - "request_id"
         - "text"
-    ChatReceipt:
+    "ChatReceipt":
       type: "object"
       properties:
-        request_id:
+        "request_id":
           type: "string"
-        message_id:
+        "message_id":
           type: "string"
       required:
         - "request_id"
         - "message_id"
-    ChatRejection:
+    "ChatRejection":
       type: "object"
       properties:
-        request_id:
+        "request_id":
           type: "string"
-        reason:
+        "reason":
           type: "string"
       required:
         - "request_id"
         - "reason"
-    ChatMessage:
+    "ChatMessage":
       type: "object"
       properties:
-        message_id:
+        "message_id":
           type: "string"
-        author:
+        "author":
           type: "string"
-        text:
+        "text":
           type: "string"
-        sent_at:
+        "sent_at":
           type: "string"
           format: "date-time"
       required:
@@ -2427,37 +2410,37 @@ components:
         - "author"
         - "text"
         - "sent_at"
-    ChatMember:
+    "ChatMember":
       type: "object"
       properties:
-        nickname:
+        "nickname":
           type: "string"
       required:
         - "nickname"
-    DateEcho:
+    "DateEcho":
       type: "object"
       properties:
-        dates:
+        "dates":
           type: "array"
           items:
             type: "string"
             format: "date-time"
       required:
         - "dates"
-    ValueEcho:
+    "ValueEcho":
       type: "object"
       properties:
-        path_numbers:
+        "path_numbers":
           type: "array"
           items:
             type: "integer"
             format: "int64"
-        count:
+        "count":
           type: "integer"
           format: "int32"
           minimum: -2147483648
           maximum: 2147483647
-        signed:
+        "signed":
           anyOf:
             -
               type: "integer"
@@ -2466,7 +2449,7 @@ components:
               maximum: 2147483647
             -
               type: "null"
-        unsigned:
+        "unsigned":
           anyOf:
             -
               type: "integer"
@@ -2475,7 +2458,7 @@ components:
               maximum: 4294967295
             -
               type: "null"
-        wide:
+        "wide":
           anyOf:
             -
               type: "integer"
@@ -2483,40 +2466,40 @@ components:
               minimum: 0
             -
               type: "null"
-        whole:
+        "whole":
           anyOf:
             -
               type: "integer"
               format: "int64"
             -
               type: "null"
-        flag:
+        "flag":
           anyOf:
             -
               type: "boolean"
             -
               type: "null"
           default: false
-        visibility:
+        "visibility":
           anyOf:
             -
               $ref: "#/components/schemas/SampleVisibility"
             -
               type: "null"
           default: "public"
-        text:
+        "text":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        filter_name:
+        "filter_name":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        numbers:
+        "numbers":
           anyOf:
             -
               type: "array"
@@ -2525,7 +2508,7 @@ components:
                 format: "int64"
             -
               type: "null"
-        unsigned_numbers:
+        "unsigned_numbers":
           anyOf:
             -
               type: "array"
@@ -2536,7 +2519,7 @@ components:
                 maximum: 4294967295
             -
               type: "null"
-        texts:
+        "texts":
           anyOf:
             -
               type: "array"
@@ -2544,7 +2527,7 @@ components:
                 type: "string"
             -
               type: "null"
-        defaulted:
+        "defaulted":
           anyOf:
             -
               type: "array"
@@ -2552,7 +2535,7 @@ components:
                 type: "string"
             -
               type: "null"
-        header_number:
+        "header_number":
           anyOf:
             -
               type: "integer"
@@ -2561,13 +2544,13 @@ components:
               maximum: 2147483647
             -
               type: "null"
-        header_text:
+        "header_text":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        header_numbers:
+        "header_numbers":
           anyOf:
             -
               type: "array"
@@ -2576,7 +2559,7 @@ components:
                 format: "int64"
             -
               type: "null"
-        header_texts:
+        "header_texts":
           anyOf:
             -
               type: "array"
@@ -2584,7 +2567,7 @@ components:
                 type: "string"
             -
               type: "null"
-        cookie_number:
+        "cookie_number":
           anyOf:
             -
               type: "integer"
@@ -2593,7 +2576,7 @@ components:
               maximum: 2147483647
             -
               type: "null"
-        cookie_numbers:
+        "cookie_numbers":
           anyOf:
             -
               type: "array"
@@ -2605,15 +2588,15 @@ components:
       required:
         - "path_numbers"
         - "count"
-    TimeEcho:
+    "TimeEcho":
       type: "object"
       properties:
-        days:
+        "days":
           type: "array"
           items:
             type: "string"
             format: "date"
-        times:
+        "times":
           type: "array"
           items:
             type: "string"
@@ -2621,28 +2604,28 @@ components:
       required:
         - "days"
         - "times"
-    RouteEcho:
+    "RouteEcho":
       type: "object"
       properties:
-        operation:
+        "operation":
           type: "string"
-        values:
+        "values":
           type: "array"
           items:
             type: "string"
       required:
         - "operation"
         - "values"
-    UploadReceipt:
+    "UploadReceipt":
       type: "object"
       properties:
-        upload_id:
+        "upload_id":
           type: "string"
           format: "uuid"
-        bytes:
+        "bytes":
           type: "integer"
           format: "int64"
-        state:
+        "state":
           type: "string"
           enum:
             - "queued"
@@ -2653,21 +2636,21 @@ components:
         - "upload_id"
         - "bytes"
         - "state"
-    UploadState:
+    "UploadState":
       type: "string"
       enum:
         - "queued"
         - "stored"
         - "scanned"
-    DeleteReceiptRequest:
+    "DeleteReceiptRequest":
       type: "object"
       properties:
-        upload_ids:
+        "upload_ids":
           type: "array"
           items:
             type: "string"
             format: "uuid"
-        reason:
+        "reason":
           anyOf:
             -
               type: "string"
@@ -2675,75 +2658,75 @@ components:
               type: "null"
       required:
         - "upload_ids"
-    ProductCategory:
+    "ProductCategory":
       type: "object"
       properties:
-        id:
+        "id":
           type: "string"
-        name:
+        "name":
           type: "string"
       required:
         - "id"
         - "name"
-    Product:
+    "Product":
       type: "object"
       properties:
-        id:
+        "id":
           type: "string"
-        title:
+        "title":
           type: "string"
-        price:
+        "price":
           $ref: "#/components/schemas/Money"
       required:
         - "id"
         - "title"
         - "price"
-    Money:
+    "Money":
       type: "object"
       properties:
-        amount:
+        "amount":
           type: "string"
-        currency:
+        "currency":
           type: "string"
       required:
         - "amount"
         - "currency"
-    User:
+    "User":
       type: "object"
       properties:
-        first_name:
+        "first_name":
           type: "string"
-        last_name:
+        "last_name":
           type: "string"
-        username:
+        "username":
           type: "string"
-        email:
+        "email":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        phone:
+        "phone":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        hire_date:
+        "hire_date":
           anyOf:
             -
               type: "string"
               format: "date-time"
             -
               type: "null"
-        birth_date:
+        "birth_date":
           anyOf:
             -
               type: "string"
               format: "date-time"
             -
               type: "null"
-        picture:
+        "picture":
           anyOf:
             -
               type: "string"
@@ -2754,55 +2737,55 @@ components:
         - "first_name"
         - "last_name"
         - "username"
-    IdentifiedUser:
+    "IdentifiedUser":
       type: "object"
       properties:
-        id:
+        "id":
           type: "integer"
           format: "int64"
-        first_name:
+        "first_name":
           type: "string"
-        last_name:
+        "last_name":
           type: "string"
-        username:
+        "username":
           type: "string"
-        email:
+        "email":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        phone:
+        "phone":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        hire_date:
+        "hire_date":
           anyOf:
             -
               type: "string"
               format: "date-time"
             -
               type: "null"
-        birth_date:
+        "birth_date":
           anyOf:
             -
               type: "string"
               format: "date-time"
             -
               type: "null"
-        picture:
+        "picture":
           anyOf:
             -
               type: "string"
               format: "uri"
             -
               type: "null"
-        creation_date:
+        "creation_date":
           type: "string"
           format: "date-time"
-        last_update_date:
+        "last_update_date":
           type: "string"
           format: "date-time"
       required:
@@ -2812,69 +2795,69 @@ components:
         - "username"
         - "creation_date"
         - "last_update_date"
-    IdUser:
+    "IdUser":
       type: "object"
       properties:
-        id:
+        "id":
           type: "integer"
           format: "int64"
       required:
         - "id"
-    PatchedUser:
+    "PatchedUser":
       type: "object"
       properties:
-        first_name:
+        "first_name":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        last_name:
+        "last_name":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        username:
+        "username":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        email:
+        "email":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        phone:
+        "phone":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        hire_date:
-          anyOf:
-            -
-              type: "string"
-              format: "date-time"
-            -
-              type: "null"
-        birth_date:
+        "hire_date":
           anyOf:
             -
               type: "string"
               format: "date-time"
             -
               type: "null"
-        picture:
+        "birth_date":
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        "picture":
           anyOf:
             -
               type: "string"
               format: "uri"
             -
               type: "null"
-    PagedResultsIdentifiedUser:
+    "PagedResultsIdentifiedUser":
       type: "object"
       properties:
         results:
@@ -2896,19 +2879,19 @@ components:
               type: "null"
       required:
         - "results"
-    Consent:
+    "Consent":
       type: "object"
       properties:
-        email:
+        "email":
           type: "string"
-        accepted:
+        "accepted":
           type: "boolean"
           enum:
             - true
           default: true
-        nickname:
+        "nickname":
           type: "string"
-        comment:
+        "comment":
           anyOf:
             -
               type: "string"
@@ -2917,21 +2900,21 @@ components:
       required:
         - "email"
         - "accepted"
-    IdentifiedConsent:
+    "IdentifiedConsent":
       type: "object"
       properties:
-        consent_key:
+        "consent_key":
           type: "string"
-        email:
+        "email":
           type: "string"
-        accepted:
+        "accepted":
           type: "boolean"
           enum:
             - true
           default: true
-        nickname:
+        "nickname":
           type: "string"
-        comment:
+        "comment":
           anyOf:
             -
               type: "string"
@@ -2941,35 +2924,35 @@ components:
         - "consent_key"
         - "email"
         - "accepted"
-    IdConsent:
+    "IdConsent":
       type: "object"
       properties:
-        consent_key:
+        "consent_key":
           type: "string"
       required:
         - "consent_key"
-    PatchedConsent:
+    "PatchedConsent":
       type: "object"
       properties:
-        email:
+        "email":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-        accepted:
+        "accepted":
           type: "boolean"
           enum:
             - true
-        nickname:
+        "nickname":
           type: "string"
-        comment:
+        "comment":
           anyOf:
             -
               type: "string"
             -
               type: "null"
-    ShowcaseWebSocketsChatClientMessage:
+    "ShowcaseWebSocketsChatClientMessage":
       oneOf:
         -
           $ref: "#/components/schemas/ShowcaseWebSocketsChatClientSayMessage"
@@ -2978,9 +2961,9 @@ components:
       discriminator:
         propertyName: "type"
         mapping:
-          say: "#/components/schemas/ShowcaseWebSocketsChatClientSayMessage"
-          typing: "#/components/schemas/ShowcaseWebSocketsChatClientTypingMessage"
-    ShowcaseWebSocketsChatClientSayMessage:
+          "say": "#/components/schemas/ShowcaseWebSocketsChatClientSayMessage"
+          "typing": "#/components/schemas/ShowcaseWebSocketsChatClientTypingMessage"
+    "ShowcaseWebSocketsChatClientSayMessage":
       type: "object"
       properties:
         type:
@@ -2991,7 +2974,7 @@ components:
       required:
         - "type"
         - "data"
-    ShowcaseWebSocketsChatClientTypingMessage:
+    "ShowcaseWebSocketsChatClientTypingMessage":
       type: "object"
       properties:
         type:
@@ -2999,7 +2982,7 @@ components:
           const: "typing"
       required:
         - "type"
-    ShowcaseWebSocketsChatServerMessage:
+    "ShowcaseWebSocketsChatServerMessage":
       oneOf:
         -
           $ref: "#/components/schemas/ShowcaseWebSocketsChatServerAcceptedMessage"
@@ -3014,12 +2997,12 @@ components:
       discriminator:
         propertyName: "type"
         mapping:
-          accepted: "#/components/schemas/ShowcaseWebSocketsChatServerAcceptedMessage"
-          rejected: "#/components/schemas/ShowcaseWebSocketsChatServerRejectedMessage"
-          message: "#/components/schemas/ShowcaseWebSocketsChatServerMessageMessage"
-          member_typing: "#/components/schemas/ShowcaseWebSocketsChatServerMemberTypingMessage"
-          room_closing: "#/components/schemas/ShowcaseWebSocketsChatServerRoomClosingMessage"
-    ShowcaseWebSocketsChatServerAcceptedMessage:
+          "accepted": "#/components/schemas/ShowcaseWebSocketsChatServerAcceptedMessage"
+          "rejected": "#/components/schemas/ShowcaseWebSocketsChatServerRejectedMessage"
+          "message": "#/components/schemas/ShowcaseWebSocketsChatServerMessageMessage"
+          "member_typing": "#/components/schemas/ShowcaseWebSocketsChatServerMemberTypingMessage"
+          "room_closing": "#/components/schemas/ShowcaseWebSocketsChatServerRoomClosingMessage"
+    "ShowcaseWebSocketsChatServerAcceptedMessage":
       type: "object"
       properties:
         type:
@@ -3030,7 +3013,7 @@ components:
       required:
         - "type"
         - "data"
-    ShowcaseWebSocketsChatServerRejectedMessage:
+    "ShowcaseWebSocketsChatServerRejectedMessage":
       type: "object"
       properties:
         type:
@@ -3041,7 +3024,7 @@ components:
       required:
         - "type"
         - "data"
-    ShowcaseWebSocketsChatServerMessageMessage:
+    "ShowcaseWebSocketsChatServerMessageMessage":
       type: "object"
       properties:
         type:
@@ -3052,7 +3035,7 @@ components:
       required:
         - "type"
         - "data"
-    ShowcaseWebSocketsChatServerMemberTypingMessage:
+    "ShowcaseWebSocketsChatServerMemberTypingMessage":
       type: "object"
       properties:
         type:
@@ -3063,7 +3046,7 @@ components:
       required:
         - "type"
         - "data"
-    ShowcaseWebSocketsChatServerRoomClosingMessage:
+    "ShowcaseWebSocketsChatServerRoomClosingMessage":
       type: "object"
       properties:
         type:

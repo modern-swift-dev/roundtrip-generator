@@ -130,7 +130,7 @@ struct ApiSubOperationTests {
         let yaml = try Target.openApi.files(package(resource.generateDefinitions())).values.joined()
 
         #expect(yaml.contains("\"409\":"))
-        #expect(yaml.contains("Location:"))
+        #expect(yaml.contains("\"Location\":"))
         #expect(yaml.contains("maxItems: 3"))
     }
 

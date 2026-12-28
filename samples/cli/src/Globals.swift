@@ -190,6 +190,11 @@ extension ApiPackage {
             ],
             extraProperties: [.string("color"), .int32("layer").omittable],
         )
+        // YAML readers take these names for other values unless the document quotes them.
+        let oddNames = ["1.0", "1e3", "0x1F", "Null", "yes", "2024-01-01", "~", "a: b #c", "é"]
+        let oddlyNamed = ApiTypeSchema.object(typeName: "Null", properties: oddNames.enumerated().map { index, name in
+            ApiModelProperty(rawName: name, propertyName: "value\(index)", dataType: .int32())
+        })
         func echo(_ name: String, _ type: ApiTypeSchema) -> ApiOperation {
             .post(name: name, path: .relative("/bodies/\(name)"), security: .unsecured, request: type, response: type, acceptableStatuses: [200])
         }
@@ -199,9 +204,10 @@ extension ApiPackage {
                 echo("drawing", drawing.asRef),
                 echo("matrix", .predefined.primitiveMatrix.asRef),
                 echo("notification", .predefined.notificationEnvelope.asRef),
-                echo("names", .genericReference(typeName: "PagedResults", genericTypes: [.predefined.localizedNamedObject.asRef]))
+                echo("names", .genericReference(typeName: "PagedResults", genericTypes: [.predefined.localizedNamedObject.asRef])),
+                echo("oddNames", oddlyNamed.asRef)
             ],
-            references: [circle, polygon, drawing, .predefined.primitiveMatrix, .predefined.sampleScore, .predefined.auditStamp, .predefined.namedObject, .predefined.localizedNamedObject],
+            references: [circle, polygon, drawing, oddlyNamed, .predefined.primitiveMatrix, .predefined.sampleScore, .predefined.auditStamp, .predefined.namedObject, .predefined.localizedNamedObject],
         )
         return ApiPackage(
             name: "BackendExample",

@@ -391,6 +391,69 @@ export function encodeDrawing(value: Drawing): unknown {
     }
 }
 
+export interface Null {
+    value0: number;
+    value1: number;
+    value2: number;
+    value3: number;
+    value4: number;
+    value5: number;
+    value6: number;
+    value7: number;
+    value8: number;
+}
+
+export const NullWireSchema = lazySchema(() => z.object({
+    "1.0": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "1e3": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "0x1F": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "Null": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "yes": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "2024-01-01": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "~": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "a: b #c": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "é": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+}));
+
+export function decodeNull(value: unknown): Null {
+    return decodeValidated_Null(NullWireSchema().parse(value));
+}
+
+/** Decodes a value that `NullWireSchema` has already parsed. */
+export function decodeValidated_Null(value: unknown): Null {
+    const object = value as Record<string, unknown>;
+    return {
+        value0: object["1.0"] as number,
+        value1: object["1e3"] as number,
+        value2: object["0x1F"] as number,
+        value3: object["Null"] as number,
+        value4: object["yes"] as number,
+        value5: object["2024-01-01"] as number,
+        value6: object["~"] as number,
+        value7: object["a: b #c"] as number,
+        value8: object["é"] as number,
+    };
+}
+
+export function encodeNull(value: Null): unknown {
+    return NullWireSchema().parse(encodeUnvalidated_Null(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `NullWireSchema`. */
+export function encodeUnvalidated_Null(value: Null): Record<string, unknown> {
+    return {
+        "1.0": value.value0,
+        "1e3": value.value1,
+        "0x1F": value.value2,
+        "Null": value.value3,
+        "yes": value.value4,
+        "2024-01-01": value.value5,
+        "~": value.value6,
+        "a: b #c": value.value7,
+        "é": value.value8,
+    };
+}
+
 export interface PrimitiveMatrix {
     uuid: string;
     title: string;

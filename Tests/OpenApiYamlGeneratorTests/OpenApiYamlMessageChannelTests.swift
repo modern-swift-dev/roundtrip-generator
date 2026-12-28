@@ -78,13 +78,6 @@ struct OpenApiYamlMessageChannelTests {
                   required: false
                   schema:
                     type: "string"
-                -
-                  name: "Authorization"
-                  in: "header"
-                  required: true
-                  schema:
-                    type: "string"
-                    default: ""
               responses:
         """))
     }
@@ -117,7 +110,7 @@ struct OpenApiYamlMessageChannelTests {
         let yaml = try OpenApiYamlPackageGenerator(package: package(chat: chat, references: [draft, member])).generatedFile().contents
 
         #expect(yaml.contains("""
-            LiveRoomsChatClientMessage:
+            "LiveRoomsChatClientMessage":
               oneOf:
                 -
                   $ref: "#/components/schemas/LiveRoomsChatClientSayMessage"
@@ -126,11 +119,11 @@ struct OpenApiYamlMessageChannelTests {
               discriminator:
                 propertyName: "type"
                 mapping:
-                  say: "#/components/schemas/LiveRoomsChatClientSayMessage"
-                  typing: "#/components/schemas/LiveRoomsChatClientTypingMessage"
+                  "say": "#/components/schemas/LiveRoomsChatClientSayMessage"
+                  "typing": "#/components/schemas/LiveRoomsChatClientTypingMessage"
         """))
         #expect(yaml.contains("""
-            LiveRoomsChatClientSayMessage:
+            "LiveRoomsChatClientSayMessage":
               type: "object"
               properties:
                 type:
@@ -143,7 +136,7 @@ struct OpenApiYamlMessageChannelTests {
                 - "data"
         """))
         #expect(yaml.contains("""
-            LiveRoomsChatClientTypingMessage:
+            "LiveRoomsChatClientTypingMessage":
               type: "object"
               properties:
                 type:
@@ -153,7 +146,7 @@ struct OpenApiYamlMessageChannelTests {
                 - "type"
         """))
         #expect(yaml.contains("""
-            LiveRoomsChatServerMemberTypingMessage:
+            "LiveRoomsChatServerMemberTypingMessage":
               type: "object"
               properties:
                 type:
@@ -180,11 +173,29 @@ struct OpenApiYamlMessageChannelTests {
         let yaml = try OpenApiYamlPackageGenerator(package: package(chat: chat, references: [draft])).generatedFile().contents
 
         #expect(yaml.contains("""
-            Draft:
+            "Draft":
               type: "object"
               properties:
-                text:
+                "text":
                   type: "string"
+        """))
+    }
+
+    @Test func `messages that differ in punctuation are named after their properties`() throws {
+        let vote = ApiOperation.webSocket(
+            name: "vote",
+            path: .relative("/vote"),
+            security: .unsecured,
+            clientMessages: [ApiChannelMessage("+1", propertyName: "up"), ApiChannelMessage("-1", propertyName: "down")],
+            serverMessages: [ApiChannelMessage("done")],
+        )
+
+        let yaml = try OpenApiYamlPackageGenerator(package: package(chat: vote)).generatedFile().contents
+
+        #expect(yaml.contains("""
+                mapping:
+                  "+1": "#/components/schemas/LiveRoomsVoteClientUpMessage"
+                  "-1": "#/components/schemas/LiveRoomsVoteClientDownMessage"
         """))
     }
 

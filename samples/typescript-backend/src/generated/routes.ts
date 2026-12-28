@@ -49,6 +49,7 @@ export type GeneratedOperationId =
     | "Future.Bodies.Matrix"
     | "Future.Bodies.Notification"
     | "Future.Bodies.Names"
+    | "Future.Bodies.OddNames"
     | "Showcase.EventStreams.WatchNotifications"
     | "Showcase.EventStreams.GenerateReport"
     | "Showcase.WebSockets.Chat"
@@ -274,6 +275,7 @@ export interface GeneratedSchemaBindings {
     futureBodiesMatrix?: GeneratedOperationBinding<unknown, unknown, Models.PrimitiveMatrix>;
     futureBodiesNotification?: GeneratedOperationBinding<unknown, unknown, Models.NotificationEnvelope>;
     futureBodiesNames?: GeneratedOperationBinding<unknown, unknown, Models.PagedResults<Models.LocalizedNamedObject>>;
+    futureBodiesOddNames?: GeneratedOperationBinding<unknown, unknown, Models.Null>;
     showcaseEventStreamsWatchNotifications?: GeneratedEventStreamBinding<{ notification: Models.NotificationEnvelope }>;
     showcaseEventStreamsGenerateReport?: GeneratedEventStreamBinding<{ progress: Models.ReportProgress; rowReady: Models.ReportRow; completed: Models.ReportSummary; failed: Models.ReportFailure }>;
     showcaseWebSocketsChat?: GeneratedMessageChannelBinding;
@@ -390,6 +392,9 @@ export type FutureBodiesNotificationHandler<Bindings extends GeneratedSchemaBind
 
 
 export type FutureBodiesNamesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureBodiesNames"], Models.PagedResults<Models.LocalizedNamedObject>>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["futureBodiesNames"], Models.PagedResults<Models.LocalizedNamedObject>>;
+
+
+export type FutureBodiesOddNamesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureBodiesOddNames"], Models.Null>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["futureBodiesOddNames"], Models.Null>;
 export interface ShowcaseEventStreamsWatchNotificationsInput {
     channel?: string;
     lastEventId?: string;
@@ -836,6 +841,7 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     futureBodiesMatrix?: FutureBodiesMatrixHandler<Bindings, Integration>;
     futureBodiesNotification?: FutureBodiesNotificationHandler<Bindings, Integration>;
     futureBodiesNames?: FutureBodiesNamesHandler<Bindings, Integration>;
+    futureBodiesOddNames?: FutureBodiesOddNamesHandler<Bindings, Integration>;
     showcaseEventStreamsWatchNotifications?: ShowcaseEventStreamsWatchNotificationsHandler<Bindings, Integration>;
     showcaseEventStreamsGenerateReport?: ShowcaseEventStreamsGenerateReportHandler<Bindings, Integration>;
     showcaseWebSocketsChat?: ShowcaseWebSocketsChatHandler<Bindings, Integration>;
@@ -927,6 +933,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     if (!bindings?.futureBodiesNames?.input) { throw new Error("Missing schema binding for futureBodiesNames input"); }
                     if (!bindings?.futureBodiesNames?.output) { throw new Error("Missing schema binding for futureBodiesNames output"); }
     }
+    const handler_futureBodiesOddNames = handlers.futureBodiesOddNames;
     const handler_showcaseEventStreamsWatchNotifications = handlers.showcaseEventStreamsWatchNotifications;
     if (handler_showcaseEventStreamsWatchNotifications) {
                     if (bindings?.showcaseEventStreamsWatchNotifications?.output) { throw new Error("Event stream operation showcaseEventStreamsWatchNotifications does not support an output schema binding"); }
@@ -4928,6 +4935,90 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Future.Bodies.Names", "output", failure));
+                        }
+                    });
+    }
+    if (handler_futureBodiesOddNames) {
+                    const sendPublicError_futureBodiesOddNames = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.post("/bodies/oddNames", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.futureBodiesOddNames ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: Models.Null;
+                            try {
+                                        decodedInput = Models.decodeNull(parseJsonBody(request.body));
+                            } catch (error) {
+                                next(new GeneratedValidationError("Future.Bodies.OddNames", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["futureBodiesOddNames"], Models.Null>;
+                            try {
+                                input = (bindings?.futureBodiesOddNames?.input ? bindings.futureBodiesOddNames.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["futureBodiesOddNames"], Models.Null>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Future.Bodies.OddNames", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_futureBodiesOddNames(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_futureBodiesOddNames(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["futureBodiesOddNames"], Models.Null>;
+                                                    try {
+                                                        publicOutput = (bindings?.futureBodiesOddNames?.output ? bindings.futureBodiesOddNames.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureBodiesOddNames"], Models.Null>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Future.Bodies.OddNames", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeNull(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Future.Bodies.OddNames", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_futureBodiesOddNames(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Future.Bodies.OddNames", "output", failure));
                         }
                     });
     }

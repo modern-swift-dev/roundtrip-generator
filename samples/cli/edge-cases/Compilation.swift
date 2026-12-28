@@ -153,7 +153,7 @@ struct Compiler {
         guard download.succeeded else {
             throw HarnessError(description: "redocly is not available:\n\(download.output)")
         }
-        return try await runEach(checks) { redocly + ["lint", "--extends", "minimal", "\($0.path)/openapi.yaml"] }
+        return try await runEach(checks) { redocly + ["lint", "--extends", "spec", "\($0.path)/openapi.yaml"] }
     }
 
     /// Runs one command per check, some at the same time. A check fails when its command does.

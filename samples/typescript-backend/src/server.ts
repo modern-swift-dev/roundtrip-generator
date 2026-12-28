@@ -323,6 +323,7 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
     futureBodiesMatrix: async (input) => input,
     futureBodiesNotification: async (input) => input,
     futureBodiesNames: async (input) => input,
+    futureBodiesOddNames: async (input) => input,
     adminUserPatch: async (input) => {
         userPatchProbe.body = input.body;
         return { id: input.userId };

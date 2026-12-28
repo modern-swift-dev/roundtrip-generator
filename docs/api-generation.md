@@ -1663,7 +1663,11 @@ try OpenApiYamlPackageGenerator(
 
 Generated documents declare `openapi: 3.2.0`. An event-stream operation documents `text/event-stream` content for each acceptable status, with an `itemSchema` that is a `oneOf` over its stream events: each event constrains `event` to its wire name and, when it carries data, documents `data` as a JSON string (`contentMediaType: application/json`) whose `contentSchema` references the event's schema. Resumable operations also document the event `id` and an optional `Last-Event-ID` request header. Public errors keep their JSON responses. An array query or cookie parameter is documented with `style: form` and `explode: false`, the single comma-separated value (`?status=active,paused`) that every generated client sends and every generated server reads.
 
-Every declared type is one component named after it, whichever module declares it. Two different types with the same name fail validation with `duplicateSchemaName`; rename one of them. Declaring the same schema twice is fine.
+Every declared type is one component named after it, whichever module declares it. Component names only allow ASCII letters, digits, `.`, `-` and `_`, so `Café` is the component `Cafe`, and a letter without an ASCII base becomes its code point, such as `U65E5`. Two different types that would be the same component fail validation with an error that names both; rename one of them. That includes a model named like a component the generator makes, such as `PagedResultsUser`. Declaring the same schema twice is fine.
+
+An `operationId` is the names of the module, service and operation, such as `ShopOrdersList`. Only where two operations would have the same one, both separate the names with `_`: `Shop_Order_ItemList` and `Shop_OrderItem_List`. Each message of a message channel is a component named after the channel, the direction and the message's property name.
+
+A secured operation refers to the `apiKey` security scheme, which describes the `Authorization` header. The header is not listed as a parameter.
 
 OpenAPI does not allow two paths that only name their placeholders differently. Operations such as `GET /users/{id}` and `DELETE /users/{user_id}` are therefore documented under one path, with the placeholder names of the operation declared first.
 
@@ -1686,12 +1690,12 @@ ApiModule(name: "Probes", definitions: [
 ApiOperation.get(name: "syncState", path: .relative("/sync"), response: syncState.asRef).internal()
 ```
 
-The OpenAPI target fails validation when the document would describe a type declared only by an internal module: a public operation, or a public model the document keeps, refers to it directly or through other models. The error names the operation or model, the type and the module. Move the type out of the internal module, or mark the operation internal.
+The OpenAPI target fails validation when the document would describe a type declared only by an internal module: a public operation, or a public model the document keeps, refers to it directly or through other models, with its schema or only by name. The error names the operation or model, the type and the module. Move the type out of the internal module, or mark the operation internal.
 
 The sample validates and renders OpenAPI docs with Redocly:
 
 ```sh
-redocly lint --extends minimal generated/openapi/openapi.yaml
+redocly lint --extends spec generated/openapi/openapi.yaml
 redocly build-docs generated/openapi/openapi.yaml --output generated/openapi/index.html
 ```
 
@@ -1706,7 +1710,7 @@ npm run --prefix generated/typescript build
 ./gradlew -p generated/kotlin build
 ./gradlew -p generated/spring build
 swift build --package-path generated/swift-vapor
-redocly lint --extends minimal generated/openapi/openapi.yaml
+redocly lint --extends spec generated/openapi/openapi.yaml
 ```
 
 Use commands that match targets you generate. Keep them close to your normal app build so stale generated output is caught quickly.
@@ -1767,6 +1771,18 @@ These parts of the [OpenAPI document](#openapi-documentation-integration) change
 - Unsigned integers have the formats `uint32` and `uint64` instead of `int32` and `int64`, and integers below 64 bits have a range.
 - Defaults are on properties instead of on enum components, use the enum's value in JSON, and are gone from the bodies of `PATCH`.
 - Each variant of a dynamic object is a component whose name ends in `Variant`. A model or another variant with the same name is refused; rename one of them.
+
+### OpenAPI documents are valid for more contracts
+
+These parts of the [OpenAPI document](#openapi-documentation-integration) change. The servers and their JSON do not.
+
+- All names from the contract are quoted. Readers used to take names such as `1.0`, `Null` or `yes` for another value.
+- Two operations with the same `operationId` get new ones, with `_` between the names of the module, service and operation. Every other `operationId` stays the same.
+- Component names are ASCII. A type whose name has other characters gets another component name.
+- The component of a channel message is named after the message's property name instead of its wire name. They only differ if you set `propertyName`.
+- `Authorization` is no longer a header parameter of secured operations. It is only the `apiKey` security scheme.
+- Generation now fails when two types would be the same component, including types made from a generic such as `PagedResults`, and when a public operation or model names a type of an internal module without its schema. Rename one of the types, or move the type out of the internal module.
+- `OpenApiYamlPackageGeneratorError.duplicateSchemaName` also has the names of both types.
 
 ### Patch models only exist with a patch operation
 

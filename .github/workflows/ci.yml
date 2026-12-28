@@ -117,7 +117,7 @@ jobs:
           npm ci --prefix samples/openapi-tests --ignore-scripts
           node --test samples/openapi-tests/
       - name: Lint the OpenAPI samples
-        run: npx --yes @redocly/cli@2.87.0 lint --extends minimal samples/openapi/*/openapi.yaml
+        run: npx --yes @redocly/cli@2.87.0 lint --extends spec samples/openapi/*/openapi.yaml
 
   kotlin-sample:
     # The Apple frameworks only link on macOS.

@@ -19,6 +19,6 @@ extension EdgeCase {
                 }
             }
         },
-        refusals: [.openapi: "duplicateSchemaName"],
+        refusals: [.openapi: "would both be the OpenAPI component"],
     )
 }

@@ -19,7 +19,7 @@ struct OpenApiYamlInternalTests {
         let yaml = try generated(package)
 
         #expect(yaml.contains("\"/items\":"))
-        #expect(yaml.contains("Item:"))
+        #expect(yaml.contains("\"Item\":"))
         #expect(!yaml.contains("/probe"))
         #expect(!yaml.contains("ProbeResult"))
     }
@@ -38,7 +38,7 @@ struct OpenApiYamlInternalTests {
 
         let yaml = try generated(package)
 
-        #expect(yaml.contains("Item:"))
+        #expect(yaml.contains("\"Item\":"))
         #expect(!yaml.contains("Draft"))
         #expect(!yaml.contains("/drafts"))
     }
@@ -99,6 +99,24 @@ struct OpenApiYamlInternalTests {
                 ApiService(name: "Items", operations: [
                     .get(name: "status", path: .relative("/status"), security: .unsecured, response: wrapper.asRef)
                 ], references: [wrapper])
+            ]),
+            ApiModule(name: "Probes", definitions: [], references: [probe]).internal()
+        ])
+
+        let error = #expect(throws: ApiValidationError.self) {
+            try generated(package)
+        }
+
+        #expect(error?.localizedDescription == "Public operation Catalog.Items.Status refers to ProbeResult, defined in internal module Probes")
+    }
+
+    @Test func `a public operation naming a type of an internal module without its schema is refused`() {
+        let probe = ApiTypeSchema.object(typeName: "ProbeResult", properties: [.string("value")])
+        let package = package(modules: [
+            ApiModule(name: "Catalog", definitions: [
+                ApiService(name: "Items", operations: [
+                    .get(name: "status", path: .relative("/status"), security: .unsecured, response: .array(.reference(typeName: "ProbeResult")))
+                ])
             ]),
             ApiModule(name: "Probes", definitions: [], references: [probe]).internal()
         ])

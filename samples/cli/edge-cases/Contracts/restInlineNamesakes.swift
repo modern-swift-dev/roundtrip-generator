@@ -18,6 +18,6 @@ extension EdgeCase {
         ApiRestResourceGroup(name: "Admin", resources: [ApiRestResource(dataType: project), ApiRestResource(dataType: board)]).module()
     }, refusals: [
         .typescript: "has duplicate generated type names",
-        .openapi: "duplicateSchemaName(\"Status\")"
+        .openapi: "would both be the OpenAPI component Status"
     ])
 }

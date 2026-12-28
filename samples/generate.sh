@@ -43,6 +43,6 @@ node --test "$script_dir/typescript-e2e/message-channel.test.mjs"
 
 # validate each major's OpenAPI YAML and build browsable documentation
 for major in v1 v2; do
-    redocly lint --extends minimal "$script_dir/openapi/$major/openapi.yaml"
+    redocly lint --extends spec "$script_dir/openapi/$major/openapi.yaml"
     redocly build-docs "$script_dir/openapi/$major/openapi.yaml" --output "$script_dir/openapi/$major/index.html"
 done

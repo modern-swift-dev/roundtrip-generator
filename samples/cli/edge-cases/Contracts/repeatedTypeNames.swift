@@ -35,7 +35,7 @@ extension EdgeCase {
                 }
             }
         },
-        refusals: [.typescript: "has duplicate generated type names", .openapi: "duplicateSchemaName"],
+        refusals: [.typescript: "has duplicate generated type names", .openapi: "would both be the OpenAPI component"],
         kotlinFeatures: [.mocks],
     )
 }

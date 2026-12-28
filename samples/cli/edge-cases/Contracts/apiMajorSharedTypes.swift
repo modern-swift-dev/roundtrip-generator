@@ -32,6 +32,6 @@ extension EdgeCase {
         ], references: [blogCategory])
     ]), refusals: [
         .typescript: "has duplicate generated type names",
-        .openapi: "duplicateSchemaName"
+        .openapi: "would both be the OpenAPI component"
     ])
 }

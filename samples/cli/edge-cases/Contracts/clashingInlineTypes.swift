@@ -27,7 +27,7 @@ extension EdgeCase {
             .vapor: swiftError,
             .typescript: "has duplicate generated type names",
             .express: "type name collision for Point",
-            .openapi: "duplicateSchemaName(\"Point\")"
+            .openapi: "would both be the OpenAPI component Point"
         ],
     )
 }
