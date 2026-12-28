@@ -100,8 +100,24 @@ public struct SwiftVaporApiPackageGenerator {
         files.append(contentsOf: routeEmitterFiles(registry: registry))
         files.append(routesFile(registry: registry))
         try validateUniqueGeneratedPaths(files)
-        return files
+        return try resolvingTypeNames(files)
     }
+
+    /// Qualifies the type names that a model hides. The `Run` target imports the module, so its names can be hidden too.
+    private func resolvingTypeNames(_ files: [SwiftVaporGeneratedTextFile]) throws -> [SwiftVaporGeneratedTextFile] {
+        let swiftFiles = files
+            .filter { $0.relativePath.hasPrefix("Sources/") }
+            .map { SwiftSourceFile(relativePath: $0.relativePath, contents: $0.contents) }
+        let resolved = try SwiftNameResolution.resolve(
+            swiftFiles.filter { $0.relativePath != Self.runFilePath },
+            clients: swiftFiles.filter { $0.relativePath == Self.runFilePath },
+            externalNames: .swiftVapor,
+        )
+        let contents = Dictionary(uniqueKeysWithValues: resolved.map { ($0.relativePath, $0.contents) })
+        return files.map { .init(relativePath: $0.relativePath, contents: contents[$0.relativePath] ?? $0.contents) }
+    }
+
+    private static let runFilePath = "Sources/Run/main.swift"
 
     private func validate() throws {
         try package.validateContract()
@@ -345,7 +361,7 @@ public struct SwiftVaporApiPackageGenerator {
             }
         }
         return SwiftVaporGeneratedTextFile(
-            relativePath: "Sources/Run/main.swift",
+            relativePath: Self.runFilePath,
             syntax: SwiftVaporSyntax.sourceFile(
                 imports: ["import \(options.moduleName)", "import Vapor"],
                 declarations: [DeclSyntax(entrypoint)],
@@ -534,7 +550,7 @@ public struct SwiftVaporApiPackageGenerator {
         relativePath.hasPrefix("\(sourceRoot)/Generated/") && relativePath.hasSuffix(".swift")
             || relativePath == "\(sourceRoot)/routes.generated.swift"
             || options.layout == .standaloneProject
-            && (relativePath == "\(sourceRoot)/configure.swift" || relativePath == "Sources/Run/main.swift")
+            && (relativePath == "\(sourceRoot)/configure.swift" || relativePath == Self.runFilePath)
     }
 
     private var sourceRoot: String {

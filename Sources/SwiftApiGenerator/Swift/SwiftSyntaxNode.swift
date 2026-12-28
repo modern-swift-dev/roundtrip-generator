@@ -1,4 +1,3 @@
-import Foundation
 import GeneratorBuilder
 import SwiftBasicFormat
 import SwiftSyntax
@@ -11,6 +10,11 @@ struct SwiftSyntaxNode: Node {
     }
 
     func toString() -> String {
+        SwiftTypeMark.strip(markedCode)
+    }
+
+    /// The code with marked type names, which ``SwiftNameResolution`` needs.
+    var markedCode: String {
         syntax.formatted().description
     }
 }

@@ -84,9 +84,9 @@ struct SwiftProperty: Codable {
         let type = effectiveNullable ? "\(dataType)?" : dataType
         return SwiftGeneratedSyntax.parse("function parameter") {
             if let defaultValue {
-                FunctionParameterSyntax("\(raw: name): \(raw: type) = \(raw: defaultValue)")
+                FunctionParameterSyntax("\(raw: name.swiftInitParameterName): \(raw: type) = \(raw: defaultValue)")
             } else {
-                FunctionParameterSyntax("\(raw: name): \(raw: type)")
+                FunctionParameterSyntax("\(raw: name.swiftInitParameterName): \(raw: type)")
             }
         }
     }

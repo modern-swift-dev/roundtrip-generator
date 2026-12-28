@@ -99,7 +99,7 @@ struct SwiftVaporOperationEmitter {
             try EnumDeclSyntax("public enum \(raw: eventName): Sendable") {
                 for event in stream.events {
                     if let dataType = event.dataType {
-                        try EnumCaseDeclSyntax("case \(raw: event.swiftVaporCaseName)(\(raw: registry.swiftType(for: dataType)))")
+                        try EnumCaseDeclSyntax("case \(raw: event.swiftVaporCaseName)(\(raw: registry.swiftTypeReference(for: dataType)))")
                     } else {
                         try EnumCaseDeclSyntax("case \(raw: event.swiftVaporCaseName)")
                     }
@@ -152,7 +152,7 @@ struct SwiftVaporOperationEmitter {
             try EnumDeclSyntax("public enum \(raw: name): Sendable") {
                 for message in messages {
                     if let dataType = message.dataType {
-                        try EnumCaseDeclSyntax("case \(raw: message.swiftVaporCaseName)(\(raw: registry.swiftType(for: dataType)))")
+                        try EnumCaseDeclSyntax("case \(raw: message.swiftVaporCaseName)(\(raw: registry.swiftTypeReference(for: dataType)))")
                     } else {
                         try EnumCaseDeclSyntax("case \(raw: message.swiftVaporCaseName)")
                     }
@@ -167,7 +167,7 @@ struct SwiftVaporOperationEmitter {
             if let dataType = message.dataType {
                 """
                 case \(message.rawName.swiftVaporStringLiteral):
-                    self = try .\(message.swiftVaporCaseName)(GeneratedChannelFrame.data(of: frame, as: \(registry.swiftType(for: dataType)).self))
+                    self = try .\(message.swiftVaporCaseName)(GeneratedChannelFrame.data(of: frame, as: \(registry.swiftTypeReference(for: dataType)).self))
                 """
             } else {
                 """
@@ -238,9 +238,9 @@ struct SwiftVaporOperationEmitter {
         defaultValue: ((name: String, type: String)) -> String? = { _ in nil },
     ) -> InitializerDeclSyntax {
         let parameters = properties.map { property in
-            "\(property.name): \(property.type)\(defaultValue(property).map { " = \($0)" } ?? "")"
+            "\(property.name.swiftInitParameterName): \(property.type)\(defaultValue(property).map { " = \($0)" } ?? "")"
         }.joined(separator: ", ")
-        let assignments = properties.map { "self.\($0.name) = \($0.name)" }.joined(separator: "\n")
+        let assignments = properties.map(\.name.swiftInitAssignment).joined(separator: "\n")
         return SwiftGeneratedSyntax.parse("request initializer") {
             try InitializerDeclSyntax(
                 """
@@ -351,7 +351,10 @@ struct SwiftVaporOperationEmitter {
         let pathArguments = components.isEmpty ? "" : ", \(components.joined(separator: ", "))"
         // The route collects its body itself, up to the application's limit, which is not known here.
         let body = operation.request.swiftVaporBodyLimit == nil ? "" : ", body: .stream"
-        return "        routes.on(.\(operation.method.httpMethod)\(pathArguments)\(body), use: \(operation.swiftVaporOperationName))"
+        let method = operation.swiftVaporOperationName
+        // A bare `self` is the controller, with or without backticks.
+        let handler = method == .selfProperty ? "self.\(method)" : method
+        return "        routes.on(.\(operation.method.httpMethod)\(pathArguments)\(body), use: \(handler))"
     }
 
     private func routeMethodDeclaration(_ operation: ApiOperation) -> FunctionDeclSyntax {
@@ -418,7 +421,7 @@ struct SwiftVaporOperationEmitter {
                 guard let type else {
                     return []
                 }
-                return ["        let \(localName) = try GeneratedBodyReader.json(\(registry.swiftType(for: type)).self, from: req)"]
+                return ["        let \(localName) = try GeneratedBodyReader.json(\(registry.swiftTypeReference(for: type)).self, from: req)"]
             case let .binary(mimeType):
                 return ["        let \(localName) = try GeneratedBodyReader.data(from: req, expectedContentType: \(mimeType.swiftVaporStringLiteral))"]
             case .file:
@@ -474,7 +477,7 @@ struct SwiftVaporOperationEmitter {
         switch operation.request {
             case let .json(type):
                 if let type {
-                    properties.append((name: "body", type: registry.swiftType(for: type)))
+                    properties.append((name: "body", type: registry.swiftTypeReference(for: type)))
                 }
             case .binary,
                  .file:
@@ -514,6 +517,7 @@ struct SwiftVaporOperationEmitter {
 
     private func localBindings(for propertyNames: [String]) -> [(propertyName: String, localName: String)] {
         var usedNames: Set = [
+            .selfProperty,
             Self.messageChannelLocalName,
             "multipartForm",
             "req",
@@ -677,7 +681,7 @@ struct SwiftVaporOperationEmitter {
             case .binary:
                 "GeneratedResponse<Data>"
             case let .json(type):
-                "GeneratedResponse<\(type.map { registry.swiftType(for: $0) } ?? "Void")>"
+                "GeneratedResponse<\(type.map { registry.swiftTypeReference(for: $0) } ?? "Void")>"
             case let .eventStream(stream):
                 "GeneratedResponse<AsyncThrowingStream<\(stream.resumable ? "StreamMessage<\(eventTypeName(operation))>" : eventTypeName(operation)), any Error>>"
             case .messageChannel:
@@ -760,26 +764,26 @@ private extension ApiParameter.DataType {
             case let .stringEnumValue(type, value):
                 value.map { value in
                     type.swiftVaporStringEnumCase(for: value)
-                        ?? "(try GeneratedRequestValueParser.requiredStringRawEnum(\(value.swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftType(for: type)).self))"
+                        ?? "(try GeneratedRequestValueParser.requiredStringRawEnum(\(value.swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftTypeReference(for: type)).self))"
                 }
             case let .stringEnumArray(type, value):
                 value.map { values in
                     let expressions = values.map { value in
                         type.swiftVaporStringEnumCase(for: value)
-                            ?? "try GeneratedRequestValueParser.requiredStringRawEnum(\(value.swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftType(for: type)).self)"
+                            ?? "try GeneratedRequestValueParser.requiredStringRawEnum(\(value.swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftTypeReference(for: type)).self)"
                     }
                     return "[\(expressions.joined(separator: ", "))]"
                 }
             case let .intEnumValue(type, value):
                 value.map { value in
                     type.swiftVaporIntEnumCase(for: value)
-                        ?? "(try GeneratedRequestValueParser.requiredIntRawEnum(\(String(value).swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftType(for: type)).self))"
+                        ?? "(try GeneratedRequestValueParser.requiredIntRawEnum(\(String(value).swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftTypeReference(for: type)).self))"
                 }
             case let .intEnumArray(type, value):
                 value.map { values in
                     let expressions = values.map { value in
                         type.swiftVaporIntEnumCase(for: value)
-                            ?? "try GeneratedRequestValueParser.requiredIntRawEnum(\(String(value).swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftType(for: type)).self)"
+                            ?? "try GeneratedRequestValueParser.requiredIntRawEnum(\(String(value).swiftVaporStringLiteral), name: \"default\", as: \(registry.swiftTypeReference(for: type)).self)"
                     }
                     return "[\(expressions.joined(separator: ", "))]"
                 }

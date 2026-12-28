@@ -16,8 +16,6 @@ extension EdgeCase {
             ],
             references: [error],
         ),
-        // The Swift client does not qualify the names it uses yet.
-        targets: .all(except: .swift),
         refusals: [
             .kotlin: "more than one type named ApiError in the package com.example.api",
             .android: "more than one type named ApiError in the package com.example.api"

@@ -1,11 +1,17 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import SwiftApiGenerator
 
 struct SwiftVaporRegisteredType: Equatable {
     let id: UUID
     let name: String
     let dataType: ApiTypeSchema
+
+    /// The name for generated code, see `SwiftTypeMark`.
+    var markedName: String {
+        SwiftTypeMark.mark(name, uuid: id)
+    }
 }
 
 struct SwiftVaporTypeRegistry {
@@ -164,8 +170,13 @@ struct SwiftVaporTypeRegistry {
         }
     }
 
-    // swiftlint:disable:next cyclomatic_complexity
     func swiftType(for dataType: ApiTypeSchema) -> String {
+        SwiftTypeMark.strip(swiftTypeReference(for: dataType))
+    }
+
+    // swiftlint:disable cyclomatic_complexity
+    /// The Swift type for generated code. Contract types are marked, see `SwiftTypeMark`.
+    func swiftTypeReference(for dataType: ApiTypeSchema) -> String {
         switch dataType {
             case .uuid:
                 "UUID"
@@ -206,21 +217,25 @@ struct SwiftVaporTypeRegistry {
             case .binary:
                 "Data"
             case let .keyedByString(type, isOptional):
-                "[String: \(swiftType(for: type))\(isOptional ? "?" : "")]"
+                "[String: \(swiftTypeReference(for: type))\(isOptional ? "?" : "")]"
             case let .array(type):
-                "[\(swiftType(for: type))]"
+                "[\(swiftTypeReference(for: type))]"
             case let .stringEnum(typeName, _, _, uuid, _),
                  let .intEnum(typeName, _, _, uuid):
-                namesByID[uuid] ?? typeName.swiftTypeName
+                SwiftTypeMark.mark(namesByID[uuid] ?? typeName.swiftTypeName, uuid: uuid)
             case let .object(typeName, _, _, _, _, uuid),
                  let .dynamicObject(typeName, _, _, _, _, _, _, uuid, _):
-                namesByID[uuid] ?? typeName.swiftTypeName
+                SwiftTypeMark.mark(namesByID[uuid] ?? typeName.swiftTypeName, uuid: uuid)
             case let .reference(typeName, strict, _, uuid, dataType):
-                namesByID[uuid] ?? dataType.map { swiftType(for: $0) } ?? (strict ? typeName.swiftTypeName : typeName.swiftTypeReferenceName)
+                namesByID[uuid].map { SwiftTypeMark.mark($0, uuid: uuid) }
+                    ?? dataType.map { swiftTypeReference(for: $0) }
+                    ?? (strict ? SwiftTypeMark.mark(typeName.swiftTypeName, uuid: nil) : typeName.swiftTypeReferenceName)
             case let .genericReference(typeName, types):
-                "\(typeName.swiftTypeReferenceName)<\(types.map { swiftType(for: $0) }.joined(separator: ", "))>"
+                "\(typeName.swiftTypeReferenceName)<\(types.map { swiftTypeReference(for: $0) }.joined(separator: ", "))>"
         }
     }
+
+    // swiftlint:enable cyclomatic_complexity
 
     private mutating func registerReferenceable(_ dataType: ApiTypeSchema, uuid: UUID, rawName: String, prefix: String) {
         guard namesByID[uuid] == nil else {
@@ -461,10 +476,10 @@ extension ApiParameter.DataType {
                 "[UInt64]"
             case let .stringEnumValue(type, _),
                  let .intEnumValue(type, _):
-                registry.swiftType(for: type)
+                registry.swiftTypeReference(for: type)
             case let .stringEnumArray(type, _),
                  let .intEnumArray(type, _):
-                "[\(registry.swiftType(for: type))]"
+                "[\(registry.swiftTypeReference(for: type))]"
             case .date:
                 "Date"
             case .dateTime:

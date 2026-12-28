@@ -54,6 +54,7 @@ let package = Package(
             dependencies: [
                 "GeneratorBuilder",
                 "GeneratorModels",
+                .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
                 .product(name: "SwiftSyntaxBuilder", package: "swift-syntax"),
                 .product(name: "SwiftBasicFormat", package: "swift-syntax")

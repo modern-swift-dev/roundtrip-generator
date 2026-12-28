@@ -9,7 +9,7 @@ extension ApiModelProperty {
             visibility: .public,
             mutable: true,
             name: propertyName,
-            dataType: ApiTypeSchemaGenerator(dataType: dataType).swiftTypeDeclaration,
+            dataType: ApiTypeSchemaGenerator(dataType: dataType).swiftTypeReference,
             nullable: !required,
             defaultValue: getDefaultValue(),
             rawName: rawName,

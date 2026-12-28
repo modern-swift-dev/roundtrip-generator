@@ -54,9 +54,12 @@ extension EdgeCase {
             references: packageModels,
         ),
         // The runtime of the Kotlin clients has some of these types; without one of their own they can be at package level.
-        // The Swift generators do not qualify the names they use yet.
-        targets: .all(except: .swift, .vapor),
-        refusals: [.typescript: "has duplicate generated type names", .express: "type name collision"],
+        refusals: [
+            // The protocol of the service `ofService` and its model `Service`.
+            .vapor: "would declare the type NamesOfServiceService twice",
+            .typescript: "has duplicate generated type names",
+            .express: "type name collision"
+        ],
         kotlinFeatures: [.mocks, .sharedRuntime],
     )
 }

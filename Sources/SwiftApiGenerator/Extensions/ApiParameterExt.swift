@@ -8,7 +8,7 @@ extension ApiParameter {
             visibility: .public,
             mutable: isMutable,
             name: propertyName,
-            dataType: dataType.swiftTypeDeclaration,
+            dataType: dataType.swiftTypeReference,
             nullable: !isRequired,
             defaultValue: dataType.getDefaultValue(isRequired: isRequired),
             rawName: rawName,
@@ -17,7 +17,7 @@ extension ApiParameter {
 }
 
 extension ApiParameter.DataType {
-    var swiftTypeDeclaration: String {
+    var swiftTypeReference: String {
         switch self {
             case .bool: String(describing: Bool.self)
             case .boolArray: "[\(String(describing: Bool.self))]"
@@ -39,10 +39,10 @@ extension ApiParameter.DataType {
             case .uint16Array: "[\(String(describing: UInt16.self))]"
             case .uint32Array: "[\(String(describing: UInt32.self))]"
             case .uint64Array: "[\(String(describing: UInt64.self))]"
-            case let .stringEnumValue(type, _): ApiTypeSchemaGenerator(dataType: type).swiftTypeDeclaration
-            case let .stringEnumArray(type, _): "[\(ApiTypeSchemaGenerator(dataType: type).swiftTypeDeclaration)]"
-            case let .intEnumValue(type, _): ApiTypeSchemaGenerator(dataType: type).swiftTypeDeclaration
-            case let .intEnumArray(type, _): "[\(ApiTypeSchemaGenerator(dataType: type).swiftTypeDeclaration)]"
+            case let .stringEnumValue(type, _): ApiTypeSchemaGenerator(dataType: type).swiftTypeReference
+            case let .stringEnumArray(type, _): "[\(ApiTypeSchemaGenerator(dataType: type).swiftTypeReference)]"
+            case let .intEnumValue(type, _): ApiTypeSchemaGenerator(dataType: type).swiftTypeReference
+            case let .intEnumArray(type, _): "[\(ApiTypeSchemaGenerator(dataType: type).swiftTypeReference)]"
             case .date: String(describing: Date.self)
             case .dateTime: String(describing: Date.self)
             case .time: "Time"

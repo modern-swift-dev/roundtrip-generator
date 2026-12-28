@@ -265,6 +265,17 @@ Choose the owner based on where the model is used:
 
 `.asRef` references a declaration; it does not register it. Separately constructing another object named `User` creates another model identity. Swift validation reports the module, definition, operation, and missing type, with guidance when a same-named declaration has a different identity.
 
+#### Type names in Swift and Vapor
+
+Models keep the names of the contract, also when Swift, Foundation, RoundTrip or Vapor has a type of the same name, such as `Task`, `Error`, `Data`, `Date` or `Request`. The generated code then writes the other type with its module, such as `Foundation.Date`. In your own code, do the same: a file that uses such a model and the other type needs `Foundation.Date` or `Vapor.Request`.
+
+A package, a module and a service can each have a type of the same name, and an operation uses the one it refers to. Types of a module or service are written with their path, such as `ShopItemsApi.Address`. A package-level type that another one hides also gets a type alias with the prefix `Package`: `PackageAddress` is the package's `Address`.
+
+Generation fails with an error that names the type in the few cases that cannot work:
+
+- Two declarations get the same name. Examples are an inline request body named `Request` in the Swift client, which nests a `Request` in every operation; a package-level type named like one of the generated runtime, such as `PagedResults` in Vapor; and a module `ShopItems` next to a service `Items` of the module `Shop`.
+- A package-level type hides a type that has no name with a module on every platform, such as `URLRequest`, which is in another module on Linux.
+
 For externally supplied types without a schema declaration, use `.reference(typeName: "ExternalUser", strict: false)` and provide the target's imports/type mapping. Keep scope explicit to control generated names and ownership.
 
 ## Customize Type Mappings

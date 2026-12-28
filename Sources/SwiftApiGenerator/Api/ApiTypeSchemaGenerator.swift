@@ -115,7 +115,7 @@ struct ApiTypeSchemaGenerator {
                 return SwiftStringEnum(
                     extensionName: outputWithExtension ? parentClassName : nil,
                     visibility: .public,
-                    name: typeName.swiftTypeName,
+                    name: SwiftTypeMark.mark(typeName.swiftTypeName, uuid: dataType.uuid),
                     values: enumValues,
                     supportGarbage: supportGarbage,
                 ).declaration
@@ -132,7 +132,7 @@ struct ApiTypeSchemaGenerator {
                 return SwiftIntEnum(
                     extensionName: outputWithExtension ? parentClassName : nil,
                     visibility: .public,
-                    name: typeName.swiftTypeName,
+                    name: SwiftTypeMark.mark(typeName.swiftTypeName, uuid: dataType.uuid),
                     values: enumValues,
                 ).declaration
             case let .array(type):
@@ -140,7 +140,7 @@ struct ApiTypeSchemaGenerator {
             case let .object(typeName, properties, protocols, _, isValueType, _):
                 let publishedProperties = properties.filter(\.publishedAsField)
                 let swiftProperties: [SwiftProperty] = publishedProperties.map(\.swiftProperty)
-                let swiftTypeName = typeName.swiftTypeName
+                let swiftTypeName = SwiftTypeMark.mark(typeName.swiftTypeName, uuid: dataType.uuid)
 
                 let innerTypes = publishedProperties.compactMap {
                     Self(dataType: $0.dataType).getSwiftDeclaration(parentClassName: swiftTypeName, outputWithExtension: false)
@@ -157,7 +157,7 @@ struct ApiTypeSchemaGenerator {
                     includeSendable: dataType.isSwiftSendable,
                 ).declaration
             case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, garbage, _, _, extraProperties):
-                let swiftTypeName = typeName.swiftTypeName
+                let swiftTypeName = SwiftTypeMark.mark(typeName.swiftTypeName, uuid: dataType.uuid)
                 var stringEnumValues = objectTypes.map { (name: "\($0.objectTypeName.swiftEnumValueDeclaration)", raw: "\($0.objectTypeRawName)") }
                 if garbage {
                     stringEnumValues.insert((name: "garbage", raw: "__garbage__"), at: 0)
@@ -209,7 +209,7 @@ struct ApiTypeSchemaGenerator {
                         )
 
                         if objectDataPropertyName != "__self__" {
-                            Self.dynamicObjectDecodeCustomTypeDeclaration(context: swiftTypeName)
+                            Self.dynamicObjectDecodeCustomTypeDeclaration(context: swiftTypeName, extraProperties: extraProperties)
                             Self.dynamicObjectCodingKeysDeclaration(
                                 context: swiftTypeName,
                                 objectTypePropertyName: objectTypePropertyName,
@@ -358,8 +358,13 @@ struct ApiTypeSchemaGenerator {
         return defaultValue
     }
 
-    /// Type declaration, for property declaration
+    /// The Swift type as written in a contract without other types, for messages and to compare names.
     var swiftTypeDeclaration: String {
+        SwiftTypeMark.strip(swiftTypeReference)
+    }
+
+    /// The Swift type for generated code. Contract types are marked, see ``SwiftTypeMark``.
+    var swiftTypeReference: String {
         switch dataType {
             case .uuid: return String(describing: UUID.self)
             case .string: return String(describing: String.self)
@@ -382,29 +387,29 @@ struct ApiTypeSchemaGenerator {
             case .binary: return String(describing: Data.self)
             case let .keyedByString(type, isOptional):
                 if isOptional {
-                    return "[\(String(describing: String.self)): \(Self(dataType: type).swiftTypeDeclaration)?]"
+                    return "[\(String(describing: String.self)): \(Self(dataType: type).swiftTypeReference)?]"
                 }
-                return "[\(String(describing: String.self)): \(Self(dataType: type).swiftTypeDeclaration)]"
+                return "[\(String(describing: String.self)): \(Self(dataType: type).swiftTypeReference)]"
             case let .stringEnum(typeName, _, _, _, _):
-                return ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName
+                return SwiftTypeMark.mark(ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName, uuid: dataType.uuid)
             case let .intEnum(typeName, _, _, _):
-                return ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName
+                return SwiftTypeMark.mark(ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName, uuid: dataType.uuid)
             case let .array(type):
-                return "[\(Self(dataType: type).swiftTypeDeclaration)]"
+                return "[\(Self(dataType: type).swiftTypeReference)]"
             case let .object(typeName, _, _, _, _, _):
-                return ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName
+                return SwiftTypeMark.mark(ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName, uuid: dataType.uuid)
             case let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                return ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName
+                return SwiftTypeMark.mark(ApiTypeNameResolver.shared.scopedName(for: dataType) ?? typeName.swiftTypeName, uuid: dataType.uuid)
             case let .reference(typeName, strict, _, _, referencedDataType):
                 if let scopedName = ApiTypeNameResolver.shared.scopedName(for: dataType) {
-                    return scopedName
+                    return SwiftTypeMark.mark(scopedName, uuid: dataType.referenceUUID)
                 }
                 if let referencedDataType {
-                    return Self(dataType: referencedDataType).swiftTypeDeclaration
+                    return Self(dataType: referencedDataType).swiftTypeReference
                 }
-                return strict ? typeName.swiftTypeName : typeName
+                return strict ? SwiftTypeMark.mark(typeName.swiftTypeName, uuid: nil) : typeName
             case let .genericReference(typeName, types):
-                let type = types.map { Self(dataType: $0).swiftTypeDeclaration }.joined(separator: ", ")
+                let type = types.map { Self(dataType: $0).swiftTypeReference }.joined(separator: ", ")
                 return "\(typeName)<\(type)>"
         }
     }
@@ -416,8 +421,8 @@ struct ApiTypeSchemaGenerator {
         extraProperties: [ApiModelProperty],
     ) -> EnumCaseDeclSyntax {
         let caseName = objectTypeName.swiftEnumValueDeclaration
-        let associatedTypes = extraProperties.map(Self.swiftTypeDeclaration(for:))
-            + [Self(dataType: objectDataType).swiftTypeDeclaration]
+        let associatedTypes = extraProperties.map(Self.swiftTypeReference(for:))
+            + [Self(dataType: objectDataType).swiftTypeReference]
         let associatedValues = associatedTypes.isEmpty ? "" : "(\(associatedTypes.joined(separator: ", ")))"
 
         return SwiftGeneratedSyntax.parse("data type \(typeName) \(caseName) case") {
@@ -436,8 +441,8 @@ struct ApiTypeSchemaGenerator {
         }
     }
 
-    private static func swiftTypeDeclaration(for property: ApiModelProperty) -> String {
-        let declaration = ApiTypeSchemaGenerator(dataType: property.dataType).swiftTypeDeclaration
+    private static func swiftTypeReference(for property: ApiModelProperty) -> String {
+        let declaration = ApiTypeSchemaGenerator(dataType: property.dataType).swiftTypeReference
         return property.required ? declaration : "\(declaration)?"
     }
 
@@ -455,17 +460,18 @@ struct ApiTypeSchemaGenerator {
         }
     }
 
-    private static func dynamicObjectDecodeCustomTypeDeclaration(context: String) -> FunctionDeclSyntax {
-        SwiftGeneratedSyntax.parse("data type \(context) decode custom type") {
+    private static func dynamicObjectDecodeCustomTypeDeclaration(context: String, extraProperties: [ApiModelProperty]) -> FunctionDeclSyntax {
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
+        return SwiftGeneratedSyntax.parse("data type \(context) decode custom type") {
             try FunctionDeclSyntax(
                 """
-                /// Utility method that allows to decode from `extras`
+                /// Utility method that allows to decode from `\(raw: keys.objectData)`
                 private static func decodeCustomType<T: Decodable>(_ container: KeyedDecodingContainer<CodingKeys>) throws -> T {
-                    if let value = try container.decodeIfPresent(T.self, forKey: .extras) {
+                    if let value = try container.decodeIfPresent(T.self, forKey: .\(raw: keys.objectData)) {
                         return value
                     }
 
-                    if let value = try container.decodeIfPresent(T.self, forKey: .extra) {
+                    if let value = try container.decodeIfPresent(T.self, forKey: .\(raw: keys.alternateObjectData)) {
                         return value
                     }
 
@@ -485,19 +491,20 @@ struct ApiTypeSchemaGenerator {
         alternateObjectDataPropertyName: String?,
         extraProperties: [ApiModelProperty],
     ) -> EnumDeclSyntax {
-        SwiftGeneratedSyntax.parse("data type \(context) coding keys") {
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
+        return SwiftGeneratedSyntax.parse("data type \(context) coding keys") {
             try EnumDeclSyntax(
                 """
                 /// The coding keys
                 public enum CodingKeys: String, CodingKey
                 """,
             ) {
-                try EnumCaseDeclSyntax("case contentType = \(raw: objectTypePropertyName.debugDescription)")
+                try EnumCaseDeclSyntax("case \(raw: keys.objectType) = \(raw: objectTypePropertyName.debugDescription)")
                 if let objectDataPropertyName {
-                    try EnumCaseDeclSyntax("case extras = \(raw: objectDataPropertyName.debugDescription)")
+                    try EnumCaseDeclSyntax("case \(raw: keys.objectData) = \(raw: objectDataPropertyName.debugDescription)")
                 }
                 if let alternateObjectDataPropertyName {
-                    try EnumCaseDeclSyntax("case extra = \(raw: alternateObjectDataPropertyName.debugDescription)")
+                    try EnumCaseDeclSyntax("case \(raw: keys.alternateObjectData) = \(raw: alternateObjectDataPropertyName.debugDescription)")
                 }
                 for prop in extraProperties {
                     try EnumCaseDeclSyntax("case \(raw: prop.propertyName) = \(raw: prop.rawName.debugDescription)")
@@ -537,14 +544,12 @@ struct ApiTypeSchemaGenerator {
         objectDataPropertyName: String,
         extraProperties: [ApiModelProperty],
     ) -> FunctionDeclSyntax {
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
         let payloadVariableName = dynamicObjectPayloadVariableName(extraProperties: extraProperties)
-        let containerVariableName = dynamicObjectLocalVariableName(
-            baseName: "container",
-            usedNames: Set(extraProperties.map(\.propertyName) + [payloadVariableName]),
-        )
+        let containerVariableName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + [payloadVariableName]))
         let extraBindings = dynamicObjectExtraBindings(
             extraProperties: extraProperties,
-            reservedNames: Set([payloadVariableName, containerVariableName]),
+            reservedNames: [payloadVariableName, containerVariableName, "encoder", .selfProperty],
         )
         let garbageCase = garbage ? "case let .garbage(\(payloadVariableName)): try \(payloadVariableName).encode(to: encoder)\n" : ""
         let objectTypeCases = objectTypes.map { objectType in
@@ -560,13 +565,13 @@ struct ApiTypeSchemaGenerator {
             let valueEncode = if objectDataPropertyName == "__self__" {
                 "try \(payloadVariableName).encode(to: encoder)"
             } else {
-                "try \(containerVariableName).encode(\(payloadVariableName), forKey: .extras)"
+                "try \(containerVariableName).encode(\(payloadVariableName), forKey: .\(keys.objectData))"
             }
 
             return """
             case let .\(caseName)(\(patternValues)):
                 var \(containerVariableName) = encoder.container(keyedBy: CodingKeys.self)
-                try \(containerVariableName).encode(objectType, forKey: .contentType)
+                try \(containerVariableName).encode(objectType, forKey: .\(keys.objectType))
             \(extraEncodes)
                 \(valueEncode)
             """
@@ -592,10 +597,7 @@ struct ApiTypeSchemaGenerator {
     ) -> [(property: ApiModelProperty, localName: String)] {
         var usedNames = reservedNames
         return extraProperties.map { property in
-            let localName = dynamicObjectLocalVariableName(
-                baseName: property.propertyName,
-                usedNames: usedNames,
-            )
+            let localName = property.propertyName.swiftUniqueName(besides: usedNames)
             usedNames.insert(localName)
             return (property: property, localName: localName)
         }
@@ -616,20 +618,6 @@ struct ApiTypeSchemaGenerator {
         return candidate
     }
 
-    private static func dynamicObjectLocalVariableName(baseName: String, usedNames: Set<String>) -> String {
-        guard usedNames.contains(baseName) else {
-            return baseName
-        }
-
-        var index = 1
-        var candidate = "\(baseName)\(index)"
-        while usedNames.contains(candidate) {
-            index += 1
-            candidate = "\(baseName)\(index)"
-        }
-        return candidate
-    }
-
     private static func dynamicObjectInitDeclaration(
         context: String,
         objectTypes: [(objectTypeName: String, objectTypeRawName: String, objectType: ApiTypeSchema)],
@@ -637,16 +625,15 @@ struct ApiTypeSchemaGenerator {
         objectDataPropertyName: String,
         extraProperties: [ApiModelProperty],
     ) -> InitializerDeclSyntax {
-        let containerVariableName = dynamicObjectLocalVariableName(
-            baseName: "container",
-            usedNames: Set(extraProperties.map(\.propertyName) + ["decoder"]),
-        )
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
+        let containerVariableName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + ["decoder"]))
+        let contentTypeVariableName = "contentType".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName)))
         let extraBindings = dynamicObjectExtraBindings(
             extraProperties: extraProperties,
-            reservedNames: Set([containerVariableName, "decoder"]),
+            reservedNames: [containerVariableName, contentTypeVariableName, "decoder", .selfProperty],
         )
         let extraDecodes = extraBindings.map { binding -> String in
-            let typeName = ApiTypeSchemaGenerator(dataType: binding.property.dataType).swiftTypeDeclaration
+            let typeName = ApiTypeSchemaGenerator(dataType: binding.property.dataType).swiftTypeReference
             if binding.property.required {
                 return "let \(binding.localName) = try \(containerVariableName).decode(\(typeName).self, forKey: .\(binding.property.propertyName))"
             }
@@ -654,8 +641,8 @@ struct ApiTypeSchemaGenerator {
         }.joined(separator: "\n")
         // Only a text that no case declares is garbage. Anything else that does not fit is a decoding error.
         let contentType = garbage
-            ? "try ObjectType(rawValue: \(containerVariableName).decode(String.self, forKey: .contentType)) ?? .garbage"
-            : "try \(containerVariableName).decode(ObjectType.self, forKey: .contentType)"
+            ? "try ObjectType(rawValue: \(containerVariableName).decode(String.self, forKey: .\(keys.objectType))) ?? .garbage"
+            : "try \(containerVariableName).decode(ObjectType.self, forKey: .\(keys.objectType))"
         let garbageCase = garbage ? "case .garbage: self = try .garbage(\(SwiftJSONValue.typeName)(from: decoder))\n" : ""
         let objectTypeCases = objectTypes.map { objectType -> String in
             let caseName = objectType.objectTypeName.swiftEnumValueDeclaration
@@ -678,8 +665,8 @@ struct ApiTypeSchemaGenerator {
                 """
                 public init(from decoder: Decoder) throws {
                     let \(raw: containerVariableName) = try decoder.container(keyedBy: CodingKeys.self)
-                    let contentType = \(raw: contentType)
-                    switch contentType {
+                    let \(raw: contentTypeVariableName) = \(raw: contentType)
+                    switch \(raw: contentTypeVariableName) {
                     \(raw: garbageCase)\(raw: objectTypeCases)
                     }
                 }

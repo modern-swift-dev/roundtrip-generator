@@ -4,7 +4,7 @@ import GeneratorBuilder
 /// case could replace the other.
 struct SwiftOutputDirectory {
     private final class Files {
-        var all: [SwiftGeneratedTextFile] = []
+        var all: [SwiftSourceFile] = []
     }
 
     private let path: String
@@ -22,7 +22,7 @@ struct SwiftOutputDirectory {
     }
 
     /// The files of the root directory and every directory in it.
-    var files: [SwiftGeneratedTextFile] {
+    var files: [SwiftSourceFile] {
         collected.all
     }
 
@@ -30,11 +30,9 @@ struct SwiftOutputDirectory {
         Self(path: "\(path)\(name)/", collected: collected)
     }
 
-    /// Adds a file. This is the only place that adds the marker, so no file can lack it.
+    /// Adds a file whose type names are not resolved yet, see ``SwiftNameResolution``.
     func add(_ node: any Node, named name: String) {
-        collected.all.append(SwiftGeneratedTextFile(
-            relativePath: path + name,
-            contents: GeneratedFiles.swiftClientMarker + "\n" + node.toString(),
-        ))
+        let code = (node as? SwiftSyntaxNode)?.markedCode ?? node.toString()
+        collected.all.append(SwiftSourceFile(relativePath: path + name, contents: code))
     }
 }

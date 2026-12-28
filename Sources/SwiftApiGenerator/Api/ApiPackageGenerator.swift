@@ -22,7 +22,7 @@ public struct ApiPackageGenerator {
             try ApiPackageValidator(package: package).validate()
             let directory = SwiftOutputDirectory()
             try render(to: directory)
-            var files: [SwiftGeneratedTextFile] = []
+            var files: [SwiftSourceFile] = []
             // A type can be registered more than once.
             for file in directory.files where !files.contains(file) {
                 files.append(file)
@@ -31,7 +31,25 @@ public struct ApiPackageGenerator {
             guard paths.isEmpty else {
                 throw ApiValidationError.failed("Duplicate generated Swift file paths, ignoring case: \(paths)")
             }
-            return files.sorted { $0.relativePath < $1.relativePath }
+            return try SwiftNameResolution.resolve(Self.withUniqueNames(files), externalNames: .swiftClient)
+                // This is the only place that adds the marker, so no file can lack it.
+                .map { SwiftGeneratedTextFile(relativePath: $0.relativePath, contents: GeneratedFiles.swiftClientMarker + "\n" + $0.contents) }
+                .sorted { $0.relativePath < $1.relativePath }
+        }
+    }
+
+    /// Numbers the files that have the name of an earlier one in another directory, because Swift does not compile a module with
+    /// two files of one name. A model named `EventStreams` has the name of a file that supports the operations, for example.
+    private static func withUniqueNames(_ files: [SwiftSourceFile]) -> [SwiftSourceFile] {
+        var counts: [String: Int] = [:]
+        return files.map { file in
+            let name = file.relativePath.split(separator: "/").last.map { $0.lowercased() } ?? ""
+            let count = counts[name, default: 0] + 1
+            counts[name] = count
+            guard count > 1 else {
+                return file
+            }
+            return SwiftSourceFile(relativePath: file.relativePath.replacing(".generated.swift", with: "+\(count).generated.swift"), contents: file.contents)
         }
     }
 

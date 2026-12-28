@@ -36,15 +36,15 @@ struct SwiftVaporModelEmitter {
         switch registeredType.dataType {
             case let .object(_, properties, protocols, _, isValueType, _):
                 DeclSyntax(objectDeclaration(
-                    name: registeredType.name,
+                    name: registeredType.markedName,
                     properties: properties,
                     protocols: protocols,
                     isValueType: isValueType,
                 ))
             case let .stringEnum(_, values, _, _, supportGarbage):
-                DeclSyntax(stringEnumDeclaration(name: registeredType.name, values: values, supportGarbage: supportGarbage))
+                DeclSyntax(stringEnumDeclaration(name: registeredType.markedName, values: values, supportGarbage: supportGarbage))
             case let .intEnum(_, values, _, _):
-                DeclSyntax(intEnumDeclaration(name: registeredType.name, values: values))
+                DeclSyntax(intEnumDeclaration(name: registeredType.markedName, values: values))
             case let .dynamicObject(
                 _,
                 objectTypePropertyName,
@@ -57,7 +57,7 @@ struct SwiftVaporModelEmitter {
                 extraProperties,
             ):
                 DeclSyntax(dynamicObjectDeclaration(
-                    name: registeredType.name,
+                    name: registeredType.markedName,
                     objectTypePropertyName: objectTypePropertyName,
                     objectDataPropertyName: objectDataPropertyName,
                     alternateObjectDataPropertyName: alternateObjectDataPropertyName,
@@ -113,14 +113,14 @@ struct SwiftVaporModelEmitter {
 
         let initParameters = fields.map { property -> String in
             let defaultValue = property.swiftVaporDefaultValue(registry: registry).map { " = \($0)" } ?? ""
-            return "\(property.propertyName): \(registry.swiftType(for: property.dataType))\(property.swiftVaporOptionalSuffix)\(defaultValue)"
+            return "\(property.propertyName.swiftInitParameterName): \(registry.swiftTypeReference(for: property.dataType))\(property.swiftVaporOptionalSuffix)\(defaultValue)"
         }.joined(separator: ", ")
-        let assignments = fields.map { "self.\($0.propertyName) = \($0.propertyName)" }.joined(separator: "\n")
+        let assignments = fields.map(\.propertyName.swiftInitAssignment).joined(separator: "\n")
 
         let members = SwiftGeneratedSyntax.parse("model \(name) members") {
             try MemberBlockItemListSyntax {
                 for property in fields {
-                    try VariableDeclSyntax("public var \(raw: property.propertyName): \(raw: registry.swiftType(for: property.dataType))\(raw: property.swiftVaporOptionalSuffix)")
+                    try VariableDeclSyntax("public var \(raw: property.propertyName): \(raw: registry.swiftTypeReference(for: property.dataType))\(raw: property.swiftVaporOptionalSuffix)")
                 }
                 try InitializerDeclSyntax("public init(\(raw: initParameters))") {
                     CodeBlockItemListSyntax(stringLiteral: assignments)
@@ -269,7 +269,7 @@ struct SwiftVaporModelEmitter {
                     extraProperties: extraProperties,
                 )
                 if objectDataPropertyName != "__self__" {
-                    dynamicObjectDecodeCustomTypeDeclaration()
+                    dynamicObjectDecodeCustomTypeDeclaration(extraProperties: extraProperties)
                 }
                 dynamicObjectCodingKeysDeclaration(
                     objectTypePropertyName: objectTypePropertyName,
@@ -297,14 +297,14 @@ struct SwiftVaporModelEmitter {
         extraProperties: [ApiModelProperty],
     ) -> EnumCaseDeclSyntax {
         let associatedTypes = extraProperties.map(swiftTypeDeclaration)
-            + [registry.swiftType(for: objectType.objectType)]
+            + [registry.swiftTypeReference(for: objectType.objectType)]
         return SwiftGeneratedSyntax.parse("dynamic object case") {
             try EnumCaseDeclSyntax("case \(raw: objectType.objectTypeName.swiftEnumValueDeclaration)(\(raw: associatedTypes.joined(separator: ", ")))")
         }
     }
 
     private func swiftTypeDeclaration(for property: ApiModelProperty) -> String {
-        "\(registry.swiftType(for: property.dataType))\(property.required ? "" : "?")"
+        "\(registry.swiftTypeReference(for: property.dataType))\(property.required ? "" : "?")"
     }
 
     private func dynamicObjectInitDeclaration(
@@ -314,17 +314,12 @@ struct SwiftVaporModelEmitter {
         supportGarbage: Bool,
         extraProperties: [ApiModelProperty],
     ) -> InitializerDeclSyntax {
-        let containerName = dynamicObjectLocalVariableName(
-            baseName: "container",
-            usedNames: Set(extraProperties.map(\.propertyName) + ["contentType", "decoder"]),
-        )
-        let contentTypeName = dynamicObjectLocalVariableName(
-            baseName: "contentType",
-            usedNames: Set(extraProperties.map(\.propertyName) + [containerName, "decoder"]),
-        )
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
+        let containerName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + ["contentType", "decoder"]))
+        let contentTypeName = "contentType".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + [containerName, "decoder"]))
         let extraBindings = dynamicObjectExtraBindings(
             extraProperties: extraProperties,
-            reservedNames: Set([containerName, contentTypeName, "decoder"]),
+            reservedNames: [containerName, contentTypeName, "decoder", .selfProperty],
         )
         let switchLines = dynamicObjectDecodeSwitchLines(
             name: name,
@@ -340,7 +335,7 @@ struct SwiftVaporModelEmitter {
                 """
                     public init(from decoder: Decoder) throws {
                         let \(raw: containerName) = try decoder.container(keyedBy: CodingKeys.self)
-                        let \(raw: contentTypeName) = try \(raw: containerName).decode(ObjectType.self, forKey: .contentType)
+                        let \(raw: contentTypeName) = try \(raw: containerName).decode(ObjectType.self, forKey: .\(raw: keys.objectType))
                         switch \(raw: contentTypeName) {
                 \(raw: switchLines)
                         }
@@ -367,7 +362,7 @@ struct SwiftVaporModelEmitter {
         lines.append(contentsOf: objectTypes.map { objectType in
             let caseName = objectType.objectTypeName.swiftEnumValueDeclaration
             let extraDecodes = extraBindings.map { binding -> String in
-                let type = registry.swiftType(for: binding.property.dataType)
+                let type = registry.swiftTypeReference(for: binding.property.dataType)
                 if binding.property.required {
                     return "            let \(binding.localName) = try \(containerName).decode(\(type).self, forKey: .\(binding.property.propertyName))"
                 }
@@ -393,14 +388,12 @@ struct SwiftVaporModelEmitter {
         supportGarbage: Bool,
         extraProperties: [ApiModelProperty],
     ) -> FunctionDeclSyntax {
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
         let payloadName = dynamicObjectPayloadBindingName(extraProperties: extraProperties)
-        let containerName = dynamicObjectLocalVariableName(
-            baseName: "container",
-            usedNames: Set(extraProperties.map(\.propertyName) + [payloadName]),
-        )
+        let containerName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + [payloadName]))
         let extraBindings = dynamicObjectExtraBindings(
             extraProperties: extraProperties,
-            reservedNames: Set([containerName, payloadName]),
+            reservedNames: [containerName, payloadName, "encoder", .selfProperty],
         )
         var switchLines = supportGarbage ? [
             """
@@ -420,12 +413,12 @@ struct SwiftVaporModelEmitter {
             .joined(separator: "\n")
             let valueEncode = objectDataPropertyName == "__self__"
                 ? "                try \(payloadName).encode(to: encoder)"
-                : "                try \(containerName).encode(\(payloadName), forKey: .extras)"
+                : "                try \(containerName).encode(\(payloadName), forKey: .\(keys.objectData))"
             let encodes = ([extraEncodes, valueEncode].filter { !$0.isEmpty }).joined(separator: "\n")
             return """
                     case let .\(caseName)(\(patternValues)):
                             var \(containerName) = encoder.container(keyedBy: CodingKeys.self)
-                            try \(containerName).encode(objectType, forKey: .contentType)
+                            try \(containerName).encode(objectType, forKey: .\(keys.objectType))
             \(encodes)
             """
         })
@@ -460,39 +453,23 @@ struct SwiftVaporModelEmitter {
     ) -> [(property: ApiModelProperty, localName: String)] {
         var usedNames = reservedNames
         return extraProperties.map { property in
-            let localName = dynamicObjectLocalVariableName(
-                baseName: property.propertyName,
-                usedNames: usedNames,
-            )
+            let localName = property.propertyName.swiftUniqueName(besides: usedNames)
             usedNames.insert(localName)
             return (property: property, localName: localName)
         }
     }
 
-    private func dynamicObjectLocalVariableName(baseName: String, usedNames: Set<String>) -> String {
-        guard usedNames.contains(baseName) else {
-            return baseName
-        }
-
-        var index = 1
-        var candidate = "\(baseName.swiftVaporUnescapedIdentifier)\(index)".swiftPropertyName
-        while usedNames.contains(candidate) {
-            index += 1
-            candidate = "\(baseName.swiftVaporUnescapedIdentifier)\(index)".swiftPropertyName
-        }
-        return candidate
-    }
-
-    private func dynamicObjectDecodeCustomTypeDeclaration() -> FunctionDeclSyntax {
-        SwiftGeneratedSyntax.parse("dynamicObjectDecodeCustomTypeDeclaration") {
+    private func dynamicObjectDecodeCustomTypeDeclaration(extraProperties: [ApiModelProperty]) -> FunctionDeclSyntax {
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
+        return SwiftGeneratedSyntax.parse("dynamicObjectDecodeCustomTypeDeclaration") {
             try FunctionDeclSyntax(
                 """
                     private static func decodeCustomType<T: Decodable>(_ container: KeyedDecodingContainer<CodingKeys>) throws -> T {
-                        if let value = try container.decodeIfPresent(T.self, forKey: .extras) {
+                        if let value = try container.decodeIfPresent(T.self, forKey: .\(raw: keys.objectData)) {
                             return value
                         }
 
-                        if let value = try container.decodeIfPresent(T.self, forKey: .extra) {
+                        if let value = try container.decodeIfPresent(T.self, forKey: .\(raw: keys.alternateObjectData)) {
                             return value
                         }
 
@@ -511,14 +488,15 @@ struct SwiftVaporModelEmitter {
         alternateObjectDataPropertyName: String?,
         extraProperties: [ApiModelProperty],
     ) -> EnumDeclSyntax {
-        SwiftGeneratedSyntax.parse("dynamic object coding keys") {
+        let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
+        return SwiftGeneratedSyntax.parse("dynamic object coding keys") {
             try EnumDeclSyntax("public enum CodingKeys: String, CodingKey") {
-                try EnumCaseDeclSyntax("case contentType = \(raw: objectTypePropertyName.swiftVaporStringLiteral)")
+                try EnumCaseDeclSyntax("case \(raw: keys.objectType) = \(raw: objectTypePropertyName.swiftVaporStringLiteral)")
                 if let objectDataPropertyName {
-                    try EnumCaseDeclSyntax("case extras = \(raw: objectDataPropertyName.swiftVaporStringLiteral)")
+                    try EnumCaseDeclSyntax("case \(raw: keys.objectData) = \(raw: objectDataPropertyName.swiftVaporStringLiteral)")
                 }
                 if let alternateObjectDataPropertyName {
-                    try EnumCaseDeclSyntax("case extra = \(raw: alternateObjectDataPropertyName.swiftVaporStringLiteral)")
+                    try EnumCaseDeclSyntax("case \(raw: keys.alternateObjectData) = \(raw: alternateObjectDataPropertyName.swiftVaporStringLiteral)")
                 }
                 for property in extraProperties {
                     try EnumCaseDeclSyntax("case \(raw: property.propertyName) = \(raw: property.rawName.swiftVaporStringLiteral)")
@@ -811,7 +789,7 @@ struct SwiftVaporModelEmitter {
     }
 
     private func decodeLine(_ property: ApiModelProperty) -> String {
-        let type = registry.swiftType(for: property.dataType)
+        let type = registry.swiftTypeReference(for: property.dataType)
         if property.dataType.isSwiftVaporPatchableValue {
             return "self.\(property.propertyName) = try container.decodePatchable(\(type).self, forKey: .\(property.propertyName))"
         }
@@ -890,15 +868,6 @@ private extension ApiModelProperty {
             default:
                 nil
         }
-    }
-}
-
-private extension String {
-    var swiftVaporUnescapedIdentifier: String {
-        if hasPrefix("`"), hasSuffix("`"), count > 1 {
-            return String(dropFirst().dropLast())
-        }
-        return self
     }
 }
 

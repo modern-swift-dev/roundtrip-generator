@@ -41,8 +41,8 @@ extension EdgeCase {
             ],
             references: [decoder, serializer, list, map, request],
         ),
-        // The Swift generators and the Express server do not qualify the names they use yet.
-        targets: .all(except: .swift, .vapor, .express),
+        // The Express server does not qualify the names it uses yet.
+        targets: .all(except: .express),
         kotlinFeatures: [.koinModule, .mocks],
     )
 }

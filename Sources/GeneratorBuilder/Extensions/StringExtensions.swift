@@ -80,8 +80,8 @@ public extension String {
         "await", "break", "case", "catch", "class", "continue", "default", "defer", "deinit",
         "do", "dynamic", "else", "enum", "extension", "fallthrough", "false", "fileprivate",
         "for", "func", "guard", "if", "import", "in", "indirect", "init", "inout", "internal",
-        "is", "isolated", "let", "nil", "nonisolated", "operator", "optional", "private",
-        "protocol", "public", "repeat", "required", "rethrows", "return", "self", "some",
+        "is", "isolated", "let", "nil", "nonisolated", "operator", "optional", "precedencegroup",
+        "private", "protocol", "public", "repeat", "required", "rethrows", "return", "self", "some",
         "static", "struct", "subscript", "super", "switch", "throw", "throws", "true", "try",
         "typealias", "unowned", "var", "weak", "where", "while"
     ]

@@ -12,7 +12,7 @@ struct ApiOperationGenerator {
     private var requestBodyTypeDeclaration: String? {
         switch operation.request {
             case let .json(type):
-                type.map { ApiTypeSchemaGenerator(dataType: $0).swiftTypeDeclaration }
+                type.map { ApiTypeSchemaGenerator(dataType: $0).swiftTypeReference }
             case .file:
                 "URL"
             case .binary:
@@ -166,7 +166,7 @@ struct ApiOperationGenerator {
                 return [
                     DeclSyntax(
                         SwiftGeneratedSyntax.parse("operation \(operation.typeName).Request JSON body") {
-                            try VariableDeclSyntax("public var body: \(raw: ApiTypeSchemaGenerator(dataType: type).swiftTypeDeclaration)")
+                            try VariableDeclSyntax("public var body: \(raw: ApiTypeSchemaGenerator(dataType: type).swiftTypeReference)")
                         },
                     )
                 ]
@@ -290,7 +290,7 @@ struct ApiOperationGenerator {
             assignmentLines.append("self.requestPath = requestPath")
         }
         assignmentLines += initializedProperties
-            .map { "self.\($0.name) = \($0.name)" }
+            .map(\.name.swiftInitAssignment)
         if requestBodyTypeDeclaration != nil {
             assignmentLines.append("self.body = body")
         }
@@ -326,12 +326,16 @@ struct ApiOperationGenerator {
 
             if let responseType = ApiTypeSchemaGenerator(dataType: dataType).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false) {
                 declarations.append(responseType)
+                if case .object(typeName: "Response", _, _, _, _, _) = dataType {
+                    // The inline type is the response, under the name the alias would have.
+                    return declarations
+                }
             }
 
             declarations.append(
                 DeclSyntax(
                     SwiftGeneratedSyntax.parse("operation \(operation.typeName).Response typealias") {
-                        try TypeAliasDeclSyntax("public typealias Response = \(raw: ApiTypeSchemaGenerator(dataType: dataType).swiftTypeDeclaration)")
+                        try TypeAliasDeclSyntax("public typealias Response = \(raw: ApiTypeSchemaGenerator(dataType: dataType).swiftTypeReference)")
                     },
                 ),
             )
@@ -354,7 +358,7 @@ struct ApiOperationGenerator {
         func caseSource(_ messages: [ApiChannelMessage]) -> String {
             messages.map { message in
                 if let dataType = message.dataType {
-                    "case \(message.swiftCaseName)(\(ApiTypeSchemaGenerator(dataType: dataType).swiftTypeDeclaration))"
+                    "case \(message.swiftCaseName)(\(ApiTypeSchemaGenerator(dataType: dataType).swiftTypeReference))"
                 } else {
                     "case \(message.swiftCaseName)"
                 }
@@ -438,7 +442,7 @@ struct ApiOperationGenerator {
         }
         let caseSource = stream.events.map { event in
             if let dataType = event.dataType {
-                "case \(event.swiftCaseName)(\(ApiTypeSchemaGenerator(dataType: dataType).swiftTypeDeclaration))"
+                "case \(event.swiftCaseName)(\(ApiTypeSchemaGenerator(dataType: dataType).swiftTypeReference))"
             } else {
                 "case \(event.swiftCaseName)"
             }

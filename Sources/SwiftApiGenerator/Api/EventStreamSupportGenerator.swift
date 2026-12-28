@@ -55,7 +55,7 @@ struct EventStreamSupportGenerator {
                             _ events: sending ServerSentEvents,
                             transform: @escaping @Sendable (ServerSentEvent) throws -> Element?
                         ) -> AsyncThrowingStream<Element, any Error> {
-                            let (stream, continuation) = AsyncThrowingStream.makeStream()
+                            let (stream, continuation) = Self.makeStream()
                             let task = Task {
                                 do {
                                     for try await event in events {

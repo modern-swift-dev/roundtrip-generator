@@ -41,7 +41,7 @@ struct SwiftInit: Codable, BodyNode {
             .joined(separator: ", ")
 
         let assignments = properties
-            .map { "self.\($0.name) = \($0.name)" }
+            .map(\.name.swiftInitAssignment)
             .joined(separator: "\n")
 
         return SwiftGeneratedSyntax.parse("initializer") {

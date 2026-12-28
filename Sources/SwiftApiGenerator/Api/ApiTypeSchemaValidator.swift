@@ -62,7 +62,7 @@ struct ApiTypeSchemaValidator {
                 if Set(values.map { SwiftIntEnum.intEnumCaseName($0) }).count != values.count {
                     throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
                 }
-            case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, supportGarbage, _, _, extraProperties):
+            case let .dynamicObject(typeName, _, _, _, objectTypes, supportGarbage, _, _, extraProperties):
                 let objectTypeNames = objectTypes.map(\.objectTypeName.swiftEnumValueDeclaration)
                 if Set(objectTypeNames).count != objectTypeNames.count {
                     throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has object type duplication")
@@ -81,15 +81,6 @@ struct ApiTypeSchemaValidator {
 
                 if customTypes.hasDuplicateDeclarations {
                     throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has type duplication: \(customTypes.map { ApiTypeSchemaGenerator(dataType: $0).swiftTypeDeclaration })")
-                }
-
-                let extraPropertyNames = extraProperties.map(\.propertyName)
-                let reservedRawNames = objectDataPropertyName == "__self__"
-                    ? [objectTypePropertyName]
-                    : [objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName]
-                let reservedPropertyNames = reservedRawNames.map(\.swiftPropertyName)
-                if extraPropertyNames.contains(where: { reservedPropertyNames.contains($0) }) {
-                    throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has extra property duplication: \(extraPropertyNames)")
                 }
 
                 for objectType in objectTypes {
