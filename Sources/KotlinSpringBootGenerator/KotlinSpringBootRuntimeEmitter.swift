@@ -20,6 +20,7 @@ struct KotlinSpringBootRuntimeEmitter {
                     "kotlinx.coroutines.asCoroutineDispatcher",
                     "kotlinx.coroutines.cancel",
                     "kotlinx.coroutines.delay",
+                    "kotlinx.coroutines.ensureActive",
                     "kotlinx.coroutines.flow.Flow",
                     "kotlinx.coroutines.flow.map",
                     "kotlinx.coroutines.isActive",
@@ -356,7 +357,13 @@ struct KotlinSpringBootRuntimeEmitter {
                                                 sendFrame(": keep-alive\\n\\n")
                                             }
                                         }
-                                    frames.collect { sendFrame(it) }
+                                    try {
+                                        frames.collect { sendFrame(it) }
+                                    } catch (exception: CancellationException) {
+                                        // The client left or the application stops, unless the `Flow` cancelled itself, such as with a timeout.
+                                        ensureActive()
+                                        throw IllegalStateException("The event stream was cancelled by its Flow", exception)
+                                    }
                                     keepAlive.cancel()
                                 }
                             job.invokeOnCompletion { cause ->

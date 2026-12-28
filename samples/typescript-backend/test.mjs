@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import http from "node:http";
+import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 import { setFlagsFromString } from "node:v8";
 import { runInNewContext } from "node:vm";
@@ -25,6 +26,20 @@ function rawGet(url, headers = {}) {
             response.on("error", () => undefined);
             response.on("close", () => resolve({ status: response.statusCode, headers: response.headers, text, complete: response.complete }));
         }).on("error", reject);
+    });
+}
+
+/** Reads a response body as the server framed it, until the server closes the connection. */
+function framedBody(port, path, headers = {}) {
+    return new Promise((resolve, reject) => {
+        const socket = net.connect(port, "127.0.0.1", () => {
+            socket.write([`GET ${path} HTTP/1.1`, "Host: localhost", "Connection: close", ...Object.entries(headers).map(([name, value]) => `${name}: ${value}`), "", ""].join("\r\n"));
+        });
+        let text = "";
+        socket.setEncoding("utf8");
+        socket.on("data", (chunk) => { text += chunk; });
+        socket.once("error", reject);
+        socket.once("close", () => resolve(text.slice(text.indexOf("\r\n\r\n") + 4)));
     });
 }
 
@@ -264,6 +279,11 @@ try {
     assert.equal(invalidNotification.text, "event: heartbeat\nid: 8\ndata:\n\n");
     assert.equal(invalidNotification.complete, false);
     await waitFor(() => notificationStreamProbe.finished);
+
+    // `URLSession` takes a connection that closes between two chunks for the end of the response, so an aborted
+    // stream closes it inside a chunk, after the events already written.
+    assert.equal(await framedBody(address.port, "/showcase/events/notifications?channel=invalid", { "Last-Event-ID": "7" }), "1e\r\nevent: heartbeat\nid: 8\ndata:\n\n\r\n1\r\n");
+    assert.match(await framedBody(address.port, "/showcase/events/notifications"), /\n\n\r\n0\r\n\r\n$/);
 
     const liveClient = new AbortController();
     const live = await fetch(`${base}/showcase/events/notifications?channel=live`, { signal: liveClient.signal });

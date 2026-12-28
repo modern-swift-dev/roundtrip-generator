@@ -599,6 +599,34 @@ test("breaking out of iteration closes the connection", async () => {
     });
 });
 
+test("closing a stream before its first event is read closes the connection", async () => {
+    let disconnected;
+    await withStubServer((request, response) => {
+        disconnected = clientDisconnected(response);
+        openStream(response);
+        response.write('event: progress\ndata: {"percent":6}\n\n');
+    }, async (api) => {
+        const iterator = (await api.generateReport({ body: { query: "sales" } }))[Symbol.asyncIterator]();
+        assert.deepEqual(await iterator.return(), { done: true, value: undefined });
+        assert.equal(await disconnected, true);
+        assert.deepEqual(await iterator.next(), { done: true, value: undefined });
+    });
+});
+
+test("closing a stream that waits for an event closes the connection", async () => {
+    let disconnected;
+    await withStubServer((request, response) => {
+        disconnected = clientDisconnected(response);
+        openStream(response);
+    }, async (api) => {
+        const iterator = (await api.generateReport({ body: { query: "sales" } }))[Symbol.asyncIterator]();
+        const next = iterator.next();
+        await iterator.return();
+        assert.equal(await disconnected, true);
+        assert.deepEqual(await next, { done: true, value: undefined });
+    });
+});
+
 test("aborting the signal closes the connection and fails iteration", async () => {
     let disconnected;
     await withStubServer((request, response) => {
@@ -658,6 +686,46 @@ test("streams parse multi-line data, comments, CR, CRLF and chunk boundaries per
             { type: "progress", data: { percent: 9 } }
         ]);
     });
+});
+
+/** The shortest of a few times, in milliseconds, that a client takes to read one event with `size` characters of data. */
+async function shortestReadingTime(size) {
+    const chunk = new TextEncoder().encode("x".repeat(2048));
+    const service = new ShowcaseEventStreamsApiService(new ApiClient({ baseUrl: "http://localhost", apiKey: "secret-key" }));
+    const { fetch } = globalThis;
+    let shortest = Infinity;
+    try {
+        for (let run = 0; run < 5; run += 1) {
+            let remaining = size / chunk.length;
+            globalThis.fetch = async () => new Response(new ReadableStream({
+                start: (controller) => controller.enqueue(new TextEncoder().encode('event: row_ready\ndata: {"index":0,"value":"')),
+                pull: (controller) => {
+                    if (remaining > 0) {
+                        remaining -= 1;
+                        controller.enqueue(chunk);
+                    } else {
+                        controller.enqueue(new TextEncoder().encode('"}\n\n'));
+                        controller.close();
+                    }
+                }
+            }), { headers: { "Content-Type": "text/event-stream" } });
+            const start = performance.now();
+            const [event] = await collect(await service.generateReport({ body: { query: "sales" } }));
+            shortest = Math.min(shortest, performance.now() - start);
+            assert.equal(event.data.value.length, size);
+        }
+    } finally {
+        globalThis.fetch = fetch;
+    }
+    return shortest;
+}
+
+test("the time to read an event grows in line with its size", async () => {
+    await shortestReadingTime(1 << 18);
+    const small = await shortestReadingTime(1 << 19);
+    const large = await shortestReadingTime(1 << 22);
+    // Eight times the size: about 8 times the time when it is in line with the size, about 64 when it is quadratic.
+    assert.ok(large < small * 24, `8 times the size took ${(large / small).toFixed(1)} times the time (${small.toFixed(1)} ms, ${large.toFixed(1)} ms)`);
 });
 
 test("a CR that ends a chunk dispatches its event without waiting for the next chunk", async () => {

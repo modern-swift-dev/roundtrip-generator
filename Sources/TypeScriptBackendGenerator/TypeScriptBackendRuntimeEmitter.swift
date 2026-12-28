@@ -270,6 +270,12 @@ struct TypeScriptBackendRuntimeEmitter {
             // Close the connection without ending the response once the events already written are flushed,
             // so clients receive them and then see a transport error.
             await Promise.race([flushed, closed]);
+            const { socket } = response;
+            if (response.chunkedEncoding && socket) {
+                // `URLSession` takes a connection that closes between two chunks for the end of the response, so the
+                // connection closes inside a chunk that never gets its content.
+                await new Promise<void>((resolve) => socket.write("1\\r\\n", () => resolve()));
+            }
             response.destroy();
         }
 

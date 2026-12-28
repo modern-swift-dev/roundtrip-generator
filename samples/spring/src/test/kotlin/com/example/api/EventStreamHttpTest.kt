@@ -144,6 +144,15 @@ class EventStreamHttpTest {
                     GeneratedResponse(flowOf(progress, ShowcaseEventStreamsGenerateReportEvent.Progress(ReportProgress(Double.NaN))))
                 }
 
+                "timeout" -> {
+                    GeneratedResponse(
+                        flow {
+                            emit(progress)
+                            withTimeout(50) { awaitCancellation() }
+                        },
+                    )
+                }
+
                 "failing" -> {
                     GeneratedResponse(
                         flow {
@@ -297,6 +306,14 @@ class EventStreamHttpTest {
     }
 
     @Test
+    fun aTimeoutInTheHandlerFlowAbortsTheConnectionAfterEarlierEvents() {
+        val lines = report("timeout").body().iterator()
+
+        assertEquals(listOf("event: progress", "data: {\"percent\":50.0}", ""), List(3) { lines.next() })
+        assertAborted { lines.forEachRemaining {} }
+    }
+
+    @Test
     fun clientDisconnectCancelsTheHandlerFlow() {
         ShowcaseService.lifecycle.cancelled = CompletableDeferred()
         Socket("localhost", port).use { socket ->
@@ -331,6 +348,8 @@ class EventStreamHttpTest {
         context.close()
 
         assertTrue((System.nanoTime() - start) / 1_000_000_000 < STUCK_AFTER_SECONDS, "shutdown waited for the open stream")
+        // Fails when the stream was aborted instead of ended.
+        lines.forEachRemaining {}
     }
 
     @Test

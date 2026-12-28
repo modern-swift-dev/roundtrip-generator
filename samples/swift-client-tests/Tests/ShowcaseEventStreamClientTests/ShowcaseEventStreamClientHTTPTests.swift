@@ -68,6 +68,29 @@ import Testing
         }
     }
 
+    /// The Express backend aborts a stream this way. A connection that closes between two chunks would look like the end
+    /// of the stream to the `URLSession` of Apple platforms.
+    @Test func `a connection that closes inside a chunk ends the stream with an error`() async throws {
+        let ended = "1e\r\nevent: heartbeat\nid: 8\ndata:\n\n\r\n0\r\n\r\n"
+        let aborted = "1e\r\nevent: heartbeat\nid: 8\ndata:\n\n\r\n1\r\n"
+
+        try await withFixedResponseServer(chunks: ended) { baseURL in
+            let api = ShowcaseEventStreamsApi(client: makeClient(baseURL))
+            var received: [String?] = []
+            for try await message in try await api.watchNotifications(request: .init()) {
+                received.append(message.id)
+            }
+            #expect(received == ["8"])
+        }
+        try await withFixedResponseServer(chunks: aborted) { baseURL in
+            let api = ShowcaseEventStreamsApi(client: makeClient(baseURL))
+            let messages = try await api.watchNotifications(request: .init())
+            await #expect(throws: (any Error).self) {
+                for try await _ in messages {}
+            }
+        }
+    }
+
     @Test func `a rejected request throws its status before the stream opens`() async throws {
         try await withEventStreamTestServer { server in
             let api = ShowcaseEventStreamsApi(client: makeClient(server, apiKey: "wrong"))
@@ -162,9 +185,13 @@ private struct FixedApiKey: ApiKeyProvider {
 }
 
 private func makeClient(_ server: EventStreamTestServer, apiKey: String = "sample") -> RestClient {
+    makeClient(server.baseURL, apiKey: apiKey)
+}
+
+private func makeClient(_ baseURL: URL, apiKey: String = "sample") -> RestClient {
     #if canImport(Combine)
         RestClient(
-            baseURLProvider: FixedBaseURL(baseURL: server.baseURL),
+            baseURLProvider: FixedBaseURL(baseURL: baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),
             headerProvider: nil,
@@ -172,7 +199,7 @@ private func makeClient(_ server: EventStreamTestServer, apiKey: String = "sampl
         )
     #else
         RestClient(
-            baseURLProvider: FixedBaseURL(baseURL: server.baseURL),
+            baseURLProvider: FixedBaseURL(baseURL: baseURL),
             apiKeyProvider: FixedApiKey(apiKey: apiKey),
             service: NetworkService(configuration: .ephemeral),
             headerProvider: nil,

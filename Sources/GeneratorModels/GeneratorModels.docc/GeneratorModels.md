@@ -39,7 +39,7 @@ URL properties are required by default like other property helpers. Use `.option
 
 Use `.omittable` when a property may be absent on the wire but an explicit `null` is invalid. `.optional` continues to allow both omission and `null`.
 
-An operation can respond with an event stream of server-sent events. Pass `events:` to the `.get`, `.post`, `.put`, `.patch` or `.delete` helpers, or use ``ApiResponseBody/eventStream(_:)`` directly. Each ``ApiStreamEvent`` has a wire name, an optional mapped name for generated code and an optional data schema. Acceptable statuses default to `200`.
+An operation can respond with an event stream of server-sent events. Pass `events:` to the `.get`, `.post`, `.put`, `.patch` or `.delete` helpers, or use ``ApiResponseBody/eventStream(_:)`` directly. Each ``ApiStreamEvent`` has a wire name, an optional mapped name for generated code and an optional data schema. Acceptable statuses default to `200`. When a stream has an end, declare an event for it, such as `completed`: some clients cannot tell a stream that was cut off from one that ended.
 
 ```swift
 .post(

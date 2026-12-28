@@ -754,6 +754,33 @@ A resumable operation's `Request` has an optional `lastEventId`, sent as the `La
 
 The Swift client does not support event streams on multipart or file upload operations, and rejects them at generation time.
 
+#### Streams that are cut off
+
+A server that fails in the middle of a stream closes the connection without ending the response, and clients report an error. On Apple platforms, the Swift client cannot always tell: over HTTP/1.1, `URLSession` takes a connection that closes between two chunks of the response for the end of it, and the stream ends without an error.
+
+| Server | The Swift client on Apple platforms | The Swift client on Linux |
+| --- | --- | --- |
+| Express | reports an error, unless a proxy is in between | reports an error |
+| Vapor, Spring Boot | sees the end of the stream | reports an error |
+
+Express closes the connection inside a chunk, which `URLSession` reports. The web servers of Vapor and Spring Boot only write whole chunks, and so do proxies such as nginx. Ktor's Darwin engine also uses `URLSession`, so expect the same of the Kotlin Multiplatform client there.
+
+So when a stream has an end, declare an event for it, such as `completed`, and treat a stream that ends without it as cut off:
+
+```swift
+var isComplete = false
+for try await event in events {
+    if case .completed = event {
+        isComplete = true
+    }
+}
+guard isComplete else {
+    throw ReportError.cutOff
+}
+```
+
+For a live stream, treat every end as a lost connection, and open the stream again. When a stream does end with an error on Apple platforms, the events that arrived just before the failure can be missing. A resumable stream sends them again when you open it with the last `id` you received.
+
 ### Message channels
 
 Each message-channel operation generates `ClientMessage` and `ServerMessage` enums next to its `Request`, with one case per channel message, named after the message's mapped name. The service method opens the channel through `RestClientProtocol.webSocket(request:)`, so it uses the base URL, default headers, API key, server trust policy, access-token refresh and error publisher of ordinary requests, and sends header parameters and `Authorization` as real headers. It returns a `MessageChannel<ClientMessage, ServerMessage>` once the server accepts the handshake:
@@ -914,7 +941,7 @@ fun watchNotifications(request: WatchNotificationsOperation.Request): Flow<Strea
 - The request starts when the flow is collected, including API key resolution, and cancelling the collector closes the connection.
 - A status outside the acceptable statuses throws `ApiError.UnexpectedStatusCode` from `collect` and is also published on `errors`, like other operations. Its `response` holds the status, headers and body the server sent.
 - Event data is decoded with the client's `BodyCodec`, using the event's `ApiResponseType`. A declared event that fails to decode ends the flow with the codec's exception; an undeclared event name is skipped.
-- A transport failure after the first event ends the flow with the engine's exception.
+- A transport failure after the first event ends the flow with the engine's exception. The Darwin engine may [not see one](#streams-that-are-cut-off).
 - Resumable operations add `lastEventId: String? = null` to the request, sent as `Last-Event-ID`, and emit `StreamMessage(event, id)`, where `id` is the last event ID the server sent, carried forward. The client never reconnects on its own and ignores `retry:`.
 - A stream whose response headers or next bytes do not arrive within `eventStreamIdleTimeout` (a `kotlin.time.Duration`, 60 seconds by default) ends the flow with Ktor's `SocketTimeoutException`. Keep-alive comments count as bytes, so a server that sends them more often than the timeout keeps the stream open. Set it with the `eventStreamIdleTimeout` parameter of `KtorRestClient` or `apiKoinModule`; it must be at least one millisecond, and `Duration.INFINITE` disables it. A timer covers the wait for the response headers, and the read loop enforces the timeout with `withTimeoutOrNull` around each read, because engine socket timeouts are not supported by every engine and OkHttp's default 10 second read timeout would close a stream between keep-alive comments; stream requests therefore disable Ktor's request and socket timeouts and need no `HttpTimeout` plugin.
 - The generated runtime parses `text/event-stream` itself (`ServerSentEventParser`) and passes events through a `channelFlow` without a buffer: Ktor 3.5.0 runs a streaming response block on the engine's dispatcher on native and JS (and on the JVM with `-Dio.ktor.client.statement.useEngineDispatcher=true`, the default from Ktor 4), where a plain `flow` must not emit. The standalone project's host tests set that property, so they cover the native path.
@@ -1199,7 +1226,7 @@ const handlers: GeneratedHandlers = {
 };
 ```
 
-Until the handler returns, the operation behaves like any other: security failures, thrown and returned public errors, and status validation keep their existing responses. Then the route sends the success status, any `generatedResponse` headers, `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and writes each event as `event:` (the wire name), `id:` for resumable operations, and one `data:` line of JSON encoded by the event codec, with the same wire names and lossless numeric and scalar codecs as JSON responses. Data-less events get an empty `data:` line. Every event is validated before it is written; an invalid event or an error thrown by the iterable after the headers aborts the connection, after flushing the events already written, so clients see a transport error. Errors at that point are not forwarded to the Express error boundary. The stream ends normally when the iterable completes.
+Until the handler returns, the operation behaves like any other: security failures, thrown and returned public errors, and status validation keep their existing responses. Then the route sends the success status, any `generatedResponse` headers, `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`, and writes each event as `event:` (the wire name), `id:` for resumable operations, and one `data:` line of JSON encoded by the event codec, with the same wire names and lossless numeric and scalar codecs as JSON responses. Data-less events get an empty `data:` line. Every event is validated before it is written; an invalid event or an error thrown by the iterable after the headers aborts the connection, after flushing the events already written, so clients see a transport error. The connection closes inside an unfinished chunk, because [some clients](#streams-that-are-cut-off) only report that. Errors at that point are not forwarded to the Express error boundary. The stream ends normally when the iterable completes.
 
 A `: keep-alive` comment is written every 15 seconds; change the interval with `GeneratedRouteOptions.eventStreamKeepAliveIntervalMs`. When the client disconnects, or the stream aborts, the route aborts the handler's `AbortSignal` and calls `return()` on the iterator, which runs an async generator's `finally` blocks once its pending step settles; pass the signal to whatever the generator awaits so it stops promptly. The handler is not called for a client that left before it, such as during a session lookup. A client that leaves while the handler prepares the stream aborts the signal too, and `return()` is called on the iterator without reading an event.
 
@@ -1297,7 +1324,7 @@ Requests, responses, events and channel messages can have any type of the contra
 
 Models can have the names of built-in types, such as `Date`, `URL` or `Record`: `Models.Date` is the model, and generated files write `globalThis.Date` where the model hides the built-in type. A property or parameter named like a Swift keyword, such as `class`, `default` or `in`, keeps that name. The variants of a dynamic object have the members `objectType` and `payload`, so an extra property with one of these names becomes `objectType_` or `payload_`. Express servers follow the same rules.
 
-Event-stream operations return `Promise<AsyncIterable<Event>>`, where `Event` is a discriminated union named like the operation's request type with `Event` in place of `Request` (for example `ShowcaseEventStreamsGenerateReportEvent`), such as `{ type: "rowReady"; data: Models.ReportRow } | { type: "heartbeat" }`. The `type` is the event's mapped name, and data is decoded with the generated model decoders. The promise resolves once success headers arrive, and a non-success status rejects it with `ApiError`. Pass an `AbortSignal` as the second argument; aborting it or leaving the `for await` loop early closes the connection. Undeclared event names are skipped, a declared event whose data fails to decode ends iteration with an error, and a dropped connection fails iteration.
+Event-stream operations return `Promise<AsyncIterable<Event>>`, where `Event` is a discriminated union named like the operation's request type with `Event` in place of `Request` (for example `ShowcaseEventStreamsGenerateReportEvent`), such as `{ type: "rowReady"; data: Models.ReportRow } | { type: "heartbeat" }`. The `type` is the event's mapped name, and data is decoded with the generated model decoders. The promise resolves once success headers arrive, and a non-success status rejects it with `ApiError`. Pass an `AbortSignal` as the second argument; aborting it, leaving the `for await` loop early or calling `return()` on the iterator, even before the first event, closes the connection. Undeclared event names are skipped, a declared event whose data fails to decode ends iteration with an error, and a dropped connection fails iteration.
 
 Event data and dynamic objects are checked more strictly than other responses, whose decoders stay lenient. Before decoding an event, the client checks the parsed JSON against the event's data schema: required properties must be present and non-null, optional properties may be absent (and `null` only when nullable), and every value must have the JSON kind of its schema, recursing into nested objects, arrays and maps. Strings, enums with string values, dates, UUIDs, URLs and base64 binary must be JSON strings; integers (including 64-bit ones, which the client represents as `number`), doubles and enums with integer values must be JSON numbers. Unknown properties are accepted, so servers can add fields without breaking clients, and a dynamic object with an unknown discriminator is left to its decoder (its garbage case, or an error). Malformed JSON ends iteration with a `SyntaxError`; data that does not match its schema ends it with a `TypeError` naming the event and the offending path, such as `row_ready.value is missing`. The decoder of a dynamic object makes the same check in any response and throws the same `TypeError`. Only types used as event data or in dynamic objects get generated `check…` functions.
 
@@ -1419,7 +1446,7 @@ The generated route writes every event as a server-sent event with `Content-Type
 app.generatedEventStreams = GeneratedEventStreamConfiguration(keepAliveInterval: 5)
 ```
 
-Errors thrown before the service returns, security failures and unexpected statuses keep their usual responses. After that, an event that fails JSON encoding or an error thrown by the sequence aborts the connection. When the client disconnects, the next write fails and the sequence is cancelled; with an idle stream that happens at the next keep-alive.
+Errors thrown before the service returns, security failures and unexpected statuses keep their usual responses. After that, an event that fails JSON encoding or an error thrown by the sequence aborts the connection. The Swift client on Apple platforms [does not see that](#streams-that-are-cut-off), so end a finite stream with an event of its own. When the client disconnects, the next write fails and the sequence is cancelled; with an idle stream that happens at the next keep-alive.
 
 ### Vapor message channels
 
@@ -1547,7 +1574,7 @@ override suspend fun generateReport(request: ShowcaseEventStreamsGenerateReportR
 
 Resumable operations return `Flow<StreamMessage<Event>>`, so the service sets each event's `id`, and their request carries the client's `Last-Event-ID` as `lastEventId`.
 
-- Errors thrown by the suspending service function, security failures and unexpected statuses happen before the stream starts and keep their usual responses. Errors thrown by the `Flow`, and events that fail to encode, abort the connection.
+- Errors thrown by the suspending service function, security failures and unexpected statuses happen before the stream starts and keep their usual responses. Errors thrown by the `Flow`, a timeout inside it (`withTimeout`) included, and events that fail to encode, abort the connection. The Swift client on Apple platforms [does not see that](#streams-that-are-cut-off), so end a finite stream with an event of its own.
 - Streams never hit `spring.mvc.async.request-timeout`: the emitter has no timeout. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval` (default `15s`, any Spring `Duration` value).
 - A client disconnect is detected on the next write, at the latest at the next keep-alive, and cancels the collection of the `Flow`.
 - A client that stops reading holds up only its own stream, because each stream is collected on its own virtual thread. A write that makes no progress within the web server's limit ends the connection and cancels the collection of the `Flow`. On Tomcat, the limit is `server.tomcat.connection-timeout` (default `60s`), which also limits how long Tomcat waits for request data.
@@ -1571,7 +1598,7 @@ The generated controller registers each channel with spring-websocket, staying o
 - A WebSocket handshake reaches the channel whatever other operations match its path. A `GET` that is not a handshake gets `426 Upgrade Required`, unless a `GET` operation has the same path and serves it.
 - Security, parameter parsing and the service function run before the upgrade, so their errors keep their usual HTTP responses, including those of the application's `@RestControllerAdvice`. Consume `incoming` inside the returned `Flow`, never before returning: the upgrade happens only once the function returns.
 - Header parameters and `Authorization` fall back to the `roundtrip.header.<name>.<value>` subprotocol entries that browsers send, and a header the request really carries wins. [Reserved headers](#headers-in-subprotocol-entries) are ignored. The server selects the `roundtrip` subprotocol when offered. Channels accept handshakes from any origin, because credentials travel in headers rather than cookies.
-- The `Flow` completing closes the channel with `1000`, and an exception, or a server message that fails to encode, closes it with `1011`. A client close or disconnect completes `incoming` and cancels the collection of the `Flow`. When the application stops, channels that are open or opening close with `1001`. The application waits for that before it stops the web server, but no longer than 5 seconds. Handshakes that arrive in the meantime get a `503` response.
+- The `Flow` completing closes the channel with `1000`, and an exception, a timeout inside the `Flow` (`withTimeout`) included, or a server message that fails to encode, closes it with `1011`. A client close or disconnect completes `incoming` and cancels the collection of the `Flow`. When the application stops, channels that are open or opening close with `1001`. The application waits for that before it stops the web server, but no longer than 5 seconds. Handshakes that arrive in the meantime get a `503` response.
 - Received messages of undeclared types are skipped. A binary message closes with `1003`, and a malformed message or undecodable data closes with `1007`.
 - A received message is limited to `generated.message-channels.max-message-size` (default `1MB`, any Spring `DataSize`), measured in UTF-8 bytes, and closes with `1009` beyond. Up to `generated.message-channels.incoming-buffer-size` received messages (default `64`) wait for the service to consume them, and a full buffer closes with `1008`.
 - The server pings every `generated.message-channels.ping-interval` (default `15s`) and closes with `1001` a connection that has not answered the previous ping.
@@ -1878,6 +1905,10 @@ Generated Vapor servers used to decode the body of a JSON operation as whatever 
 ### Spring Boot event streams and message channels run on virtual threads
 
 A generated Spring Boot server used to write event streams and message channels on `Dispatchers.IO`, so a few dozen clients that did not read could stall every stream and channel. It now collects each `Flow` on virtual threads, which need JDK 21 or later (generated projects use 25), and starts an event stream's `Flow` only once the response is open. `generated.message-channels.send-timeout` is new. Regenerate the server to get the fix. See [Spring Boot event streams](#spring-boot-event-streams) and [Spring Boot message channels](#spring-boot-message-channels).
+
+### Event streams that fail are no longer reported as complete
+
+When a stream of an Express server failed, the Swift client on Apple platforms saw it end without an error. It now gets an error. A timeout inside the `Flow` of a Spring Boot service used to end an event stream normally and to close a message channel with `1001`; it now aborts the stream and closes the channel with `1011`. Regenerate the servers to get both. Failures of Vapor and Spring Boot servers stay invisible to the Swift client on Apple platforms, so see [Streams that are cut off](#streams-that-are-cut-off) if your contract has event streams.
 
 ### Vapor and Spring Boot servers require a security middleware
 

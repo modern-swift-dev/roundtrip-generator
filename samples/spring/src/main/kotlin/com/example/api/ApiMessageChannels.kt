@@ -384,7 +384,8 @@ class GeneratedMessageChannels(
                             outgoing.collect { send(TextMessage(encode(it))) }
                             CloseStatus.NORMAL
                         } catch (exception: CancellationException) {
-                            CloseStatus.GOING_AWAY
+                            // The channel or the application ends, unless the `Flow` cancelled itself, such as with a timeout.
+                            if (isActive) CloseStatus.SERVER_ERROR else CloseStatus.GOING_AWAY
                         } catch (exception: Exception) {
                             CloseStatus.SERVER_ERROR
                         }

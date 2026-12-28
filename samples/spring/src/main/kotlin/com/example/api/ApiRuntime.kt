@@ -12,6 +12,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.isActive
@@ -349,7 +350,13 @@ class GeneratedEventStreamEncoder(
                                 sendFrame(": keep-alive\n\n")
                             }
                         }
-                    frames.collect { sendFrame(it) }
+                    try {
+                        frames.collect { sendFrame(it) }
+                    } catch (exception: CancellationException) {
+                        // The client left or the application stops, unless the `Flow` cancelled itself, such as with a timeout.
+                        ensureActive()
+                        throw IllegalStateException("The event stream was cancelled by its Flow", exception)
+                    }
                     keepAlive.cancel()
                 }
             job.invokeOnCompletion { cause ->

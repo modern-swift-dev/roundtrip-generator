@@ -104,6 +104,7 @@ class MessageChannelHttpTest {
                 "missing" -> throw ResponseStatusException(HttpStatus.NOT_FOUND)
                 "broken" -> error("room is broken")
                 "failing" -> flow { error("room failed") }
+                "timeout" -> flow { withTimeout(50) { awaitCancellation() } }
                 "stalled" -> flow { awaitCancellation() }
                 else -> chat(request.nickname ?: "anonymous", incoming, watched = request.roomId == "watched")
             }
@@ -352,6 +353,14 @@ class MessageChannelHttpTest {
     fun anErrorThrownByTheServerFlowClosesWith1011() {
         val recorder = Recorder()
         connect("failing", recorder = recorder)
+
+        assertEquals("close 1011", recorder.next())
+    }
+
+    @Test
+    fun aTimeoutInTheServerFlowClosesWith1011() {
+        val recorder = Recorder()
+        connect("timeout", recorder = recorder)
 
         assertEquals("close 1011", recorder.next())
     }

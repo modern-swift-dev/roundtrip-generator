@@ -298,11 +298,26 @@ export function decodeStreamMessage<Event>(
     return event === undefined ? undefined : { event, id: serverSentEvent.id };
 }
 
-async function* decodeServerSentEvents<T>(
+function decodeServerSentEvents<T>(
     body: ReadableStream<Uint8Array>,
     decoder: ServerSentEventDecoder<T>
-): AsyncGenerator<T, void, undefined> {
+): AsyncIterable<T> {
     const reader = body.getReader();
+    const events = readServerSentEvents(reader, decoder);
+    const finish = events.return.bind(events);
+    // The `finally` of a generator does not run when it is closed before its first event is read, and only runs after
+    // the pending read otherwise, so closing the stream closes the connection itself.
+    events.return = async () => {
+        await reader.cancel().catch(() => undefined);
+        return finish();
+    };
+    return events;
+}
+
+async function* readServerSentEvents<T>(
+    reader: ReadableStreamDefaultReader<Uint8Array>,
+    decoder: ServerSentEventDecoder<T>
+): AsyncGenerator<T, void, undefined> {
     const parser = new ServerSentEventParser();
     try {
         for (;;) {
@@ -326,7 +341,8 @@ async function* decodeServerSentEvents<T>(
 /** Parses an `text/event-stream` body per the WHATWG HTML event stream interpretation rules. */
 class ServerSentEventParser {
     private readonly textDecoder = new TextDecoder();
-    private buffer = "";
+    /** The start of a line whose end has not arrived yet. Only new text is searched for line endings. */
+    private unfinishedLine = "";
     private data = "";
     private eventType = "";
     private lastEventId: string | null = null;
@@ -340,24 +356,24 @@ class ServerSentEventParser {
             this.skipLineFeed = false;
             text = text.replace(/^\n/, "");
         }
-        this.buffer += text;
         const serverSentEvents: ServerSentEvent[] = [];
         const lineBreak = /\r\n|\r|\n/g;
         let start = 0;
         let match: RegExpExecArray | null;
-        while ((match = lineBreak.exec(this.buffer)) !== null) {
-            const serverSentEvent = this.line(this.buffer.slice(start, match.index));
+        while ((match = lineBreak.exec(text)) !== null) {
+            const serverSentEvent = this.line(this.unfinishedLine + text.slice(start, match.index));
+            this.unfinishedLine = "";
             if (serverSentEvent) {
                 serverSentEvents.push(serverSentEvent);
             }
             start = lineBreak.lastIndex;
         }
-        if (this.buffer.endsWith("\r")) {
+        if (text.endsWith("\r")) {
             // The CR is a complete line ending; a LF starting the next chunk would be the rest of its CRLF.
             this.skipLineFeed = true;
         }
         // An incomplete event at the end of the stream is discarded.
-        this.buffer = chunk ? this.buffer.slice(start) : "";
+        this.unfinishedLine = chunk ? this.unfinishedLine + text.slice(start) : "";
         return serverSentEvents;
     }
 

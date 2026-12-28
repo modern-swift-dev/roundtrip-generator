@@ -23,6 +23,7 @@ final class GuideExamplesTests {
         "// api-generator/Package.swift",
         "// GeneratedApi/Package.swift",
         "let events = try await api.generateReport(request: .init(body: reportRequest))",
+        "var isComplete = false",
         "let channel = try await api.chat(request: .init(roomId: \"lobby\", nickname: \"ada\"))",
         "let api = ShowcaseWebSocketsApi(client: client, incomingMessageBufferSize: 256)",
         "let client = KtorRestClient(",

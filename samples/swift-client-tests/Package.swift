@@ -11,7 +11,8 @@ let package = Package(
         .package(path: "../swift-client"),
         .package(path: "../swift-vapor"),
         .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.2.0"),
-        .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4")
+        .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4"),
+        .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.1")
     ],
     targets: [
         .testTarget(
@@ -20,7 +21,9 @@ let package = Package(
                 .product(name: "Api", package: "swift-client"),
                 .product(name: "RoundTrip", package: "roundtrip-swift"),
                 .product(name: "RoundTripREST", package: "roundtrip-swift"),
-                .product(name: "Vapor", package: "vapor")
+                .product(name: "Vapor", package: "vapor"),
+                .product(name: "NIOCore", package: "swift-nio"),
+                .product(name: "NIOPosix", package: "swift-nio")
             ]
         ),
         .testTarget(
