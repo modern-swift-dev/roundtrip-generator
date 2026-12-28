@@ -112,6 +112,10 @@ jobs:
           node samples/typescript-backend/test.mjs
       - name: Test the client against the backend
         run: node --test samples/typescript-e2e/*.test.mjs
+      - name: Compare the backend with its OpenAPI document
+        run: |
+          npm ci --prefix samples/openapi-tests --ignore-scripts
+          node --test samples/openapi-tests/
       - name: Lint the OpenAPI samples
         run: npx --yes @redocly/cli@2.87.0 lint --extends minimal samples/openapi/*/openapi.yaml
 

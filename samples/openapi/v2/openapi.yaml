@@ -1406,6 +1406,8 @@ paths:
           schema:
             type: "integer"
             format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
         -
           name: "signed"
           in: "query"
@@ -1413,21 +1415,24 @@ paths:
           schema:
             type: "integer"
             format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
         -
           name: "unsigned"
           in: "query"
           required: false
           schema:
             type: "integer"
-            format: "int32"
+            format: "uint32"
             minimum: 0
+            maximum: 4294967295
         -
           name: "wide"
           in: "query"
           required: false
           schema:
             type: "integer"
-            format: "int64"
+            format: "uint64"
             minimum: 0
         -
           name: "whole"
@@ -1481,8 +1486,9 @@ paths:
             type: "array"
             items:
               type: "integer"
-              format: "int32"
+              format: "uint32"
               minimum: 0
+              maximum: 4294967295
         -
           name: "texts"
           in: "query"
@@ -1513,6 +1519,8 @@ paths:
           schema:
             type: "integer"
             format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
         -
           name: "X-Text"
           in: "header"
@@ -1543,6 +1551,8 @@ paths:
           schema:
             type: "integer"
             format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
         -
           name: "cookie_numbers"
           in: "cookie"
@@ -2577,12 +2587,19 @@ components:
           type: "integer"
           format: "int64"
         name:
-          $ref: "#/components/schemas/LocalizedDataValue"
+          $ref: "#/components/schemas/LocalizedDataString"
       required:
         - "id"
         - "name"
-    LocalizedDataValue:
+    LocalizedDataString:
       type: "object"
+      properties:
+        values:
+          type: "object"
+          additionalProperties:
+            type: "string"
+      required:
+        - "values"
     StructureType:
       type: "string"
       enum:
@@ -2778,6 +2795,26 @@ components:
               type: "null"
     PagedResultsIdentifiedUser:
       type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdentifiedUser"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
     Role:
       type: "object"
       properties:
@@ -2823,6 +2860,26 @@ components:
               type: "null"
     PagedResultsIdentifiedRole:
       type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdentifiedRole"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
     Group:
       type: "object"
       properties:
@@ -2868,6 +2925,26 @@ components:
               type: "null"
     PagedResultsIdentifiedGroup:
       type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdentifiedGroup"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
     Consent:
       type: "object"
       properties:
@@ -2875,9 +2952,9 @@ components:
           type: "string"
         accepted:
           type: "boolean"
-          default: true
           enum:
             - true
+          default: true
         nickname:
           type: "string"
         comment:
@@ -2898,9 +2975,9 @@ components:
           type: "string"
         accepted:
           type: "boolean"
-          default: true
           enum:
             - true
+          default: true
         nickname:
           type: "string"
         comment:
@@ -2931,7 +3008,6 @@ components:
               type: "null"
         accepted:
           type: "boolean"
-          default: true
           enum:
             - true
         nickname:
@@ -2999,13 +3075,32 @@ components:
               type: "null"
     PagedResultsIdentifiedStructure:
       type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdentifiedStructure"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
     SampleVisibility:
       type: "string"
       enum:
         - "public"
         - "internal"
         - "private"
-      default: "Public"
       x-supports-unknown-values: true
     EmailNotification:
       type: "object"
@@ -3050,54 +3145,61 @@ components:
         - "body"
         - "custom_data"
     NotificationEnvelope:
-      discriminator:
-        propertyName: "channel"
       oneOf:
         -
-          type: "object"
-          properties:
-            channel:
-              type: "string"
-              enum:
-                - "email"
-            payload:
-              $ref: "#/components/schemas/EmailNotification"
-            visibility:
-              $ref: "#/components/schemas/SampleVisibility"
-            sent_at:
-              anyOf:
-                -
-                  type: "string"
-                  format: "date-time"
-                -
-                  type: "null"
-          required:
-            - "channel"
-            - "payload"
-            - "visibility"
+          $ref: "#/components/schemas/NotificationEnvelopeEmailVariant"
         -
-          type: "object"
-          properties:
-            channel:
-              type: "string"
-              enum:
-                - "push"
-            payload:
-              $ref: "#/components/schemas/PushNotification"
-            visibility:
-              $ref: "#/components/schemas/SampleVisibility"
-            sent_at:
-              anyOf:
-                -
-                  type: "string"
-                  format: "date-time"
-                -
-                  type: "null"
-          required:
-            - "channel"
-            - "payload"
-            - "visibility"
+          $ref: "#/components/schemas/NotificationEnvelopePushVariant"
+      discriminator:
+        propertyName: "channel"
+        mapping:
+          email: "#/components/schemas/NotificationEnvelopeEmailVariant"
+          push: "#/components/schemas/NotificationEnvelopePushVariant"
       x-supports-unknown-values: true
+    NotificationEnvelopeEmailVariant:
+      type: "object"
+      properties:
+        channel:
+          type: "string"
+          const: "email"
+        payload:
+          $ref: "#/components/schemas/EmailNotification"
+        visibility:
+          $ref: "#/components/schemas/SampleVisibility"
+          default: "public"
+        sent_at:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+      required:
+        - "channel"
+        - "payload"
+        - "visibility"
+    NotificationEnvelopePushVariant:
+      type: "object"
+      properties:
+        channel:
+          type: "string"
+          const: "push"
+        payload:
+          $ref: "#/components/schemas/PushNotification"
+        visibility:
+          $ref: "#/components/schemas/SampleVisibility"
+          default: "public"
+        sent_at:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+      required:
+        - "channel"
+        - "payload"
+        - "visibility"
     PrimitiveMatrix:
       type: "object"
       properties:
@@ -3118,35 +3220,48 @@ components:
         medium_count:
           type: "integer"
           format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
           default: 1
         small_count:
           type: "integer"
+          format: "int16"
+          minimum: -32768
+          maximum: 32767
           default: 1
         tiny_count:
           type: "integer"
+          format: "int8"
+          minimum: -128
+          maximum: 127
           default: 1
         unsigned_count:
           type: "integer"
-          format: "int64"
+          format: "uint64"
           minimum: 0
           default: 1
         unsigned_large_count:
           type: "integer"
-          format: "int64"
+          format: "uint64"
           minimum: 0
           default: 1
         unsigned_medium_count:
           type: "integer"
-          format: "int32"
+          format: "uint32"
           minimum: 0
+          maximum: 4294967295
           default: 1
         unsigned_small_count:
           type: "integer"
+          format: "uint16"
           minimum: 0
+          maximum: 65535
           default: 1
         unsigned_tiny_count:
           type: "integer"
+          format: "uint8"
           minimum: 0
+          maximum: 255
           default: 1
         ratio:
           type: "number"
@@ -3193,8 +3308,10 @@ components:
             format: "int64"
         visibility:
           $ref: "#/components/schemas/SampleVisibility"
+          default: "public"
         score:
           $ref: "#/components/schemas/SampleScore"
+          default: 50
         audit:
           type: "object"
           properties:
@@ -3257,11 +3374,30 @@ components:
         - 10
         - 50
         - 100
-      default: 50
     DateInterval:
       type: "object"
     PagedResultsPrimitiveMatrix:
       type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/PrimitiveMatrix"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
     UploadReceipt:
       type: "object"
       properties:
@@ -3277,7 +3413,7 @@ components:
             - "queued"
             - "stored"
             - "scanned"
-          default: "Queued"
+          default: "queued"
       required:
         - "upload_id"
         - "bytes"
@@ -3288,7 +3424,6 @@ components:
         - "queued"
         - "stored"
         - "scanned"
-      default: "Queued"
     DeleteReceiptRequest:
       type: "object"
       properties:
@@ -3435,26 +3570,31 @@ components:
         count:
           type: "integer"
           format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
         signed:
           anyOf:
             -
               type: "integer"
               format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
             -
               type: "null"
         unsigned:
           anyOf:
             -
               type: "integer"
-              format: "int32"
+              format: "uint32"
               minimum: 0
+              maximum: 4294967295
             -
               type: "null"
         wide:
           anyOf:
             -
               type: "integer"
-              format: "int64"
+              format: "uint64"
               minimum: 0
             -
               type: "null"
@@ -3469,15 +3609,16 @@ components:
           anyOf:
             -
               type: "boolean"
-              default: false
             -
               type: "null"
+          default: false
         visibility:
           anyOf:
             -
               $ref: "#/components/schemas/SampleVisibility"
             -
               type: "null"
+          default: "public"
         text:
           anyOf:
             -
@@ -3505,8 +3646,9 @@ components:
               type: "array"
               items:
                 type: "integer"
-                format: "int32"
+                format: "uint32"
                 minimum: 0
+                maximum: 4294967295
             -
               type: "null"
         texts:
@@ -3530,6 +3672,8 @@ components:
             -
               type: "integer"
               format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
             -
               type: "null"
         header_text:
@@ -3560,6 +3704,8 @@ components:
             -
               type: "integer"
               format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
             -
               type: "null"
         cookie_numbers:
@@ -3849,11 +3995,30 @@ components:
           anyOf:
             -
               type: "boolean"
-              default: false
             -
               type: "null"
     PagedResultsIdentifiedTask:
       type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdentifiedTask"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
     CompleteTaskRequest:
       type: "object"
       properties:

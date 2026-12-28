@@ -87,9 +87,7 @@ public struct OpenApiYamlPackageGenerator {
                         guard let dataType = context.schemas[name] else {
                             continue
                         }
-                        yaml.map(OpenApiYamlWriter.quotedKey(name)) {
-                            renderSchema(dataType, &yaml, context: &context)
-                        }
+                        renderComponents(name: name, dataType, &yaml, context: &context)
                     }
                     for channel in channels {
                         renderMessageChannelSchemas(channel, &yaml, context: &context)
@@ -109,15 +107,15 @@ public struct OpenApiYamlPackageGenerator {
 
     /// Every type name is one component, whichever module declares it. Declaring the same schema twice is harmless.
     private func validateUniqueSchemaNames(_ context: OpenApiYamlRenderContext) throws {
-        func rendered(_ dataType: ApiTypeSchema) -> String {
+        func rendered(_ dataType: ApiTypeSchema, name: String) -> String {
             var yaml = OpenApiYamlWriter()
             var context = context
-            renderSchema(dataType, &yaml, context: &context)
+            renderComponents(name: name, dataType, &yaml, context: &context)
             return yaml.output
         }
 
         for (name, dataType) in context.redeclaredSchemas {
-            guard let first = context.schemas[name], rendered(first) == rendered(dataType) else {
+            guard let first = context.schemas[name], rendered(first, name: name) == rendered(dataType, name: name) else {
                 throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name)
             }
         }
@@ -130,9 +128,94 @@ public struct OpenApiYamlPackageGenerator {
                     + messages.map { context.channelMessageSchemaName(operationId: item.operationId, direction: direction, message: $0) }
             }
         }
+        let variantSchemaNames = context.schemaOrder.compactMap { context.schemas[$0] }.flatMap(context.variantSchemaNames)
         var names = Set(context.schemaOrder)
-        for name in channelSchemaNames where !names.insert(name).inserted {
+        for name in variantSchemaNames + channelSchemaNames where !names.insert(name).inserted {
             throw OpenApiYamlPackageGeneratorError.duplicateSchemaName(name)
+        }
+    }
+
+    /// Emits a type's component and, for a dynamic object, one component per variant.
+    private func renderComponents(name: String, _ dataType: ApiTypeSchema, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
+        yaml.map(OpenApiYamlWriter.quotedKey(name)) {
+            if case let .genericReference(typeName, genericTypes) = dataType, let runtimeType = OpenApiYamlRuntimeType(typeName: typeName, genericTypes: genericTypes) {
+                renderRuntimeType(runtimeType, &yaml, context: &context)
+            } else if case let .object(_, properties, _, _, _, _) = dataType, context.patchBodyNames.contains(name) {
+                renderObjectSchema(properties: properties, withDefaults: false, &yaml, context: &context)
+            } else {
+                renderSchema(dataType, &yaml, context: &context)
+            }
+        }
+        guard case let .dynamicObject(_, typePropertyName, dataPropertyName, _, variants, _, _, _, extraProperties) = dataType else {
+            return
+        }
+        for (variant, variantName) in zip(variants, context.variantSchemaNames(of: dataType)) {
+            yaml.map(OpenApiYamlWriter.quotedKey(variantName)) {
+                let isMerged = dataPropertyName == "__self__"
+                func renderEnvelope() {
+                    yaml.scalar("type", "object")
+                    yaml.map("properties") {
+                        yaml.map(OpenApiYamlWriter.quotedKey(typePropertyName)) {
+                            yaml.scalar("type", "string")
+                            yaml.scalar("const", variant.objectTypeRawName)
+                        }
+                        if !isMerged {
+                            yaml.map(OpenApiYamlWriter.quotedKey(dataPropertyName)) {
+                                renderSchema(variant.objectType, &yaml, context: &context)
+                            }
+                        }
+                        renderProperties(extraProperties, &yaml, context: &context)
+                    }
+                    yaml.list("required", scalars: [typePropertyName] + (isMerged ? [] : [dataPropertyName]) + requiredNames(extraProperties))
+                }
+                if isMerged {
+                    yaml.list("allOf") {
+                        yaml.mapItem {
+                            renderSchema(variant.objectType, &yaml, context: &context)
+                        }
+                        yaml.mapItem {
+                            renderEnvelope()
+                        }
+                    }
+                } else {
+                    renderEnvelope()
+                }
+            }
+        }
+    }
+
+    /// Emits the shape that the generated servers give a type of their runtime.
+    private func renderRuntimeType(_ type: OpenApiYamlRuntimeType, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
+        yaml.scalar("type", "object")
+        switch type {
+            case let .pagedResults(item):
+                yaml.map("properties") {
+                    yaml.map("results") {
+                        renderSchema(.array(item), &yaml, context: &context)
+                    }
+                    yaml.map("next") {
+                        renderNullableSchema(.string(), &yaml, context: &context)
+                    }
+                    yaml.map("count") {
+                        yaml.list("anyOf") {
+                            yaml.mapItem {
+                                yaml.scalar("type", "integer")
+                                yaml.scalar("minimum", 0)
+                            }
+                            yaml.mapItem {
+                                yaml.scalar("type", "null")
+                            }
+                        }
+                    }
+                }
+                yaml.list("required", scalars: ["results"])
+            case let .localizedData(value):
+                yaml.map("properties") {
+                    yaml.map("values") {
+                        renderSchema(.keyedByString(value), &yaml, context: &context)
+                    }
+                }
+                yaml.list("required", scalars: ["values"])
         }
     }
 
@@ -290,6 +373,7 @@ public struct OpenApiYamlPackageGenerator {
 
         renderRequestBody(
             operation.request,
+            method: operation.method,
             repeatedMultipartParts: operation.repeatedMultipartParts,
             optionalMultipartParts: operation.optionalMultipartParts,
             textMultipartParts: operation.textMultipartParts,
@@ -347,6 +431,7 @@ public struct OpenApiYamlPackageGenerator {
 
     private func renderRequestBody(
         _ request: ApiRequestBody,
+        method: HttpMethod,
         repeatedMultipartParts: Set<String>,
         optionalMultipartParts: Set<String>,
         textMultipartParts: Set<String>,
@@ -429,7 +514,11 @@ public struct OpenApiYamlPackageGenerator {
                     yaml.map("content") {
                         yaml.map("application/json") {
                             yaml.map("schema") {
-                                renderSchema(dataType, &yaml, context: &mutableContext)
+                                if method == .patch, case let .object(_, properties, _, _, _, _) = dataType {
+                                    renderObjectSchema(properties: properties, withDefaults: false, &yaml, context: &mutableContext)
+                                } else {
+                                    renderSchema(dataType, &yaml, context: &mutableContext)
+                                }
                             }
                         }
                     }
@@ -509,6 +598,8 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
+    /// Emits a type without its default value, which belongs to the property that has the type: in a patch the same type
+    /// has no default, because a field left out stays as it is.
     private func renderSchema(_ dataType: ApiTypeSchema, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
         if let valueType = dataType.openApiPatchableValueType {
             // An omitted property leaves the value alone, and an explicit null clears it.
@@ -519,78 +610,31 @@ public struct OpenApiYamlPackageGenerator {
             case .uuid:
                 yaml.scalar("type", "string")
                 yaml.scalar("format", "uuid")
-            case let .string(value):
+            case .string:
                 yaml.scalar("type", "string")
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .int(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("format", "int64")
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .int64(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("format", "int64")
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .int32(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("format", "int32")
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .int16(value):
-                yaml.scalar("type", "integer")
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .int8(value):
-                yaml.scalar("type", "integer")
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .uint(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("format", "int64")
-                yaml.scalar("minimum", 0)
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .uint64(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("format", "int64")
-                yaml.scalar("minimum", 0)
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .uint32(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("format", "int32")
-                yaml.scalar("minimum", 0)
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .uint16(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("minimum", 0)
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .uint8(value):
-                yaml.scalar("type", "integer")
-                yaml.scalar("minimum", 0)
-                if let value {
-                    yaml.scalar("default", value)
-                }
-            case let .double(value):
+            case .int:
+                renderInteger(Int.self, &yaml)
+            case .int64:
+                renderInteger(Int64.self, &yaml)
+            case .int32:
+                renderInteger(Int32.self, &yaml)
+            case .int16:
+                renderInteger(Int16.self, &yaml)
+            case .int8:
+                renderInteger(Int8.self, &yaml)
+            case .uint:
+                renderInteger(UInt.self, &yaml)
+            case .uint64:
+                renderInteger(UInt64.self, &yaml)
+            case .uint32:
+                renderInteger(UInt32.self, &yaml)
+            case .uint16:
+                renderInteger(UInt16.self, &yaml)
+            case .uint8:
+                renderInteger(UInt8.self, &yaml)
+            case .double:
                 yaml.scalar("type", "number")
                 yaml.scalar("format", "double")
-                if let value {
-                    yaml.scalar("default", value)
-                }
             case .date:
                 yaml.scalar("type", "string")
                 yaml.scalar("format", "date-time")
@@ -600,15 +644,11 @@ public struct OpenApiYamlPackageGenerator {
             case .time:
                 yaml.scalar("type", "string")
                 yaml.scalar("format", "time-local")
-            case let .url(value):
+            case .url:
                 yaml.scalar("type", "string")
                 yaml.scalar("format", "uri")
-                if let value {
-                    yaml.scalar("default", value.absoluteString)
-                }
-            case let .bool(value):
+            case .bool:
                 yaml.scalar("type", "boolean")
-                yaml.scalar("default", value)
             case .binary:
                 // Bytes inside JSON are a base64 string, unlike a whole binary body or multipart part.
                 yaml.scalar("type", "string")
@@ -622,21 +662,15 @@ public struct OpenApiYamlPackageGenerator {
                         renderSchema(type, &yaml, context: &context)
                     }
                 }
-            case let .stringEnum(_, values, initialValue, _, supportGarbage):
+            case let .stringEnum(_, values, _, _, supportGarbage):
                 yaml.scalar("type", "string")
                 yaml.list("enum", scalars: values.map(\.rawName))
-                if let initialValue {
-                    yaml.scalar("default", initialValue)
-                }
                 if supportGarbage {
                     yaml.scalar("x-supports-unknown-values", true)
                 }
-            case let .intEnum(_, values, initialValue, _):
+            case let .intEnum(_, values, _, _):
                 yaml.scalar("type", "integer")
                 yaml.list("enum", scalars: values.map(\.rawValue))
-                if let initialValue {
-                    yaml.scalar("default", initialValue)
-                }
             case let .array(type):
                 yaml.scalar("type", "array")
                 yaml.map("items") {
@@ -644,25 +678,20 @@ public struct OpenApiYamlPackageGenerator {
                 }
             case let .object(_, properties, _, _, _, _):
                 renderObjectSchema(properties: properties, &yaml, context: &context)
-            case let .dynamicObject(_, objectTypePropertyName, objectDataPropertyName, _, objectTypes, supportGarbage, _, _, extraProperties):
-                yaml.map("discriminator") {
-                    yaml.scalar("propertyName", objectTypePropertyName)
-                }
+            case let .dynamicObject(_, typePropertyName, _, _, variants, supportGarbage, _, _, _):
+                let references = context.variantSchemaNames(of: dataType).map { "#/components/schemas/\($0)" }
                 yaml.list("oneOf") {
-                    for objectType in objectTypes {
+                    for reference in references {
                         yaml.mapItem {
-                            yaml.scalar("type", "object")
-                            yaml.map("properties") {
-                                yaml.map(OpenApiYamlWriter.quotedKey(objectTypePropertyName)) {
-                                    yaml.scalar("type", "string")
-                                    yaml.list("enum", scalars: [objectType.objectTypeRawName])
-                                }
-                                yaml.map(OpenApiYamlWriter.quotedKey(objectDataPropertyName)) {
-                                    renderSchema(objectType.objectType, &yaml, context: &context)
-                                }
-                                renderProperties(extraProperties, &yaml, context: &context)
-                            }
-                            yaml.list("required", scalars: [objectTypePropertyName, objectDataPropertyName] + requiredNames(extraProperties))
+                            yaml.scalar("$ref", reference)
+                        }
+                    }
+                }
+                yaml.map("discriminator") {
+                    yaml.scalar("propertyName", typePropertyName)
+                    yaml.map("mapping") {
+                        for (variant, reference) in zip(variants, references) {
+                            yaml.scalar(OpenApiYamlWriter.quotedKey(variant.objectTypeRawName), reference)
                         }
                     }
                 }
@@ -680,11 +709,12 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
-    private func renderObjectSchema(properties: [ApiModelProperty], _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
+    /// - Parameter withDefaults: `false` for the body of a `PATCH`, where a property left out stays as it is.
+    private func renderObjectSchema(properties: [ApiModelProperty], withDefaults: Bool = true, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
         yaml.scalar("type", "object")
         if properties.contains(where: \.publishedAsField) {
             yaml.map("properties") {
-                renderProperties(properties, &yaml, context: &context)
+                renderProperties(properties, withDefaults: withDefaults, &yaml, context: &context)
             }
             let required = requiredNames(properties)
             if !required.isEmpty {
@@ -693,7 +723,7 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
-    private func renderProperties(_ properties: [ApiModelProperty], _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
+    private func renderProperties(_ properties: [ApiModelProperty], withDefaults: Bool = true, _ yaml: inout OpenApiYamlWriter, context: inout OpenApiYamlRenderContext) {
         for property in properties where property.publishedAsField {
             let enumeration: [Bool]? = if case let .booleanLiteral(value) = property.constraint {
                 [value]
@@ -713,7 +743,55 @@ public struct OpenApiYamlPackageGenerator {
                         yaml.list("enum", scalars: enumeration)
                     }
                 }
+                if withDefaults {
+                    renderDefault(of: property, &yaml, context: context)
+                }
             }
+        }
+    }
+
+    private func renderDefault(of property: ApiModelProperty, _ yaml: inout OpenApiYamlWriter, context: OpenApiYamlRenderContext) {
+        switch context.declaration(of: property.dataType) {
+            case let .string(value?):
+                yaml.scalar("default", value)
+            case let .int(value?):
+                yaml.scalar("default", value)
+            case let .int64(value?):
+                yaml.scalar("default", value)
+            case let .int32(value?):
+                yaml.scalar("default", value)
+            case let .int16(value?):
+                yaml.scalar("default", value)
+            case let .int8(value?):
+                yaml.scalar("default", value)
+            case let .uint(value?):
+                yaml.scalar("default", value)
+            case let .uint64(value?):
+                yaml.scalar("default", value)
+            case let .uint32(value?):
+                yaml.scalar("default", value)
+            case let .uint16(value?):
+                yaml.scalar("default", value)
+            case let .uint8(value?):
+                yaml.scalar("default", value)
+            case let .double(value?):
+                yaml.scalar("default", value)
+            case let .url(value?):
+                yaml.scalar("default", value.absoluteString)
+            case let .bool(value):
+                if case let .booleanLiteral(literal) = property.constraint, literal != value {
+                    return
+                }
+                yaml.scalar("default", value)
+            case let .stringEnum(_, values, initialValue?, _, _):
+                // The contract names the case; JSON carries its raw value.
+                if let value = values.first(where: { $0.name == initialValue }) {
+                    yaml.scalar("default", value.rawName)
+                }
+            case let .intEnum(_, _, initialValue?, _):
+                yaml.scalar("default", initialValue)
+            default:
+                return
         }
     }
 
@@ -760,37 +838,37 @@ public struct OpenApiYamlPackageGenerator {
             case let .stringArray(values):
                 renderArrayParameter(itemsType: "string", defaultValues: values, &yaml)
             case let .int(value):
-                renderIntegerParameter(value, format: "int64", &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .intArray(values):
-                renderIntegerArrayParameter(values, format: "int64", &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .int16(value):
-                renderIntegerParameter(value, format: nil, &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .int16Array(values):
-                renderIntegerArrayParameter(values, format: nil, &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .int32(value):
-                renderIntegerParameter(value, format: "int32", &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .int32Array(values):
-                renderIntegerArrayParameter(values, format: "int32", &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .int64(value):
-                renderIntegerParameter(value, format: "int64", &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .int64Array(values):
-                renderIntegerArrayParameter(values, format: "int64", &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .uint(value):
-                renderUnsignedIntegerParameter(value, format: "int64", &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .uintArray(values):
-                renderUnsignedIntegerArrayParameter(values, format: "int64", &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .uint16(value):
-                renderUnsignedIntegerParameter(value, format: nil, &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .uint16Array(values):
-                renderUnsignedIntegerArrayParameter(values, format: nil, &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .uint32(value):
-                renderUnsignedIntegerParameter(value, format: "int32", &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .uint32Array(values):
-                renderUnsignedIntegerArrayParameter(values, format: "int32", &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .uint64(value):
-                renderUnsignedIntegerParameter(value, format: "int64", &yaml)
+                renderIntegerParameter(value, &yaml)
             case let .uint64Array(values):
-                renderUnsignedIntegerArrayParameter(values, format: "int64", &yaml)
+                renderIntegerArrayParameter(values, &yaml)
             case let .stringEnumValue(type, defaultValue):
                 renderSchema(type, &yaml, context: &mutableContext)
                 if let defaultValue {
@@ -839,51 +917,33 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
-    private func renderIntegerParameter(_ value: some FixedWidthInteger?, format: String?, _ yaml: inout OpenApiYamlWriter) {
-        yaml.scalar("type", "integer")
-        if let format {
-            yaml.scalar("format", format)
-        }
+    private func renderIntegerParameter<Value: FixedWidthInteger>(_ value: Value?, _ yaml: inout OpenApiYamlWriter) {
+        renderInteger(Value.self, &yaml)
         if let value {
-            yaml.scalar("default", Int64(value))
+            yaml.scalar("default", value)
         }
     }
 
-    private func renderUnsignedIntegerParameter(_ value: (some FixedWidthInteger & UnsignedInteger)?, format: String?, _ yaml: inout OpenApiYamlWriter) {
-        yaml.scalar("type", "integer")
-        if let format {
-            yaml.scalar("format", format)
-        }
-        yaml.scalar("minimum", 0)
-        if let value {
-            yaml.scalar("default", UInt64(value))
-        }
-    }
-
-    private func renderIntegerArrayParameter(_ values: [some FixedWidthInteger]?, format: String?, _ yaml: inout OpenApiYamlWriter) {
+    private func renderIntegerArrayParameter<Value: FixedWidthInteger>(_ values: [Value]?, _ yaml: inout OpenApiYamlWriter) {
         yaml.scalar("type", "array")
         yaml.map("items") {
-            yaml.scalar("type", "integer")
-            if let format {
-                yaml.scalar("format", format)
-            }
+            renderInteger(Value.self, &yaml)
         }
         if let values {
-            yaml.list("default", scalars: values.map { Int64($0) })
+            yaml.list("default", scalars: values)
         }
     }
 
-    private func renderUnsignedIntegerArrayParameter(_ values: [some FixedWidthInteger & UnsignedInteger]?, format: String?, _ yaml: inout OpenApiYamlWriter) {
-        yaml.scalar("type", "array")
-        yaml.map("items") {
-            yaml.scalar("type", "integer")
-            if let format {
-                yaml.scalar("format", format)
-            }
+    /// Emits the type, its format in the OpenAPI Format Registry, and its range. The bounds of 64-bit integers are left to
+    /// the format, because many JSON readers cannot represent them.
+    private func renderInteger<Value: FixedWidthInteger>(_: Value.Type, _ yaml: inout OpenApiYamlWriter) {
+        yaml.scalar("type", "integer")
+        yaml.scalar("format", "\(Value.isSigned ? "int" : "uint")\(Value.bitWidth)")
+        if Value.bitWidth < 64 {
+            yaml.scalar("minimum", Value.min)
+            yaml.scalar("maximum", Value.max)
+        } else if !Value.isSigned {
             yaml.scalar("minimum", 0)
-        }
-        if let values {
-            yaml.list("default", scalars: values.map { UInt64($0) })
         }
     }
 
@@ -930,6 +990,9 @@ public struct OpenApiYamlPackageGenerator {
                 for operation in definition.operations {
                     if let requestType = operation.request.dataType {
                         context.registerUsed(type: requestType)
+                        if operation.method == .patch {
+                            context.registerPatchBody(requestType)
+                        }
                     }
                     for responseType in operation.response.dataTypes {
                         context.registerUsed(type: responseType)
@@ -958,6 +1021,8 @@ private struct OpenApiYamlRenderContext {
     private(set) var schemaOrder: [String] = []
     /// Types declared under a name that another type already has.
     private(set) var redeclaredSchemas: [(name: String, dataType: ApiTypeSchema)] = []
+    /// The components that are the body of a `PATCH`.
+    private(set) var patchBodyNames: Set<String> = []
     /// Names that are only referenced so far, without a declaration.
     private var placeholderNames: Set<String> = []
     private var visitedTypeIDs: Set<UUID> = []
@@ -993,14 +1058,25 @@ private struct OpenApiYamlRenderContext {
                     registerPlaceholder(typeName: typeName)
                 }
             case let .genericReference(typeName, genericTypes):
-                registerPlaceholder(typeName: genericSchemaName(typeName: typeName, genericTypes: genericTypes))
-                genericTypes.forEach { registerUsed(type: $0) }
+                let name = genericSchemaName(typeName: typeName, genericTypes: genericTypes)
+                if OpenApiYamlRuntimeType(typeName: typeName, genericTypes: genericTypes) != nil {
+                    register(dataType, name: name)
+                } else {
+                    registerPlaceholder(typeName: name)
+                    genericTypes.forEach { registerUsed(type: $0) }
+                }
             case let .array(type):
                 registerUsed(type: type)
             case let .keyedByString(type, _):
                 registerUsed(type: type)
             default:
                 register(dataType)
+        }
+    }
+
+    mutating func registerPatchBody(_ dataType: ApiTypeSchema) {
+        if let name = declaredSchemaName(for: dataType) {
+            patchBodyNames.insert(name)
         }
     }
 
@@ -1021,10 +1097,48 @@ private struct OpenApiYamlRenderContext {
     }
 
     func genericSchemaName(typeName: String, genericTypes: [ApiTypeSchema]) -> String {
-        let suffix = genericTypes
-            .map { declaredSchemaName(for: $0) ?? "Value" }
-            .joined()
-        return schemaName(for: "\(typeName)\(suffix)")
+        schemaName(for: typeName + genericTypes.map(genericArgumentName).joined())
+    }
+
+    /// What a type is called in the name of a generic type's component.
+    private func genericArgumentName(for dataType: ApiTypeSchema) -> String {
+        switch dataType {
+            case .uuid: "Uuid"
+            case .string: "String"
+            case .int: "Int"
+            case .int64: "Int64"
+            case .int32: "Int32"
+            case .int16: "Int16"
+            case .int8: "Int8"
+            case .uint: "Uint"
+            case .uint64: "Uint64"
+            case .uint32: "Uint32"
+            case .uint16: "Uint16"
+            case .uint8: "Uint8"
+            case .double: "Double"
+            case .date: "DateTime"
+            case .timelessDate: "Date"
+            case .time: "Time"
+            case .url: "Url"
+            case .bool: "Bool"
+            case .binary: "Binary"
+            case let .array(type): "\(genericArgumentName(for: type))List"
+            case let .keyedByString(type, isOptional): "\(isOptional ? "Nullable" : "")\(genericArgumentName(for: type))Map"
+            case let .genericReference(typeName, genericTypes): genericSchemaName(typeName: typeName, genericTypes: genericTypes)
+            case let .object(typeName, _, _, _, _, _),
+                 let .stringEnum(typeName, _, _, _, _),
+                 let .intEnum(typeName, _, _, _),
+                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _),
+                 let .reference(typeName, _, _, _, _): schemaName(for: typeName)
+        }
+    }
+
+    /// The component of each variant of a dynamic object, in order. Other types have none.
+    func variantSchemaNames(of dataType: ApiTypeSchema) -> [String] {
+        guard case let .dynamicObject(typeName, _, _, _, variants, _, _, _, _) = dataType else {
+            return []
+        }
+        return variants.map { schemaName(for: "\(typeName)\($0.objectTypeName.capitalCased)Variant") }
     }
 
     /// The `oneOf` component that lists every message of one direction of a message channel.
@@ -1083,12 +1197,19 @@ private struct OpenApiYamlRenderContext {
                 } else {
                     registerPlaceholder(typeName: typeName)
                 }
-            case let .genericReference(typeName, genericTypes):
-                registerPlaceholder(typeName: genericSchemaName(typeName: typeName, genericTypes: genericTypes))
+            case let .genericReference(_, genericTypes):
                 genericTypes.forEach { registerUsed(type: $0) }
             default:
                 return
         }
+    }
+
+    /// The type a reference stands for, or the type itself.
+    func declaration(of dataType: ApiTypeSchema) -> ApiTypeSchema {
+        guard case let .reference(typeName, _, _, _, resolved) = dataType else {
+            return dataType
+        }
+        return resolved ?? schemas[schemaName(for: typeName)] ?? dataType
     }
 
     private func declaredSchemaName(for dataType: ApiTypeSchema) -> String? {
@@ -1254,6 +1375,26 @@ private final class OpenApiYamlWriter {
             }
         }
         return "\"\(escaped.joined())\""
+    }
+}
+
+/// A generic type of the generated runtimes that is an object in JSON.
+private enum OpenApiYamlRuntimeType {
+    case pagedResults(ApiTypeSchema)
+    case localizedData(ApiTypeSchema)
+
+    init?(typeName: String, genericTypes: [ApiTypeSchema]) {
+        guard genericTypes.count == 1 else {
+            return nil
+        }
+        switch typeName {
+            case "PagedResults":
+                self = .pagedResults(genericTypes[0])
+            case "LocalizedData":
+                self = .localizedData(genericTypes[0])
+            default:
+                return nil
+        }
     }
 }
 

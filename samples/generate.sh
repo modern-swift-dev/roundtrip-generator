@@ -33,6 +33,10 @@ generated_checksum_after=$(shasum "$script_dir/typescript-backend/src/generated/
 npm run --prefix "$script_dir/typescript-backend" build
 node "$script_dir/typescript-backend/test.mjs"
 
+# compare the backend's traffic with its OpenAPI document
+npm ci --prefix "$script_dir/openapi-tests" --ignore-scripts
+node --test "$script_dir/openapi-tests/"
+
 # the generated TypeScript client talks to the generated backend over the showcase message channel;
 # the script imports both builds, so neither package depends on the other
 node --test "$script_dir/typescript-e2e/message-channel.test.mjs"

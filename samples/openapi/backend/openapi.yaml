@@ -1,0 +1,3006 @@
+# Generated code. Do not edit. Generator: OpenApiYamlGenerator.
+openapi: 3.2.0
+info:
+  title: "BackendExample"
+  version: "1.0.0"
+paths:
+  "/bodies/drawing":
+    post:
+      operationId: "FutureBodiesDrawing"
+      summary: "Drawing"
+      tags:
+        - "Future.Bodies"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Drawing"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Drawing"
+  "/bodies/matrix":
+    post:
+      operationId: "FutureBodiesMatrix"
+      summary: "Matrix"
+      tags:
+        - "Future.Bodies"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrimitiveMatrix"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrimitiveMatrix"
+  "/bodies/names":
+    post:
+      operationId: "FutureBodiesNames"
+      summary: "Names"
+      tags:
+        - "Future.Bodies"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PagedResultsLocalizedNamedObject"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedResultsLocalizedNamedObject"
+  "/bodies/notification":
+    post:
+      operationId: "FutureBodiesNotification"
+      summary: "Notification"
+      tags:
+        - "Future.Bodies"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationEnvelope"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationEnvelope"
+  "/consent":
+    post:
+      operationId: "AdminConsentCreate"
+      summary: "Create"
+      tags:
+        - "Admin.Consent"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Consent"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdConsent"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdConsent"
+  "/consent/{consent_id}":
+    get:
+      operationId: "AdminConsentGet"
+      summary: "Get"
+      tags:
+        - "Admin.Consent"
+      security:
+        - {}
+      parameters:
+        -
+          name: "consent_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentifiedConsent"
+    patch:
+      operationId: "AdminConsentPatch"
+      summary: "Patch"
+      tags:
+        - "Admin.Consent"
+      security:
+        - {}
+      parameters:
+        -
+          name: "consent_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchedConsent"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdConsent"
+  "/profiles/{profile_id}":
+    get:
+      operationId: "FutureProfilesGetProfile"
+      summary: "GetProfile"
+      tags:
+        - "Future.Profiles"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "profile_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "fields"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+    patch:
+      operationId: "FutureProfilesPatchProfile"
+      summary: "PatchProfile"
+      tags:
+        - "Future.Profiles"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "profile_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "Idempotency-Key"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfilePatch"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProfilePatch"
+  "/profiles/{profile_id}/ledger":
+    post:
+      operationId: "FutureProfilesProcessLedger"
+      summary: "ProcessLedger"
+      tags:
+        - "Future.Profiles"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "profile_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LedgerBatch"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LedgerBatch"
+  "/profiles/{profile_id}/photo":
+    post:
+      operationId: "FutureProfilesUploadProfilePhoto"
+      summary: "UploadProfilePhoto"
+      tags:
+        - "Future.Profiles"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "profile_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+                metadata:
+                  type: "string"
+                  format: "binary"
+              required:
+                - "file"
+                - "metadata"
+      responses:
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PhotoReceipt"
+  "/receipts/raw":
+    post:
+      operationId: "FutureProfilesRawReceipts"
+      summary: "RawReceipts"
+      tags:
+        - "Future.Profiles"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          "multipart/form-data":
+            schema:
+              type: "string"
+              format: "binary"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            "multipart/form-data":
+              schema:
+                type: "string"
+                format: "binary"
+  "/showcase/events/notifications":
+    get:
+      operationId: "ShowcaseEventStreamsWatchNotifications"
+      summary: "WatchNotifications"
+      tags:
+        - "Showcase.EventStreams"
+      security:
+        - {}
+      parameters:
+        -
+          name: "channel"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "Last-Event-ID"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  -
+                    title: "notification"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "notification"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/NotificationEnvelope"
+                      id:
+                        type: "string"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "heartbeat"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "heartbeat"
+                      id:
+                        type: "string"
+                    required:
+                      - "event"
+  "/showcase/events/reports":
+    post:
+      operationId: "ShowcaseEventStreamsGenerateReport"
+      summary: "GenerateReport"
+      tags:
+        - "Showcase.EventStreams"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportRequest"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  -
+                    title: "progress"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "progress"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportProgress"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "row_ready"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "row_ready"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportRow"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "completed"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "completed"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportSummary"
+                    required:
+                      - "event"
+                      - "data"
+                  -
+                    title: "failed"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "failed"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          $ref: "#/components/schemas/ReportFailure"
+                    required:
+                      - "event"
+                      - "data"
+  "/showcase/parameters/dates/{path_day}/{path_instant}":
+    get:
+      operationId: "ShowcaseParametersEchoDates"
+      summary: "EchoDates"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        - {}
+      parameters:
+        -
+          name: "path_day"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "path_instant"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "date-time"
+        -
+          name: "query_day"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "query_instant"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+        -
+          name: "X-Day"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "X-Instant"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "date-time"
+        -
+          name: "cookie_day"
+          in: "cookie"
+          required: true
+          schema:
+            type: "string"
+            format: "date"
+        -
+          name: "cookie_instant"
+          in: "cookie"
+          required: false
+          schema:
+            type: "string"
+            format: "date-time"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DateEcho"
+  "/showcase/parameters/names":
+    post:
+      operationId: "ShowcaseParametersEchoParts"
+      summary: "EchoParts"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                service:
+                  type: "string"
+                  format: "binary"
+                security:
+                  type: "string"
+                  format: "binary"
+                eventStreams:
+                  type: "string"
+                  format: "binary"
+              required:
+                - "service"
+                - "security"
+                - "eventStreams"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  type: "string"
+  "/showcase/parameters/names/{service}":
+    get:
+      operationId: "ShowcaseParametersEchoNames"
+      summary: "EchoNames"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "service"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "values"
+          in: "query"
+          required: true
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+        -
+          name: "security"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "request"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "X-Event-Streams"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "X-Client"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "cookies"
+          in: "cookie"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "headers"
+          in: "cookie"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  -
+                    title: "names"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "names"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          type: "array"
+                          items:
+                            type: "string"
+                    required:
+                      - "event"
+                      - "data"
+  "/showcase/parameters/times/{path_time}":
+    post:
+      operationId: "ShowcaseParametersEchoTimes"
+      summary: "EchoTimes"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        - {}
+      parameters:
+        -
+          name: "path_time"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+            format: "time-local"
+        -
+          name: "query_time"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+            format: "time-local"
+        -
+          name: "X-Time"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            format: "time-local"
+        -
+          name: "cookie_time"
+          in: "cookie"
+          required: false
+          schema:
+            type: "string"
+            format: "time-local"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TimeEcho"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TimeEcho"
+  "/showcase/parameters/values/{path_numbers}":
+    get:
+      operationId: "ShowcaseParametersEchoValues"
+      summary: "EchoValues"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        - {}
+      parameters:
+        -
+          name: "path_numbers"
+          in: "path"
+          required: true
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+        -
+          name: "count"
+          in: "query"
+          required: true
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
+        -
+          name: "signed"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
+        -
+          name: "unsigned"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "uint32"
+            minimum: 0
+            maximum: 4294967295
+        -
+          name: "wide"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "uint64"
+            minimum: 0
+        -
+          name: "whole"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int64"
+        -
+          name: "flag"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+        -
+          name: "visibility"
+          in: "query"
+          required: false
+          schema:
+            $ref: "#/components/schemas/SampleVisibility"
+        -
+          name: "text"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "filter[name]"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "numbers"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+        -
+          name: "unsigned_numbers"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "uint32"
+              minimum: 0
+              maximum: 4294967295
+        -
+          name: "texts"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+        -
+          name: "defaulted"
+          in: "query"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+            default:
+              - "a"
+              - "b"
+        -
+          name: "X-Number"
+          in: "header"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
+        -
+          name: "X-Text"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "X-Numbers"
+          in: "header"
+          required: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+        -
+          name: "X-Texts"
+          in: "header"
+          required: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+        -
+          name: "cookie_number"
+          in: "cookie"
+          required: false
+          schema:
+            type: "integer"
+            format: "int32"
+            minimum: -2147483648
+            maximum: 2147483647
+        -
+          name: "cookie_numbers"
+          in: "cookie"
+          required: false
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "integer"
+              format: "int64"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValueEcho"
+  "/showcase/paths/%22%3C%3E%5B%5C%5D%5E%60%7C%7Bx%7D":
+    get:
+      operationId: "ShowcasePathsQuoted"
+      summary: "Quoted"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/%2F%3F%23%25%5C":
+    get:
+      operationId: "ShowcasePathsReserved"
+      summary: "Reserved"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/*/**":
+    get:
+      operationId: "ShowcasePathsWildcards"
+      summary: "Wildcards"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/-._~!$&'()*+,%3B=:@":
+    get:
+      operationId: "ShowcasePathsPunctuation"
+      summary: "Punctuation"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/100%25":
+    get:
+      operationId: "ShowcasePathsPercent"
+      summary: "Percent"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/CASE":
+    get:
+      operationId: "ShowcasePathsUpper"
+      summary: "Upper"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/caf%C3%A9%20au%20lait":
+    get:
+      operationId: "ShowcasePathsPlain"
+      summary: "Plain"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/caf%C3%A9%20noir":
+    get:
+      operationId: "ShowcasePathsEncoded"
+      summary: "Encoded"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/case":
+    get:
+      operationId: "ShowcasePathsLower"
+      summary: "Lower"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/files/{name}.json":
+    get:
+      operationId: "ShowcasePartialPathsFile"
+      summary: "File"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/fn(x)+%3B":
+    get:
+      operationId: "ShowcasePathsPunctuationEncoded"
+      summary: "PunctuationEncoded"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/groups/{group.id}/a%20b":
+    get:
+      operationId: "ShowcasePathsSymbols"
+      summary: "Symbols"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "group.id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/items/{id}":
+    get:
+      operationId: "ShowcasePartialPathsItem"
+      summary: "Item"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/items/{id}:cancel":
+    get:
+      operationId: "ShowcasePartialPathsItemCancel"
+      summary: "ItemCancel"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/items:batch":
+    get:
+      operationId: "ShowcasePathsBatch"
+      summary: "Batch"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/prices/$${amount}*":
+    get:
+      operationId: "ShowcasePartialPathsPrice"
+      summary: "Price"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "amount"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/ranges/{low}..{high}":
+    get:
+      operationId: "ShowcasePartialPathsRange"
+      summary: "Range"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "low"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "high"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/users/{user-id}":
+    get:
+      operationId: "ShowcasePathsHyphen"
+      summary: "Hyphen"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user-id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/rooms/{room_id}/chat":
+    get:
+      operationId: "ShowcaseWebSocketsChat"
+      summary: "Chat"
+      tags:
+        - "Showcase.WebSockets"
+      x-websocket:
+        clientMessages:
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatClientMessage"
+        serverMessages:
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerMessage"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "room_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "nickname"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "X-Client-Version"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      responses:
+        "101":
+          description: "Switching Protocols"
+  "/showcase/routes/users/{id}":
+    delete:
+      operationId: "ShowcaseRoutesDeleteUser"
+      summary: "DeleteUser"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+    get:
+      operationId: "ShowcaseRoutesGetUser"
+      summary: "GetUser"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/routes/users/{owner}/posts/{id}":
+    get:
+      operationId: "ShowcaseRoutesGetPost"
+      summary: "GetPost"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "owner"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/routes/users/{user_id}/posts":
+    get:
+      operationId: "ShowcaseRoutesListPosts"
+      summary: "ListPosts"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/uploads":
+    delete:
+      operationId: "ShowcaseTransportDeleteWithBody"
+      summary: "DeleteWithBody"
+      tags:
+        - "Showcase.Transport"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeleteReceiptRequest"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+        "202":
+          description: "Accepted"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+  "/showcase/uploads/binary":
+    post:
+      operationId: "ShowcaseTransportUploadBinary"
+      summary: "UploadBinary"
+      tags:
+        - "Showcase.Transport"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Content-MD5"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          "application/octet-stream":
+            schema:
+              type: "string"
+              format: "binary"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            "application/zip":
+              schema:
+                type: "string"
+                format: "binary"
+        "202":
+          description: "Accepted"
+          content:
+            "application/zip":
+              schema:
+                type: "string"
+                format: "binary"
+  "/showcase/uploads/file":
+    post:
+      operationId: "ShowcaseTransportUploadFile"
+      summary: "UploadFile"
+      tags:
+        - "Showcase.Transport"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          "*/*":
+            schema:
+              type: "string"
+              format: "binary"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+  "/showcase/uploads/image":
+    post:
+      operationId: "ShowcaseTransportUploadImage"
+      summary: "UploadImage"
+      tags:
+        - "Showcase.Transport"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          "image/*":
+            schema:
+              type: "string"
+              format: "binary"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+  "/showcase/uploads/multipart":
+    post:
+      operationId: "ShowcaseTransportUploadMultipart"
+      summary: "UploadMultipart"
+      tags:
+        - "Showcase.Transport"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "compress"
+          in: "query"
+          required: false
+          schema:
+            type: "boolean"
+            default: false
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                file:
+                  type: "string"
+                  format: "binary"
+                metadata:
+                  type: "string"
+                attachments:
+                  type: "array"
+                  maxItems: 2
+                  items:
+                    type: "string"
+                    format: "binary"
+              required:
+                - "file"
+                - "metadata"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadReceipt"
+  "/user":
+    post:
+      operationId: "AdminUserCreate"
+      summary: "Create"
+      tags:
+        - "Admin.User"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/User"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdUser"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdUser"
+    get:
+      operationId: "AdminUserList"
+      summary: "List"
+      tags:
+        - "Admin.User"
+      security:
+        - {}
+      parameters:
+        -
+          name: "text"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PagedResultsIdentifiedUser"
+  "/user/{user_id}":
+    delete:
+      operationId: "AdminUserDelete"
+      summary: "Delete"
+      tags:
+        - "Admin.User"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user_id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      responses:
+        "200":
+          description: "No Error"
+        "204":
+          description: "No Content"
+        "205":
+          description: "Reset Content"
+    get:
+      operationId: "AdminUserGet"
+      summary: "Get"
+      tags:
+        - "Admin.User"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user_id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentifiedUser"
+    patch:
+      operationId: "AdminUserPatch"
+      summary: "Patch"
+      tags:
+        - "Admin.User"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user_id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchedUser"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdUser"
+    put:
+      operationId: "AdminUserUpdate"
+      summary: "Update"
+      tags:
+        - "Admin.User"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user_id"
+          in: "path"
+          required: true
+          schema:
+            type: "integer"
+            format: "int64"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/User"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdUser"
+components:
+  schemas:
+    Profile:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        first_name:
+          type: "string"
+        biography:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        created_at:
+          type: "string"
+          format: "date-time"
+      required:
+        - "id"
+        - "first_name"
+        - "created_at"
+    ProfilePatch:
+      type: "object"
+      properties:
+        first_name:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        biography:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+    PhotoReceipt:
+      type: "object"
+      properties:
+        profile_id:
+          type: "string"
+          format: "uuid"
+        byte_count:
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+      required:
+        - "profile_id"
+        - "byte_count"
+    LedgerBatch:
+      type: "object"
+      properties:
+        entries:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/LedgerEntry"
+        totals:
+          type: "object"
+          additionalProperties:
+            type: "integer"
+            format: "uint64"
+            minimum: 0
+      required:
+        - "entries"
+        - "totals"
+    LedgerEntry:
+      type: "object"
+      properties:
+        entry_name:
+          type: "string"
+        amount:
+          type: "integer"
+          format: "int64"
+        captured_at:
+          type: "string"
+          format: "date-time"
+        evidence:
+          type: "string"
+          contentEncoding: "base64"
+      required:
+        - "entry_name"
+        - "amount"
+        - "captured_at"
+        - "evidence"
+    Circle:
+      type: "object"
+      properties:
+        radius:
+          type: "number"
+          format: "double"
+      required:
+        - "radius"
+    Polygon:
+      type: "object"
+      properties:
+        sides:
+          type: "integer"
+          format: "uint8"
+          minimum: 0
+          maximum: 255
+        name:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+      required:
+        - "sides"
+    Drawing:
+      oneOf:
+        -
+          $ref: "#/components/schemas/DrawingCircleVariant"
+        -
+          $ref: "#/components/schemas/DrawingPolygonVariant"
+      discriminator:
+        propertyName: "shape"
+        mapping:
+          circle: "#/components/schemas/DrawingCircleVariant"
+          polygon: "#/components/schemas/DrawingPolygonVariant"
+      x-supports-unknown-values: true
+    DrawingCircleVariant:
+      allOf:
+        -
+          $ref: "#/components/schemas/Circle"
+        -
+          type: "object"
+          properties:
+            shape:
+              type: "string"
+              const: "circle"
+            color:
+              type: "string"
+            layer:
+              type: "integer"
+              format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
+          required:
+            - "shape"
+            - "color"
+    DrawingPolygonVariant:
+      allOf:
+        -
+          $ref: "#/components/schemas/Polygon"
+        -
+          type: "object"
+          properties:
+            shape:
+              type: "string"
+              const: "polygon"
+            color:
+              type: "string"
+            layer:
+              type: "integer"
+              format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
+          required:
+            - "shape"
+            - "color"
+    PrimitiveMatrix:
+      type: "object"
+      properties:
+        uuid:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+          default: "Untitled"
+        count:
+          type: "integer"
+          format: "int64"
+          default: 1
+        large_count:
+          type: "integer"
+          format: "int64"
+          default: 1
+        medium_count:
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+          default: 1
+        small_count:
+          type: "integer"
+          format: "int16"
+          minimum: -32768
+          maximum: 32767
+          default: 1
+        tiny_count:
+          type: "integer"
+          format: "int8"
+          minimum: -128
+          maximum: 127
+          default: 1
+        unsigned_count:
+          type: "integer"
+          format: "uint64"
+          minimum: 0
+          default: 1
+        unsigned_large_count:
+          type: "integer"
+          format: "uint64"
+          minimum: 0
+          default: 1
+        unsigned_medium_count:
+          type: "integer"
+          format: "uint32"
+          minimum: 0
+          maximum: 4294967295
+          default: 1
+        unsigned_small_count:
+          type: "integer"
+          format: "uint16"
+          minimum: 0
+          maximum: 65535
+          default: 1
+        unsigned_tiny_count:
+          type: "integer"
+          format: "uint8"
+          minimum: 0
+          maximum: 255
+          default: 1
+        ratio:
+          type: "number"
+          format: "double"
+          default: 0.5
+        enabled:
+          type: "boolean"
+          default: true
+        created_at:
+          type: "string"
+          format: "date-time"
+        business_date:
+          type: "string"
+          format: "date"
+        business_time:
+          type: "string"
+          format: "time-local"
+        callback_url:
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
+        payload:
+          type: "string"
+          contentEncoding: "base64"
+        metadata:
+          type: "object"
+          additionalProperties:
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
+        aliases:
+          type: "array"
+          items:
+            type: "string"
+        steps:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+        visibility:
+          $ref: "#/components/schemas/SampleVisibility"
+          default: "public"
+        score:
+          $ref: "#/components/schemas/SampleScore"
+          default: 50
+        audit:
+          type: "object"
+          properties:
+            created_by:
+              type: "string"
+              format: "uuid"
+            created_at:
+              type: "string"
+              format: "date-time"
+            updated_at:
+              anyOf:
+                -
+                  type: "string"
+                  format: "date-time"
+                -
+                  type: "null"
+          required:
+            - "created_by"
+            - "created_at"
+        related:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/NamedObject"
+        external_window:
+          $ref: "#/components/schemas/DateInterval"
+        archived:
+          type: "boolean"
+          default: false
+      required:
+        - "uuid"
+        - "title"
+        - "count"
+        - "large_count"
+        - "medium_count"
+        - "small_count"
+        - "tiny_count"
+        - "unsigned_count"
+        - "unsigned_large_count"
+        - "unsigned_medium_count"
+        - "unsigned_small_count"
+        - "unsigned_tiny_count"
+        - "ratio"
+        - "enabled"
+        - "created_at"
+        - "business_date"
+        - "business_time"
+        - "payload"
+        - "metadata"
+        - "aliases"
+        - "steps"
+        - "visibility"
+        - "score"
+        - "audit"
+        - "related"
+        - "external_window"
+        - "archived"
+    SampleVisibility:
+      type: "string"
+      enum:
+        - "public"
+        - "internal"
+        - "private"
+      x-supports-unknown-values: true
+    SampleScore:
+      type: "integer"
+      enum:
+        - 10
+        - 50
+        - 100
+    AuditStamp:
+      type: "object"
+      properties:
+        created_by:
+          type: "string"
+          format: "uuid"
+        created_at:
+          type: "string"
+          format: "date-time"
+        updated_at:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+      required:
+        - "created_by"
+        - "created_at"
+    NamedObject:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        name:
+          type: "string"
+      required:
+        - "id"
+        - "name"
+    DateInterval:
+      type: "object"
+    LocalizedNamedObject:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        name:
+          $ref: "#/components/schemas/LocalizedDataString"
+      required:
+        - "id"
+        - "name"
+    LocalizedDataString:
+      type: "object"
+      properties:
+        values:
+          type: "object"
+          additionalProperties:
+            type: "string"
+      required:
+        - "values"
+    NotificationEnvelope:
+      oneOf:
+        -
+          $ref: "#/components/schemas/NotificationEnvelopeEmailVariant"
+        -
+          $ref: "#/components/schemas/NotificationEnvelopePushVariant"
+      discriminator:
+        propertyName: "channel"
+        mapping:
+          email: "#/components/schemas/NotificationEnvelopeEmailVariant"
+          push: "#/components/schemas/NotificationEnvelopePushVariant"
+      x-supports-unknown-values: true
+    NotificationEnvelopeEmailVariant:
+      type: "object"
+      properties:
+        channel:
+          type: "string"
+          const: "email"
+        payload:
+          $ref: "#/components/schemas/EmailNotification"
+        visibility:
+          $ref: "#/components/schemas/SampleVisibility"
+          default: "public"
+        sent_at:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+      required:
+        - "channel"
+        - "payload"
+        - "visibility"
+    NotificationEnvelopePushVariant:
+      type: "object"
+      properties:
+        channel:
+          type: "string"
+          const: "push"
+        payload:
+          $ref: "#/components/schemas/PushNotification"
+        visibility:
+          $ref: "#/components/schemas/SampleVisibility"
+          default: "public"
+        sent_at:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+      required:
+        - "channel"
+        - "payload"
+        - "visibility"
+    EmailNotification:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        subject:
+          type: "string"
+        body:
+          type: "string"
+        recipients:
+          type: "array"
+          items:
+            type: "string"
+      required:
+        - "id"
+        - "subject"
+        - "body"
+        - "recipients"
+    PushNotification:
+      type: "object"
+      properties:
+        id:
+          type: "string"
+          format: "uuid"
+        title:
+          type: "string"
+        body:
+          type: "string"
+        custom_data:
+          type: "object"
+          additionalProperties:
+            anyOf:
+              -
+                type: "string"
+              -
+                type: "null"
+      required:
+        - "id"
+        - "title"
+        - "body"
+        - "custom_data"
+    PagedResultsLocalizedNamedObject:
+      type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/LocalizedNamedObject"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
+    ReportRequest:
+      type: "object"
+      properties:
+        query:
+          type: "string"
+        row_limit:
+          anyOf:
+            -
+              type: "integer"
+              format: "int64"
+            -
+              type: "null"
+      required:
+        - "query"
+    ReportProgress:
+      type: "object"
+      properties:
+        percent:
+          type: "number"
+          format: "double"
+      required:
+        - "percent"
+    ReportRow:
+      type: "object"
+      properties:
+        index:
+          type: "integer"
+          format: "int64"
+        value:
+          type: "string"
+      required:
+        - "index"
+        - "value"
+    ReportSummary:
+      type: "object"
+      properties:
+        row_count:
+          type: "integer"
+          format: "int64"
+        completed_at:
+          type: "string"
+          format: "date-time"
+      required:
+        - "row_count"
+        - "completed_at"
+    ReportFailure:
+      type: "object"
+      properties:
+        code:
+          type: "string"
+        message:
+          type: "string"
+      required:
+        - "code"
+        - "message"
+    ChatDraft:
+      type: "object"
+      properties:
+        request_id:
+          type: "string"
+        text:
+          type: "string"
+      required:
+        - "request_id"
+        - "text"
+    ChatReceipt:
+      type: "object"
+      properties:
+        request_id:
+          type: "string"
+        message_id:
+          type: "string"
+      required:
+        - "request_id"
+        - "message_id"
+    ChatRejection:
+      type: "object"
+      properties:
+        request_id:
+          type: "string"
+        reason:
+          type: "string"
+      required:
+        - "request_id"
+        - "reason"
+    ChatMessage:
+      type: "object"
+      properties:
+        message_id:
+          type: "string"
+        author:
+          type: "string"
+        text:
+          type: "string"
+        sent_at:
+          type: "string"
+          format: "date-time"
+      required:
+        - "message_id"
+        - "author"
+        - "text"
+        - "sent_at"
+    ChatMember:
+      type: "object"
+      properties:
+        nickname:
+          type: "string"
+      required:
+        - "nickname"
+    DateEcho:
+      type: "object"
+      properties:
+        dates:
+          type: "array"
+          items:
+            type: "string"
+            format: "date-time"
+      required:
+        - "dates"
+    ValueEcho:
+      type: "object"
+      properties:
+        path_numbers:
+          type: "array"
+          items:
+            type: "integer"
+            format: "int64"
+        count:
+          type: "integer"
+          format: "int32"
+          minimum: -2147483648
+          maximum: 2147483647
+        signed:
+          anyOf:
+            -
+              type: "integer"
+              format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
+            -
+              type: "null"
+        unsigned:
+          anyOf:
+            -
+              type: "integer"
+              format: "uint32"
+              minimum: 0
+              maximum: 4294967295
+            -
+              type: "null"
+        wide:
+          anyOf:
+            -
+              type: "integer"
+              format: "uint64"
+              minimum: 0
+            -
+              type: "null"
+        whole:
+          anyOf:
+            -
+              type: "integer"
+              format: "int64"
+            -
+              type: "null"
+        flag:
+          anyOf:
+            -
+              type: "boolean"
+            -
+              type: "null"
+          default: false
+        visibility:
+          anyOf:
+            -
+              $ref: "#/components/schemas/SampleVisibility"
+            -
+              type: "null"
+          default: "public"
+        text:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        filter_name:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+            -
+              type: "null"
+        unsigned_numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "uint32"
+                minimum: 0
+                maximum: 4294967295
+            -
+              type: "null"
+        texts:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "string"
+            -
+              type: "null"
+        defaulted:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "string"
+            -
+              type: "null"
+        header_number:
+          anyOf:
+            -
+              type: "integer"
+              format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
+            -
+              type: "null"
+        header_text:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        header_numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+            -
+              type: "null"
+        header_texts:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "string"
+            -
+              type: "null"
+        cookie_number:
+          anyOf:
+            -
+              type: "integer"
+              format: "int32"
+              minimum: -2147483648
+              maximum: 2147483647
+            -
+              type: "null"
+        cookie_numbers:
+          anyOf:
+            -
+              type: "array"
+              items:
+                type: "integer"
+                format: "int64"
+            -
+              type: "null"
+      required:
+        - "path_numbers"
+        - "count"
+    TimeEcho:
+      type: "object"
+      properties:
+        days:
+          type: "array"
+          items:
+            type: "string"
+            format: "date"
+        times:
+          type: "array"
+          items:
+            type: "string"
+            format: "time-local"
+      required:
+        - "days"
+        - "times"
+    RouteEcho:
+      type: "object"
+      properties:
+        operation:
+          type: "string"
+        values:
+          type: "array"
+          items:
+            type: "string"
+      required:
+        - "operation"
+        - "values"
+    UploadReceipt:
+      type: "object"
+      properties:
+        upload_id:
+          type: "string"
+          format: "uuid"
+        bytes:
+          type: "integer"
+          format: "int64"
+        state:
+          type: "string"
+          enum:
+            - "queued"
+            - "stored"
+            - "scanned"
+          default: "queued"
+      required:
+        - "upload_id"
+        - "bytes"
+        - "state"
+    UploadState:
+      type: "string"
+      enum:
+        - "queued"
+        - "stored"
+        - "scanned"
+    DeleteReceiptRequest:
+      type: "object"
+      properties:
+        upload_ids:
+          type: "array"
+          items:
+            type: "string"
+            format: "uuid"
+        reason:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+      required:
+        - "upload_ids"
+    User:
+      type: "object"
+      properties:
+        first_name:
+          type: "string"
+        last_name:
+          type: "string"
+        username:
+          type: "string"
+        email:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        phone:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        hire_date:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        birth_date:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        picture:
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
+      required:
+        - "first_name"
+        - "last_name"
+        - "username"
+    IdentifiedUser:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+        first_name:
+          type: "string"
+        last_name:
+          type: "string"
+        username:
+          type: "string"
+        email:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        phone:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        hire_date:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        birth_date:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        picture:
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
+        creation_date:
+          type: "string"
+          format: "date-time"
+        last_update_date:
+          type: "string"
+          format: "date-time"
+      required:
+        - "id"
+        - "first_name"
+        - "last_name"
+        - "username"
+        - "creation_date"
+        - "last_update_date"
+    IdUser:
+      type: "object"
+      properties:
+        id:
+          type: "integer"
+          format: "int64"
+      required:
+        - "id"
+    PatchedUser:
+      type: "object"
+      properties:
+        first_name:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        last_name:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        username:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        email:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        phone:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        hire_date:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        birth_date:
+          anyOf:
+            -
+              type: "string"
+              format: "date-time"
+            -
+              type: "null"
+        picture:
+          anyOf:
+            -
+              type: "string"
+              format: "uri"
+            -
+              type: "null"
+    PagedResultsIdentifiedUser:
+      type: "object"
+      properties:
+        results:
+          type: "array"
+          items:
+            $ref: "#/components/schemas/IdentifiedUser"
+        next:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        count:
+          anyOf:
+            -
+              type: "integer"
+              minimum: 0
+            -
+              type: "null"
+      required:
+        - "results"
+    Consent:
+      type: "object"
+      properties:
+        email:
+          type: "string"
+        accepted:
+          type: "boolean"
+          enum:
+            - true
+          default: true
+        nickname:
+          type: "string"
+        comment:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+      required:
+        - "email"
+        - "accepted"
+    IdentifiedConsent:
+      type: "object"
+      properties:
+        consent_key:
+          type: "string"
+        email:
+          type: "string"
+        accepted:
+          type: "boolean"
+          enum:
+            - true
+          default: true
+        nickname:
+          type: "string"
+        comment:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+      required:
+        - "consent_key"
+        - "email"
+        - "accepted"
+    IdConsent:
+      type: "object"
+      properties:
+        consent_key:
+          type: "string"
+      required:
+        - "consent_key"
+    PatchedConsent:
+      type: "object"
+      properties:
+        email:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        accepted:
+          type: "boolean"
+          enum:
+            - true
+        nickname:
+          type: "string"
+        comment:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+    ShowcaseWebSocketsChatClientMessage:
+      oneOf:
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatClientSayMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatClientTypingMessage"
+      discriminator:
+        propertyName: "type"
+        mapping:
+          say: "#/components/schemas/ShowcaseWebSocketsChatClientSayMessage"
+          typing: "#/components/schemas/ShowcaseWebSocketsChatClientTypingMessage"
+    ShowcaseWebSocketsChatClientSayMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "say"
+        data:
+          $ref: "#/components/schemas/ChatDraft"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatClientTypingMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "typing"
+      required:
+        - "type"
+    ShowcaseWebSocketsChatServerMessage:
+      oneOf:
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerAcceptedMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerRejectedMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerMessageMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerMemberTypingMessage"
+        -
+          $ref: "#/components/schemas/ShowcaseWebSocketsChatServerRoomClosingMessage"
+      discriminator:
+        propertyName: "type"
+        mapping:
+          accepted: "#/components/schemas/ShowcaseWebSocketsChatServerAcceptedMessage"
+          rejected: "#/components/schemas/ShowcaseWebSocketsChatServerRejectedMessage"
+          message: "#/components/schemas/ShowcaseWebSocketsChatServerMessageMessage"
+          member_typing: "#/components/schemas/ShowcaseWebSocketsChatServerMemberTypingMessage"
+          room_closing: "#/components/schemas/ShowcaseWebSocketsChatServerRoomClosingMessage"
+    ShowcaseWebSocketsChatServerAcceptedMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "accepted"
+        data:
+          $ref: "#/components/schemas/ChatReceipt"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerRejectedMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "rejected"
+        data:
+          $ref: "#/components/schemas/ChatRejection"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerMessageMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "message"
+        data:
+          $ref: "#/components/schemas/ChatMessage"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerMemberTypingMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "member_typing"
+        data:
+          $ref: "#/components/schemas/ChatMember"
+      required:
+        - "type"
+        - "data"
+    ShowcaseWebSocketsChatServerRoomClosingMessage:
+      type: "object"
+      properties:
+        type:
+          type: "string"
+          const: "room_closing"
+      required:
+        - "type"
+  securitySchemes:
+    apiKey:
+      type: "apiKey"
+      in: "header"
+      name: "Authorization"

@@ -139,10 +139,10 @@ import Testing
         let yaml = try yaml(references: [resource.patchableDatatype])
 
         #expect(yaml.contains("nickname:\n          type: \"string\"\n        accepted:"))
-        #expect(yaml.contains("accepted:\n          type: \"boolean\"\n          default: true\n          enum:\n            - true\n        declined:"))
+        #expect(yaml.contains("accepted:\n          type: \"boolean\"\n          enum:\n            - true\n        declined:"))
         #expect(yaml
             .contains(
-                "declined:\n          anyOf:\n            -\n              type: \"boolean\"\n              default: false\n              enum:\n                - false\n            -\n              type: \"null\""
+                "declined:\n          anyOf:\n            -\n              type: \"boolean\"\n              enum:\n                - false\n            -\n              type: \"null\""
             ))
     }
 
@@ -152,6 +152,159 @@ import Testing
         let yaml = try yaml(references: [.object(typeName: "Counter", properties: [.init(rawName: "count", propertyName: "count", dataType: dataType)])])
 
         #expect(yaml.contains("default: 5\n"))
+    }
+
+    @Test(arguments: [
+        (ApiTypeSchema.int8(), "int8", ["minimum: -128", "maximum: 127"]),
+        (.int16(), "int16", ["minimum: -32768", "maximum: 32767"]),
+        (.int32(), "int32", ["minimum: -2147483648", "maximum: 2147483647"]),
+        (.int64(), "int64", []),
+        (.int(), "int64", []),
+        (.uint8(), "uint8", ["minimum: 0", "maximum: 255"]),
+        (.uint16(), "uint16", ["minimum: 0", "maximum: 65535"]),
+        (.uint32(), "uint32", ["minimum: 0", "maximum: 4294967295"]),
+        (.uint64(), "uint64", ["minimum: 0"]),
+        (.uint(), "uint64", ["minimum: 0"])
+    ]) func `integers have their format and range`(dataType: ApiTypeSchema, format: String, range: [String]) throws {
+        let yaml = try yaml(references: [.object(typeName: "Counter", properties: [.init(rawName: "count", propertyName: "count", dataType: dataType)])])
+
+        let lines = ["count:", "  type: \"integer\"", "  format: \"\(format)\""] + range.map { "  \($0)" }
+        #expect(yaml.contains(lines.joined(separator: "\n        ") + "\n      required:"))
+    }
+
+    @Test func `the default of an enum is the value in JSON, on the property`() throws {
+        let mode = ApiTypeSchema.stringEnum(typeName: "Mode", values: [(name: "fast", rawName: "FAST_MODE")], initialValue: "fast")
+        let yaml = try yaml(references: [mode, .object(typeName: "Job", properties: [.ref("mode", of: mode)])])
+
+        #expect(yaml.components(separatedBy: "default:").count == 2)
+        #expect(yaml.contains("mode:\n          $ref: \"#/components/schemas/Mode\"\n          default: \"FAST_MODE\""))
+    }
+
+    @Test func `patch bodies have no defaults`() throws {
+        let mode = ApiTypeSchema.stringEnum(typeName: "Mode", values: [(name: "fast", rawName: "fast")], initialValue: "fast")
+        let patch = ApiTypeSchema.object(typeName: "JobPatch", properties: [
+            .init(rawName: "retries", propertyName: "retries", dataType: ApiTypeSchema.int(3).asPatchable),
+            .init(rawName: "mode", propertyName: "mode", dataType: mode.asRef.asPatchable),
+            .bool("enabled").omittable
+        ])
+        let yaml = try OpenApiYamlPackageGenerator(package: package(operations: [
+            .patch(name: "patch", path: .relative("/jobs"), security: .unsecured, request: patch.asRef),
+            .patch(name: "patchInline", path: .relative("/inline"), security: .unsecured, request: .object(typeName: "InlinePatch", properties: [.bool("enabled").omittable]))
+        ])).generatedFile().contents
+
+        #expect(yaml.contains("JobPatch:"))
+        #expect(!yaml.contains("default:"))
+    }
+
+    @Test func `pages and localized values document their contents`() throws {
+        let user = ApiTypeSchema.object(typeName: "User", properties: [.string("name")])
+        func generic(_ typeName: String, _ type: ApiTypeSchema) -> ApiTypeSchema {
+            .genericReference(typeName: typeName, genericTypes: [type])
+        }
+        let yaml = try OpenApiYamlPackageGenerator(package: package(operations: [
+            .get(name: "users", path: .relative("/users"), response: generic("PagedResults", user.asRef)),
+            .get(name: "names", path: .relative("/names"), response: generic("PagedResults", .string())),
+            .get(name: "counts", path: .relative("/counts"), response: generic("PagedResults", .int())),
+            .get(name: "title", path: .relative("/title"), response: generic("LocalizedData", .array(user.asRef)))
+        ])).generatedFile().contents
+
+        #expect(yaml.contains("""
+            PagedResultsUser:
+              type: "object"
+              properties:
+                results:
+                  type: "array"
+                  items:
+                    $ref: "#/components/schemas/User"
+                next:
+                  anyOf:
+                    -
+                      type: "string"
+                    -
+                      type: "null"
+                count:
+                  anyOf:
+                    -
+                      type: "integer"
+                      minimum: 0
+                    -
+                      type: "null"
+              required:
+                - "results"
+        """))
+        #expect(yaml.contains("    PagedResultsString:\n"))
+        #expect(yaml.contains("    PagedResultsInt:\n"))
+        #expect(yaml.contains("""
+            LocalizedDataUserList:
+              type: "object"
+              properties:
+                values:
+                  type: "object"
+                  additionalProperties:
+                    type: "array"
+                    items:
+                      $ref: "#/components/schemas/User"
+              required:
+                - "values"
+        """))
+    }
+
+    @Test func `each variant of a dynamic object is a component`() throws {
+        let circle = ApiTypeSchema.object(typeName: "Circle", properties: [.double("radius")])
+        func shape(_ typeName: String, data: String) -> ApiTypeSchema {
+            .dynamicObject(
+                typeName: typeName,
+                objectTypePropertyName: "kind",
+                objectDataPropertyName: data,
+                objectTypes: [(objectTypeName: "round", objectTypeRawName: "ROUND", objectType: circle.asRef)],
+                extraProperties: [.string("color")],
+            )
+        }
+        let yaml = try yaml(references: [shape("Shape", data: "size"), shape("MergedShape", data: "__self__")])
+
+        #expect(yaml.contains("""
+            Shape:
+              oneOf:
+                -
+                  $ref: "#/components/schemas/ShapeRoundVariant"
+              discriminator:
+                propertyName: "kind"
+                mapping:
+                  ROUND: "#/components/schemas/ShapeRoundVariant"
+              x-supports-unknown-values: true
+            ShapeRoundVariant:
+              type: "object"
+              properties:
+                kind:
+                  type: "string"
+                  const: "ROUND"
+                size:
+                  $ref: "#/components/schemas/Circle"
+                color:
+                  type: "string"
+              required:
+                - "kind"
+                - "size"
+                - "color"
+        """))
+        #expect(yaml.contains("""
+            MergedShapeRoundVariant:
+              allOf:
+                -
+                  $ref: "#/components/schemas/Circle"
+                -
+                  type: "object"
+                  properties:
+                    kind:
+                      type: "string"
+                      const: "ROUND"
+                    color:
+                      type: "string"
+                  required:
+                    - "kind"
+                    - "color"
+        """))
+        #expect(!yaml.contains("__self__"))
     }
 
     @Test func `binary model fields are base64 strings`() throws {
@@ -169,9 +322,9 @@ import Testing
             extraProperties: [.string("note").optional, .string("secret").unpublished, .string("id")],
         )])
 
-        #expect(yaml.contains("note:\n              anyOf:"))
+        #expect(yaml.contains("note:\n          anyOf:"))
         #expect(!yaml.contains("secret"))
-        #expect(yaml.contains("- \"data\"\n            - \"id\""))
+        #expect(yaml.contains("- \"data\"\n        - \"id\""))
     }
 
     @Test func `strings escape line breaks and control characters`() throws {

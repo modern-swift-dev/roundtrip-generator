@@ -89,9 +89,11 @@ To regenerate and exercise only the Express/Zod backend compatibility sample:
 npm ci --prefix samples/typescript-backend --ignore-scripts
 npm run --prefix samples/typescript-backend build
 node samples/typescript-backend/test.mjs
+npm ci --prefix samples/openapi-tests --ignore-scripts
+node --test samples/openapi-tests/
 ```
 
-The [TypeScript backend compatibility matrix](docs/api-generation.md#compatibility-matrix) lists the public compile and HTTP fixture for every applicable shared mapping capability and the approved URL exclusion.
+The last test compares the sample's traffic with its OpenAPI document. The [TypeScript backend compatibility matrix](docs/api-generation.md#compatibility-matrix) lists the public compile and HTTP fixture for every applicable shared mapping capability and the approved URL exclusion.
 
 ## Validation
 

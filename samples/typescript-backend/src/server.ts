@@ -4,7 +4,7 @@ import { createApp as createGeneratedApp } from "./app.js";
 import { setTimeout as sleep } from "node:timers/promises";
 import { generatedResponse, GeneratedValidationError } from "./generated/runtime.js";
 import type { GeneratedBodyLimits, GeneratedMessageChannelOptions, StreamMessage } from "./generated/runtime.js";
-import type { PatchedUser } from "./generated/models.js";
+import type { LocalizedNamedObject, PagedResults, PatchedUser, PrimitiveMatrix } from "./generated/models.js";
 import type {
     GeneratedHandlers,
     ShowcaseEventStreamsWatchNotificationsEvent,
@@ -84,7 +84,10 @@ const ledgerOutput = z.object({
 
 export const bindings = {
     futureProfilesGetProfile: { input: profileInput, output: profileOutput },
-    futureProfilesProcessLedger: { input: ledgerInput, output: ledgerOutput }
+    futureProfilesProcessLedger: { input: ledgerInput, output: ledgerOutput },
+    // The contract leaves parts of these bodies to the application, which accepts them as they are.
+    futureBodiesMatrix: { input: z.custom<PrimitiveMatrix>(), output: z.custom<PrimitiveMatrix>() },
+    futureBodiesNames: { input: z.custom<PagedResults<LocalizedNamedObject>>(), output: z.custom<PagedResults<LocalizedNamedObject>>() }
 };
 
 const requestOrder = new WeakMap<Request, string[]>();
@@ -316,6 +319,10 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
             yield { type: "completed" as const, data: { rowCount: rowLimit, completedAt: new Date("2026-09-21T12:34:56Z") } };
         })();
     },
+    futureBodiesDrawing: async (input) => input,
+    futureBodiesMatrix: async (input) => input,
+    futureBodiesNotification: async (input) => input,
+    futureBodiesNames: async (input) => input,
     adminUserPatch: async (input) => {
         userPatchProbe.body = input.body;
         return { id: input.userId };

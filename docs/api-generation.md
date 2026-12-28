@@ -1583,6 +1583,13 @@ Every declared type is one component named after it, whichever module declares i
 
 OpenAPI does not allow two paths that only name their placeholders differently. Operations such as `GET /users/{id}` and `DELETE /users/{user_id}` are therefore documented under one path, with the placeholder names of the operation declared first.
 
+Schemas describe the JSON that the generated servers send and accept:
+
+- `PagedResults` is an object with `results`, `next` and `count`, and `LocalizedData` one with `values`. Each use is a component named after its content, such as `PagedResultsUser` or `LocalizedDataString`.
+- Integers have their format, such as `uint32`, and those below 64 bits their `minimum` and `maximum`.
+- An initial value is the `default` of the property that has it. That of an enum is the value in JSON, not the case name. The body of a `PATCH` has no defaults, because a field left out stays as it is.
+- Each variant of a dynamic object is a component of its own, named after the object, the variant and `Variant`, such as `NotificationEnvelopeEmailVariant`. The object is a `oneOf` over them, with a `discriminator` that maps each value to its variant. A variant merged into its object with `objectDataPropertyName: "__self__"` is an `allOf` of its payload and the object's own properties.
+
 ### Internal operations and modules
 
 Append `.internal()` to an operation, or to an `ApiModule` to mark every operation in it, to keep it out of the OpenAPI document. Use it for operations your own apps call with no compatibility guarantee, or for test-only probes. Every server and client target still generates internal operations. The OpenAPI document leaves them out of `paths`, and leaves out of `components` the schemas only internal operations use and every schema an internal module declares. A schema that a public operation also uses stays. `.internal()` and `.backendOnly()` are independent: an operation marked with both is served, left out of clients, and left out of the document.
@@ -1643,12 +1650,23 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/parameter-cases.json`: requests and the [parameter values](#parameter-values-on-the-wire) read from them (not generated). The tests of the Vapor, Spring Boot and Express samples all run it.
 - `samples/path-cases.json`: the request of each operation with special characters in its [path](#text-in-relative-paths) (not generated). The tests of every sample server and client run it.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
+- `samples/openapi/backend`: the OpenAPI YAML of the Express backend sample.
+- `samples/openapi-tests`: a hand-written test that sends requests to the Express backend sample and validates its traffic against `samples/openapi/backend` (not generated).
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP and WebSocket tests of the Vapor sample's event streams and message channels (not generated).
 
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### OpenAPI documents describe what the servers send
+
+These parts of the [OpenAPI document](#openapi-documentation-integration) change, so code generated from it changes too. The servers and their JSON do not.
+
+- `PagedResults` and `LocalizedData` have their properties. Their components were empty objects. A component whose content is not a model is named after it: `LocalizedData` of strings is `LocalizedDataString` instead of `LocalizedDataValue`.
+- Unsigned integers have the formats `uint32` and `uint64` instead of `int32` and `int64`, and integers below 64 bits have a range.
+- Defaults are on properties instead of on enum components, use the enum's value in JSON, and are gone from the bodies of `PATCH`.
+- Each variant of a dynamic object is a component whose name ends in `Variant`. A model or another variant with the same name is refused; rename one of them.
 
 ### Patch models only exist with a patch operation
 

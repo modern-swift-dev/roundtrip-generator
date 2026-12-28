@@ -176,6 +176,32 @@ extension ApiPackage {
             responseType: .binary(mimeType: "multipart/form-data"),
             acceptableStatuses: [200],
         )
+        // The OpenAPI test compares what the document and the server say about these bodies.
+        let circle = ApiTypeSchema.object(typeName: "Circle", properties: [.double("radius")])
+        let polygon = ApiTypeSchema.object(typeName: "Polygon", properties: [.uint8("sides"), .string("name").optional])
+        let drawing = ApiTypeSchema.dynamicObject(
+            typeName: "Drawing",
+            objectTypePropertyName: "shape",
+            objectDataPropertyName: "__self__",
+            objectTypes: [
+                (objectTypeName: "Circle", objectTypeRawName: "circle", objectType: circle.asRef),
+                (objectTypeName: "Polygon", objectTypeRawName: "polygon", objectType: polygon.asRef)
+            ],
+            extraProperties: [.string("color"), .int32("layer").omittable],
+        )
+        func echo(_ name: String, _ type: ApiTypeSchema) -> ApiOperation {
+            .post(name: name, path: .relative("/bodies/\(name)"), security: .unsecured, request: type, response: type, acceptableStatuses: [200])
+        }
+        let bodies = ApiService(
+            name: "Bodies",
+            operations: [
+                echo("drawing", drawing.asRef),
+                echo("matrix", .predefined.primitiveMatrix.asRef),
+                echo("notification", .predefined.notificationEnvelope.asRef),
+                echo("names", .genericReference(typeName: "PagedResults", genericTypes: [.predefined.localizedNamedObject.asRef]))
+            ],
+            references: [circle, polygon, drawing, .predefined.primitiveMatrix, .predefined.sampleScore, .predefined.auditStamp, .predefined.namedObject, .predefined.localizedNamedObject],
+        )
         return ApiPackage(
             name: "BackendExample",
             targetDirUrl: currentDir.appendingPathComponent("typescript-backend"),
@@ -185,7 +211,8 @@ extension ApiPackage {
                         name: "Profiles",
                         operations: [getProfile, patchProfile, uploadPhoto, processLedger, rawReceipts],
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
-                    )
+                    ),
+                    bodies
                 ]),
                 ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport]),
                 // The client sample patches a user of this backend.
@@ -202,6 +229,12 @@ extension ApiPackage {
     static let globalOpenApiV2 = globalV2.output(
         to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("openapi/v2"),
+    )
+
+    /// The document of the TypeScript backend, which `samples/openapi-tests` compares with its traffic.
+    static let globalOpenApiBackend = globalBackend.output(
+        to: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("openapi/backend"),
     )
 
     static let globalVapor: ApiPackage = {

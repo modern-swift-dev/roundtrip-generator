@@ -25,6 +25,7 @@ func main() {
                 package: .globalBackend,
                 options: .standaloneProject(packageName: "backend-example"),
             ).write()
+            try OpenApiYamlPackageGenerator(package: .globalOpenApiBackend).write()
             print("Success!")
             return
         }
@@ -62,6 +63,7 @@ func main() {
         ).write()
         try OpenApiYamlPackageGenerator(package: .globalOpenApiV1).write()
         try OpenApiYamlPackageGenerator(package: .globalOpenApiV2).write()
+        try OpenApiYamlPackageGenerator(package: .globalOpenApiBackend).write()
         try SwiftVaporApiPackageGenerator(
             package: .globalVapor,
             options: SwiftVaporGeneratorOptions(),

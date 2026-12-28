@@ -228,6 +228,558 @@ export function encodeUnvalidated_LedgerEntry(value: LedgerEntry): Record<string
     };
 }
 
+export interface Circle {
+    radius: number;
+}
+
+export const CircleWireSchema = lazySchema(() => z.object({
+    "radius": z.union([z.number(), z.bigint()]).transform((value) => parseDouble(value)),
+}));
+
+export function decodeCircle(value: unknown): Circle {
+    return decodeValidated_Circle(CircleWireSchema().parse(value));
+}
+
+/** Decodes a value that `CircleWireSchema` has already parsed. */
+export function decodeValidated_Circle(value: unknown): Circle {
+    const object = value as Record<string, unknown>;
+    return {
+        radius: object["radius"] as number,
+    };
+}
+
+export function encodeCircle(value: Circle): unknown {
+    return CircleWireSchema().parse(encodeUnvalidated_Circle(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `CircleWireSchema`. */
+export function encodeUnvalidated_Circle(value: Circle): Record<string, unknown> {
+    return {
+        "radius": value.radius,
+    };
+}
+
+export interface Polygon {
+    sides: number;
+    name?: string | null;
+}
+
+export const PolygonWireSchema = lazySchema(() => z.object({
+    "sides": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, 0n, 255n)),
+    "name": z.string().nullable().optional(),
+}));
+
+export function decodePolygon(value: unknown): Polygon {
+    return decodeValidated_Polygon(PolygonWireSchema().parse(value));
+}
+
+/** Decodes a value that `PolygonWireSchema` has already parsed. */
+export function decodeValidated_Polygon(value: unknown): Polygon {
+    const object = value as Record<string, unknown>;
+    return {
+        sides: object["sides"] as number,
+        name: (object["name"] == null ? object["name"] : object["name"] as string),
+    };
+}
+
+export function encodePolygon(value: Polygon): unknown {
+    return PolygonWireSchema().parse(encodeUnvalidated_Polygon(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `PolygonWireSchema`. */
+export function encodeUnvalidated_Polygon(value: Polygon): Record<string, unknown> {
+    return {
+        "sides": value.sides,
+        "name": (value.name == null ? value.name : value.name),
+    };
+}
+
+export type Drawing =
+    | { objectType: "circle"; payload: Circle;
+color: string;
+layer?: number; }
+    | { objectType: "polygon"; payload: Polygon;
+color: string;
+layer?: number; };
+
+export const DrawingWireSchema = lazySchema(() => z.discriminatedUnion("shape", [
+    z.object({
+        "shape": z.literal("circle"),
+        "color": z.string(),
+        "layer": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)).optional(),
+    }).passthrough(),
+    z.object({
+        "shape": z.literal("polygon"),
+        "color": z.string(),
+        "layer": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)).optional(),
+    }).passthrough()
+]));
+
+export function decodeDrawing(value: unknown): Drawing {
+    const object = DrawingWireSchema().parse(value) as Record<string, unknown>;
+    const objectType = object["shape"];
+    switch (objectType) {
+    case "circle":
+        return {
+            objectType: "circle",
+            payload: decodeCircle(value),
+            color: object["color"] as string,
+            layer: (object["layer"] === undefined ? undefined : object["layer"] as number),
+        };
+    case "polygon":
+        return {
+            objectType: "polygon",
+            payload: decodePolygon(value),
+            color: object["color"] as string,
+            layer: (object["layer"] === undefined ? undefined : object["layer"] as number),
+        };
+        default:
+            throw new Error(`Unknown Drawing discriminator: ${String(objectType)}`);
+    }
+}
+
+export function encodeDrawing(value: Drawing): unknown {
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "circle":
+        output["shape"] = value.objectType;
+        output["color"] = value.color;
+        if (value.layer !== undefined) { output["layer"] = value.layer; }
+        Object.assign(output, CircleWireSchema().parse(encodeUnvalidated_Circle(value.payload)));
+        return DrawingWireSchema().parse(output);
+    case "polygon":
+        output["shape"] = value.objectType;
+        output["color"] = value.color;
+        if (value.layer !== undefined) { output["layer"] = value.layer; }
+        Object.assign(output, PolygonWireSchema().parse(encodeUnvalidated_Polygon(value.payload)));
+        return DrawingWireSchema().parse(output);
+    }
+}
+
+export interface PrimitiveMatrix {
+    uuid: string;
+    title: string;
+    count: bigint;
+    largeCount: bigint;
+    mediumCount: number;
+    smallCount: number;
+    tinyCount: number;
+    unsignedCount: bigint;
+    unsignedLargeCount: bigint;
+    unsignedMediumCount: number;
+    unsignedSmallCount: number;
+    unsignedTinyCount: number;
+    ratio: number;
+    enabled: boolean;
+    createdAt: Date;
+    businessDate: string;
+    businessTime: string;
+    callbackUrl?: URL | null;
+    payload: Uint8Array;
+    metadata: Record<string, string | null>;
+    aliases: string[];
+    steps: bigint[];
+    visibility: SampleVisibility;
+    score: SampleScore;
+    audit: AuditStamp;
+    related: NamedObject[];
+    externalWindow: unknown;
+    archived: boolean;
+}
+
+export const PrimitiveMatrixWireSchema = lazySchema(() => z.object({
+    "uuid": z.string().refine((value) => isValidUUID(value)),
+    "title": z.string(),
+    "count": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
+    "large_count": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
+    "medium_count": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)),
+    "small_count": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -32768n, 32767n)),
+    "tiny_count": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -128n, 127n)),
+    "unsigned_count": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, 0n, 18446744073709551615n)),
+    "unsigned_large_count": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, 0n, 18446744073709551615n)),
+    "unsigned_medium_count": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, 0n, 4294967295n)),
+    "unsigned_small_count": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, 0n, 65535n)),
+    "unsigned_tiny_count": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, 0n, 255n)),
+    "ratio": z.union([z.number(), z.bigint()]).transform((value) => parseDouble(value)),
+    "enabled": z.boolean(),
+    "created_at": z.string().refine((value) => isValidISODate(value)),
+    "business_date": z.string().refine((value) => isValidCalendarDate(value)),
+    "business_time": z.string().refine((value) => isValidLocalTime(value)),
+    "callback_url": z.string().refine((value) => isValidURL(value)).nullable().optional(),
+    "payload": z.string().refine((value) => isValidBase64(value)),
+    "metadata": z.record(z.string(), z.string().nullable()),
+    "aliases": z.array(z.string()),
+    "steps": z.array(z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n))),
+    "visibility": SampleVisibilityWireSchema(),
+    "score": SampleScoreWireSchema(),
+    "audit": AuditStampWireSchema(),
+    "related": z.array(NamedObjectWireSchema()),
+    "external_window": z.unknown(),
+    "archived": z.boolean(),
+}));
+
+export function decodePrimitiveMatrix(value: unknown): PrimitiveMatrix {
+    return decodeValidated_PrimitiveMatrix(PrimitiveMatrixWireSchema().parse(value));
+}
+
+/** Decodes a value that `PrimitiveMatrixWireSchema` has already parsed. */
+export function decodeValidated_PrimitiveMatrix(value: unknown): PrimitiveMatrix {
+    const object = value as Record<string, unknown>;
+    return {
+        uuid: object["uuid"] as string,
+        title: object["title"] as string,
+        count: object["count"] as bigint,
+        largeCount: object["large_count"] as bigint,
+        mediumCount: object["medium_count"] as number,
+        smallCount: object["small_count"] as number,
+        tinyCount: object["tiny_count"] as number,
+        unsignedCount: object["unsigned_count"] as bigint,
+        unsignedLargeCount: object["unsigned_large_count"] as bigint,
+        unsignedMediumCount: object["unsigned_medium_count"] as number,
+        unsignedSmallCount: object["unsigned_small_count"] as number,
+        unsignedTinyCount: object["unsigned_tiny_count"] as number,
+        ratio: object["ratio"] as number,
+        enabled: object["enabled"] as boolean,
+        createdAt: new Date(object["created_at"] as string),
+        businessDate: object["business_date"] as string,
+        businessTime: object["business_time"] as string,
+        callbackUrl: (object["callback_url"] == null ? object["callback_url"] : new URL(object["callback_url"] as string)),
+        payload: decodeValidBase64(object["payload"] as string),
+        metadata: Object.fromEntries(Object.entries(object["metadata"] as Record<string, unknown>).map(([key, item]) => [key, (item == null ? item : item as string)])) as Record<string, string | null>,
+        aliases: (object["aliases"] as unknown[]).map((item) => item as string),
+        steps: (object["steps"] as unknown[]).map((item) => item as bigint),
+        visibility: object["visibility"] as SampleVisibility,
+        score: object["score"] as SampleScore,
+        audit: decodeValidated_AuditStamp(object["audit"]),
+        related: (object["related"] as unknown[]).map((item) => decodeValidated_NamedObject(item)),
+        externalWindow: object["external_window"] as unknown,
+        archived: object["archived"] as boolean,
+    };
+}
+
+export function encodePrimitiveMatrix(value: PrimitiveMatrix): unknown {
+    return PrimitiveMatrixWireSchema().parse(encodeUnvalidated_PrimitiveMatrix(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `PrimitiveMatrixWireSchema`. */
+export function encodeUnvalidated_PrimitiveMatrix(value: PrimitiveMatrix): Record<string, unknown> {
+    return {
+        "uuid": value.uuid,
+        "title": value.title,
+        "count": value.count,
+        "large_count": value.largeCount,
+        "medium_count": value.mediumCount,
+        "small_count": value.smallCount,
+        "tiny_count": value.tinyCount,
+        "unsigned_count": value.unsignedCount,
+        "unsigned_large_count": value.unsignedLargeCount,
+        "unsigned_medium_count": value.unsignedMediumCount,
+        "unsigned_small_count": value.unsignedSmallCount,
+        "unsigned_tiny_count": value.unsignedTinyCount,
+        "ratio": value.ratio,
+        "enabled": value.enabled,
+        "created_at": serializeDate(value.createdAt),
+        "business_date": value.businessDate,
+        "business_time": value.businessTime,
+        "callback_url": (value.callbackUrl == null ? value.callbackUrl : serializeURL(value.callbackUrl)),
+        "payload": uint8ArrayToBase64(value.payload),
+        "metadata": Object.fromEntries(dictionaryEntries(value.metadata).map(([key, item]) => [key, (item == null ? item : item)])),
+        "aliases": value.aliases.map((item) => item),
+        "steps": value.steps.map((item) => item),
+        "visibility": value.visibility,
+        "score": value.score,
+        "audit": encodeUnvalidated_AuditStamp(value.audit),
+        "related": value.related.map((item) => encodeUnvalidated_NamedObject(item)),
+        "external_window": value.externalWindow,
+        "archived": value.archived,
+    };
+}
+
+export type SampleVisibility = "public" | "internal" | "private";
+
+export const SampleVisibilityWireSchema = lazySchema(() => z.enum(["public", "internal", "private"]));
+
+export function decodeSampleVisibility(value: unknown): SampleVisibility {
+    return SampleVisibilityWireSchema().parse(value);
+}
+
+export function encodeSampleVisibility(value: SampleVisibility): unknown {
+    return SampleVisibilityWireSchema().parse(value);
+}
+
+export type SampleScore = 10n | 50n | 100n;
+
+export const SampleScoreWireSchema = lazySchema(() => z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)).pipe(z.literal([10n, 50n, 100n])));
+
+export function decodeSampleScore(value: unknown): SampleScore {
+    return SampleScoreWireSchema().parse(value);
+}
+
+export function encodeSampleScore(value: SampleScore): unknown {
+    return SampleScoreWireSchema().parse(value);
+}
+
+export interface AuditStamp {
+    createdBy: string;
+    createdAt: Date;
+    updatedAt?: Date | null;
+}
+
+export const AuditStampWireSchema = lazySchema(() => z.object({
+    "created_by": z.string().refine((value) => isValidUUID(value)),
+    "created_at": z.string().refine((value) => isValidISODate(value)),
+    "updated_at": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+}));
+
+export function decodeAuditStamp(value: unknown): AuditStamp {
+    return decodeValidated_AuditStamp(AuditStampWireSchema().parse(value));
+}
+
+/** Decodes a value that `AuditStampWireSchema` has already parsed. */
+export function decodeValidated_AuditStamp(value: unknown): AuditStamp {
+    const object = value as Record<string, unknown>;
+    return {
+        createdBy: object["created_by"] as string,
+        createdAt: new Date(object["created_at"] as string),
+        updatedAt: (object["updated_at"] == null ? object["updated_at"] : new Date(object["updated_at"] as string)),
+    };
+}
+
+export function encodeAuditStamp(value: AuditStamp): unknown {
+    return AuditStampWireSchema().parse(encodeUnvalidated_AuditStamp(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `AuditStampWireSchema`. */
+export function encodeUnvalidated_AuditStamp(value: AuditStamp): Record<string, unknown> {
+    return {
+        "created_by": value.createdBy,
+        "created_at": serializeDate(value.createdAt),
+        "updated_at": (value.updatedAt == null ? value.updatedAt : serializeDate(value.updatedAt)),
+    };
+}
+
+export interface NamedObject {
+    id: bigint;
+    name: string;
+}
+
+export const NamedObjectWireSchema = lazySchema(() => z.object({
+    "id": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
+    "name": z.string(),
+}));
+
+export function decodeNamedObject(value: unknown): NamedObject {
+    return decodeValidated_NamedObject(NamedObjectWireSchema().parse(value));
+}
+
+/** Decodes a value that `NamedObjectWireSchema` has already parsed. */
+export function decodeValidated_NamedObject(value: unknown): NamedObject {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as bigint,
+        name: object["name"] as string,
+    };
+}
+
+export function encodeNamedObject(value: NamedObject): unknown {
+    return NamedObjectWireSchema().parse(encodeUnvalidated_NamedObject(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `NamedObjectWireSchema`. */
+export function encodeUnvalidated_NamedObject(value: NamedObject): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "name": value.name,
+    };
+}
+
+export interface LocalizedNamedObject {
+    id: bigint;
+    name: unknown;
+}
+
+export const LocalizedNamedObjectWireSchema = lazySchema(() => z.object({
+    "id": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)),
+    "name": z.unknown(),
+}));
+
+export function decodeLocalizedNamedObject(value: unknown): LocalizedNamedObject {
+    return decodeValidated_LocalizedNamedObject(LocalizedNamedObjectWireSchema().parse(value));
+}
+
+/** Decodes a value that `LocalizedNamedObjectWireSchema` has already parsed. */
+export function decodeValidated_LocalizedNamedObject(value: unknown): LocalizedNamedObject {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as bigint,
+        name: object["name"] as unknown,
+    };
+}
+
+export function encodeLocalizedNamedObject(value: LocalizedNamedObject): unknown {
+    return LocalizedNamedObjectWireSchema().parse(encodeUnvalidated_LocalizedNamedObject(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `LocalizedNamedObjectWireSchema`. */
+export function encodeUnvalidated_LocalizedNamedObject(value: LocalizedNamedObject): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "name": value.name,
+    };
+}
+
+export type NotificationEnvelope =
+    | { objectType: "email"; payload: EmailNotification;
+visibility: SampleVisibility;
+sentAt?: Date | null; }
+    | { objectType: "push"; payload: PushNotification;
+visibility: SampleVisibility;
+sentAt?: Date | null; };
+
+export const NotificationEnvelopeWireSchema = lazySchema(() => z.discriminatedUnion("channel", [
+    z.object({
+        "channel": z.literal("email"),
+        "payload": z.unknown().optional(),
+        "data": z.unknown().optional(),
+        "visibility": SampleVisibilityWireSchema(),
+        "sent_at": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    }),
+    z.object({
+        "channel": z.literal("push"),
+        "payload": z.unknown().optional(),
+        "data": z.unknown().optional(),
+        "visibility": SampleVisibilityWireSchema(),
+        "sent_at": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
+    })
+]));
+
+export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope {
+    const object = NotificationEnvelopeWireSchema().parse(value) as Record<string, unknown>;
+    const objectType = object["channel"];
+    switch (objectType) {
+    case "email":
+        return {
+            objectType: "email",
+            payload: decodeEmailNotification((object["payload"] ?? object["data"])),
+            visibility: object["visibility"] as SampleVisibility,
+            sentAt: (object["sent_at"] == null ? object["sent_at"] : new Date(object["sent_at"] as string)),
+        };
+    case "push":
+        return {
+            objectType: "push",
+            payload: decodePushNotification((object["payload"] ?? object["data"])),
+            visibility: object["visibility"] as SampleVisibility,
+            sentAt: (object["sent_at"] == null ? object["sent_at"] : new Date(object["sent_at"] as string)),
+        };
+        default:
+            throw new Error(`Unknown NotificationEnvelope discriminator: ${String(objectType)}`);
+    }
+}
+
+export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown {
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "email":
+        output["channel"] = value.objectType;
+        output["visibility"] = value.visibility;
+        if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
+        output["payload"] = EmailNotificationWireSchema().parse(encodeUnvalidated_EmailNotification(value.payload));
+        return NotificationEnvelopeWireSchema().parse(output);
+    case "push":
+        output["channel"] = value.objectType;
+        output["visibility"] = value.visibility;
+        if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
+        output["payload"] = PushNotificationWireSchema().parse(encodeUnvalidated_PushNotification(value.payload));
+        return NotificationEnvelopeWireSchema().parse(output);
+    }
+}
+
+export interface EmailNotification {
+    id: string;
+    subject: string;
+    body: string;
+    recipients: string[];
+}
+
+export const EmailNotificationWireSchema = lazySchema(() => z.object({
+    "id": z.string().refine((value) => isValidUUID(value)),
+    "subject": z.string(),
+    "body": z.string(),
+    "recipients": z.array(z.string()),
+}));
+
+export function decodeEmailNotification(value: unknown): EmailNotification {
+    return decodeValidated_EmailNotification(EmailNotificationWireSchema().parse(value));
+}
+
+/** Decodes a value that `EmailNotificationWireSchema` has already parsed. */
+export function decodeValidated_EmailNotification(value: unknown): EmailNotification {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as string,
+        subject: object["subject"] as string,
+        body: object["body"] as string,
+        recipients: (object["recipients"] as unknown[]).map((item) => item as string),
+    };
+}
+
+export function encodeEmailNotification(value: EmailNotification): unknown {
+    return EmailNotificationWireSchema().parse(encodeUnvalidated_EmailNotification(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `EmailNotificationWireSchema`. */
+export function encodeUnvalidated_EmailNotification(value: EmailNotification): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "subject": value.subject,
+        "body": value.body,
+        "recipients": value.recipients.map((item) => item),
+    };
+}
+
+export interface PushNotification {
+    id: string;
+    title: string;
+    body: string;
+    customData: Record<string, string | null>;
+}
+
+export const PushNotificationWireSchema = lazySchema(() => z.object({
+    "id": z.string().refine((value) => isValidUUID(value)),
+    "title": z.string(),
+    "body": z.string(),
+    "custom_data": z.record(z.string(), z.string().nullable()),
+}));
+
+export function decodePushNotification(value: unknown): PushNotification {
+    return decodeValidated_PushNotification(PushNotificationWireSchema().parse(value));
+}
+
+/** Decodes a value that `PushNotificationWireSchema` has already parsed. */
+export function decodeValidated_PushNotification(value: unknown): PushNotification {
+    const object = value as Record<string, unknown>;
+    return {
+        id: object["id"] as string,
+        title: object["title"] as string,
+        body: object["body"] as string,
+        customData: Object.fromEntries(Object.entries(object["custom_data"] as Record<string, unknown>).map(([key, item]) => [key, (item == null ? item : item as string)])) as Record<string, string | null>,
+    };
+}
+
+export function encodePushNotification(value: PushNotification): unknown {
+    return PushNotificationWireSchema().parse(encodeUnvalidated_PushNotification(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `PushNotificationWireSchema`. */
+export function encodeUnvalidated_PushNotification(value: PushNotification): Record<string, unknown> {
+    return {
+        "id": value.id,
+        "title": value.title,
+        "body": value.body,
+        "custom_data": Object.fromEntries(dictionaryEntries(value.customData).map(([key, item]) => [key, (item == null ? item : item)])),
+    };
+}
+
 export interface ReportRequest {
     query: string;
     rowLimit?: bigint | null;
@@ -397,170 +949,6 @@ export function encodeUnvalidated_ReportFailure(value: ReportFailure): Record<st
         "code": value.code,
         "message": value.message,
     };
-}
-
-export type NotificationEnvelope =
-    | { objectType: "email"; payload: EmailNotification;
-visibility: SampleVisibility;
-sentAt?: Date | null; }
-    | { objectType: "push"; payload: PushNotification;
-visibility: SampleVisibility;
-sentAt?: Date | null; };
-
-export const NotificationEnvelopeWireSchema = lazySchema(() => z.discriminatedUnion("channel", [
-    z.object({
-        "channel": z.literal("email"),
-        "payload": z.unknown().optional(),
-        "data": z.unknown().optional(),
-        "visibility": SampleVisibilityWireSchema(),
-        "sent_at": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
-    }),
-    z.object({
-        "channel": z.literal("push"),
-        "payload": z.unknown().optional(),
-        "data": z.unknown().optional(),
-        "visibility": SampleVisibilityWireSchema(),
-        "sent_at": z.string().refine((value) => isValidISODate(value)).nullable().optional(),
-    })
-]));
-
-export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope {
-    const object = NotificationEnvelopeWireSchema().parse(value) as Record<string, unknown>;
-    const objectType = object["channel"];
-    switch (objectType) {
-    case "email":
-        return {
-            objectType: "email",
-            payload: decodeEmailNotification((object["payload"] ?? object["data"])),
-            visibility: object["visibility"] as SampleVisibility,
-            sentAt: (object["sent_at"] == null ? object["sent_at"] : new Date(object["sent_at"] as string)),
-        };
-    case "push":
-        return {
-            objectType: "push",
-            payload: decodePushNotification((object["payload"] ?? object["data"])),
-            visibility: object["visibility"] as SampleVisibility,
-            sentAt: (object["sent_at"] == null ? object["sent_at"] : new Date(object["sent_at"] as string)),
-        };
-        default:
-            throw new Error(`Unknown NotificationEnvelope discriminator: ${String(objectType)}`);
-    }
-}
-
-export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown {
-    const output: Record<string, unknown> = {};
-    switch (value.objectType) {
-    case "email":
-        output["channel"] = value.objectType;
-        output["visibility"] = value.visibility;
-        if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
-        output["payload"] = EmailNotificationWireSchema().parse(encodeUnvalidated_EmailNotification(value.payload));
-        return NotificationEnvelopeWireSchema().parse(output);
-    case "push":
-        output["channel"] = value.objectType;
-        output["visibility"] = value.visibility;
-        if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
-        output["payload"] = PushNotificationWireSchema().parse(encodeUnvalidated_PushNotification(value.payload));
-        return NotificationEnvelopeWireSchema().parse(output);
-    }
-}
-
-export interface EmailNotification {
-    id: string;
-    subject: string;
-    body: string;
-    recipients: string[];
-}
-
-export const EmailNotificationWireSchema = lazySchema(() => z.object({
-    "id": z.string().refine((value) => isValidUUID(value)),
-    "subject": z.string(),
-    "body": z.string(),
-    "recipients": z.array(z.string()),
-}));
-
-export function decodeEmailNotification(value: unknown): EmailNotification {
-    return decodeValidated_EmailNotification(EmailNotificationWireSchema().parse(value));
-}
-
-/** Decodes a value that `EmailNotificationWireSchema` has already parsed. */
-export function decodeValidated_EmailNotification(value: unknown): EmailNotification {
-    const object = value as Record<string, unknown>;
-    return {
-        id: object["id"] as string,
-        subject: object["subject"] as string,
-        body: object["body"] as string,
-        recipients: (object["recipients"] as unknown[]).map((item) => item as string),
-    };
-}
-
-export function encodeEmailNotification(value: EmailNotification): unknown {
-    return EmailNotificationWireSchema().parse(encodeUnvalidated_EmailNotification(value));
-}
-
-/** Encodes without validating; the caller must parse the result with a schema containing `EmailNotificationWireSchema`. */
-export function encodeUnvalidated_EmailNotification(value: EmailNotification): Record<string, unknown> {
-    return {
-        "id": value.id,
-        "subject": value.subject,
-        "body": value.body,
-        "recipients": value.recipients.map((item) => item),
-    };
-}
-
-export interface PushNotification {
-    id: string;
-    title: string;
-    body: string;
-    customData: Record<string, string | null>;
-}
-
-export const PushNotificationWireSchema = lazySchema(() => z.object({
-    "id": z.string().refine((value) => isValidUUID(value)),
-    "title": z.string(),
-    "body": z.string(),
-    "custom_data": z.record(z.string(), z.string().nullable()),
-}));
-
-export function decodePushNotification(value: unknown): PushNotification {
-    return decodeValidated_PushNotification(PushNotificationWireSchema().parse(value));
-}
-
-/** Decodes a value that `PushNotificationWireSchema` has already parsed. */
-export function decodeValidated_PushNotification(value: unknown): PushNotification {
-    const object = value as Record<string, unknown>;
-    return {
-        id: object["id"] as string,
-        title: object["title"] as string,
-        body: object["body"] as string,
-        customData: Object.fromEntries(Object.entries(object["custom_data"] as Record<string, unknown>).map(([key, item]) => [key, (item == null ? item : item as string)])) as Record<string, string | null>,
-    };
-}
-
-export function encodePushNotification(value: PushNotification): unknown {
-    return PushNotificationWireSchema().parse(encodeUnvalidated_PushNotification(value));
-}
-
-/** Encodes without validating; the caller must parse the result with a schema containing `PushNotificationWireSchema`. */
-export function encodeUnvalidated_PushNotification(value: PushNotification): Record<string, unknown> {
-    return {
-        "id": value.id,
-        "title": value.title,
-        "body": value.body,
-        "custom_data": Object.fromEntries(dictionaryEntries(value.customData).map(([key, item]) => [key, (item == null ? item : item)])),
-    };
-}
-
-export type SampleVisibility = "public" | "internal" | "private";
-
-export const SampleVisibilityWireSchema = lazySchema(() => z.enum(["public", "internal", "private"]));
-
-export function decodeSampleVisibility(value: unknown): SampleVisibility {
-    return SampleVisibilityWireSchema().parse(value);
-}
-
-export function encodeSampleVisibility(value: SampleVisibility): unknown {
-    return SampleVisibilityWireSchema().parse(value);
 }
 
 export interface ChatDraft {
