@@ -114,7 +114,7 @@ extension ApiPackage {
     }
 }
 
-extension ApiPackage {
+package extension ApiPackage {
     /// The data types the package, its modules and its referenced modules declare.
     var declaredTypes: [ApiTypeSchema] {
         references + commonReferences + (modules + referencedModules).flatMap(\.declaredTypes)

@@ -33,7 +33,7 @@ let definition = ApiService(
 
 Collection closures use ``ApiCollectionBuilder`` and support reusable arrays, conditionals, and loops. Existing array initializers remain available. Package reference and import collections default to empty; `output(to:)` creates a copy for another destination while preserving model identities.
 
-Register generated types in a definition, module, or package's `references`. Use `commonReferences` for types supplied by another package. `.asRef` points to the same model value; it does not register the declaration, and generators refuse a reference to a model that nothing declares. Construct shared models once and reuse them. A model that refers to itself uses `.reference(typeName:uuid:)` with its own identifier.
+Register generated types in a definition, module, or package's `references`. Use `commonReferences` for types supplied by another package. `.asRef` points to the same model value; it does not register the declaration, and generators refuse a reference to a model that nothing declares. Construct shared models once and reuse them. An enum or object that a single operation uses can also be written where it is used: in a body, an event, a message, or as the enum of a parameter. A model that refers to itself uses `.reference(typeName:uuid:)` with its own identifier.
 
 URL properties are required by default like other property helpers. Use `.optional` for nullable URLs. The generator has no field-selection query helpers; `.unpublished` independently controls whether a model property is emitted.
 

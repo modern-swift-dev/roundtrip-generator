@@ -7,6 +7,19 @@ extension ApiParameter {
         location == .header && rawName.lowercased() == "content-type"
     }
 
+    /// The enum of the values, or of the items of an array.
+    var enumType: ApiTypeSchema? {
+        switch dataType {
+            case let .stringEnumValue(type, _),
+                 let .stringEnumArray(type, _),
+                 let .intEnumValue(type, _),
+                 let .intEnumArray(type, _):
+                type
+            default:
+                nil
+        }
+    }
+
     var swiftProperty: SwiftProperty {
         .init(
             visibility: .public,

@@ -197,10 +197,11 @@ public struct ApiPackageGenerator {
         ApiTypeNameResolver.shared.push(module: "", types: package.references)
         defer { ApiTypeNameResolver.shared.pop() }
 
+        let declaredTypeIDs = Set(package.declaredTypes.flatMap(\.withInlineTypes).compactMap(\.uuid))
         let modulesWithDefinitions = (package.modules + package.referencedModules).filter { !$0.definitions.isEmpty }
         if !package.modules.isEmpty {
             for module in package.modules {
-                try ApiModuleGenerator(module: module).write(to: directory, imports: package.swiftImports)
+                try ApiModuleGenerator(module: module, declaredTypeIDs: declaredTypeIDs).write(to: directory, imports: package.swiftImports)
             }
         }
 

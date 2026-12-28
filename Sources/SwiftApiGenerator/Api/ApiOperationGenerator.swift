@@ -8,6 +8,8 @@ import SwiftSyntaxBuilder
 // swiftlint:disable function_body_length
 struct ApiOperationGenerator {
     let operation: ApiOperation
+    /// The types that the package declares. An operation declares the other types it uses.
+    var declaredTypeIDs: Set<UUID> = []
 
     private var requestBodyTypeDeclaration: String? {
         switch operation.request {
@@ -40,7 +42,7 @@ struct ApiOperationGenerator {
         let operationDeclaration = SwiftGeneratedSyntax.parse("operation \(operation.typeName) operation") {
             try StructDeclSyntax("struct \(raw: operation.typeName): Sendable") {
                 generateRequestDeclaration(parentClassName: parentClassName)
-                generateRequestBodyDeclarations(parentClassName: parentClassName)
+                generateRequestTypeDeclarations(parentClassName: parentClassName)
                 generateResponseDeclarations(parentClassName: parentClassName)
             }
         }
@@ -66,7 +68,7 @@ struct ApiOperationGenerator {
                         """,
                     ) {
                         generateRequestDeclaration(parentClassName: parentClassName)
-                        generateRequestBodyDeclarations(parentClassName: parentClassName)
+                        generateRequestTypeDeclarations(parentClassName: parentClassName)
                         generateResponseDeclarations(parentClassName: parentClassName)
                     }
                 },
@@ -113,8 +115,8 @@ struct ApiOperationGenerator {
         SwiftSyntaxNode(swiftExecuteAsyncAwaitDelegationExpression())
     }
 
-    private func generateRequestBodyDeclarations(parentClassName: String) -> [DeclSyntax] {
-        inlineTypeDeclarations([operation.request.dataType], parentClassName: parentClassName)
+    private func generateRequestTypeDeclarations(parentClassName: String) -> [DeclSyntax] {
+        inlineTypeDeclarations([operation.request.dataType] + operation.inlineParameterTypes(besides: declaredTypeIDs), parentClassName: parentClassName)
     }
 
     /// Declares the types that `dataTypes` declare inline

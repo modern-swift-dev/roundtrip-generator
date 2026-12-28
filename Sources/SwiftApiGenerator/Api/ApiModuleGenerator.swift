@@ -6,6 +6,7 @@ import SwiftSyntaxBuilder
 
 struct ApiModuleGenerator {
     let module: ApiModule
+    var declaredTypeIDs: Set<UUID> = []
 
     func write(to directory: SwiftOutputDirectory, imports: [ApiImport]) throws {
         try ApiTypeNameResolver.shared.withExclusiveAccess {
@@ -51,7 +52,7 @@ struct ApiModuleGenerator {
         }
 
         for definition in module.definitions {
-            try ApiServiceGenerator(definition: definition)
+            try ApiServiceGenerator(definition: definition, declaredTypeIDs: declaredTypeIDs)
                 .write(moduleName: safeModuleName, to: directory, imports: imports)
         }
 

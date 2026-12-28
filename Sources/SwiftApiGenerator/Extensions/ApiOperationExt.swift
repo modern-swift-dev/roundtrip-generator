@@ -49,41 +49,25 @@ extension ApiOperation {
         return types
     }
 
+    /// The enums that only the parameters declare, each once. A parameter can name a registered enum without `asRef`, which is
+    /// then in `declaredTypeIDs`.
+    func inlineParameterTypes(besides declaredTypeIDs: Set<UUID>) -> [ApiTypeSchema] {
+        var declaredIDs = declaredTypeIDs.union(allDataTypes.flatMap(\.inlineDeclarations).compactMap(\.uuid))
+        return parameters.compactMap(\.enumType).flatMap(\.inlineDeclarations).filter { type in
+            type.uuid.map { declaredIDs.insert($0).inserted } == true
+        }
+    }
+
     var allReferences: [ApiTypeSchema] {
         let requestReferences: [ApiTypeSchema] = request.dataType?.referenceDataTypes ?? []
         let responseReferences: [ApiTypeSchema] = response.dataTypes.flatMap(\.referenceDataTypes)
-        var paramReferences: [ApiTypeSchema] = []
-        for param in parameters {
-            switch param.dataType {
-                case let .intEnumValue(type, _),
-                     let .intEnumArray(type, _),
-                     let .stringEnumValue(type, _),
-                     let .stringEnumArray(type, _):
-                    if !type.isReference {
-                        paramReferences.append(type)
-                    }
-                    paramReferences.append(contentsOf: type.referenceDataTypes)
-                default:
-                    break
-            }
-        }
-
+        let paramReferences = parameters.compactMap(\.enumType).flatMap(\.referenceDataTypes)
         return requestReferences + responseReferences + paramReferences
     }
 
     var allImports: [ApiImport] {
         let bodyImports = allDataTypes.flatMap(\.allImports)
-        let parameterImports = parameters.flatMap { param -> [ApiImport] in
-            switch param.dataType {
-                case let .intEnumValue(type, _),
-                     let .intEnumArray(type, _),
-                     let .stringEnumValue(type, _),
-                     let .stringEnumArray(type, _):
-                    type.allImports
-                default:
-                    []
-            }
-        }
+        let parameterImports = parameters.compactMap(\.enumType).flatMap(\.allImports)
         return bodyImports + parameterImports
     }
 }

@@ -6,6 +6,7 @@ import SwiftSyntaxBuilder
 
 struct ApiServiceGenerator {
     let definition: ApiService
+    var declaredTypeIDs: Set<UUID> = []
 
     /// The class name that will be generated. Ex: UsersApi
     func className(moduleName: String) -> String {
@@ -43,7 +44,8 @@ struct ApiServiceGenerator {
 
         for operation in definition.operations {
             let operationFileName = try "\(safeModuleName.capitalCased)\(definition.name.capitalCased)+\(operation.typeName).generated.swift".safeFilePathComponent()
-            let code = ApiOperationGenerator(operation: operation).swiftCode(parentClassName: className(moduleName: moduleName), imports: imports)
+            let code = ApiOperationGenerator(operation: operation, declaredTypeIDs: declaredTypeIDs)
+                .swiftCode(parentClassName: className(moduleName: moduleName), imports: imports)
             apiDirectory.add(code, named: operationFileName)
         }
 

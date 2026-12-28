@@ -2320,7 +2320,7 @@ private func validate(operation: ApiOperation) throws {
         }
     }
 
-    @Test func `definition validator matches direct parameter types by UUID`() {
+    @Test func `a parameter can declare an enum with the name of a registered one, but not refer to it`() {
         let scopedStatus = ApiTypeSchema.stringEnum(
             typeName: "Status",
             values: [(name: "a", rawName: "A")],
@@ -2329,17 +2329,22 @@ private func validate(operation: ApiOperation) throws {
             typeName: "Status",
             values: [(name: "b", rawName: "B")],
         )
-        let operation = ApiOperation.get(
-            name: "listUsers",
-            path: .relative("/users"),
-            parameters: [
-                .query("status", .stringEnumValue(type: otherStatus, defaultValue: "B"))
-            ],
-        )
-        let definition = ApiService(name: "Users", operations: [operation], references: [scopedStatus])
+        func validate(_ type: ApiTypeSchema) throws {
+            let operation = ApiOperation.get(
+                name: "listUsers",
+                path: .relative("/users"),
+                parameters: [
+                    .query("status", .stringEnumValue(type: type, defaultValue: "B"))
+                ],
+            )
+            try ApiServiceValidator(definition: ApiService(name: "Users", operations: [operation], references: [scopedStatus])).validate()
+        }
 
+        #expect(throws: Never.self) {
+            try validate(otherStatus)
+        }
         #expect(throws: (any Error).self) {
-            try ApiServiceValidator(definition: definition).validate()
+            try validate(otherStatus.asRef)
         }
     }
 
