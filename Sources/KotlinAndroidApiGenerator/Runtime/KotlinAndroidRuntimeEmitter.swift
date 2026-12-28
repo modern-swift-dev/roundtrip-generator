@@ -997,7 +997,10 @@ struct KotlinAndroidRuntimeEmitter {
                     headers[name] = value
                 }
                 if (apiRequest.path !is ApiRequestPath.NextPage || resolvedUrl.hasOriginOf(baseUrl())) {
-                    defaultHttpHeaderProvider.headers().forEach { (name, value) -> addHeader(name, value) }
+                    // Retrofit gives the body the type of this header, so a default one would replace the body's own.
+                    defaultHttpHeaderProvider.headers()
+                        .filterKeys { apiRequest.body == null || !it.equals("Content-Type", ignoreCase = true) }
+                        .forEach { (name, value) -> addHeader(name, value) }
                     apiRequest.headers.forEach { (name, value) -> addHeader(name, value) }
                 }
                 if (headers.keys.none { it.equals("Accept", ignoreCase = true) }) addHeader("Accept", apiRequest.accept)

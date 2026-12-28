@@ -1,5 +1,7 @@
 package com.example.api
 
+import com.example.api.showcase.transport.ShowcaseTransportApiService
+import com.example.api.showcase.transport.models.DeleteReceiptRequest
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -87,6 +89,49 @@ class RuntimeTest {
             assertNull(recorded.getHeader("Content-Type"))
             assertEquals("a%2Fb%20%C3%A9", "a/b é".toApiPathSegment())
             assertEquals("secret", client.requireApiKey())
+        }
+
+    @Test
+    fun defaultContentTypesDoNotReplaceTheTypeOfABody() =
+        runBlocking {
+            val client =
+                createRestClient(
+                    httpClient = OkHttpClient(),
+                    baseUrlProvider = BaseUrlProvider { server.url("/").toString() },
+                    apiKeyProvider = ApiKeyProvider { "secret" },
+                    defaultHttpHeaderProvider =
+                        DefaultHttpHeaderProvider {
+                            mapOf(
+                                "content-type" to "text/default",
+                                "X-Trace" to "default",
+                            )
+                        },
+                )
+            val service = ShowcaseTransportApiService(client)
+            repeat(4) { server.enqueue(MockResponse().setBody("""{"upload_id":"u1","bytes":0}""")) }
+
+            service.uploadMultipart(
+                body =
+                    MultipartBody(
+                        mapOf(
+                            "file" to MultipartBody.Part.text("a"),
+                            "metadata" to MultipartBody.Part.text("b"),
+                        ),
+                    ),
+            )
+            service.deleteWithBody(body = DeleteReceiptRequest(uploadIds = listOf("u1")))
+            service.uploadImage(contentType = "image/png", body = byteArrayOf(1))
+            client.execute(
+                request(method = "POST", headers = mapOf("Content-Type" to "text/csv"), body = byteArrayOf(1)),
+                setOf(200),
+            )
+
+            val requests = List(4) { server.takeRequest() }
+            val types = requests.map { it.headers.values("Content-Type").single() }
+            assertTrue(types[0], types[0].startsWith("multipart/form-data; boundary="))
+            assertEquals("application/json", types[1].substringBefore(";"))
+            assertEquals(listOf("image/png", "text/csv"), types.drop(2))
+            assertEquals(List(4) { "default" }, requests.map { it.getHeader("X-Trace") })
         }
 
     @Test

@@ -2007,7 +2007,7 @@ Each generator used to check a contract with its own rules, and the TypeScript a
 ### TypeScript clients accept client-only statuses and send the headers and URLs you give
 
 - The TypeScript client ignored `withClientOnlyAcceptableStatuses`: such a status threw an `ApiError`. It now returns a response, like the other clients, so code that caught that error must check `response.statusCode`. As in the Kotlin generators, a typed response with a client-only status that has no body, such as `204`, is refused.
-- A request header now replaces a default one that differs only in case, also in the Kotlin Multiplatform client. Before, servers received both values, such as `default, explicit`, and a default `Content-Type` broke multipart uploads.
+- A request header now replaces a default one that differs only in case, also in the Kotlin Multiplatform client. Before, servers received both values, such as `default, explicit`, and a default `Content-Type` broke multipart uploads. The native Android client now also keeps the type of a body when there is a default `Content-Type`.
 - A query parameter is added to an absolute or runtime URL even when the URL has one with the same name. It used to replace that one, and to encode the whole query again.
 - A base URL with a double slash, such as `https://example.com//api`, no longer calls the host `api`.
 
