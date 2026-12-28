@@ -221,7 +221,7 @@ struct SwiftVaporModelEmitter {
         supportGarbage: Bool,
         extraProperties: [ApiModelProperty],
     ) -> EnumDeclSyntax {
-        let supportsIdentity = objectTypes.allSatisfy { supportsDynamicObjectIdentifiable($0.objectType) }
+        let supportsIdentity = objectTypes.allSatisfy(\.objectType.supportsDynamicObjectIdentifiable)
         let supportsEquatable = dataType.conforms(to: .equatable, externalTypes: false)
         let supportsHashable = dataType.conforms(to: .hashable, externalTypes: false)
         let conformances = [
@@ -313,7 +313,7 @@ struct SwiftVaporModelEmitter {
         let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
         let containerName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + ["contentType", "decoder"]))
         let contentTypeName = "contentType".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + [containerName, "decoder"]))
-        let extraBindings = dynamicObjectExtraBindings(
+        let extraBindings = SwiftDynamicObjectKeys.extraBindings(
             extraProperties: extraProperties,
             reservedNames: [containerName, contentTypeName, "decoder", .selfProperty],
         )
@@ -387,7 +387,7 @@ struct SwiftVaporModelEmitter {
         let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
         let payloadName = dynamicObjectPayloadBindingName(extraProperties: extraProperties)
         let containerName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + [payloadName]))
-        let extraBindings = dynamicObjectExtraBindings(
+        let extraBindings = SwiftDynamicObjectKeys.extraBindings(
             extraProperties: extraProperties,
             reservedNames: [containerName, payloadName, "encoder", .selfProperty],
         )
@@ -441,18 +441,6 @@ struct SwiftVaporModelEmitter {
             name = "value\(index)"
         }
         return name
-    }
-
-    private func dynamicObjectExtraBindings(
-        extraProperties: [ApiModelProperty],
-        reservedNames: Set<String>,
-    ) -> [(property: ApiModelProperty, localName: String)] {
-        var usedNames = reservedNames
-        return extraProperties.map { property in
-            let localName = property.propertyName.swiftUniqueName(besides: usedNames)
-            usedNames.insert(localName)
-            return (property: property, localName: localName)
-        }
     }
 
     private func dynamicObjectDecodeCustomTypeDeclaration(hasAlternateObjectData: Bool, extraProperties: [ApiModelProperty]) -> FunctionDeclSyntax {
@@ -670,20 +658,6 @@ struct SwiftVaporModelEmitter {
 
     private func dynamicObjectAssociatedValueNames(prefix: String, extraProperties: [ApiModelProperty]) -> [String] {
         extraProperties.indices.map { "\(prefix)Extra\($0)" } + ["\(prefix)Payload"]
-    }
-
-    private func supportsDynamicObjectIdentifiable(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case let .object(_, _, protocols, _, _, _):
-                protocols.contains("Identifiable")
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(supportsDynamicObjectIdentifiable) ?? false
-            case .stringEnum,
-                 .intEnum:
-                true
-            default:
-                false
-        }
     }
 
     private func codingKeyLine(_ property: ApiModelProperty) -> String {

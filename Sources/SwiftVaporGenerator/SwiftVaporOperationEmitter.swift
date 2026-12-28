@@ -879,12 +879,6 @@ private extension ApiTypeSchema {
     }
 }
 
-private extension Int {
-    var isHttpBodylessStatus: Bool {
-        (100 ..< 200).contains(self) || self == 204 || self == 205 || self == 304
-    }
-}
-
 private extension String {
     var dropArraySyntax: String {
         if hasPrefix("["), hasSuffix("]") {

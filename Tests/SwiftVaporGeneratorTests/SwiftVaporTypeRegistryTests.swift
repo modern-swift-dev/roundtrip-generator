@@ -1,5 +1,6 @@
 import Foundation
 import GeneratorModels
+import SwiftApiGenerator
 @testable import SwiftVaporGenerator
 import Testing
 
@@ -18,12 +19,12 @@ struct SwiftVaporTypeRegistryTests {
         generated.register(root, prefix: "First")
         let originalIDs = generated.types.map(\.id)
         let originalNames = generated.types.map(\.name)
-        let originalLeafName = generated.swiftType(for: leaf)
+        let originalLeafName = generated.swiftTypeReference(for: leaf)
         generated.register(root, prefix: "Second")
         #expect(generated.types.count == depth + 1)
         #expect(generated.types.map(\.id) == originalIDs)
         #expect(generated.types.map(\.name) == originalNames)
-        #expect(generated.swiftType(for: leaf) == originalLeafName)
+        #expect(generated.swiftTypeReference(for: leaf) == originalLeafName)
         #expect(originalLeafName.hasPrefix("First"))
 
         let package = ApiPackage(
@@ -35,8 +36,8 @@ struct SwiftVaporTypeRegistryTests {
         var supplied = SwiftVaporTypeRegistry()
         supplied.registerPackage(package)
         #expect(supplied.types.isEmpty)
-        #expect(supplied.swiftType(for: root) == "Level19")
-        #expect(supplied.swiftType(for: leaf).hasPrefix("Level19"))
-        #expect(supplied.swiftType(for: leaf).hasSuffix("Leaf"))
+        #expect(SwiftTypeMark.strip(supplied.swiftTypeReference(for: root)) == "Level19")
+        #expect(SwiftTypeMark.strip(supplied.swiftTypeReference(for: leaf)).hasPrefix("Level19"))
+        #expect(SwiftTypeMark.strip(supplied.swiftTypeReference(for: leaf)).hasSuffix("Leaf"))
     }
 }

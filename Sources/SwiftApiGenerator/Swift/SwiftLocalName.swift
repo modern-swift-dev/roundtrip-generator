@@ -1,5 +1,6 @@
 import Foundation
 import GeneratorBuilder
+import GeneratorModels
 
 package extension String {
     /// A property name as a parameter of an initializer: `name`, or for `self`, which would hide the instance, `self self_`.
@@ -41,5 +42,35 @@ package struct SwiftDynamicObjectKeys {
         objectType = "contentType".swiftUniqueName(besides: usedNames)
         objectData = "extras".swiftUniqueName(besides: usedNames)
         alternateObjectData = "extra".swiftUniqueName(besides: usedNames)
+    }
+
+    /// The extra properties, each with the name of a variable that is not in `reservedNames`.
+    package static func extraBindings(
+        extraProperties: [ApiModelProperty],
+        reservedNames: Set<String>,
+    ) -> [(property: ApiModelProperty, localName: String)] {
+        var usedNames = reservedNames
+        return extraProperties.map { property in
+            let localName = property.propertyName.swiftUniqueName(besides: usedNames)
+            usedNames.insert(localName)
+            return (property: property, localName: localName)
+        }
+    }
+}
+
+package extension ApiTypeSchema {
+    /// Whether a dynamic object with this payload can be `Identifiable`.
+    var supportsDynamicObjectIdentifiable: Bool {
+        switch self {
+            case let .object(_, _, protocols, _, _, _):
+                protocols.contains("Identifiable")
+            case let .reference(_, _, _, _, dataType):
+                dataType?.supportsDynamicObjectIdentifiable ?? false
+            case .stringEnum,
+                 .intEnum:
+                true
+            default:
+                false
+        }
     }
 }

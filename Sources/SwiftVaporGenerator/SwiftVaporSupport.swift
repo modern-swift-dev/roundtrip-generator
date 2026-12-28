@@ -175,10 +175,6 @@ struct SwiftVaporTypeRegistry {
         }
     }
 
-    func swiftType(for dataType: ApiTypeSchema) -> String {
-        SwiftTypeMark.strip(swiftTypeReference(for: dataType))
-    }
-
     // swiftlint:disable cyclomatic_complexity
     /// The Swift type for generated code. Contract types are marked, see `SwiftTypeMark`.
     func swiftTypeReference(for dataType: ApiTypeSchema) -> String {

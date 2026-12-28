@@ -168,7 +168,7 @@ struct ApiTypeSchemaGenerator {
 
                 let subTypes = dataType.nestedDeclarations.compactMap { Self(dataType: $0).getSwiftDeclaration(parentClassName: parentClassName, outputWithExtension: false) }
 
-                let allIdentifiable = objectTypes.map(\.objectType).allSatisfy(Self.supportsDynamicObjectIdentifiable)
+                let allIdentifiable = objectTypes.map(\.objectType).allSatisfy(\.supportsDynamicObjectIdentifiable)
 
                 let visibilityPrefix = outputWithExtension ? "" : "public "
                 var conformances = ["Codable"]
@@ -453,20 +453,6 @@ struct ApiTypeSchemaGenerator {
         return property.required ? declaration : "\(declaration)?"
     }
 
-    private static func supportsDynamicObjectIdentifiable(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case let .object(_, _, protocols, _, _, _):
-                protocols.contains("Identifiable")
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(supportsDynamicObjectIdentifiable) ?? false
-            case .stringEnum,
-                 .intEnum:
-                true
-            default:
-                false
-        }
-    }
-
     private static func dynamicObjectDecodeCustomTypeDeclaration(
         context: String,
         hasAlternateObjectData: Bool,
@@ -559,7 +545,7 @@ struct ApiTypeSchemaGenerator {
         let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
         let payloadVariableName = dynamicObjectPayloadVariableName(extraProperties: extraProperties)
         let containerVariableName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + [payloadVariableName]))
-        let extraBindings = dynamicObjectExtraBindings(
+        let extraBindings = SwiftDynamicObjectKeys.extraBindings(
             extraProperties: extraProperties,
             reservedNames: [payloadVariableName, containerVariableName, "encoder", .selfProperty],
         )
@@ -603,18 +589,6 @@ struct ApiTypeSchemaGenerator {
         }
     }
 
-    private static func dynamicObjectExtraBindings(
-        extraProperties: [ApiModelProperty],
-        reservedNames: Set<String>,
-    ) -> [(property: ApiModelProperty, localName: String)] {
-        var usedNames = reservedNames
-        return extraProperties.map { property in
-            let localName = property.propertyName.swiftUniqueName(besides: usedNames)
-            usedNames.insert(localName)
-            return (property: property, localName: localName)
-        }
-    }
-
     private static func dynamicObjectPayloadVariableName(extraProperties: [ApiModelProperty]) -> String {
         let usedNames = Set(extraProperties.map(\.propertyName))
         guard usedNames.contains("value") else {
@@ -640,7 +614,7 @@ struct ApiTypeSchemaGenerator {
         let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
         let containerVariableName = "container".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName) + ["decoder"]))
         let contentTypeVariableName = "contentType".swiftUniqueName(besides: Set(extraProperties.map(\.propertyName)))
-        let extraBindings = dynamicObjectExtraBindings(
+        let extraBindings = SwiftDynamicObjectKeys.extraBindings(
             extraProperties: extraProperties,
             reservedNames: [containerVariableName, contentTypeVariableName, "decoder", .selfProperty],
         )
