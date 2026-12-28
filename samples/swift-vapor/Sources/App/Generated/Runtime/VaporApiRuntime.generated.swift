@@ -1203,8 +1203,26 @@ public enum GeneratedRequestValueParser {
         }
     }
     private static let dateFormatters = DateFormatters()
+    /// An instant written as `yyyy-MM-ddTHH:mm:ss`, an optional fraction, and `Z` or an offset such as `+02:00`.
     static func parseDateTime(_ value: String) -> Date? {
-        dateFormatters.dateTime(from: value)
+        // The formatter also reads other forms, such as 2026-02-30T10:00:00Z, and ignores text at the end.
+        var offset = value.dropFirst(19)
+        if offset.first == "." {
+            let end = offset.dropFirst().firstIndex {
+                !("0" ... "9").contains($0)
+            } ?? offset.endIndex
+            guard offset[..<end].count > 1 else {
+                return nil
+            }
+            offset = offset[end...]
+        }
+        guard parseDateOnly(String(value.prefix(10))) != nil,
+              value.dropFirst(10).first == "T",
+              isValidTime(String(value.dropFirst(11).prefix(8))),
+              offset == "Z" || (offset.first == "+" || offset.first == "-") && isValidTime(offset.dropFirst() + ":00") else {
+            return nil
+        }
+        return dateFormatters.dateTime(from: value)
     }
     // Formatter instances never escape this lock-protected cache.
     private final class DateFormatters: @unchecked Sendable {

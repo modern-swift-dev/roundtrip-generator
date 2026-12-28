@@ -28,7 +28,7 @@ import Vapor
 
     @Test func `a malformed date is a client error`() async throws {
         try await withTaskServer { server in
-            for date in ["2026-12-24T10:20:40.Z", "2026-12-24", "soon"] {
+            for date in DaysAndTimesHTTPTests.invalidInstants {
                 let body = #"{"title":"a","done":false,"due_at":"\#(date)"}"#
                 let refused = try await server.response(.POST, "/project/1/task", headers: Self.headers, body: body)
                 #expect(refused.status == .badRequest)

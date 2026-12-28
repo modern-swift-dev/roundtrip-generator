@@ -1454,7 +1454,7 @@ An unsecured operation without header or cookie parameters ignores both.
 
 Bodies have a [size limit](#request-body-limits). The body is read before your security middleware runs, which can use it, for example to verify a signature.
 
-JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Dates with a fraction are read even if that decoder uses `.iso8601`. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit. A form without parts is valid and leaves every part absent.
+JSON operations accept `application/json` and media types ending in `+json`, such as `application/merge-patch+json`, and answer `415` to anything else. The body is always decoded with the JSON decoder registered in Vapor's `ContentConfiguration`, whatever the request's `Content-Type`. Dates with a fraction are read even if that decoder uses `.iso8601`, and a date that does not exist or has another form than `2026-12-24T10:20:40Z` or `2026-12-24T10:20:40.123+02:00` gets a `400`, as it does in parameters. Multipart operations answer `400` to a request without a boundary and to a body without its closing boundary, such as an upload cut off in transit. A form without parts is valid and leaves every part absent.
 
 ### Vapor event streams
 
