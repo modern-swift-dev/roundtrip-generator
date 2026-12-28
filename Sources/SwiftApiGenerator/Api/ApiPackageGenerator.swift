@@ -186,8 +186,8 @@ public struct ApiPackageGenerator {
     /// Refuses to replace or delete a file that another generator wrote.
     private static func requireOwnFile(_ path: String, in directory: URL) throws {
         if let contents = try? String(contentsOf: directory.appendingPathComponent(path), encoding: .utf8),
-           let owner = GeneratedFiles.owner(of: contents), owner != GeneratedFiles.Generator.swiftClient.rawValue {
-            throw GeneratedFileOwnershipError(relativePath: path, generator: owner)
+           let owner = GeneratedFiles.owner(of: contents), owner != .known(.swiftClient) {
+            throw GeneratedFileOwnershipError(relativePath: path, generator: owner.name)
         }
     }
 

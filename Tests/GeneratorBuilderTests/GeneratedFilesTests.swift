@@ -86,8 +86,21 @@ struct GeneratedFilesTests {
         let marked = GeneratedFiles.contents(contents, of: .springBoot)
         #expect(marked == expected)
         #expect(GeneratedFiles.contents(marked, of: .springBoot) == expected)
-        #expect(GeneratedFiles.owner(of: marked) == "KotlinSpringBootGenerator")
+        #expect(GeneratedFiles.owner(of: marked) == .known(.springBoot))
         #expect(GeneratedFiles.owner(of: contents) == nil)
+    }
+
+    @Test func `files of a generator that only a newer version has are not replaced or removed`() throws {
+        let contents = "// Generated code. Do not edit. Generator: RustApiGenerator.\n"
+        #expect(GeneratedFiles.owner(of: contents) == .unknown("RustApiGenerator"))
+        try withDirectories { output, _ in
+            try write(contents, to: "src/other.kt", in: output)
+            #expect(throws: GeneratedFileOwnershipError(relativePath: "src/other.kt", generator: "RustApiGenerator")) {
+                try GeneratedFiles.write(contents, to: "src/other.kt", in: output, generator: .springBoot, replacesGeneratedFiles: true)
+            }
+            try GeneratedFiles.removeStale(in: "src", of: output, generator: .springBoot, keeping: [])
+            #expect(FileManager.default.fileExists(atPath: output.appendingPathComponent("src/other.kt").path))
+        }
     }
 
     @Test func `stale files of another generator are kept`() throws {

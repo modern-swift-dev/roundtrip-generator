@@ -19,6 +19,25 @@ package enum GeneratedFiles {
         case openApi = "OpenApiYamlGenerator"
     }
 
+    /// The generator that the marker of a file names.
+    package enum Owner: Equatable {
+        case known(Generator)
+        /// A generator that this version does not have, such as one of a newer version.
+        case unknown(String)
+
+        fileprivate init(name: String) {
+            self = Generator(rawValue: name).map(Self.known) ?? .unknown(name)
+        }
+
+        /// The library of the generator.
+        package var name: String {
+            switch self {
+                case let .known(generator): generator.rawValue
+                case let .unknown(name): name
+            }
+        }
+    }
+
     /// What the Swift client writes in the first line of its files instead of the marker of the other generators.
     package static let swiftClientMarker = "// ☠️☠️☠️ This is generated code, modify at your own risk"
 
@@ -83,17 +102,17 @@ package enum GeneratedFiles {
         return lines.joined(separator: "\n")
     }
 
-    /// The name of the generator that wrote a file. It is `nil` for a file that is not generated, and for one written before
+    /// The generator that wrote a file. It is `nil` for a file that is not generated, and for one written before
     /// markers named the generator.
-    package static func owner(of contents: String) -> String? {
+    package static func owner(of contents: String) -> Owner? {
         let lines = contents.split(separator: "\n", omittingEmptySubsequences: false).prefix(markerLines).map(String.init)
         if lines.contains(where: { $0.hasPrefix(swiftClientMarker) }) {
-            return Generator.swiftClient.rawValue
+            return .known(.swiftClient)
         }
         guard let index = markerIndex(in: lines), let prefix = lines[index].range(of: markerText + ownerPrefix) else {
             return nil
         }
-        return String(lines[index][prefix.upperBound...].prefix { $0.isLetter || $0.isNumber })
+        return Owner(name: String(lines[index][prefix.upperBound...].prefix { $0.isLetter || $0.isNumber }))
     }
 
     /// Writes a file of `generator` inside `directoryURL`. An existing file is replaced only if it is generated, no other
@@ -121,8 +140,8 @@ package enum GeneratedFiles {
         }
         if FileManager.default.fileExists(atPath: fileURL.path) {
             let existing = (try? String(contentsOf: fileURL, encoding: .utf8)) ?? ""
-            if let owner = owner(of: existing), owner != generator.rawValue {
-                throw GeneratedFileOwnershipError(relativePath: relativePath, generator: owner)
+            if let owner = owner(of: existing), owner != .known(generator) {
+                throw GeneratedFileOwnershipError(relativePath: relativePath, generator: owner.name)
             }
             guard replacesGeneratedFiles, isGenerated(existing) else {
                 throw Failure.refusingToOverwriteUserFile
@@ -158,7 +177,7 @@ package enum GeneratedFiles {
             guard let relativePath = relativePath(of: fileURL, in: directoryURL),
                   let contents = try? String(contentsOf: fileURL, encoding: .utf8),
                   contents.hasPrefix(header),
-                  [nil, generator.rawValue].contains(owner(of: contents)),
+                  [nil, .known(generator)].contains(owner(of: contents)),
                   isOwned(relativePath, contents) else {
                 continue
             }
