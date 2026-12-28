@@ -39,7 +39,15 @@ import java.net.InetSocketAddress
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicInteger
 
-private const val SLOW_CLIENTS = 250
+/**
+ * More than the threads that slow clients could take: the 50 request threads of the test and the 64 threads of `Dispatchers.IO`.
+ * Not many more, because the kernel keeps what they do not read, about 1 MB each on macOS. All processes share that memory, and once
+ * it is used up, no connection on the computer receives anything.
+ */
+private const val SLOW_CLIENTS = 70
+
+/** Tells a server that is stuck from a slow computer, where a second of work can take many. */
+private const val STUCK_AFTER_SECONDS = 30
 
 private const val FLOOD_STREAM = "/showcase/events/notifications?channel=flood"
 private const val IDLE_STREAM = "/showcase/events/notifications?channel=idle"
@@ -141,12 +149,12 @@ private class RawClients(
         return socket
     }
 
-    /** Fails unless [text] arrives on a new connection within 5 seconds. */
+    /** Fails unless [text] arrives on a new connection. */
     fun assertReceives(
         path: String,
         text: String,
     ) {
-        val socket = open(path).apply { soTimeout = 5_000 }
+        val socket = open(path).apply { soTimeout = STUCK_AFTER_SECONDS * 1_000 }
         val received = StringBuilder()
         val failure =
             runCatching {
@@ -166,15 +174,23 @@ private fun waitUntil(
     what: String,
     condition: () -> Boolean,
 ) {
-    val deadline = System.nanoTime() + 10_000_000_000
+    val deadline = System.nanoTime() + STUCK_AFTER_SECONDS * 1_000_000_000L
     while (!condition()) {
-        assertTrue(System.nanoTime() < deadline, "not within 10 s: $what")
+        assertTrue(System.nanoTime() < deadline, "not within $STUCK_AFTER_SECONDS s: $what")
         Thread.sleep(20)
     }
 }
 
-/** Clients that stop reading must not hold up any other client. The limits that end their connections stay at their defaults. */
-@SpringBootTest(classes = [SlowClientsHttpTest.App::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+/** Clients that stop reading must not hold up any other client. The limits that end their connections are too long to help. */
+@SpringBootTest(
+    classes = [SlowClientsHttpTest.App::class],
+    webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+    properties = [
+        "server.tomcat.threads.max=50",
+        "server.tomcat.connection-timeout=5m",
+        "generated.message-channels.send-timeout=5m",
+    ],
+)
 class SlowClientsHttpTest {
     @Value("\${local.server.port}")
     var port: Int = 0
