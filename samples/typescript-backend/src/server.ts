@@ -352,7 +352,25 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
     showcaseRoutesGetUser: async (input) => ({ operation: "getUser", values: [input.id] }),
     showcaseRoutesDeleteUser: async (input) => ({ operation: "deleteUser", values: [input.userId] }),
     showcaseRoutesListPosts: async (input) => ({ operation: "listPosts", values: [input.userId] }),
-    showcaseRoutesGetPost: async (input) => ({ operation: "getPost", values: [input.owner, input.id] })
+    showcaseRoutesGetPost: async (input) => ({ operation: "getPost", values: [input.owner, input.id] }),
+    showcasePathsPlain: async () => ({ operation: "plain", values: [] }),
+    showcasePathsEncoded: async () => ({ operation: "encoded", values: [] }),
+    showcasePathsPunctuation: async () => ({ operation: "punctuation", values: [] }),
+    showcasePathsPunctuationEncoded: async () => ({ operation: "punctuationEncoded", values: [] }),
+    showcasePathsReserved: async () => ({ operation: "reserved", values: [] }),
+    showcasePathsQuoted: async () => ({ operation: "quoted", values: [] }),
+    showcasePathsPercent: async () => ({ operation: "percent", values: [] }),
+    showcasePathsWildcards: async () => ({ operation: "wildcards", values: [] }),
+    showcasePathsBatch: async () => ({ operation: "batch", values: [] }),
+    showcasePathsUpper: async () => ({ operation: "upper", values: [] }),
+    showcasePathsLower: async () => ({ operation: "lower", values: [] }),
+    showcasePathsHyphen: async (input) => ({ operation: "hyphen", values: [input.userId] }),
+    showcasePathsSymbols: async (input) => ({ operation: "symbols", values: [input.groupId] }),
+    showcasePartialPathsItem: async (input) => ({ operation: "item", values: [input.id] }),
+    showcasePartialPathsItemCancel: async (input) => ({ operation: "itemCancel", values: [input.id] }),
+    showcasePartialPathsFile: async (input) => ({ operation: "file", values: [input.name] }),
+    showcasePartialPathsPrice: async (input) => ({ operation: "price", values: [input.amount] }),
+    showcasePartialPathsRange: async (input) => ({ operation: "range", values: [input.low, input.high] })
 };
 
 export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChannels?: GeneratedMessageChannelOptions, bodyLimits?: GeneratedBodyLimits) {

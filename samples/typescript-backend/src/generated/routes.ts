@@ -55,6 +55,24 @@ export type GeneratedOperationId =
     | "Showcase.Routes.DeleteUser"
     | "Showcase.Routes.ListPosts"
     | "Showcase.Routes.GetPost"
+    | "Showcase.Paths.Plain"
+    | "Showcase.Paths.Encoded"
+    | "Showcase.Paths.Punctuation"
+    | "Showcase.Paths.PunctuationEncoded"
+    | "Showcase.Paths.Reserved"
+    | "Showcase.Paths.Quoted"
+    | "Showcase.Paths.Percent"
+    | "Showcase.Paths.Wildcards"
+    | "Showcase.Paths.Batch"
+    | "Showcase.Paths.Upper"
+    | "Showcase.Paths.Lower"
+    | "Showcase.Paths.Hyphen"
+    | "Showcase.Paths.Symbols"
+    | "Showcase.PartialPaths.Item"
+    | "Showcase.PartialPaths.ItemCancel"
+    | "Showcase.PartialPaths.File"
+    | "Showcase.PartialPaths.Price"
+    | "Showcase.PartialPaths.Range"
     | "Showcase.Transport.UploadMultipart"
     | "Showcase.Transport.UploadFile"
     | "Showcase.Transport.UploadBinary"
@@ -210,13 +228,13 @@ function generatedThrownError(error: unknown): unknown {
 }
 
 /**
- * Writes the percent-encoded characters of the path that need no encoding as themselves. Express matches literal segments
- * against the path as sent, so `/users/%6De` would otherwise miss `/users/me` and be served by `/users/:id`.
+ * Writes the percent-encoded characters of the path that need no encoding as themselves, and the others in
+ * uppercase. Express matches literal segments against the path as sent, so `/users/%6De` would otherwise miss `/users/me` and be served by `/users/:id`.
  */
 const generatedPathNormalizer: RequestHandler = (request, _response, next) => {
-    request.url = request.url.replace(/^[^?]*/, (path) => path.replace(/%[2-7][0-9a-f]/gi, (encoded) => {
-        const character = decodeURIComponent(encoded);
-        return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded;
+    request.url = request.url.replace(/^[^?]*/, (path) => path.replace(/%[0-9a-f]{2}/gi, (encoded) => {
+        const character = String.fromCharCode(Number.parseInt(encoded.slice(1), 16));
+        return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded.toUpperCase();
     }));
     next();
 };
@@ -254,6 +272,24 @@ export interface GeneratedSchemaBindings {
     showcaseRoutesDeleteUser?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
     showcaseRoutesListPosts?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
     showcaseRoutesGetPost?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsPlain?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsEncoded?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsPunctuation?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsPunctuationEncoded?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsReserved?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsQuoted?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsPercent?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsWildcards?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsBatch?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsUpper?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsLower?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsHyphen?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePathsSymbols?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePartialPathsItem?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePartialPathsItemCancel?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePartialPathsFile?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePartialPathsPrice?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcasePartialPathsRange?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
     showcaseTransportUploadMultipart?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
     showcaseTransportUploadFile?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
     showcaseTransportUploadBinary?: GeneratedOperationBinding<unknown, unknown, unknown>;
@@ -598,6 +634,75 @@ export interface ShowcaseRoutesGetPostInput {
 }
 
 export type ShowcaseRoutesGetPostHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesGetPost"], ShowcaseRoutesGetPostInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesGetPost"], Models.RouteEcho>;
+
+
+export type ShowcasePathsPlainHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsPlain"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsPlain"], Models.RouteEcho>;
+
+
+export type ShowcasePathsEncodedHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsEncoded"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsEncoded"], Models.RouteEcho>;
+
+
+export type ShowcasePathsPunctuationHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsPunctuation"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsPunctuation"], Models.RouteEcho>;
+
+
+export type ShowcasePathsPunctuationEncodedHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsPunctuationEncoded"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsPunctuationEncoded"], Models.RouteEcho>;
+
+
+export type ShowcasePathsReservedHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsReserved"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsReserved"], Models.RouteEcho>;
+
+
+export type ShowcasePathsQuotedHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsQuoted"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsQuoted"], Models.RouteEcho>;
+
+
+export type ShowcasePathsPercentHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsPercent"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsPercent"], Models.RouteEcho>;
+
+
+export type ShowcasePathsWildcardsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsWildcards"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsWildcards"], Models.RouteEcho>;
+
+
+export type ShowcasePathsBatchHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsBatch"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsBatch"], Models.RouteEcho>;
+
+
+export type ShowcasePathsUpperHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsUpper"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsUpper"], Models.RouteEcho>;
+
+
+export type ShowcasePathsLowerHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsLower"], void>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsLower"], Models.RouteEcho>;
+export interface ShowcasePathsHyphenInput {
+    userId: string;
+}
+
+export type ShowcasePathsHyphenHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsHyphen"], ShowcasePathsHyphenInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsHyphen"], Models.RouteEcho>;
+export interface ShowcasePathsSymbolsInput {
+    groupId: string;
+}
+
+export type ShowcasePathsSymbolsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePathsSymbols"], ShowcasePathsSymbolsInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePathsSymbols"], Models.RouteEcho>;
+export interface ShowcasePartialPathsItemInput {
+    id: string;
+}
+
+export type ShowcasePartialPathsItemHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePartialPathsItem"], ShowcasePartialPathsItemInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePartialPathsItem"], Models.RouteEcho>;
+export interface ShowcasePartialPathsItemCancelInput {
+    id: string;
+}
+
+export type ShowcasePartialPathsItemCancelHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePartialPathsItemCancel"], ShowcasePartialPathsItemCancelInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePartialPathsItemCancel"], Models.RouteEcho>;
+export interface ShowcasePartialPathsFileInput {
+    name: string;
+}
+
+export type ShowcasePartialPathsFileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePartialPathsFile"], ShowcasePartialPathsFileInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePartialPathsFile"], Models.RouteEcho>;
+export interface ShowcasePartialPathsPriceInput {
+    amount: string;
+}
+
+export type ShowcasePartialPathsPriceHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePartialPathsPrice"], ShowcasePartialPathsPriceInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePartialPathsPrice"], Models.RouteEcho>;
+export interface ShowcasePartialPathsRangeInput {
+    low: string;
+    high: string;
+}
+
+export type ShowcasePartialPathsRangeHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePartialPathsRange"], ShowcasePartialPathsRangeInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePartialPathsRange"], Models.RouteEcho>;
 export interface ShowcaseTransportUploadMultipartInput<Multipart extends GeneratedMultipartAdapters = {}> {
     compress?: boolean;
     apiKey: string;
@@ -693,6 +798,24 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseRoutesDeleteUser?: ShowcaseRoutesDeleteUserHandler<Bindings, Integration>;
     showcaseRoutesListPosts?: ShowcaseRoutesListPostsHandler<Bindings, Integration>;
     showcaseRoutesGetPost?: ShowcaseRoutesGetPostHandler<Bindings, Integration>;
+    showcasePathsPlain?: ShowcasePathsPlainHandler<Bindings, Integration>;
+    showcasePathsEncoded?: ShowcasePathsEncodedHandler<Bindings, Integration>;
+    showcasePathsPunctuation?: ShowcasePathsPunctuationHandler<Bindings, Integration>;
+    showcasePathsPunctuationEncoded?: ShowcasePathsPunctuationEncodedHandler<Bindings, Integration>;
+    showcasePathsReserved?: ShowcasePathsReservedHandler<Bindings, Integration>;
+    showcasePathsQuoted?: ShowcasePathsQuotedHandler<Bindings, Integration>;
+    showcasePathsPercent?: ShowcasePathsPercentHandler<Bindings, Integration>;
+    showcasePathsWildcards?: ShowcasePathsWildcardsHandler<Bindings, Integration>;
+    showcasePathsBatch?: ShowcasePathsBatchHandler<Bindings, Integration>;
+    showcasePathsUpper?: ShowcasePathsUpperHandler<Bindings, Integration>;
+    showcasePathsLower?: ShowcasePathsLowerHandler<Bindings, Integration>;
+    showcasePathsHyphen?: ShowcasePathsHyphenHandler<Bindings, Integration>;
+    showcasePathsSymbols?: ShowcasePathsSymbolsHandler<Bindings, Integration>;
+    showcasePartialPathsItem?: ShowcasePartialPathsItemHandler<Bindings, Integration>;
+    showcasePartialPathsItemCancel?: ShowcasePartialPathsItemCancelHandler<Bindings, Integration>;
+    showcasePartialPathsFile?: ShowcasePartialPathsFileHandler<Bindings, Integration>;
+    showcasePartialPathsPrice?: ShowcasePartialPathsPriceHandler<Bindings, Integration>;
+    showcasePartialPathsRange?: ShowcasePartialPathsRangeHandler<Bindings, Integration>;
     showcaseTransportUploadMultipart?: ShowcaseTransportUploadMultipartHandler<Bindings, Integration, Multipart>;
     showcaseTransportUploadFile?: ShowcaseTransportUploadFileHandler<Bindings, Integration>;
     showcaseTransportUploadBinary?: ShowcaseTransportUploadBinaryHandler<Bindings, Integration>;
@@ -776,6 +899,24 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_showcaseRoutesDeleteUser = handlers.showcaseRoutesDeleteUser;
     const handler_showcaseRoutesListPosts = handlers.showcaseRoutesListPosts;
     const handler_showcaseRoutesGetPost = handlers.showcaseRoutesGetPost;
+    const handler_showcasePathsPlain = handlers.showcasePathsPlain;
+    const handler_showcasePathsEncoded = handlers.showcasePathsEncoded;
+    const handler_showcasePathsPunctuation = handlers.showcasePathsPunctuation;
+    const handler_showcasePathsPunctuationEncoded = handlers.showcasePathsPunctuationEncoded;
+    const handler_showcasePathsReserved = handlers.showcasePathsReserved;
+    const handler_showcasePathsQuoted = handlers.showcasePathsQuoted;
+    const handler_showcasePathsPercent = handlers.showcasePathsPercent;
+    const handler_showcasePathsWildcards = handlers.showcasePathsWildcards;
+    const handler_showcasePathsBatch = handlers.showcasePathsBatch;
+    const handler_showcasePathsUpper = handlers.showcasePathsUpper;
+    const handler_showcasePathsLower = handlers.showcasePathsLower;
+    const handler_showcasePathsHyphen = handlers.showcasePathsHyphen;
+    const handler_showcasePathsSymbols = handlers.showcasePathsSymbols;
+    const handler_showcasePartialPathsItem = handlers.showcasePartialPathsItem;
+    const handler_showcasePartialPathsItemCancel = handlers.showcasePartialPathsItemCancel;
+    const handler_showcasePartialPathsFile = handlers.showcasePartialPathsFile;
+    const handler_showcasePartialPathsPrice = handlers.showcasePartialPathsPrice;
+    const handler_showcasePartialPathsRange = handlers.showcasePartialPathsRange;
     const handler_showcaseTransportUploadMultipart = handlers.showcaseTransportUploadMultipart;
     if (handler_showcaseTransportUploadMultipart) {
                     if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
@@ -816,14 +957,458 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_adminConsentCreate = handlers.adminConsentCreate;
     const handler_adminConsentPatch = handlers.adminConsentPatch;
     const handler_adminConsentGet = handlers.adminConsentGet;
-    app.use(generatedPathNormalizer);
+    const router = express.Router({ caseSensitive: true });
+    router.use(generatedPathNormalizer);
+    if (handler_showcasePathsWildcards) {
+                    const sendPublicError_showcasePathsWildcards = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/\\*/\\*\\*", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsWildcards ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Wildcards", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsWildcards"], void>;
+                            try {
+                                input = (bindings?.showcasePathsWildcards?.input ? bindings.showcasePathsWildcards.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsWildcards"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Wildcards", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsWildcards(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsWildcards(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsWildcards"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsWildcards?.output ? bindings.showcasePathsWildcards.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsWildcards"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Wildcards", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Wildcards", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsWildcards(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Wildcards", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePartialPathsItemCancel) {
+                    const sendPublicError_showcasePartialPathsItemCancel = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/items/:\"id\"\\:cancel", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePartialPathsItemCancel ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcasePartialPathsItemCancelInput;
+                            try {
+                                        const raw_id = readRequestParameter(request, "path", "id");
+                                    const parsed_id = parseParameterString(raw_id, "id", true);
+
+                                    decodedInput = {
+                                        id: parsed_id,
+                                    } as ShowcasePartialPathsItemCancelInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.PartialPaths.ItemCancel", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePartialPathsItemCancel"], ShowcasePartialPathsItemCancelInput>;
+                            try {
+                                input = (bindings?.showcasePartialPathsItemCancel?.input ? bindings.showcasePartialPathsItemCancel.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePartialPathsItemCancel"], ShowcasePartialPathsItemCancelInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.ItemCancel", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePartialPathsItemCancel(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePartialPathsItemCancel(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePartialPathsItemCancel"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePartialPathsItemCancel?.output ? bindings.showcasePartialPathsItemCancel.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePartialPathsItemCancel"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.ItemCancel", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.PartialPaths.ItemCancel", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePartialPathsItemCancel(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.PartialPaths.ItemCancel", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePartialPathsFile) {
+                    const sendPublicError_showcasePartialPathsFile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/files/:\"name\".json", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePartialPathsFile ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcasePartialPathsFileInput;
+                            try {
+                                        const raw_name = readRequestParameter(request, "path", "name");
+                                    const parsed_name = parseParameterString(raw_name, "name", true);
+
+                                    decodedInput = {
+                                        name: parsed_name,
+                                    } as ShowcasePartialPathsFileInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.PartialPaths.File", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePartialPathsFile"], ShowcasePartialPathsFileInput>;
+                            try {
+                                input = (bindings?.showcasePartialPathsFile?.input ? bindings.showcasePartialPathsFile.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePartialPathsFile"], ShowcasePartialPathsFileInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.File", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePartialPathsFile(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePartialPathsFile(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePartialPathsFile"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePartialPathsFile?.output ? bindings.showcasePartialPathsFile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePartialPathsFile"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.File", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.PartialPaths.File", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePartialPathsFile(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.PartialPaths.File", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePartialPathsPrice) {
+                    const sendPublicError_showcasePartialPathsPrice = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/prices/$$:\"amount\"\\*", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePartialPathsPrice ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcasePartialPathsPriceInput;
+                            try {
+                                        const raw_amount = readRequestParameter(request, "path", "amount");
+                                    const parsed_amount = parseParameterString(raw_amount, "amount", true);
+
+                                    decodedInput = {
+                                        amount: parsed_amount,
+                                    } as ShowcasePartialPathsPriceInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.PartialPaths.Price", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePartialPathsPrice"], ShowcasePartialPathsPriceInput>;
+                            try {
+                                input = (bindings?.showcasePartialPathsPrice?.input ? bindings.showcasePartialPathsPrice.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePartialPathsPrice"], ShowcasePartialPathsPriceInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.Price", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePartialPathsPrice(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePartialPathsPrice(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePartialPathsPrice"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePartialPathsPrice?.output ? bindings.showcasePartialPathsPrice.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePartialPathsPrice"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.Price", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.PartialPaths.Price", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePartialPathsPrice(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.PartialPaths.Price", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePartialPathsRange) {
+                    const sendPublicError_showcasePartialPathsRange = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/ranges/:\"low\"..:\"high\"", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePartialPathsRange ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcasePartialPathsRangeInput;
+                            try {
+                                        const raw_low = readRequestParameter(request, "path", "low");
+                                    const parsed_low = parseParameterString(raw_low, "low", true);
+                                    const raw_high = readRequestParameter(request, "path", "high");
+                                    const parsed_high = parseParameterString(raw_high, "high", true);
+
+                                    decodedInput = {
+                                        low: parsed_low,
+                                        high: parsed_high,
+                                    } as ShowcasePartialPathsRangeInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.PartialPaths.Range", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePartialPathsRange"], ShowcasePartialPathsRangeInput>;
+                            try {
+                                input = (bindings?.showcasePartialPathsRange?.input ? bindings.showcasePartialPathsRange.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePartialPathsRange"], ShowcasePartialPathsRangeInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.Range", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePartialPathsRange(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePartialPathsRange(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePartialPathsRange"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePartialPathsRange?.output ? bindings.showcasePartialPathsRange.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePartialPathsRange"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.Range", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.PartialPaths.Range", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePartialPathsRange(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.PartialPaths.Range", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseRoutesGetPost) {
                     const sendPublicError_showcaseRoutesGetPost = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
                     };
 
-                        app.get("/showcase/routes/users/:owner/posts/:id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesGetPost ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/routes/users/:owner/posts/:id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesGetPost ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseRoutesGetPostInput;
                             try {
@@ -915,7 +1500,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/showcase/routes/users/:user_id/posts", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesListPosts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/routes/users/:user_id/posts", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesListPosts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseRoutesListPostsInput;
                             try {
@@ -998,13 +1583,102 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_showcasePathsSymbols) {
+                    const sendPublicError_showcasePathsSymbols = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/groups/:\"group.id\"/a%20b", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsSymbols ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcasePathsSymbolsInput;
+                            try {
+                                        const raw_groupId = readRequestParameter(request, "path", "group.id");
+                                    const parsed_groupId = parseParameterString(raw_groupId, "group.id", true);
+
+                                    decodedInput = {
+                                        groupId: parsed_groupId,
+                                    } as ShowcasePathsSymbolsInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Symbols", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsSymbols"], ShowcasePathsSymbolsInput>;
+                            try {
+                                input = (bindings?.showcasePathsSymbols?.input ? bindings.showcasePathsSymbols.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsSymbols"], ShowcasePathsSymbolsInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Symbols", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsSymbols(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsSymbols(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsSymbols"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsSymbols?.output ? bindings.showcasePathsSymbols.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsSymbols"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Symbols", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Symbols", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsSymbols(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Symbols", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseParametersEchoDates) {
                     const sendPublicError_showcaseParametersEchoDates = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
                     };
 
-                        app.get("/showcase/parameters/dates/:path_day/:path_instant", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoDates ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/parameters/dates/:path_day/:path_instant", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoDates ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseParametersEchoDatesInput;
                             try {
@@ -1114,7 +1788,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/showcase/parameters/values/:path_numbers", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoValues ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/parameters/values/:path_numbers", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoValues ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseParametersEchoValuesInput;
                             try {
@@ -1260,7 +1934,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/parameters/times/:path_time", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoTimes ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/showcase/parameters/times/:path_time", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoTimes ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseParametersEchoTimesInput;
                             try {
@@ -1368,7 +2042,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                 return event as ShowcaseParametersEchoNamesEvent;
                         }
                     };
-                        app.get("/showcase/parameters/names/:service", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoNames ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/parameters/names/:service", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoNames ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseParametersEchoNamesInput;
                             try {
@@ -1469,7 +2143,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/showcase/routes/users/:id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesGetUser ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/routes/users/:id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesGetUser ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseRoutesGetUserInput;
                             try {
@@ -1558,7 +2232,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.delete("/showcase/routes/users/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesDeleteUser ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.delete("/showcase/routes/users/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesDeleteUser ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseRoutesDeleteUserInput;
                             try {
@@ -1641,6 +2315,184 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_showcasePathsHyphen) {
+                    const sendPublicError_showcasePathsHyphen = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/users/:\"user-id\"", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsHyphen ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcasePathsHyphenInput;
+                            try {
+                                        const raw_userId = readRequestParameter(request, "path", "user-id");
+                                    const parsed_userId = parseParameterString(raw_userId, "user-id", true);
+
+                                    decodedInput = {
+                                        userId: parsed_userId,
+                                    } as ShowcasePathsHyphenInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Hyphen", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsHyphen"], ShowcasePathsHyphenInput>;
+                            try {
+                                input = (bindings?.showcasePathsHyphen?.input ? bindings.showcasePathsHyphen.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsHyphen"], ShowcasePathsHyphenInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Hyphen", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsHyphen(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsHyphen(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsHyphen"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsHyphen?.output ? bindings.showcasePathsHyphen.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsHyphen"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Hyphen", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Hyphen", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsHyphen(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Hyphen", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePartialPathsItem) {
+                    const sendPublicError_showcasePartialPathsItem = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/items/:id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePartialPathsItem ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcasePartialPathsItemInput;
+                            try {
+                                        const raw_id = readRequestParameter(request, "path", "id");
+                                    const parsed_id = parseParameterString(raw_id, "id", true);
+
+                                    decodedInput = {
+                                        id: parsed_id,
+                                    } as ShowcasePartialPathsItemInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.PartialPaths.Item", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePartialPathsItem"], ShowcasePartialPathsItemInput>;
+                            try {
+                                input = (bindings?.showcasePartialPathsItem?.input ? bindings.showcasePartialPathsItem.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePartialPathsItem"], ShowcasePartialPathsItemInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.Item", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePartialPathsItem(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePartialPathsItem(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePartialPathsItem"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePartialPathsItem?.output ? bindings.showcasePartialPathsItem.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePartialPathsItem"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.PartialPaths.Item", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.PartialPaths.Item", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePartialPathsItem(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.PartialPaths.Item", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseEventStreamsWatchNotifications) {
                     const sendPublicError_showcaseEventStreamsWatchNotifications = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
@@ -1656,7 +2508,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                 return event as ShowcaseEventStreamsWatchNotificationsEvent;
                         }
                     };
-                        app.get("/showcase/events/notifications", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsWatchNotifications ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/events/notifications", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsWatchNotifications ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseEventStreamsWatchNotificationsInput;
                             try {
@@ -1757,7 +2609,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                 return event as ShowcaseEventStreamsGenerateReportEvent;
                         }
                     };
-                        app.post("/showcase/events/reports", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsGenerateReport ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/showcase/events/reports", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseEventStreamsGenerateReport ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseEventStreamsGenerateReportInput;
                             try {
@@ -1835,7 +2687,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/parameters/names", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoParts ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_showcaseParametersEchoParts.middleware]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/showcase/parameters/names", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoParts ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_showcaseParametersEchoParts.middleware]), async (request: Request, response: Response, next: NextFunction) => {
                                         let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["showcaseParametersEchoParts"]>[]>;
                                     try {
                                         multipartParts = await multipartAdapter_showcaseParametersEchoParts.read(request, response);
@@ -1935,13 +2787,853 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_showcasePathsPlain) {
+                    const sendPublicError_showcasePathsPlain = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/caf%C3%A9%20au%20lait", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsPlain ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Plain", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsPlain"], void>;
+                            try {
+                                input = (bindings?.showcasePathsPlain?.input ? bindings.showcasePathsPlain.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsPlain"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Plain", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsPlain(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsPlain(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsPlain"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsPlain?.output ? bindings.showcasePathsPlain.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsPlain"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Plain", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Plain", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsPlain(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Plain", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsEncoded) {
+                    const sendPublicError_showcasePathsEncoded = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/caf%C3%A9%20noir", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsEncoded ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Encoded", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsEncoded"], void>;
+                            try {
+                                input = (bindings?.showcasePathsEncoded?.input ? bindings.showcasePathsEncoded.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsEncoded"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Encoded", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsEncoded(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsEncoded(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsEncoded"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsEncoded?.output ? bindings.showcasePathsEncoded.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsEncoded"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Encoded", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Encoded", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsEncoded(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Encoded", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsPunctuation) {
+                    const sendPublicError_showcasePathsPunctuation = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/-._~\\!$&'\\(\\)\\*\\+,;=\\:@", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsPunctuation ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Punctuation", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsPunctuation"], void>;
+                            try {
+                                input = (bindings?.showcasePathsPunctuation?.input ? bindings.showcasePathsPunctuation.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsPunctuation"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Punctuation", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsPunctuation(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsPunctuation(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsPunctuation"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsPunctuation?.output ? bindings.showcasePathsPunctuation.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsPunctuation"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Punctuation", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Punctuation", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsPunctuation(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Punctuation", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsPunctuationEncoded) {
+                    const sendPublicError_showcasePathsPunctuationEncoded = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/fn\\(x\\)\\+;", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsPunctuationEncoded ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.PunctuationEncoded", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsPunctuationEncoded"], void>;
+                            try {
+                                input = (bindings?.showcasePathsPunctuationEncoded?.input ? bindings.showcasePathsPunctuationEncoded.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsPunctuationEncoded"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.PunctuationEncoded", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsPunctuationEncoded(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsPunctuationEncoded(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsPunctuationEncoded"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsPunctuationEncoded?.output ? bindings.showcasePathsPunctuationEncoded.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsPunctuationEncoded"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.PunctuationEncoded", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.PunctuationEncoded", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsPunctuationEncoded(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.PunctuationEncoded", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsReserved) {
+                    const sendPublicError_showcasePathsReserved = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/%2F%3F%23%25%5C", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsReserved ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Reserved", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsReserved"], void>;
+                            try {
+                                input = (bindings?.showcasePathsReserved?.input ? bindings.showcasePathsReserved.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsReserved"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Reserved", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsReserved(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsReserved(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsReserved"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsReserved?.output ? bindings.showcasePathsReserved.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsReserved"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Reserved", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Reserved", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsReserved(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Reserved", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsQuoted) {
+                    const sendPublicError_showcasePathsQuoted = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/%22%3C%3E%5B%5C%5D%5E%60%7C%7Bx%7D", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsQuoted ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Quoted", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsQuoted"], void>;
+                            try {
+                                input = (bindings?.showcasePathsQuoted?.input ? bindings.showcasePathsQuoted.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsQuoted"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Quoted", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsQuoted(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsQuoted(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsQuoted"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsQuoted?.output ? bindings.showcasePathsQuoted.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsQuoted"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Quoted", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Quoted", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsQuoted(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Quoted", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsPercent) {
+                    const sendPublicError_showcasePathsPercent = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/100%25", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsPercent ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Percent", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsPercent"], void>;
+                            try {
+                                input = (bindings?.showcasePathsPercent?.input ? bindings.showcasePathsPercent.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsPercent"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Percent", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsPercent(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsPercent(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsPercent"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsPercent?.output ? bindings.showcasePathsPercent.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsPercent"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Percent", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Percent", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsPercent(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Percent", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsBatch) {
+                    const sendPublicError_showcasePathsBatch = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/items\\:batch", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsBatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Batch", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsBatch"], void>;
+                            try {
+                                input = (bindings?.showcasePathsBatch?.input ? bindings.showcasePathsBatch.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsBatch"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Batch", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsBatch(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsBatch(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsBatch"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsBatch?.output ? bindings.showcasePathsBatch.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsBatch"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Batch", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Batch", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsBatch(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Batch", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsUpper) {
+                    const sendPublicError_showcasePathsUpper = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/CASE", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsUpper ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Upper", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsUpper"], void>;
+                            try {
+                                input = (bindings?.showcasePathsUpper?.input ? bindings.showcasePathsUpper.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsUpper"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Upper", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsUpper(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsUpper(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsUpper"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsUpper?.output ? bindings.showcasePathsUpper.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsUpper"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Upper", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Upper", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsUpper(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Upper", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcasePathsLower) {
+                    const sendPublicError_showcasePathsLower = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.get("/showcase/paths/case", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcasePathsLower ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: void;
+                            try {
+                                        decodedInput = undefined;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Paths.Lower", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcasePathsLower"], void>;
+                            try {
+                                input = (bindings?.showcasePathsLower?.input ? bindings.showcasePathsLower.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcasePathsLower"], void>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Lower", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcasePathsLower(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcasePathsLower(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcasePathsLower"], Models.RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcasePathsLower?.output ? bindings.showcasePathsLower.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcasePathsLower"], Models.RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Paths.Lower", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Paths.Lower", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcasePathsLower(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Paths.Lower", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseTransportUploadMultipart && multipartAdapter_showcaseTransportUploadMultipart) {
                     const sendPublicError_showcaseTransportUploadMultipart = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
                         return false;
                     };
 
-                        app.post("/showcase/uploads/multipart", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadMultipart ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_showcaseTransportUploadMultipart.middleware]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/showcase/uploads/multipart", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadMultipart ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_showcaseTransportUploadMultipart.middleware]), async (request: Request, response: Response, next: NextFunction) => {
                                         let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>[]>;
                                     try {
                                         multipartParts = await multipartAdapter_showcaseTransportUploadMultipart.read(request, response);
@@ -2049,7 +3741,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/uploads/file", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadFile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: () => true, limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/showcase/uploads/file", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadFile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: () => true, limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportUploadFileInput;
                             try {
@@ -2142,7 +3834,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/uploads/binary", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadBinary ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "application/octet-stream", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/showcase/uploads/binary", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadBinary ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "application/octet-stream", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportUploadBinaryInput;
                             try {
@@ -2233,7 +3925,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/showcase/uploads/image", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadImage ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "image/*", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/showcase/uploads/image", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportUploadImage ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.rawBodyParser ?? express.raw({ type: "image/*", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportUploadImageInput;
                             try {
@@ -2326,7 +4018,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/showcase/rooms/:room_id/chat", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseWebSocketsChat ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/showcase/rooms/:room_id/chat", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseWebSocketsChat ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
                             const upgrade = takeGeneratedUpgrade(request);
                             if (!upgrade) {
                                 response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
@@ -2411,7 +4103,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/receipts/raw", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesRawReceipts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.rawBodyParser ?? express.raw({ type: "multipart/form-data", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/receipts/raw", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesRawReceipts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.rawBodyParser ?? express.raw({ type: "multipart/form-data", limit: bodyLimits.upload })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: Uint8Array;
                             try {
@@ -2493,7 +4185,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.delete("/showcase/uploads", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportDeleteWithBody ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.delete("/showcase/uploads", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseTransportDeleteWithBody ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: ShowcaseTransportDeleteWithBodyInput;
                             try {
@@ -2583,7 +4275,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/profiles/:profile_id/photo", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesUploadProfilePhoto ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_futureProfilesUploadProfilePhoto.middleware]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/profiles/:profile_id/photo", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesUploadProfilePhoto ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_futureProfilesUploadProfilePhoto.middleware]), async (request: Request, response: Response, next: NextFunction) => {
                                         let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>[]>;
                                     try {
                                         multipartParts = await multipartAdapter_futureProfilesUploadProfilePhoto.read(request, response);
@@ -2691,7 +4383,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/profiles/:profile_id/ledger", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesProcessLedger ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/profiles/:profile_id/ledger", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesProcessLedger ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesProcessLedgerInput;
                             try {
@@ -2784,7 +4476,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/profiles/:profile_id", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesGetProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/profiles/:profile_id", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesGetProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesGetProfileInput;
                             try {
@@ -2879,7 +4571,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.patch("/profiles/:profile_id", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesPatchProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.patch("/profiles/:profile_id", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.futureProfilesPatchProfile ?? []), generatedRequestContextMiddleware(options?.integration?.secured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: FutureProfilesPatchProfileInput;
                             try {
@@ -2975,7 +4667,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.put("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserUpdate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.put("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserUpdate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminUserUpdateInput;
                             try {
@@ -3065,7 +4757,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.patch("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.patch("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminUserPatchInput;
                             try {
@@ -3155,7 +4847,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.delete("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserDelete ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.delete("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserDelete ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminUserDeleteInput;
                             try {
@@ -3234,7 +4926,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/user/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminUserGetInput;
                             try {
@@ -3323,7 +5015,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.patch("/consent/:consent_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.patch("/consent/:consent_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminConsentPatchInput;
                             try {
@@ -3413,7 +5105,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/consent/:consent_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/consent/:consent_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminConsentGetInput;
                             try {
@@ -3502,7 +5194,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: Models.User;
                             try {
@@ -3586,7 +5278,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.get("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserList ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.get("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserList ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: AdminUserListInput;
                             try {
@@ -3675,7 +5367,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         return false;
                     };
 
-                        app.post("/consent", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+                        router.post("/consent", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
                             let decodedInput: Models.Consent;
                             try {
@@ -3753,4 +5445,5 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    app.use(router);
 }

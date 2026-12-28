@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { decodeNotificationEnvelope, decodePatchedProject, encodeNotificationEnvelope, encodePatchedProject } from "../dist/generated/models.js";
 import { arrayBufferToBase64, base64ToArrayBuffer } from "../dist/generated/runtime.js";
@@ -38,6 +39,30 @@ test("enum decoding preserves coercion, unknown fallback, and rejection", () => 
 const http = await import("node:http");
 const { ApiClient, ApiError } = await import("../dist/generated/runtime.js");
 const { ShowcaseEventStreamsApiService, ShowcaseTransportApiService, ShowcaseWebSocketsApiService } = await import("../dist/generated/operations.js");
+
+test("every client sends the same paths", async () => {
+    const { ShowcasePartialPathsApiService, ShowcasePathsApiService } = await import("../dist/generated/operations.js");
+    const cases = JSON.parse(await readFile(new URL("../../path-cases.json", import.meta.url), "utf8"));
+    const parameters = { hyphen: ["userId"], symbols: ["groupId"], item: ["id"], itemCancel: ["id"], file: ["name"], price: ["amount"], range: ["low", "high"] };
+    const requested = [];
+    const server = http.createServer((request, response) => {
+        requested.push(request.url);
+        response.writeHead(200, { "Content-Type": "application/json" }).end('{"operation":"","values":[]}');
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const client = new ApiClient({ baseUrl: `http://127.0.0.1:${server.address().port}/api/v1` });
+    const services = [new ShowcasePathsApiService(client), new ShowcasePartialPathsApiService(client)];
+    try {
+        for (const { operation, values } of cases) {
+            const request = Object.fromEntries(values.map((value, index) => [parameters[operation][index], value]));
+            await services.find((service) => operation in service)[operation](request);
+        }
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+    assert.deepEqual(requested, cases.map(({ target }) => `/api/v1${target}`));
+});
 
 test("relative paths are appended to the base URL's path", async () => {
     const requested = [];

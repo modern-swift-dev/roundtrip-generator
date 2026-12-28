@@ -891,46 +891,28 @@ public struct OpenApiYamlPackageGenerator {
     /// first operation's path stands for all of them.
     private func groupedOperations() -> [String: [OpenApiYamlOperation]] {
         var result: [String: [OpenApiYamlOperation]] = [:]
-        var documentedPaths: [String: String] = [:]
+        var documentedPaths: [String: ApiRoutePath] = [:]
         for module in package.modules {
             for definition in module.definitions {
                 for operation in definition.operations {
-                    guard case .relative = operation.path else {
+                    guard case let .relative(relativePath) = operation.path else {
                         continue
                     }
-                    let path = openApiPath(for: operation)
-                    let documentedPath = documentedPaths[path.blankingPlaceholders, default: path]
-                    documentedPaths[path.blankingPlaceholders] = documentedPath
+                    let path = ApiRoutePath(relativePath)
+                    let route = path.route + (path.endsWithSlash ? "/" : "")
+                    let documentedPath = documentedPaths[route, default: path]
+                    documentedPaths[route] = documentedPath
                     let item = OpenApiYamlOperation(
                         moduleName: module.name,
                         definitionName: definition.name,
                         operation: operation,
                         pathParameterNames: Dictionary(uniqueKeysWithValues: zip(path.placeholderNames, documentedPath.placeholderNames)),
                     )
-                    result[documentedPath, default: []].append(item)
+                    result[documentedPath.encoded, default: []].append(item)
                 }
             }
         }
         return result
-    }
-
-    private func openApiPath(for operation: ApiOperation) -> String {
-        switch operation.path {
-            case let .relative(path):
-                return path.hasPrefix("/") ? path : "/\(path)"
-            case let .absolute(path):
-                guard let components = URLComponents(string: path) else {
-                    return path.hasPrefix("/") ? path : "/\(path)"
-                }
-                var result = components.path.isEmpty ? "/" : components.path
-                if let queryItems = components.queryItems, !queryItems.isEmpty {
-                    let query = queryItems.map(\.name).joined(separator: ",")
-                    result += "{?\(query)}"
-                }
-                return result
-            case .runtime:
-                return "/_runtime/{runtimeUrl}"
-        }
     }
 
     private func registerComponents(in context: inout OpenApiYamlRenderContext) {

@@ -18,6 +18,10 @@ public struct ShowcaseApiModule: Sendable {
     public let parametersAsyncApi: any ShowcaseParametersApiAsyncAwaitProtocol
     /// ShowcaseRoutesApiAsyncAwaitProtocol
     public let routesAsyncApi: any ShowcaseRoutesApiAsyncAwaitProtocol
+    /// ShowcasePathsApiAsyncAwaitProtocol
+    public let pathsAsyncApi: any ShowcasePathsApiAsyncAwaitProtocol
+    /// ShowcasePartialPathsApiAsyncAwaitProtocol
+    public let partialPathsAsyncApi: any ShowcasePartialPathsApiAsyncAwaitProtocol
     /// Initializer
     public init(client: any RestClientProtocol) {
         let sampleModelsImpl = ShowcaseSampleModelsApi(client: client)
@@ -32,6 +36,10 @@ public struct ShowcaseApiModule: Sendable {
         parametersAsyncApi = parametersImpl
         let routesImpl = ShowcaseRoutesApi(client: client)
         routesAsyncApi = routesImpl
+        let pathsImpl = ShowcasePathsApi(client: client)
+        pathsAsyncApi = pathsImpl
+        let partialPathsImpl = ShowcasePartialPathsApi(client: client)
+        partialPathsAsyncApi = partialPathsImpl
     }
     /// Initializer
     public init(
@@ -40,7 +48,9 @@ public struct ShowcaseApiModule: Sendable {
         eventStreamsAsyncApi: any ShowcaseEventStreamsApiAsyncAwaitProtocol,
         webSocketsAsyncApi: any ShowcaseWebSocketsApiAsyncAwaitProtocol,
         parametersAsyncApi: any ShowcaseParametersApiAsyncAwaitProtocol,
-        routesAsyncApi: any ShowcaseRoutesApiAsyncAwaitProtocol
+        routesAsyncApi: any ShowcaseRoutesApiAsyncAwaitProtocol,
+        pathsAsyncApi: any ShowcasePathsApiAsyncAwaitProtocol,
+        partialPathsAsyncApi: any ShowcasePartialPathsApiAsyncAwaitProtocol
     ) {
         self.sampleModelsAsyncApi = sampleModelsAsyncApi
         self.transportAsyncApi = transportAsyncApi
@@ -48,5 +58,7 @@ public struct ShowcaseApiModule: Sendable {
         self.webSocketsAsyncApi = webSocketsAsyncApi
         self.parametersAsyncApi = parametersAsyncApi
         self.routesAsyncApi = routesAsyncApi
+        self.pathsAsyncApi = pathsAsyncApi
+        self.partialPathsAsyncApi = partialPathsAsyncApi
     }
 }

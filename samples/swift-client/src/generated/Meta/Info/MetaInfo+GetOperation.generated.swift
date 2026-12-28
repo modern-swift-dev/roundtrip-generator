@@ -17,11 +17,17 @@ public extension MetaInfoApi {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
-                var request = try URLRequest(
-                    baseUrl: baseUrl,
-                    path: requestPath,
-                    queryParams: nil
-                )
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
+                }
+                if components.percentEncodedPath.hasSuffix("/") {
+                    components.percentEncodedPath.removeLast()
+                }
+                components.percentEncodedPath += requestPath
+                guard let url = components.url else {
+                    throw ApiError.invalidURL
+                }
+                var request = try URLRequest(url: url, queryParams: nil)
                     request.httpMethod = "GET"
                     request.accept(mimeType: "application/json")
 

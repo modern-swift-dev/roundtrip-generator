@@ -364,7 +364,7 @@ import Testing
             parameters: [.path("id", .string())],
         )
 
-        #expect(throws: ApiValidationError.failed("Operation QueryPlaceholder has path parameters that do not match the placeholders of /items?filter={id}")) {
+        #expect(throws: ApiValidationError.failed("Operation QueryPlaceholder has a ? in its relative path /items?filter={id}; declare a query parameter instead")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [queryPlaceholder]),
             )
@@ -378,28 +378,29 @@ import Testing
             parameters: [.path("id", .string())],
         )
 
-        #expect(throws: ApiValidationError.failed("Operation FragmentPlaceholder has path parameters that do not match the placeholders of /items#{id}")) {
+        #expect(throws: ApiValidationError.failed("Operation FragmentPlaceholder has a # in its relative path /items#{id}; declare a query parameter instead")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: springValidationPackage(operations: [fragmentPlaceholder]),
             )
             .generatedFiles()
         }
+    }
 
-        let wildcardPath = ApiOperation.get(
+    @Test func `spring route patterns match special characters literally`() throws {
+        let operation = ApiOperation.get(
             name: "wildcard",
-            path: .relative("/files/*/**"),
+            path: .relative("/files/*/a%7Bb%7D/$%7Bhome%7D/{file.id}/{id}%3F"),
             security: .unsecured,
+            parameters: [.path("file.id", .string(), propertyName: "fileId"), .path("id", .string())],
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: wildcardPath.name,
-            reason: "has Spring wildcard path components",
-        )) {
-            try KotlinSpringBootApiPackageGenerator(
-                package: springValidationPackage(operations: [wildcardPath]),
-            )
-            .generatedFiles()
-        }
+        let output = try KotlinSpringBootApiPackageGenerator(package: springValidationPackage(operations: [operation]))
+            .generatedFiles().map(\.contents).joined()
+
+        #expect(output.contains(
+            #""/files/{literal0:\\x2a}/a{literal1:\\x7b}b{literal2:\\x7d}/{literal3:\\x24\\x7b}home{literal4:\\x7d}/{parameter0}/{id}{literal5:\\x3f}""#,
+        ))
+        #expect(output.contains(#"@PathVariable("parameter0") fileId: String"#))
     }
 
     @Test func `spring acceptable statuses validation matches body rules`() {
@@ -821,36 +822,6 @@ import Testing
         #expect(build.contents.contains(#"group = "com.example \"group\" \$""#))
         #expect(build.contents.contains(#"version = "1.0 \"\$""#))
         #expect(build.contents.contains(#"version.set("1.7 \"\$")"#))
-    }
-
-    @Test func `spring route literals ignore static query and fragment`() throws {
-        let operation = ApiOperation.get(
-            name: "search",
-            path: .relative("/users?active=true#top"),
-            security: .unsecured,
-        )
-        let package = ApiPackage(
-            name: "Test",
-            targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
-            modules: [
-                ApiModule(name: "Admin", definitions: [
-                    ApiService(name: "Users", operations: [operation])
-                ])
-            ],
-            referencedModules: [],
-            references: [],
-            commonReferences: [],
-            imports: [],
-        )
-
-        let files = try KotlinSpringBootApiPackageGenerator(package: package).generatedFiles()
-        let controller = try #require(files.first {
-            $0.relativePath == "src/main/kotlin/com/example/api/admin/users/AdminUsersController.kt"
-        })
-
-        #expect(controller.contents.contains("@GetMapping(\"/users\")"))
-        #expect(!controller.contents.contains("active=true"))
-        #expect(!controller.contents.contains("#top"))
     }
 
     @Test func `generated controllers cover supported request and response shapes`() throws {

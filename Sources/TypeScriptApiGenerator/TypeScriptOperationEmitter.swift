@@ -209,7 +209,7 @@ struct TypeScriptOperationEmitter {
             case .runtime:
                 "const path = { kind: \"runtime\" as const, requestUrl: request.requestUrl };"
             case let .relative(path):
-                fixedPathSource(path: normalizedRelativePath(path), kind: "relative", property: "path")
+                fixedPathSource(path: ApiRoutePath(path).encoded, kind: "relative", property: "path")
             case let .absolute(url):
                 fixedPathSource(path: url, kind: "absolute", property: "url")
         }
@@ -315,10 +315,6 @@ struct TypeScriptOperationEmitter {
             default:
                 "encodeFormValue(\(value))"
         }
-    }
-
-    private func normalizedRelativePath(_ path: String) -> String {
-        path.hasPrefix("/") ? path : "/\(path)"
     }
 }
 

@@ -1,0 +1,20 @@
+[
+    { "operation": "plain", "target": "/showcase/paths/caf%C3%A9%20au%20lait", "values": [] },
+    { "operation": "encoded", "target": "/showcase/paths/caf%C3%A9%20noir", "values": [] },
+    { "operation": "punctuation", "target": "/showcase/paths/-._~!$&'()*+,%3B=:@", "values": [] },
+    { "operation": "punctuationEncoded", "target": "/showcase/paths/fn(x)+%3B", "values": [] },
+    { "operation": "reserved", "target": "/showcase/paths/%2F%3F%23%25%5C", "values": [] },
+    { "operation": "quoted", "target": "/showcase/paths/%22%3C%3E%5B%5C%5D%5E%60%7C%7Bx%7D", "values": [] },
+    { "operation": "percent", "target": "/showcase/paths/100%25", "values": [] },
+    { "operation": "wildcards", "target": "/showcase/paths/*/**", "values": [] },
+    { "operation": "batch", "target": "/showcase/paths/items:batch", "values": [] },
+    { "operation": "upper", "target": "/showcase/paths/CASE", "values": [] },
+    { "operation": "lower", "target": "/showcase/paths/case", "values": [] },
+    { "operation": "hyphen", "target": "/showcase/paths/users/a%20b", "values": ["a b"] },
+    { "operation": "symbols", "target": "/showcase/paths/groups/g/a%20b", "values": ["g"] },
+    { "operation": "item", "target": "/showcase/paths/items/a", "values": ["a"] },
+    { "operation": "itemCancel", "target": "/showcase/paths/items/a%2Fb:cancel", "values": ["a/b"] },
+    { "operation": "file", "target": "/showcase/paths/files/a.json.json", "values": ["a.json"] },
+    { "operation": "price", "target": "/showcase/paths/prices/$$5*", "values": ["5"] },
+    { "operation": "range", "target": "/showcase/paths/ranges/1..2", "values": ["1", "2"] }
+]

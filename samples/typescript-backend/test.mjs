@@ -543,6 +543,25 @@ try {
         });
         assert.equal(response.status, status, JSON.stringify(body));
     }
+
+    // Every generated server matches the text of a path exactly.
+    const pathCases = JSON.parse(await readFile(new URL("../path-cases.json", import.meta.url), "utf8"));
+    const failedPaths = [];
+    for (const { operation, target, values } of pathCases) {
+        const response = await rawGet(`http://127.0.0.1:${server.address().port}${target}`, {});
+        try {
+            assert.deepEqual(JSON.parse(response.text), { operation, values });
+        } catch (error) {
+            failedPaths.push(`${operation}: ${error.message}`);
+        }
+    }
+    assert.deepEqual(failedPaths, []);
+    for (const target of ["/showcase/paths/Case", "/showcase/paths/items/a/b:cancel", "/showcase/paths/x/y"]) {
+        assert.equal((await rawGet(`http://127.0.0.1:${server.address().port}${target}`, {})).status, 404, target);
+    }
+    for (const [target, operation] of [["/showcase/paths/caf%c3%a9%20noir", "encoded"], ["/showcase/paths/fn%28x)+;", "punctuationEncoded"]]) {
+        assert.equal(JSON.parse((await rawGet(`http://127.0.0.1:${server.address().port}${target}`, {})).text).operation, operation);
+    }
 } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

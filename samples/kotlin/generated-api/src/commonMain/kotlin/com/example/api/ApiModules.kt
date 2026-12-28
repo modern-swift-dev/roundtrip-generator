@@ -19,6 +19,10 @@ import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.parameters.ShowcaseParametersApi
 import com.example.api.showcase.parameters.ShowcaseParametersApiService
+import com.example.api.showcase.partialpaths.ShowcasePartialPathsApi
+import com.example.api.showcase.partialpaths.ShowcasePartialPathsApiService
+import com.example.api.showcase.paths.ShowcasePathsApi
+import com.example.api.showcase.paths.ShowcasePathsApiService
 import com.example.api.showcase.routes.ShowcaseRoutesApi
 import com.example.api.showcase.routes.ShowcaseRoutesApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
@@ -64,6 +68,8 @@ data class ShowcaseApiModule(
     val webSocketsApi: ShowcaseWebSocketsApi,
     val parametersApi: ShowcaseParametersApi,
     val routesApi: ShowcaseRoutesApi,
+    val pathsApi: ShowcasePathsApi,
+    val partialPathsApi: ShowcasePartialPathsApi,
 ) {
     constructor(client: RestClient) : this(
         sampleModelsApi = ShowcaseSampleModelsApiService(client = client),
@@ -72,6 +78,8 @@ data class ShowcaseApiModule(
         webSocketsApi = ShowcaseWebSocketsApiService(client = client),
         parametersApi = ShowcaseParametersApiService(client = client),
         routesApi = ShowcaseRoutesApiService(client = client),
+        pathsApi = ShowcasePathsApiService(client = client),
+        partialPathsApi = ShowcasePartialPathsApiService(client = client),
     )
 }
 

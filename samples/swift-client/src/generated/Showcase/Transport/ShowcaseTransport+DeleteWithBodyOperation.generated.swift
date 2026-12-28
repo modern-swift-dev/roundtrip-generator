@@ -28,11 +28,17 @@ public extension ShowcaseTransportApi {
                 guard let baseUrl else {
                     throw ApiError.invalidURL
                 }
-                var request = try URLRequest(
-                    baseUrl: baseUrl,
-                    path: requestPath,
-                    queryParams: nil
-                )
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
+                }
+                if components.percentEncodedPath.hasSuffix("/") {
+                    components.percentEncodedPath.removeLast()
+                }
+                components.percentEncodedPath += requestPath
+                guard let url = components.url else {
+                    throw ApiError.invalidURL
+                }
+                var request = try URLRequest(url: url, queryParams: nil)
                     request.httpMethod = "DELETE"
                     let httpHeaders = self.httpHeaders
                     let hasExplicitAccept = httpHeaders.keys.contains {

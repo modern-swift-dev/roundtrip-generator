@@ -413,11 +413,6 @@ public struct KotlinSpringBootApiPackageGenerator {
         try validateAcceptableStatuses(operation)
         try validateGeneratedRequestMemberCollisions(operation)
         try validateMultipartParts(operation)
-
-        guard case let .relative(path) = operation.path else {
-            return
-        }
-        try validateNoSpringWildcardPathComponents(path: path, operation: operation)
     }
 
     private func validateParameters(_ operation: ApiOperation) throws {
@@ -520,25 +515,6 @@ public struct KotlinSpringBootApiPackageGenerator {
 
     private func springBootGeneratedControllerParameterNames(_ operation: ApiOperation) -> Set<String> {
         operation.response.eventStream?.resumable == true ? ["servletRequest", "lastEventId"] : ["servletRequest"]
-    }
-
-    private func validateNoSpringWildcardPathComponents(path: String, operation: ApiOperation) throws {
-        let pathComponent = path[pathComponentRange(inRelativePath: path)]
-        let components = pathComponent.split(separator: "/").map(String.init)
-        guard !components.contains("*"), !components.contains("**") else {
-            throw invalidOperation(operation, "has Spring wildcard path components")
-        }
-    }
-
-    private func pathComponentRange(inRelativePath path: String) -> Range<String.Index> {
-        let end = firstPathBoundary(in: path, from: path.startIndex)
-        return path.startIndex ..< end
-    }
-
-    private func firstPathBoundary(in path: String, from start: String.Index) -> String.Index {
-        let queryIndex = path[start...].firstIndex(of: "?")
-        let fragmentIndex = path[start...].firstIndex(of: "#")
-        return [queryIndex, fragmentIndex].compactMap(\.self).min() ?? path.endIndex
     }
 
     private func invalidOperation(

@@ -24,9 +24,9 @@ struct TypeScriptBackendInternalTests {
 
         let contents = try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles().map(\.contents).joined(separator: "\n")
 
-        #expect(contents.contains(#"app.get("/api/v1/items""#))
-        #expect(contents.contains(#"app.get("/client-only""#))
-        #expect(contents.contains(#"app.get("/probe""#))
+        #expect(contents.contains(#"router.get("/api/v1/items""#))
+        #expect(contents.contains(#"router.get("/client-only""#))
+        #expect(contents.contains(#"router.get("/probe""#))
         #expect(contents.contains("ProbeResult"))
     }
 }

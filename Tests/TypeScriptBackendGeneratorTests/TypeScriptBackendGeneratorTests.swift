@@ -37,7 +37,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("export function registerGeneratedRoutes"))
         #expect(routes.contains("type Application"))
         #expect(routes.contains("app: Application"))
-        #expect(routes.contains("app.post(\"/users\""))
+        #expect(routes.contains("router.post(\"/users\""))
 
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
         #expect(models.contains("display_name"))
@@ -181,7 +181,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("options?.rawBodyParser ?? express.raw({ type: () => true, limit: bodyLimits.upload })"))
         #expect(routes.contains("output.value instanceof Uint8Array"))
         #expect(routes.contains("output.headers[\"Content-Type\"] ?? output.headers[\"content-type\"]"))
-        #expect(routes.contains("app.get(\"/health\", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? [])"))
+        #expect(routes.contains("router.get(\"/health\", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? [])"))
         #expect(routes.contains("response.status(output.status).end()"))
     }
 
@@ -353,7 +353,7 @@ struct TypeScriptBackendGeneratorTests {
         ).generatedFiles()
         let routes = try #require(files.first { $0.relativePath == "src/generated/routes.ts" }?.contents)
 
-        #expect(routes.contains("app.post(\"/users/:user_id\""))
+        #expect(routes.contains("router.post(\"/users/:user_id\""))
         #expect(routes.contains("export interface AdminUsersInspectInput"))
         #expect(routes.contains("userId: bigint;"))
         #expect(routes.contains("includeTags?: string[];"))
@@ -1261,7 +1261,7 @@ extension TypeScriptBackendGeneratorTests {
         let files = try TypeScriptBackendApiPackageGenerator(package: testPackage(operation: operation, references: [secret])).generatedFiles()
         let routes = try #require(files.first { $0.relativePath == "src/generated/routes.ts" }?.contents)
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
-        #expect(routes.contains("app.get(\"/hidden\""))
+        #expect(routes.contains("router.get(\"/hidden\""))
         #expect(models.contains("interface SecretPayload"))
     }
 }

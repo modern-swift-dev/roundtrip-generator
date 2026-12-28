@@ -191,11 +191,13 @@ private struct ApiEnumCatalog {
     }
 }
 
-private extension ApiOperation {
+extension ApiOperation {
     func fail(_ reason: String) -> ApiValidationError {
         .failed("Operation \(name) \(reason)")
     }
+}
 
+private extension ApiOperation {
     func validateParameters(enums: ApiEnumCatalog) throws {
         let parameters = expandedParameters
         if let name = parameters.map(\.propertyName).firstDuplicate(by: \.self) {
@@ -288,11 +290,11 @@ private extension ApiOperation {
         let pathParameters = expandedParameters.filter { $0.location == .path }
         switch path {
             case let .relative(path):
-                try validatePlaceholders(in: path, pathStart: path.startIndex, pathParameters: pathParameters)
-                let filled = filledPath(path, pathParameters: pathParameters)
-                guard URL(string: "https://localhost\(filled.hasPrefix("/") ? "" : "/")\(filled)") != nil else {
-                    throw fail("has invalid relative url \(path)")
+                if let delimiter = path.first(where: { "?#".contains($0) }) {
+                    throw fail("has a \(delimiter) in its relative path \(path); declare a query parameter instead")
                 }
+                try validatePlaceholders(in: path, pathStart: path.startIndex, pathParameters: pathParameters)
+                try validateSegments(of: path)
             case let .absolute(url):
                 try validatePlaceholders(in: url, pathStart: pathStart(inAbsoluteURL: url), pathParameters: pathParameters)
                 guard let filled = URL(string: filledPath(url, pathParameters: pathParameters)),

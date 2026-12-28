@@ -689,7 +689,13 @@ struct SwiftVaporOperationEmitter {
     private func routePathComponents(_ operation: ApiOperation) -> [String]? {
         switch operation.path {
             case let .relative(path):
-                path.swiftVaporRouteComponents(parameterNames: routeParameters.names(for: operation))
+                ApiRoutePath(path).segments.joined().map { piece in
+                    switch piece {
+                        // Vapor compares the path of a request without decoding it, except for `;`.
+                        case let .literal(encoded): ".constant(\(encoded.replacingOccurrences(of: "%3B", with: ";").swiftVaporStringLiteral))"
+                        case let .placeholder(name): ".parameter(\(routeParameters.names(for: operation)[name, default: name].swiftVaporStringLiteral))"
+                    }
+                }
             case .absolute:
                 nil
             case .runtime:
@@ -881,23 +887,6 @@ private extension Int {
 }
 
 private extension String {
-    func swiftVaporRouteComponents(parameterNames: [String: String]) -> [String] {
-        let routePath = split(whereSeparator: { $0 == "?" || $0 == "#" })
-            .first
-            .map(String.init) ?? ""
-        return routePath
-            .split(separator: "/")
-            .map(String.init)
-            .filter { !$0.isEmpty }
-            .map { component in
-                if component.hasPrefix("{"), component.hasSuffix("}") {
-                    let parameterName = String(component.dropFirst().dropLast())
-                    return ".parameter(\(parameterNames[parameterName, default: parameterName].swiftVaporStringLiteral))"
-                }
-                return ".constant(\(component.swiftVaporStringLiteral))"
-            }
-    }
-
     var dropArraySyntax: String {
         if hasPrefix("["), hasSuffix("]") {
             return String(dropFirst().dropLast())

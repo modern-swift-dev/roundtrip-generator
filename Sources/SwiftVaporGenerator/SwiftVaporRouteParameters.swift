@@ -31,9 +31,16 @@ struct SwiftVaporRouteParameters {
             return []
         }
         var position = operation.method.httpMethod
-        return path.split(separator: "/").compactMap { segment in
-            position += "/\(String(segment).blankingPlaceholders)"
-            return String(segment).placeholderNames.first.map { (position, $0) }
+        // Vapor's segments are either text or a parameter.
+        return ApiRoutePath(path).segments.joined().compactMap { piece in
+            switch piece {
+                case let .literal(text):
+                    position += "/\(text)"
+                    return nil
+                case let .placeholder(name):
+                    position += "/{}"
+                    return (position, name)
+            }
         }
     }
 

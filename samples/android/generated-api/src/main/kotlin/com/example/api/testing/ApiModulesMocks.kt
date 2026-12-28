@@ -56,6 +56,8 @@ import com.example.api.showcase.parameters.ShowcaseParametersApi
 import com.example.api.showcase.parameters.models.DateEcho
 import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
+import com.example.api.showcase.partialpaths.ShowcasePartialPathsApi
+import com.example.api.showcase.paths.ShowcasePathsApi
 import com.example.api.showcase.routes.ShowcaseRoutesApi
 import com.example.api.showcase.routes.models.RouteEcho
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
@@ -1115,6 +1117,305 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
     }
 }
 
+class ShowcasePathsApiMock : ShowcasePathsApi {
+    val plainCalls = mutableListOf<com.example.api.showcase.paths.PlainOperation.Request>()
+
+    var plainHandler: suspend (com.example.api.showcase.paths.PlainOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for plain")
+    }
+
+    override suspend fun plain(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.PlainOperation.Request()
+        this.plainCalls += request
+        return this.plainHandler(request)
+    }
+
+    val encodedCalls = mutableListOf<com.example.api.showcase.paths.EncodedOperation.Request>()
+
+    var encodedHandler: suspend (com.example.api.showcase.paths.EncodedOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for encoded")
+    }
+
+    override suspend fun encoded(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.EncodedOperation.Request()
+        this.encodedCalls += request
+        return this.encodedHandler(request)
+    }
+
+    val punctuationCalls = mutableListOf<com.example.api.showcase.paths.PunctuationOperation.Request>()
+
+    var punctuationHandler: suspend (com.example.api.showcase.paths.PunctuationOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for punctuation")
+    }
+
+    override suspend fun punctuation(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.PunctuationOperation.Request()
+        this.punctuationCalls += request
+        return this.punctuationHandler(request)
+    }
+
+    val punctuationEncodedCalls = mutableListOf<com.example.api.showcase.paths.PunctuationEncodedOperation.Request>()
+
+    var punctuationEncodedHandler: suspend (com.example.api.showcase.paths.PunctuationEncodedOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for punctuationEncoded")
+    }
+
+    override suspend fun punctuationEncoded(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.PunctuationEncodedOperation.Request()
+        this.punctuationEncodedCalls += request
+        return this.punctuationEncodedHandler(request)
+    }
+
+    val reservedCalls = mutableListOf<com.example.api.showcase.paths.ReservedOperation.Request>()
+
+    var reservedHandler: suspend (com.example.api.showcase.paths.ReservedOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for reserved")
+    }
+
+    override suspend fun reserved(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.ReservedOperation.Request()
+        this.reservedCalls += request
+        return this.reservedHandler(request)
+    }
+
+    val quotedCalls = mutableListOf<com.example.api.showcase.paths.QuotedOperation.Request>()
+
+    var quotedHandler: suspend (com.example.api.showcase.paths.QuotedOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for quoted")
+    }
+
+    override suspend fun quoted(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.QuotedOperation.Request()
+        this.quotedCalls += request
+        return this.quotedHandler(request)
+    }
+
+    val percentCalls = mutableListOf<com.example.api.showcase.paths.PercentOperation.Request>()
+
+    var percentHandler: suspend (com.example.api.showcase.paths.PercentOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for percent")
+    }
+
+    override suspend fun percent(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.PercentOperation.Request()
+        this.percentCalls += request
+        return this.percentHandler(request)
+    }
+
+    val wildcardsCalls = mutableListOf<com.example.api.showcase.paths.WildcardsOperation.Request>()
+
+    var wildcardsHandler: suspend (com.example.api.showcase.paths.WildcardsOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for wildcards")
+    }
+
+    override suspend fun wildcards(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.WildcardsOperation.Request()
+        this.wildcardsCalls += request
+        return this.wildcardsHandler(request)
+    }
+
+    val batchCalls = mutableListOf<com.example.api.showcase.paths.BatchOperation.Request>()
+
+    var batchHandler: suspend (com.example.api.showcase.paths.BatchOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for batch")
+    }
+
+    override suspend fun batch(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.BatchOperation.Request()
+        this.batchCalls += request
+        return this.batchHandler(request)
+    }
+
+    val upperCalls = mutableListOf<com.example.api.showcase.paths.UpperOperation.Request>()
+
+    var upperHandler: suspend (com.example.api.showcase.paths.UpperOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for upper")
+    }
+
+    override suspend fun upper(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.UpperOperation.Request()
+        this.upperCalls += request
+        return this.upperHandler(request)
+    }
+
+    val lowerCalls = mutableListOf<com.example.api.showcase.paths.LowerOperation.Request>()
+
+    var lowerHandler: suspend (com.example.api.showcase.paths.LowerOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for lower")
+    }
+
+    override suspend fun lower(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.LowerOperation.Request()
+        this.lowerCalls += request
+        return this.lowerHandler(request)
+    }
+
+    val hyphenCalls = mutableListOf<com.example.api.showcase.paths.HyphenOperation.Request>()
+
+    var hyphenHandler: suspend (com.example.api.showcase.paths.HyphenOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for hyphen")
+    }
+
+    override suspend fun hyphen(
+        userId: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.HyphenOperation.Request(userId = userId)
+        this.hyphenCalls += request
+        return this.hyphenHandler(request)
+    }
+
+    val symbolsCalls = mutableListOf<com.example.api.showcase.paths.SymbolsOperation.Request>()
+
+    var symbolsHandler: suspend (com.example.api.showcase.paths.SymbolsOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for symbols")
+    }
+
+    override suspend fun symbols(
+        groupId: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.paths.SymbolsOperation.Request(groupId = groupId)
+        this.symbolsCalls += request
+        return this.symbolsHandler(request)
+    }
+
+    fun resetMock() {
+        plainCalls.clear()
+        plainHandler = { error("No mock handler for plain") }
+        encodedCalls.clear()
+        encodedHandler = { error("No mock handler for encoded") }
+        punctuationCalls.clear()
+        punctuationHandler = { error("No mock handler for punctuation") }
+        punctuationEncodedCalls.clear()
+        punctuationEncodedHandler = { error("No mock handler for punctuationEncoded") }
+        reservedCalls.clear()
+        reservedHandler = { error("No mock handler for reserved") }
+        quotedCalls.clear()
+        quotedHandler = { error("No mock handler for quoted") }
+        percentCalls.clear()
+        percentHandler = { error("No mock handler for percent") }
+        wildcardsCalls.clear()
+        wildcardsHandler = { error("No mock handler for wildcards") }
+        batchCalls.clear()
+        batchHandler = { error("No mock handler for batch") }
+        upperCalls.clear()
+        upperHandler = { error("No mock handler for upper") }
+        lowerCalls.clear()
+        lowerHandler = { error("No mock handler for lower") }
+        hyphenCalls.clear()
+        hyphenHandler = { error("No mock handler for hyphen") }
+        symbolsCalls.clear()
+        symbolsHandler = { error("No mock handler for symbols") }
+    }
+}
+
+class ShowcasePartialPathsApiMock : ShowcasePartialPathsApi {
+    val itemCalls = mutableListOf<com.example.api.showcase.partialpaths.ItemOperation.Request>()
+
+    var itemHandler: suspend (com.example.api.showcase.partialpaths.ItemOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for item")
+    }
+
+    override suspend fun item(
+        id: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.partialpaths.ItemOperation.Request(id = id)
+        this.itemCalls += request
+        return this.itemHandler(request)
+    }
+
+    val itemCancelCalls = mutableListOf<com.example.api.showcase.partialpaths.ItemCancelOperation.Request>()
+
+    var itemCancelHandler: suspend (com.example.api.showcase.partialpaths.ItemCancelOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for itemCancel")
+    }
+
+    override suspend fun itemCancel(
+        id: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.partialpaths.ItemCancelOperation.Request(id = id)
+        this.itemCancelCalls += request
+        return this.itemCancelHandler(request)
+    }
+
+    val fileCalls = mutableListOf<com.example.api.showcase.partialpaths.FileOperation.Request>()
+
+    var fileHandler: suspend (com.example.api.showcase.partialpaths.FileOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for `file`")
+    }
+
+    override suspend fun `file`(
+        name: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.partialpaths.FileOperation.Request(name = name)
+        this.fileCalls += request
+        return this.fileHandler(request)
+    }
+
+    val priceCalls = mutableListOf<com.example.api.showcase.partialpaths.PriceOperation.Request>()
+
+    var priceHandler: suspend (com.example.api.showcase.partialpaths.PriceOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for price")
+    }
+
+    override suspend fun price(
+        amount: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.partialpaths.PriceOperation.Request(amount = amount)
+        this.priceCalls += request
+        return this.priceHandler(request)
+    }
+
+    val rangeCalls = mutableListOf<com.example.api.showcase.partialpaths.RangeOperation.Request>()
+
+    var rangeHandler: suspend (com.example.api.showcase.partialpaths.RangeOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for range")
+    }
+
+    override suspend fun range(
+        low: String,
+        high: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.partialpaths.RangeOperation.Request(low = low, high = high)
+        this.rangeCalls += request
+        return this.rangeHandler(request)
+    }
+
+    fun resetMock() {
+        itemCalls.clear()
+        itemHandler = { error("No mock handler for item") }
+        itemCancelCalls.clear()
+        itemCancelHandler = { error("No mock handler for itemCancel") }
+        fileCalls.clear()
+        fileHandler = { error("No mock handler for `file`") }
+        priceCalls.clear()
+        priceHandler = { error("No mock handler for price") }
+        rangeCalls.clear()
+        rangeHandler = { error("No mock handler for range") }
+    }
+}
+
 class MetaInfoApiMock : MetaInfoApi {
     val getCalls = mutableListOf<com.example.api.meta.info.GetOperation.Request>()
 
@@ -1422,6 +1723,8 @@ class ApiModulesMocks {
     lateinit var showcaseWebSocketsApi: ShowcaseWebSocketsApiMock
     lateinit var showcaseParametersApi: ShowcaseParametersApiMock
     lateinit var showcaseRoutesApi: ShowcaseRoutesApiMock
+    lateinit var showcasePathsApi: ShowcasePathsApiMock
+    lateinit var showcasePartialPathsApi: ShowcasePartialPathsApiMock
     lateinit var metaInfoApi: MetaInfoApiMock
     lateinit var catalogProductsApi: CatalogProductsApiMock
     lateinit var tenantProjectApi: TenantProjectApiMock
@@ -1446,13 +1749,15 @@ class ApiModulesMocks {
         showcaseWebSocketsApi = ShowcaseWebSocketsApiMock()
         showcaseParametersApi = ShowcaseParametersApiMock()
         showcaseRoutesApi = ShowcaseRoutesApiMock()
+        showcasePathsApi = ShowcasePathsApiMock()
+        showcasePartialPathsApi = ShowcasePartialPathsApiMock()
         metaInfoApi = MetaInfoApiMock()
         catalogProductsApi = CatalogProductsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
         adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi, consentApi = adminConsentApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
-        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi, routesApi = showcaseRoutesApi)
+        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi, routesApi = showcaseRoutesApi, pathsApi = showcasePathsApi, partialPathsApi = showcasePartialPathsApi)
         metaModule = MetaApiModule(infoApi = metaInfoApi)
         catalogModule = CatalogApiModule(productsApi = catalogProductsApi)
         tenantModule = TenantApiModule(projectApi = tenantProjectApi, projectTaskApi = tenantProjectTaskApi)
@@ -1471,6 +1776,8 @@ class ApiModulesMocks {
         showcaseWebSocketsApi.resetMock()
         showcaseParametersApi.resetMock()
         showcaseRoutesApi.resetMock()
+        showcasePathsApi.resetMock()
+        showcasePartialPathsApi.resetMock()
         metaInfoApi.resetMock()
         catalogProductsApi.resetMock()
         tenantProjectApi.resetMock()

@@ -14,7 +14,7 @@ extension ApiPackage {
                     }
                     let method = operation.method.httpMethod
                     let kind = operation.response.messageChannel == nil ? method : "channel"
-                    let key = "\(kind) \(path.blankingPlaceholders.split(separator: "/").joined(separator: "/"))"
+                    let key = "\(kind) \(ApiRoutePath(path).route)"
                     let route = (name: "\(module.name).\(definition.name).\(operation.name)", path: "\(method) \(path)")
                     if let other = routes[key] {
                         throw ApiValidationError.failed(
@@ -25,18 +25,5 @@ extension ApiPackage {
                 }
             }
         }
-    }
-}
-
-package extension String {
-    /// The names of the path's `{placeholders}`, in order.
-    var placeholderNames: [String] {
-        matches(of: /{([^}]*)}/).map { String($0.output.1) }
-    }
-
-    /// The path with nameless placeholders: `/items/{}` for `/items/{id}`. Two paths that only name their placeholders
-    /// differently match the same requests.
-    var blankingPlaceholders: String {
-        replacing(/{[^}]*}/, with: "{}")
     }
 }

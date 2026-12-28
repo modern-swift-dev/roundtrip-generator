@@ -187,7 +187,7 @@ extension ApiPackage {
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
                     )
                 ]),
-                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .routes, .transport]),
+                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport]),
                 // The client sample patches a user of this backend.
                 ApiRestResourceGroup(name: "Admin", resources: [.user, .consent]).module()
             ],
@@ -298,7 +298,9 @@ extension ApiModule {
             .eventStreams,
             .webSockets,
             .parameters,
-            .routes
+            .routes,
+            .paths,
+            .partialPaths
         ],
         references: [
             .predefined.sampleVisibility,
@@ -632,8 +634,56 @@ extension ApiService {
     )
 }
 
+extension ApiService {
+    /// Paths with every kind of text. `path-cases.json` lists the request that every client sends for each operation, and
+    /// what every server answers.
+    static let paths = ApiService(
+        name: "Paths",
+        operations: [
+            path("plain", "/showcase/paths/café au lait"),
+            path("encoded", "/showcase/paths/caf%c3%a9%20noir"),
+            path("punctuation", "/showcase/paths/-._~!$&'()*+,;=:@"),
+            path("punctuationEncoded", "/showcase/paths/fn%28x%29%2B%3b"),
+            path("reserved", "/showcase/paths/%2F%3F%23%25%5C"),
+            path("quoted", #"/showcase/paths/"<>[\]^`|%7Bx%7D"#),
+            path("percent", "/showcase/paths/100%"),
+            path("wildcards", "/showcase/paths/*/**"),
+            path("batch", "/showcase/paths/items:batch"),
+            path("upper", "/showcase/paths/CASE"),
+            path("lower", "/showcase/paths/case"),
+            path("hyphen", "/showcase/paths/users/{user-id}", ["user-id": "userId"]),
+            path("symbols", "/showcase/paths/groups/{group.id}/a b", ["group.id": "groupId"])
+        ],
+        references: [.predefined.routeEcho],
+    )
+
+    /// Paths with a placeholder in a part of a segment, also listed in `path-cases.json`. Vapor only matches whole segments.
+    static let partialPaths = ApiService(
+        name: "PartialPaths",
+        operations: [
+            path("item", "/showcase/paths/items/{id}", ["id": "id"]),
+            path("itemCancel", "/showcase/paths/items/{id}:cancel", ["id": "id"]),
+            path("file", "/showcase/paths/files/{name}.json", ["name": "name"]),
+            path("price", "/showcase/paths/prices/$${amount}*", ["amount": "amount"]),
+            path("range", "/showcase/paths/ranges/{low}..{high}", ["low": "low", "high": "high"])
+        ],
+        references: [.predefined.routeEcho],
+    )
+
+    private static func path(_ name: String, _ path: String, _ parameters: KeyValuePairs<String, String> = [:]) -> ApiOperation {
+        .get(
+            name: name,
+            path: .relative(path),
+            security: .unsecured,
+            parameters: parameters.map { .path($0.key, .string(), propertyName: $0.value) },
+            response: .predefined.routeEcho.asRef,
+            acceptableStatuses: [200],
+        )
+    }
+}
+
 extension ApiTypeSchema.predefined {
-    /// The operation a server ran, and the path parameters it received.
+    /// The operation a server ran,and the path parameters it received.
     static let routeEcho: ApiTypeSchema = .object(typeName: "RouteEcho", properties: [
         .string("operation"),
         .array("values", of: .string())
@@ -1119,7 +1169,8 @@ private extension ApiModule {
     var linuxPortableVaporSample: ApiModule {
         ApiModule(
             name: name,
-            definitions: definitions.map(\.linuxPortableVaporSample),
+            // Vapor refuses a placeholder that is only a part of a segment.
+            definitions: definitions.filter { $0.name != ApiService.partialPaths.name }.map(\.linuxPortableVaporSample),
             references: references.map(\.linuxPortableVaporSample),
         )
     }

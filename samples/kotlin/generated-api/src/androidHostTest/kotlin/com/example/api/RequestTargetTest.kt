@@ -8,6 +8,24 @@ import com.example.api.showcase.parameters.EchoTimesOperation
 import com.example.api.showcase.parameters.EchoValuesOperation
 import com.example.api.showcase.parameters.ShowcaseParametersApiService
 import com.example.api.showcase.parameters.models.TimeEcho
+import com.example.api.showcase.partialpaths.ItemCancelOperation
+import com.example.api.showcase.partialpaths.FileOperation
+import com.example.api.showcase.partialpaths.ItemOperation
+import com.example.api.showcase.partialpaths.PriceOperation
+import com.example.api.showcase.partialpaths.RangeOperation
+import com.example.api.showcase.paths.BatchOperation
+import com.example.api.showcase.paths.EncodedOperation
+import com.example.api.showcase.paths.PunctuationEncodedOperation
+import com.example.api.showcase.paths.HyphenOperation
+import com.example.api.showcase.paths.LowerOperation
+import com.example.api.showcase.paths.PercentOperation
+import com.example.api.showcase.paths.PlainOperation
+import com.example.api.showcase.paths.PunctuationOperation
+import com.example.api.showcase.paths.QuotedOperation
+import com.example.api.showcase.paths.ReservedOperation
+import com.example.api.showcase.paths.SymbolsOperation
+import com.example.api.showcase.paths.UpperOperation
+import com.example.api.showcase.paths.WildcardsOperation
 import com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
@@ -32,6 +50,11 @@ import io.ktor.util.toMap
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -206,6 +229,48 @@ class RequestTargetTest {
             assertEquals("2.1.0", messageChannel.header("X-Client-Version"))
             assertEquals(listOf("Bearer test", "default", "Bearer test"), api.requests.map { it.header("Authorization") })
             assertEquals(listOf("default", "default", "default"), api.requests.map { it.header("X-Default") })
+        }
+
+    @Test
+    fun everyClientSendsTheSamePaths() =
+        withServers { client, api, _ ->
+            val table = File("../../path-cases.json").readText()
+            val cases = Json.parseToJsonElement(table).jsonArray.map { it.jsonObject }
+            for (case in cases) {
+                val values = case.getValue("values").jsonArray.map { it.jsonPrimitive.content }
+                client.execute(request(case.getValue("operation").jsonPrimitive.content, values), setOf(200))
+            }
+            assertEquals(
+                cases.map { "/api/v1" + it.getValue("target").jsonPrimitive.content },
+                api.requests.map { it.uri },
+            )
+        }
+
+    /** A row of `samples/path-cases.json`, which the tests of every generated server and client read. */
+    private fun request(
+        operation: String,
+        values: List<String>,
+    ): ApiRequestConvertible =
+        when (operation) {
+            "plain" -> PlainOperation.Request()
+            "encoded" -> EncodedOperation.Request()
+            "punctuation" -> PunctuationOperation.Request()
+            "punctuationEncoded" -> PunctuationEncodedOperation.Request()
+            "reserved" -> ReservedOperation.Request()
+            "quoted" -> QuotedOperation.Request()
+            "percent" -> PercentOperation.Request()
+            "wildcards" -> WildcardsOperation.Request()
+            "batch" -> BatchOperation.Request()
+            "upper" -> UpperOperation.Request()
+            "lower" -> LowerOperation.Request()
+            "hyphen" -> HyphenOperation.Request(userId = values[0])
+            "symbols" -> SymbolsOperation.Request(groupId = values[0])
+            "item" -> ItemOperation.Request(id = values[0])
+            "itemCancel" -> ItemCancelOperation.Request(id = values[0])
+            "file" -> FileOperation.Request(name = values[0])
+            "price" -> PriceOperation.Request(amount = values[0])
+            "range" -> RangeOperation.Request(low = values[0], high = values[1])
+            else -> error("No operation $operation")
         }
 
     private class NextPage(

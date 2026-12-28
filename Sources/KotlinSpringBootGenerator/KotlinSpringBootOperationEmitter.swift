@@ -18,7 +18,7 @@ struct KotlinSpringBootOperationEmitter {
     }
 
     private var routableOperations: [ApiOperation] {
-        definition.operations.filter { routePath($0.path) != nil }
+        definition.operations.filter { routePattern($0.path) != nil }
     }
 
     func requestFiles() -> [KotlinSpringBootGeneratedTextFile] {
@@ -337,10 +337,10 @@ struct KotlinSpringBootOperationEmitter {
 
     private func messageChannelRegistrationDeclaration() -> String {
         let registrations = routableOperations.compactMap { operation -> String? in
-            guard operation.response.messageChannel != nil, let path = routePath(operation.path) else {
+            guard operation.response.messageChannel != nil, let pattern = routePattern(operation.path) else {
                 return nil
             }
-            return "        messageChannels.register(registry, \(path.kotlinSpringBootStringLiteral), \(clientMessageTypeName(operation)), ::\(operation.kotlinSpringBootMethodName))"
+            return "        messageChannels.register(registry, \(pattern.text.kotlinSpringBootStringLiteral), \(clientMessageTypeName(operation)), ::\(operation.kotlinSpringBootMethodName))"
         }
         guard !registrations.isEmpty else {
             return ""
@@ -373,7 +373,7 @@ struct KotlinSpringBootOperationEmitter {
             moduleName: module.name, definitionName: definition.name,
         )
         let arguments = operation.expandedParameters.map { parameter in
-            let value = handshakeParameterExpression(parameter)
+            let value = handshakeParameterExpression(parameter, variableName: variableName(of: parameter, in: operation))
             let name = parameter.propertyName.kotlinSpringBootPropertyName
             guard value.contains("\n") else {
                 return "\(name) = \(value),"
@@ -394,12 +394,13 @@ struct KotlinSpringBootOperationEmitter {
 
     /// Reads a parameter from the handshake request like the controller reads the one Spring binds: missing required
     /// parameters and values that do not parse answer `400 Bad Request`.
-    private func handshakeParameterExpression(_ parameter: ApiParameter) -> String {
+    private func handshakeParameterExpression(_ parameter: ApiParameter, variableName: String) -> String {
         let name = parameter.rawName.kotlinSpringBootStringLiteral
+        let pathVariable = "servletRequest.pathVariable(\(variableName.kotlinSpringBootStringLiteral))"
         let parse: (String) -> String = { "GeneratedHandshakeRequest.parse(\(name)) { \($0) }" }
         let values = switch parameter.location {
             case .path:
-                "listOf(servletRequest.pathVariable(\(name)))"
+                "listOf(\(pathVariable))"
             case .query,
                  .cookie:
                 "servletRequest.parameterValues(\(name))"
@@ -407,7 +408,7 @@ struct KotlinSpringBootOperationEmitter {
                 "servletRequest.headerValues(\(name))"
         }
         if parameter.location == .path {
-            let raw = parameter.dataType.isKotlinSpringBootArray ? values : "servletRequest.pathVariable(\(name))"
+            let raw = parameter.dataType.isKotlinSpringBootArray ? values : pathVariable
             return parameterValueExpression(parameter, raw: raw, isMissable: false, parse: parse)
         }
         let raw = parameter.dataType.isKotlinSpringBootArray ? values : "\(values)?.joinToString(\",\")"
@@ -504,7 +505,7 @@ struct KotlinSpringBootOperationEmitter {
     }
 
     private func routeMethodDeclaration(_ operation: ApiOperation) -> String {
-        guard let path = routePath(operation.path) else {
+        guard let pattern = routePattern(operation.path) else {
             return skippedRouteComment(operation) ?? ""
         }
         if operation.response.messageChannel != nil {
@@ -516,7 +517,7 @@ struct KotlinSpringBootOperationEmitter {
         let serviceRequest = serviceRequestDeclaration(operation)
         let securityArguments = securityArguments(operation)
         let annotations = (securityArguments.map { "@GeneratedSecuredOperation(\($0))\n" } ?? "")
-            + routeAnnotation(operation: operation, path: path)
+            + routeAnnotation(operation: operation, path: pattern.text)
         let responseLine = responseEncodeLine(operation)
 
         return Block {
@@ -532,7 +533,7 @@ struct KotlinSpringBootOperationEmitter {
     }
 
     private func skippedRouteComment(_ operation: ApiOperation) -> String? {
-        guard routePath(operation.path) == nil else {
+        guard routePattern(operation.path) == nil else {
             return nil
         }
         let reason = switch operation.path {
@@ -599,7 +600,7 @@ struct KotlinSpringBootOperationEmitter {
 
     private func controllerParameters(_ operation: ApiOperation) -> [String] {
         var parameters = ["servletRequest: HttpServletRequest"]
-        parameters.append(contentsOf: operation.expandedParameters.map(controllerParameter))
+        parameters.append(contentsOf: operation.expandedParameters.map { controllerParameter($0, variableName: variableName(of: $0, in: operation)) })
         switch operation.request {
             case .json(nil),
                  .none:
@@ -624,7 +625,12 @@ struct KotlinSpringBootOperationEmitter {
         return parameters
     }
 
-    private func controllerParameter(_ parameter: ApiParameter) -> String {
+    /// The name under which Spring binds a parameter.
+    private func variableName(of parameter: ApiParameter, in operation: ApiOperation) -> String {
+        parameter.location == .path ? routePattern(operation.path)?.variableName(of: parameter) ?? parameter.rawName : parameter.rawName
+    }
+
+    private func controllerParameter(_ parameter: ApiParameter, variableName: String) -> String {
         if parameter.isGeneratedRequiredAuthorizationHeader {
             // Optional here, so that a request without it reaches the security middleware, which decides its status.
             return "@RequestHeader(\(parameter.rawName.kotlinSpringBootStringLiteral), required = false) \(parameter.propertyName.kotlinSpringBootPropertyName): String?"
@@ -644,7 +650,7 @@ struct KotlinSpringBootOperationEmitter {
             case .cookie:
                 "@CookieValue"
         }
-        return "\(annotation)(\(parameter.rawName.kotlinSpringBootStringLiteral)\(required)) "
+        return "\(annotation)(\(variableName.kotlinSpringBootStringLiteral)\(required)) "
             + "\(parameter.propertyName.kotlinSpringBootPropertyName): \(typeName)\(isMissable ? "? = null" : "")"
     }
 
@@ -960,21 +966,14 @@ struct KotlinSpringBootOperationEmitter {
         }
     }
 
-    private func routePath(_ path: ApiOperationPath) -> String? {
+    private func routePattern(_ path: ApiOperationPath) -> KotlinSpringBootRoutePattern? {
         switch path {
             case let .relative(path):
-                normalizedRelativePath(path)
+                KotlinSpringBootRoutePattern(path)
             case .absolute,
                  .runtime:
                 nil
         }
-    }
-
-    private func normalizedRelativePath(_ path: String) -> String {
-        let routePath = path.split(whereSeparator: { $0 == "?" || $0 == "#" })
-            .first
-            .map(String.init) ?? ""
-        return routePath.starts(with: "/") ? routePath : "/\(routePath)"
     }
 
     private func operationID(_ operation: ApiOperation) -> String {

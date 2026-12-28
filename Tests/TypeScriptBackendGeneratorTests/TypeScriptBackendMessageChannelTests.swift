@@ -119,7 +119,7 @@ struct TypeScriptBackendMessageChannelTests {
         #expect(routes.contains("    liveRoomsChat?: GeneratedMessageChannelBinding;"))
         #expect(routes.contains("const messageChannels = createGeneratedMessageChannelServer(options?.messageChannels);"))
         #expect(routes.contains("messageChannels?: GeneratedMessageChannelOptions;"))
-        #expect(routes.contains("app.get(\"/rooms/:room_id/chat\""))
+        #expect(routes.contains("router.get(\"/rooms/:room_id/chat\""))
     }
 
     @Test func `express backend adds ws only to packages with message channels`() throws {

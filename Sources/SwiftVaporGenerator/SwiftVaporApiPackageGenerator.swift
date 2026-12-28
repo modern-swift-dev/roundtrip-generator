@@ -203,7 +203,13 @@ public struct SwiftVaporApiPackageGenerator {
                     guard case let .relative(path) = operation.path else {
                         continue
                     }
-                    routes.append("\(operation.method.httpMethod) \(path.swiftVaporRouteSignature)")
+                    let route = ApiRoutePath(path)
+                    if route.segments.contains(where: { $0.count > 1 && $0.contains { $0.placeholderName != nil } }) {
+                        throw ApiValidationError.failed(
+                            "Swift Vapor operation \(module.name).\(definition.name).\(operation.name) has a placeholder that is only a part of a segment of its path \(path); Vapor matches whole segments",
+                        )
+                    }
+                    routes.append("\(operation.method.httpMethod) \(route.route)")
                 }
             }
         }
@@ -663,23 +669,6 @@ private extension String {
 }
 
 private extension String {
-    var swiftVaporRouteSignature: String {
-        let routePath = split(whereSeparator: { $0 == "?" || $0 == "#" })
-            .first
-            .map(String.init) ?? ""
-        return routePath
-            .split(separator: "/")
-            .map(String.init)
-            .filter { !$0.isEmpty }
-            .map { component in
-                if component.hasPrefix("{"), component.hasSuffix("}") {
-                    return "{}"
-                }
-                return component
-            }
-            .joined(separator: "/")
-    }
-
     var isValidSwiftVaporIdentifier: Bool {
         guard self != "_", let first, first == "_" || first.isLetter else {
             return false

@@ -44,6 +44,26 @@ import type {
     ShowcaseParametersEchoPartsRequest,
     ShowcaseParametersEchoTimesRequest,
     ShowcaseParametersEchoValuesRequest,
+    ShowcasePartialPathsApi,
+    ShowcasePartialPathsFileRequest,
+    ShowcasePartialPathsItemCancelRequest,
+    ShowcasePartialPathsItemRequest,
+    ShowcasePartialPathsPriceRequest,
+    ShowcasePartialPathsRangeRequest,
+    ShowcasePathsApi,
+    ShowcasePathsBatchRequest,
+    ShowcasePathsEncodedRequest,
+    ShowcasePathsHyphenRequest,
+    ShowcasePathsLowerRequest,
+    ShowcasePathsPercentRequest,
+    ShowcasePathsPlainRequest,
+    ShowcasePathsPunctuationEncodedRequest,
+    ShowcasePathsPunctuationRequest,
+    ShowcasePathsQuotedRequest,
+    ShowcasePathsReservedRequest,
+    ShowcasePathsSymbolsRequest,
+    ShowcasePathsUpperRequest,
+    ShowcasePathsWildcardsRequest,
     ShowcaseRoutesApi,
     ShowcaseRoutesDeleteUserRequest,
     ShowcaseRoutesGetPostRequest,
@@ -436,6 +456,204 @@ export function showcaseRoutesGetPostQueryOptions(api: ShowcaseRoutesApi, reques
     return queryOptions({
         queryKey: showcaseRoutesGetPostKey(request, keyPrefix),
         queryFn: ({ signal }) => api.getPost(request, signal)
+    });
+}
+
+export function showcasePathsPlainKey(request: ShowcasePathsPlainRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "plain", request] as const;
+}
+
+export function showcasePathsPlainQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsPlainRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsPlainKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.plain(request, signal)
+    });
+}
+
+export function showcasePathsEncodedKey(request: ShowcasePathsEncodedRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "encoded", request] as const;
+}
+
+export function showcasePathsEncodedQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsEncodedRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsEncodedKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.encoded(request, signal)
+    });
+}
+
+export function showcasePathsPunctuationKey(request: ShowcasePathsPunctuationRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "punctuation", request] as const;
+}
+
+export function showcasePathsPunctuationQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsPunctuationRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsPunctuationKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.punctuation(request, signal)
+    });
+}
+
+export function showcasePathsPunctuationEncodedKey(request: ShowcasePathsPunctuationEncodedRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "punctuationEncoded", request] as const;
+}
+
+export function showcasePathsPunctuationEncodedQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsPunctuationEncodedRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsPunctuationEncodedKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.punctuationEncoded(request, signal)
+    });
+}
+
+export function showcasePathsReservedKey(request: ShowcasePathsReservedRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "reserved", request] as const;
+}
+
+export function showcasePathsReservedQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsReservedRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsReservedKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.reserved(request, signal)
+    });
+}
+
+export function showcasePathsQuotedKey(request: ShowcasePathsQuotedRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "quoted", request] as const;
+}
+
+export function showcasePathsQuotedQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsQuotedRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsQuotedKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.quoted(request, signal)
+    });
+}
+
+export function showcasePathsPercentKey(request: ShowcasePathsPercentRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "percent", request] as const;
+}
+
+export function showcasePathsPercentQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsPercentRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsPercentKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.percent(request, signal)
+    });
+}
+
+export function showcasePathsWildcardsKey(request: ShowcasePathsWildcardsRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "wildcards", request] as const;
+}
+
+export function showcasePathsWildcardsQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsWildcardsRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsWildcardsKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.wildcards(request, signal)
+    });
+}
+
+export function showcasePathsBatchKey(request: ShowcasePathsBatchRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "batch", request] as const;
+}
+
+export function showcasePathsBatchQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsBatchRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsBatchKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.batch(request, signal)
+    });
+}
+
+export function showcasePathsUpperKey(request: ShowcasePathsUpperRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "upper", request] as const;
+}
+
+export function showcasePathsUpperQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsUpperRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsUpperKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.upper(request, signal)
+    });
+}
+
+export function showcasePathsLowerKey(request: ShowcasePathsLowerRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "lower", request] as const;
+}
+
+export function showcasePathsLowerQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsLowerRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsLowerKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.lower(request, signal)
+    });
+}
+
+export function showcasePathsHyphenKey(request: ShowcasePathsHyphenRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "hyphen", request] as const;
+}
+
+export function showcasePathsHyphenQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsHyphenRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsHyphenKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.hyphen(request, signal)
+    });
+}
+
+export function showcasePathsSymbolsKey(request: ShowcasePathsSymbolsRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePathsApi", "symbols", request] as const;
+}
+
+export function showcasePathsSymbolsQueryOptions(api: ShowcasePathsApi, request: ShowcasePathsSymbolsRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePathsSymbolsKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.symbols(request, signal)
+    });
+}
+
+export function showcasePartialPathsItemKey(request: ShowcasePartialPathsItemRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePartialPathsApi", "item", request] as const;
+}
+
+export function showcasePartialPathsItemQueryOptions(api: ShowcasePartialPathsApi, request: ShowcasePartialPathsItemRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePartialPathsItemKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.item(request, signal)
+    });
+}
+
+export function showcasePartialPathsItemCancelKey(request: ShowcasePartialPathsItemCancelRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePartialPathsApi", "itemCancel", request] as const;
+}
+
+export function showcasePartialPathsItemCancelQueryOptions(api: ShowcasePartialPathsApi, request: ShowcasePartialPathsItemCancelRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePartialPathsItemCancelKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.itemCancel(request, signal)
+    });
+}
+
+export function showcasePartialPathsFileKey(request: ShowcasePartialPathsFileRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePartialPathsApi", "file", request] as const;
+}
+
+export function showcasePartialPathsFileQueryOptions(api: ShowcasePartialPathsApi, request: ShowcasePartialPathsFileRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePartialPathsFileKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.file(request, signal)
+    });
+}
+
+export function showcasePartialPathsPriceKey(request: ShowcasePartialPathsPriceRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePartialPathsApi", "price", request] as const;
+}
+
+export function showcasePartialPathsPriceQueryOptions(api: ShowcasePartialPathsApi, request: ShowcasePartialPathsPriceRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePartialPathsPriceKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.price(request, signal)
+    });
+}
+
+export function showcasePartialPathsRangeKey(request: ShowcasePartialPathsRangeRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcasePartialPathsApi", "range", request] as const;
+}
+
+export function showcasePartialPathsRangeQueryOptions(api: ShowcasePartialPathsApi, request: ShowcasePartialPathsRangeRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcasePartialPathsRangeKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.range(request, signal)
     });
 }
 

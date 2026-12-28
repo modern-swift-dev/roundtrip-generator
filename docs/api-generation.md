@@ -380,6 +380,19 @@ Path parameters are percent-encoded. Generated clients refuse an empty value, `.
 
 Two operations cannot have the same method and relative path. The names of placeholders make no difference, so `GET /items/{id}` and `GET /items/{name}` are the same route, and every generator refuses them. Operations that differ in method, or in the rest of the path, can name the same placeholder differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`. A message channel can share its path with an ordinary `GET` in Express and Spring Boot; the Vapor and OpenAPI generators refuse that.
 
+#### Text in relative paths
+
+Any character in a relative path stands for itself, whether you write it plainly or percent-encoded: `/café` and `/caf%C3%A9` are the same path, and `/items:batch`, `/fn(x)` and `/100%` need no escaping. Clients, servers and OpenAPI documents all use one encoding, in which the characters that URLs allow in a path stay as they are, except for `;`, which is sent as `%3B`. Text is case-sensitive.
+
+`{name}` is a placeholder; write `%7B` and `%7D` for braces, and `%2F` for a slash inside a segment. A placeholder can have text around it, such as `/files/{name}.json`, `/items/{id}:cancel` or `/ranges/{low}..{high}`, where the last placeholder gets the text after the last `..`. The Vapor generator refuses these paths, because Vapor only matches whole segments.
+
+Every generator refuses a relative path that not every target could send or match:
+
+- `?` or `#`: declare a query parameter instead. `%3F` and `%23` are fine, and absolute and runtime URLs may have a query and a fragment.
+- Two placeholders without text between them, such as `{a}{b}`.
+- An empty segment, `.` or `..`, such as in `/items//parts`.
+- Control characters, and percent-encoded bytes that are not UTF-8.
+
 Use `extraImports` on an operation when only that generated operation needs an import.
 
 ### Idempotency keys
@@ -974,7 +987,7 @@ registerGeneratedRoutes(app, handlers, undefined, { integration });
 
 For each operation, policy middleware runs in declaration order, followed by context resolution, the route-local body parser, generated input validation, the endpoint handler, generated output validation, and response serialization. Middleware may finish the response without calling `next`, which prevents context resolution and business logic from running. Context types are inferred independently for secured, optional-authentication, and unsecured handlers.
 
-Routes are registered most specific first, whatever the declaration order, because Express serves a request with the first route that matches. Paths are compared segment by segment from the left: a literal segment comes before one with a parameter, and `{id}.json` comes before `{id}`. With both `GET /users/{id}` and `GET /users/me` declared, `/users/me` always runs the policy and handler of the second. So does `/users/%6De`: registration also installs a middleware that decodes the percent-encoded characters of the path that need no encoding, in `request.url` (`request.originalUrl` keeps the URL as sent). An operation without a registered handler has no route, so a less specific route that matches its path serves the request.
+Routes are registered most specific first, whatever the declaration order, because Express serves a request with the first route that matches. Paths are compared segment by segment from the left: a literal segment comes before one with a parameter, and `{id}.json` comes before `{id}`. With both `GET /users/{id}` and `GET /users/me` declared, `/users/me` always runs the policy and handler of the second. So does `/users/%6De`: the generated router first decodes the percent-encoded characters of the path that need no encoding, in `request.url` (`request.originalUrl` keeps the URL as sent). An operation without a registered handler has no route, so a less specific route that matches its path serves the request.
 
 Application middleware, context resolvers, and endpoint handlers retain their original thrown errors. Express would continue with the request when the thrown value is empty (such as `undefined` or `null`), and skip the route when it is `"route"` or `"router"`, so these reach the error boundary as an `Error` with the thrown value as its `cause`. Generated input and output validation failures reach the Express error boundary as `GeneratedValidationError`, with `operationId`, `phase` (`"input"` or `"output"`), and `cause`. Install application error middleware after generated route registration to choose status codes, error codes, validation mappings, and response envelopes. Generated output is fully validated and serialized before its response headers are applied, and all headers are checked before the first one is set, so an error response carries none of them.
 
@@ -1624,6 +1637,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
 - `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user, sends parameters and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/parameter-cases.json`: requests and the [parameter values](#parameter-values-on-the-wire) read from them (not generated). The tests of the Vapor, Spring Boot and Express samples all run it.
+- `samples/path-cases.json`: the request of each operation with special characters in its [path](#text-in-relative-paths) (not generated). The tests of every sample server and client run it.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/swift-vapor`: Vapor server project.
 - `samples/swift-vapor-tests`: hand-written HTTP and WebSocket tests of the Vapor sample's event streams and message channels (not generated).
@@ -1641,6 +1655,16 @@ An `ApiRestResource` whose `operationTypes` leave out `.patch` no longer generat
 Generation now fails when two types of the Kotlin Multiplatform client would get the same [Swift name](#swift-names). Kotlin/Native used to append an underscore to one of them. Rename the module, service, operation or model the error names.
 
 The generated Gradle project now declares the libraries in its public API with `api(…)`, so an app can remove the dependencies it only declared for the client.
+
+### Paths mean the same in every target
+
+The text of a relative path is now [plain text in every target](#text-in-relative-paths):
+
+- **Every target** refuses a relative path with `?` or `#`. Vapor and Spring Boot ignored what follows, and the others took it for a part of the path or lost it. Declare a query parameter instead, or use an absolute or runtime URL. Empty segments, `.`, `..`, and two placeholders without text between them are refused too.
+- **Express** servers used to read path text as a pattern: `/items:batch` and `/users/{user-id}` were wrong or never matched, and `/fn(x)` or `/a+b` stopped the server at startup. Routes are also case-sensitive now, as in Vapor and Spring Boot. They are registered on a router of their own, which `registerGeneratedRoutes` adds to your application.
+- **Vapor** servers now match paths with spaces and non-ASCII characters. The generator refuses a placeholder in a part of a segment, such as `/files/{name}.json`, which used to answer `404`.
+- **Spring Boot** servers now match `*` and other special characters literally. The generator used to refuse them.
+- **Swift clients** used to crash on a path with a parameter and a space or non-ASCII character, and encoded such a path twice when it had no parameter. The `requestPath` of a request is now percent-encoded.
 
 ### Operations with the same route are refused
 
@@ -1794,7 +1818,7 @@ Parts declared with `withRepeatedMultipartParts` were only documented as arrays:
 
 ### Every generator validates the contract the same way
 
-Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters, operations or routes, path placeholders without a parameter, invalid statuses, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
+Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters, operations or routes, paths that not every target can send or match, path placeholders without a parameter, invalid statuses, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
 
 ### TypeScript clients accept client-only statuses and send the headers and URLs you give
 

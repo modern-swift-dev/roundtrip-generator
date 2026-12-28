@@ -72,6 +72,42 @@ struct ApiContractValidationTests {
         }
     }
 
+    @Test func `two spellings of the same path are the same route`() {
+        #expect(throws: ApiValidationError.self) {
+            try package(.get(name: "get", path: .relative("/caf%c3%a9")), .get(name: "find", path: .relative("/café"))).validateContract()
+        }
+    }
+
+    @Test(arguments: [
+        ("/items?kind=a", "has a ? in its relative path /items?kind=a; declare a query parameter instead"),
+        ("/items#top", "has a # in its relative path /items#top; declare a query parameter instead"),
+        ("/items?id={id}", "has a ? in its relative path /items?id={id}; declare a query parameter instead"),
+        ("/items//parts", "has an empty segment in its path /items//parts"),
+        ("/items/%2E%2e/parts", "has a segment .. in its path /items/%2E%2e/parts, which a URL resolves to another path"),
+        ("/items/%FF", "has text in its path /items/%FF that is not valid UTF-8, or a control character"),
+        ("/items/%0A", "has text in its path /items/%0A that is not valid UTF-8, or a control character")
+    ])
+    func `a relative path that targets cannot agree on is rejected`(path: String, reason: String) {
+        #expect(throws: ApiValidationError.failed("Operation Get \(reason)")) {
+            try package(.get(name: "get", path: .relative(path))).validateContract()
+        }
+    }
+
+    @Test func `placeholders need text between them`() {
+        let parameters: [ApiParameter] = [.path("a", .string()), .path("b", .string())]
+        #expect(throws: ApiValidationError.failed("Operation Get has two placeholders without text between them in its path /{a}{b}")) {
+            try package(.get(name: "get", path: .relative("/{a}{b}"), parameters: parameters)).validateContract()
+        }
+    }
+
+    @Test(arguments: ["", "/", "/items/", "items", "/a b/é/%2F/100%/*", "/items/...", "/items:batch"])
+    func `other relative paths are valid`(path: String) throws {
+        try package(
+            .get(name: "get", path: .relative(path)),
+            .get(name: "query", path: .absolute("https://example.com/items?kind=a#top")),
+        ).validateContract()
+    }
+
     @Test func `operations that differ in method or path are valid`() throws {
         try package(
             .get(name: "get", path: .relative("/items/{id}"), parameters: [.path("id", .string())]),
@@ -129,7 +165,7 @@ struct ApiContractValidationTests {
         }
     }
 
-    @Test(arguments: ["/items", "/items/{id}/{id}", "/items/{id", "/items/{}", "/items/{other}", "/items?id={id}"])
+    @Test(arguments: ["/items", "/items/{id}/{id}", "/items/{id", "/items/{}", "/items/{other}"])
     func `path placeholders match the path parameters`(path: String) {
         #expect(throws: ApiValidationError.failed("Operation Get has path parameters that do not match the placeholders of \(path)")) {
             try package(.get(name: "get", path: .relative(path), parameters: [.path("id", .string())])).validateContract()

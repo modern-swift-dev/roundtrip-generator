@@ -409,7 +409,7 @@ struct KotlinOperationEmitter {
                 }
                 .toString()
             case let .relative(path):
-                fixedPathFunction(path: normalizedRelativePath(path), pathType: "Relative")
+                fixedPathFunction(path: ApiRoutePath(path).encoded, pathType: "Relative")
             case let .absolute(path):
                 fixedPathFunction(path: path, pathType: "Absolute")
         }
@@ -543,10 +543,6 @@ struct KotlinOperationEmitter {
             }
             .toString()
         ]
-    }
-
-    private func normalizedRelativePath(_ path: String) -> String {
-        path.starts(with: "/") ? path : "/\(path)"
     }
 }
 

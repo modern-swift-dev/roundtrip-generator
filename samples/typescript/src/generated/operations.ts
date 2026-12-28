@@ -287,6 +287,79 @@ export interface ShowcaseRoutesGetPostRequest {
     id: string;
 }
 
+export interface ShowcasePathsPlainRequest {
+
+}
+
+export interface ShowcasePathsEncodedRequest {
+
+}
+
+export interface ShowcasePathsPunctuationRequest {
+
+}
+
+export interface ShowcasePathsPunctuationEncodedRequest {
+
+}
+
+export interface ShowcasePathsReservedRequest {
+
+}
+
+export interface ShowcasePathsQuotedRequest {
+
+}
+
+export interface ShowcasePathsPercentRequest {
+
+}
+
+export interface ShowcasePathsWildcardsRequest {
+
+}
+
+export interface ShowcasePathsBatchRequest {
+
+}
+
+export interface ShowcasePathsUpperRequest {
+
+}
+
+export interface ShowcasePathsLowerRequest {
+
+}
+
+export interface ShowcasePathsHyphenRequest {
+    userId: string;
+}
+
+export interface ShowcasePathsSymbolsRequest {
+    groupId: string;
+}
+
+export interface ShowcasePartialPathsItemRequest {
+    id: string;
+}
+
+export interface ShowcasePartialPathsItemCancelRequest {
+    id: string;
+}
+
+export interface ShowcasePartialPathsFileRequest {
+    name: string;
+}
+
+export interface ShowcasePartialPathsPriceRequest {
+    amount: string;
+}
+
+export interface ShowcasePartialPathsRangeRequest {
+    low: string;
+    high: string;
+}
+
 export interface MetaInfoGetRequest {
 
 }
@@ -1448,6 +1521,333 @@ export function buildShowcaseRoutesGetPostRequest(request: ShowcaseRoutesGetPost
     };
 }
 
+export function buildShowcasePathsPlainRequest(request: ShowcasePathsPlainRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/caf%C3%A9%20au%20lait" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsEncodedRequest(request: ShowcasePathsEncodedRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/caf%C3%A9%20noir" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsPunctuationRequest(request: ShowcasePathsPunctuationRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/-._~!$&'()*+,%3B=:@" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsPunctuationEncodedRequest(request: ShowcasePathsPunctuationEncodedRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/fn(x)+%3B" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsReservedRequest(request: ShowcasePathsReservedRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/%2F%3F%23%25%5C" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsQuotedRequest(request: ShowcasePathsQuotedRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/%22%3C%3E%5B%5C%5D%5E%60%7C%7Bx%7D" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsPercentRequest(request: ShowcasePathsPercentRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/100%25" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsWildcardsRequest(request: ShowcasePathsWildcardsRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/*/**" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsBatchRequest(request: ShowcasePathsBatchRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/items:batch" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsUpperRequest(request: ShowcasePathsUpperRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/CASE" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsLowerRequest(request: ShowcasePathsLowerRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/paths/case" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsHyphenRequest(request: ShowcasePathsHyphenRequest): ApiRequest {
+    let requestPath = "/showcase/paths/users/{user-id}";
+    requestPath = requestPath.replace(
+        "{user-id}",
+        encodePathValue(encodeFormValue(request.userId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePathsSymbolsRequest(request: ShowcasePathsSymbolsRequest): ApiRequest {
+    let requestPath = "/showcase/paths/groups/{group.id}/a%20b";
+    requestPath = requestPath.replace(
+        "{group.id}",
+        encodePathValue(encodeFormValue(request.groupId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePartialPathsItemRequest(request: ShowcasePartialPathsItemRequest): ApiRequest {
+    let requestPath = "/showcase/paths/items/{id}";
+    requestPath = requestPath.replace(
+        "{id}",
+        encodePathValue(encodeFormValue(request.id))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePartialPathsItemCancelRequest(request: ShowcasePartialPathsItemCancelRequest): ApiRequest {
+    let requestPath = "/showcase/paths/items/{id}:cancel";
+    requestPath = requestPath.replace(
+        "{id}",
+        encodePathValue(encodeFormValue(request.id))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePartialPathsFileRequest(request: ShowcasePartialPathsFileRequest): ApiRequest {
+    let requestPath = "/showcase/paths/files/{name}.json";
+    requestPath = requestPath.replace(
+        "{name}",
+        encodePathValue(encodeFormValue(request.name))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePartialPathsPriceRequest(request: ShowcasePartialPathsPriceRequest): ApiRequest {
+    let requestPath = "/showcase/paths/prices/$${amount}*";
+    requestPath = requestPath.replace(
+        "{amount}",
+        encodePathValue(encodeFormValue(request.amount))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcasePartialPathsRangeRequest(request: ShowcasePartialPathsRangeRequest): ApiRequest {
+    let requestPath = "/showcase/paths/ranges/{low}..{high}";
+    requestPath = requestPath.replace(
+        "{low}",
+        encodePathValue(encodeFormValue(request.low))
+    );
+    requestPath = requestPath.replace(
+        "{high}",
+        encodePathValue(encodeFormValue(request.high))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
 export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -2211,6 +2611,128 @@ export class ShowcaseRoutesApiService implements ShowcaseRoutesApi {
     }
 }
 
+export interface ShowcasePathsApi {
+    plain(request: ShowcasePathsPlainRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    encoded(request: ShowcasePathsEncodedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    punctuation(request: ShowcasePathsPunctuationRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    punctuationEncoded(request: ShowcasePathsPunctuationEncodedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    reserved(request: ShowcasePathsReservedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    quoted(request: ShowcasePathsQuotedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    percent(request: ShowcasePathsPercentRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    wildcards(request: ShowcasePathsWildcardsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    batch(request: ShowcasePathsBatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    upper(request: ShowcasePathsUpperRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    lower(request: ShowcasePathsLowerRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    hyphen(request: ShowcasePathsHyphenRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    symbols(request: ShowcasePathsSymbolsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+}
+
+export class ShowcasePathsApiService implements ShowcasePathsApi {
+    constructor(private readonly _client: ApiClient) {}
+
+    async plain(request: ShowcasePathsPlainRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsPlainRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async encoded(request: ShowcasePathsEncodedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsEncodedRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async punctuation(request: ShowcasePathsPunctuationRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsPunctuationRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async punctuationEncoded(request: ShowcasePathsPunctuationEncodedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsPunctuationEncodedRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async reserved(request: ShowcasePathsReservedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsReservedRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async quoted(request: ShowcasePathsQuotedRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsQuotedRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async percent(request: ShowcasePathsPercentRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsPercentRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async wildcards(request: ShowcasePathsWildcardsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsWildcardsRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async batch(request: ShowcasePathsBatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsBatchRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async upper(request: ShowcasePathsUpperRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsUpperRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async lower(request: ShowcasePathsLowerRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsLowerRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async hyphen(request: ShowcasePathsHyphenRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsHyphenRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async symbols(request: ShowcasePathsSymbolsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePathsSymbolsRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+}
+
+export interface ShowcasePartialPathsApi {
+    item(request: ShowcasePartialPathsItemRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    itemCancel(request: ShowcasePartialPathsItemCancelRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    file(request: ShowcasePartialPathsFileRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    price(request: ShowcasePartialPathsPriceRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    range(request: ShowcasePartialPathsRangeRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+}
+
+export class ShowcasePartialPathsApiService implements ShowcasePartialPathsApi {
+    constructor(private readonly _client: ApiClient) {}
+
+    async item(request: ShowcasePartialPathsItemRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePartialPathsItemRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async itemCancel(request: ShowcasePartialPathsItemCancelRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePartialPathsItemCancelRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async file(request: ShowcasePartialPathsFileRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePartialPathsFileRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async price(request: ShowcasePartialPathsPriceRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePartialPathsPriceRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async range(request: ShowcasePartialPathsRangeRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcasePartialPathsRangeRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+}
+
 export interface MetaInfoApi {
     get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
@@ -2352,6 +2874,8 @@ export class ShowcaseApiModule {
     webSocketsApi: ShowcaseWebSocketsApi;
     parametersApi: ShowcaseParametersApi;
     routesApi: ShowcaseRoutesApi;
+    pathsApi: ShowcasePathsApi;
+    partialPathsApi: ShowcasePartialPathsApi;
 
     constructor(client: ApiClient) {
         this.sampleModelsApi = new ShowcaseSampleModelsApiService(client);
@@ -2360,6 +2884,8 @@ export class ShowcaseApiModule {
         this.webSocketsApi = new ShowcaseWebSocketsApiService(client);
         this.parametersApi = new ShowcaseParametersApiService(client);
         this.routesApi = new ShowcaseRoutesApiService(client);
+        this.pathsApi = new ShowcasePathsApiService(client);
+        this.partialPathsApi = new ShowcasePartialPathsApiService(client);
     }
 }
 

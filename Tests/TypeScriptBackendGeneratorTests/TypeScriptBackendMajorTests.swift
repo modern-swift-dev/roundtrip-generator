@@ -7,9 +7,9 @@ struct TypeScriptBackendMajorTests {
     @Test func `one server serves every major under its own path prefix`() throws {
         let contents = try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles().map(\.contents).joined(separator: "\n")
 
-        #expect(contents.contains(#"app.get("/api/v1/items""#))
-        #expect(contents.contains(#"app.get("/api/v2/items""#))
-        #expect(contents.contains(#"app.get("/api/meta""#))
+        #expect(contents.contains(#"router.get("/api/v1/items""#))
+        #expect(contents.contains(#"router.get("/api/v2/items""#))
+        #expect(contents.contains(#"router.get("/api/meta""#))
     }
 
     private var package: ApiPackage {

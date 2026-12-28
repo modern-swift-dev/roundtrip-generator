@@ -649,38 +649,18 @@ struct ApiOperationGenerator {
     private func generateUrlRequestConvertibleSyntax(hasBody: Bool, hasQueryParams: Bool, hasHeaders: Bool) -> FunctionDeclSyntax {
         let requestBuildSource = switch operation.path {
             case .relative:
-                if operation.swiftRequestParameters.contains(where: { $0.location == .path }) {
-                    """
-                    guard let baseUrl else { throw ApiError.invalidURL }
-                    guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
-                        throw ApiError.invalidURL
-                    }
-                    if components.percentEncodedPath.hasSuffix("/") {
-                        components.percentEncodedPath.removeLast()
-                    }
-                    components.percentEncodedPath += requestPath
-                    guard let url = components.url else { throw ApiError.invalidURL }
-                    var request = try URLRequest(url: url, queryParams: \(hasQueryParams ? "queryParameters" : "nil"))
-                    """
-                } else if hasQueryParams {
-                    """
-                    guard let baseUrl else { throw ApiError.invalidURL }
-                    var request = try URLRequest(
-                        baseUrl: baseUrl,
-                        path: requestPath,
-                        queryParams: queryParameters
-                    )
-                    """
-                } else {
-                    """
-                    guard let baseUrl else { throw ApiError.invalidURL }
-                    var request = try URLRequest(
-                        baseUrl: baseUrl,
-                        path: requestPath,
-                        queryParams: nil
-                    )
-                    """
+                """
+                guard let baseUrl else { throw ApiError.invalidURL }
+                guard var components = URLComponents(url: baseUrl, resolvingAgainstBaseURL: true) else {
+                    throw ApiError.invalidURL
                 }
+                if components.percentEncodedPath.hasSuffix("/") {
+                    components.percentEncodedPath.removeLast()
+                }
+                components.percentEncodedPath += requestPath
+                guard let url = components.url else { throw ApiError.invalidURL }
+                var request = try URLRequest(url: url, queryParams: \(hasQueryParams ? "queryParameters" : "nil"))
+                """
             case .absolute:
                 if hasQueryParams {
                     """
@@ -955,11 +935,7 @@ struct ApiOperationGenerator {
         var effectivePath = ""
         switch path {
             case let .relative(path):
-                if path.starts(with: "/") {
-                    effectivePath = path
-                } else {
-                    effectivePath = "/" + path
-                }
+                effectivePath = ApiRoutePath(path).encoded
             case let .absolute(path):
                 effectivePath = path
             case .runtime:

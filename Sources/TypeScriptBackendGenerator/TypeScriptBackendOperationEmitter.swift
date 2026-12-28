@@ -303,7 +303,6 @@ struct TypeScriptBackendOperationEmitter {
         if messageChannel != nil {
             return messageChannelRouteSource()
         }
-        let path = relativePath()
         let method = operation.method.rawValue
         let status = operation.acceptableStatuses.first ?? 200
         let routeMiddleware = [
@@ -316,7 +315,7 @@ struct TypeScriptBackendOperationEmitter {
         .compactMap(\.self)
         .joined(separator: ", ")
         return """
-            app.\(method)(\(path.backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
+            router.\(method)(\(routePattern.backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
             \(applicationRequestPreparation().prepad(4))
         \(inputDecodingSource())
 
@@ -862,26 +861,43 @@ struct TypeScriptBackendOperationEmitter {
         }
     }
 
+    private var routePath: ApiRoutePath {
+        guard case let .relative(path) = operation.path else {
+            preconditionFailure("Only operations with a relative path have a route")
+        }
+        return ApiRoutePath(path)
+    }
+
     /// How specific each segment of the path is: a literal segment most, then the more literal characters it has around its parameters.
     var pathSpecificity: [Int] {
-        guard case let .relative(path) = operation.path else {
-            return []
-        }
-        return path.split(separator: "/").map { segment in
-            segment.contains("{") ? segment.replacing(/\{[^}]*\}/, with: "").count : .max
+        routePath.segments.map { segment in
+            let literals = segment.compactMap { piece in
+                switch piece {
+                    case let .literal(text): text.count
+                    case .placeholder: nil
+                }
+            }
+            return literals.count == segment.count ? .max : literals.reduce(0, +)
         }
     }
 
-    private func relativePath() -> String {
-        guard case let .relative(path) = operation.path else {
-            return "/"
-        }
-        let normalizedPath = path.hasPrefix("/") ? path : "/\(path)"
-        return operation.backendParameters
-            .filter { $0.location == .path }
-            .reduce(normalizedPath) { result, parameter in
-                result.replacingOccurrences(of: "{\(parameter.rawName)}", with: ":\(parameter.rawName)")
+    /// The path in Express's pattern syntax. `generatedPathNormalizer` gives requests the same percent-encoding.
+    private var routePattern: String {
+        "/" + routePath.segments.map { segment in
+            segment.map { piece in
+                switch piece {
+                    case let .literal(text):
+                        text.replacingOccurrences(of: "%3B", with: ";").replacing(/[()+!:*]/) { "\\\($0.output)" }
+                    case let .placeholder(name) where segment.count == 1 && name.wholeMatch(of: /[A-Za-z_][A-Za-z0-9_]*/) != nil:
+                        ":\(name)"
+                    case let .placeholder(name):
+                        // Any name works between quotes.
+                        ":\(name.backendStringLiteral)"
+                }
             }
+            .joined()
+        }
+        .joined(separator: "/") + (routePath.endsWithSlash ? "/" : "")
     }
 }
 
@@ -988,7 +1004,7 @@ extension TypeScriptBackendOperationEmitter {
         ]
         .joined(separator: ", ")
         return """
-            app.get(\(relativePath().backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
+            router.get(\(routePattern.backendStringLiteral), ...generatedGuardedMiddleware([\(routeMiddleware)]), async (request: Request, response: Response, next: NextFunction) => {
                 const upgrade = takeGeneratedUpgrade(request);
                 if (!upgrade) {
                     response.status(426).set({ Connection: "Upgrade", Upgrade: "websocket" }).end();
@@ -1076,7 +1092,7 @@ struct TypeScriptBackendRoutesEmitter {
             """
             : ""
         let bodyLimits = "const bodyLimits = generatedBodyLimits(options?.bodyLimits);\n"
-        let registrationPreamble = bodyLimits + keepAliveResolution + messageChannelServerCreation + checks + "\napp.use(generatedPathNormalizer);\n"
+        let registrationPreamble = bodyLimits + keepAliveResolution + messageChannelServerCreation + checks + "\nconst router = express.Router({ caseSensitive: true });\nrouter.use(generatedPathNormalizer);\n"
         let generatedContent = [handlers, fields, registrationPreamble, routes, publicErrorBodyType, schemaDeclarations, messageChannelOption]
             .joined(separator: "\n")
         let modelsImport = generatedContent.contains(models.destination.modelPrefix) ? "\nimport * as Models from \"./models.js\";" : ""
@@ -1240,13 +1256,13 @@ struct TypeScriptBackendRoutesEmitter {
         }
 
         /**
-         * Writes the percent-encoded characters of the path that need no encoding as themselves. Express matches literal segments
-         * against the path as sent, so `/users/%6De` would otherwise miss `/users/me` and be served by `/users/:id`.
+         * Writes the percent-encoded characters of the path that need no encoding as themselves, and the others in
+         * uppercase. Express matches literal segments against the path as sent, so `/users/%6De` would otherwise miss `/users/me` and be served by `/users/:id`.
          */
         const generatedPathNormalizer: RequestHandler = (request, _response, next) => {
-            request.url = request.url.replace(/^[^?]*/, (path) => path.replace(/%[2-7][0-9a-f]/gi, (encoded) => {
-                const character = decodeURIComponent(encoded);
-                return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded;
+            request.url = request.url.replace(/^[^?]*/, (path) => path.replace(/%[0-9a-f]{2}/gi, (encoded) => {
+                const character = String.fromCharCode(Number.parseInt(encoded.slice(1), 16));
+                return /[A-Za-z0-9._~!$&'()*+,;=:@-]/.test(character) ? character : encoded.toUpperCase();
             }));
             next();
         };
@@ -1300,6 +1316,7 @@ struct TypeScriptBackendRoutesEmitter {
 
         export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
         \((registrationPreamble + routes).prepad())
+            app.use(router);
         }
         """
     }

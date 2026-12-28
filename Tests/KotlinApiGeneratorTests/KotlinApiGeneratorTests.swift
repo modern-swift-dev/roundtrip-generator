@@ -2391,7 +2391,7 @@ import Testing
             parameters: [.path("filter", .string())],
         )
 
-        #expect(throws: ApiValidationError.failed("Operation RelativeQuery has path parameters that do not match the placeholders of /users?filter={filter}")) {
+        #expect(throws: ApiValidationError.failed("Operation RelativeQuery has a ? in its relative path /users?filter={filter}; declare a query parameter instead")) {
             try KotlinApiPackageGenerator(package: testPackage(operations: [relativeQueryPlaceholder], references: [])).generatedFiles()
         }
 

@@ -541,6 +541,24 @@ import Testing
         #expect(controller.contents.contains("let fileId = try GeneratedRequestValueParser.requiredString(req.parameters.get(\"file_id\"), name: \"file_id\")"))
     }
 
+    @Test func `a placeholder in a part of a segment is refused`() {
+        let operation = ApiOperation.get(
+            name: "download",
+            path: .relative("/files/{name}.json"),
+            security: .unsecured,
+            parameters: [.path("name", .string())],
+        )
+        let package = ApiPackage(name: "Test", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Admin", definitions: [ApiService(name: "Files", operations: [operation])])
+        ])
+
+        #expect(throws: ApiValidationError.failed(
+            "Swift Vapor operation Admin.Files.Download has a placeholder that is only a part of a segment of its path /files/{name}.json; Vapor matches whole segments",
+        )) {
+            try SwiftVaporApiPackageGenerator(package: package).generatedFiles()
+        }
+    }
+
     @Test func `enum parameter defaults use declared cases`() throws {
         let visibility = ApiTypeSchema.stringEnum(
             typeName: "Visibility",
@@ -1331,36 +1349,6 @@ import Testing
         #expect(!service.contents.contains("func external"))
         #expect(!paths.contains("Sources/App/Generated/Requests/AdminExternalExternalOperationRequest.generated.swift"))
         #expect(!paths.contains("Sources/App/Generated/Models/ExternalThing.generated.swift"))
-    }
-
-    @Test func `route literals ignore static query and fragment`() throws {
-        let operation = ApiOperation.get(
-            name: "search",
-            path: .relative("/users?active=true#top"),
-            security: .unsecured,
-        )
-        let package = ApiPackage(
-            name: "Test",
-            targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
-            modules: [
-                ApiModule(name: "Admin", definitions: [
-                    ApiService(name: "Users", operations: [operation])
-                ])
-            ],
-            referencedModules: [],
-            references: [],
-            commonReferences: [],
-            imports: [],
-        )
-
-        let files = try SwiftVaporApiPackageGenerator(package: package).generatedFiles()
-        let controller = try #require(files.first {
-            $0.relativePath == "Sources/App/Generated/Controllers/AdminUsersController.generated.swift"
-        })
-
-        #expect(controller.contents.contains("routes.on(.GET, .constant(\"users\"), use: search)"))
-        #expect(!controller.contents.contains("active=true"))
-        #expect(!controller.contents.contains("#top"))
     }
 
     @Test func `duplicate flat vapor generated paths are rejected`() {

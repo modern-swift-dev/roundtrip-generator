@@ -1561,6 +1561,331 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ValueEcho"
+  "/showcase/paths/%22%3C%3E%5B%5C%5D%5E%60%7C%7Bx%7D":
+    get:
+      operationId: "ShowcasePathsQuoted"
+      summary: "Quoted"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/%2F%3F%23%25%5C":
+    get:
+      operationId: "ShowcasePathsReserved"
+      summary: "Reserved"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/*/**":
+    get:
+      operationId: "ShowcasePathsWildcards"
+      summary: "Wildcards"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/-._~!$&'()*+,%3B=:@":
+    get:
+      operationId: "ShowcasePathsPunctuation"
+      summary: "Punctuation"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/100%25":
+    get:
+      operationId: "ShowcasePathsPercent"
+      summary: "Percent"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/CASE":
+    get:
+      operationId: "ShowcasePathsUpper"
+      summary: "Upper"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/caf%C3%A9%20au%20lait":
+    get:
+      operationId: "ShowcasePathsPlain"
+      summary: "Plain"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/caf%C3%A9%20noir":
+    get:
+      operationId: "ShowcasePathsEncoded"
+      summary: "Encoded"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/case":
+    get:
+      operationId: "ShowcasePathsLower"
+      summary: "Lower"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/files/{name}.json":
+    get:
+      operationId: "ShowcasePartialPathsFile"
+      summary: "File"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/fn(x)+%3B":
+    get:
+      operationId: "ShowcasePathsPunctuationEncoded"
+      summary: "PunctuationEncoded"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/groups/{group.id}/a%20b":
+    get:
+      operationId: "ShowcasePathsSymbols"
+      summary: "Symbols"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "group.id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/items/{id}":
+    get:
+      operationId: "ShowcasePartialPathsItem"
+      summary: "Item"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/items/{id}:cancel":
+    get:
+      operationId: "ShowcasePartialPathsItemCancel"
+      summary: "ItemCancel"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/items:batch":
+    get:
+      operationId: "ShowcasePathsBatch"
+      summary: "Batch"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/prices/$${amount}*":
+    get:
+      operationId: "ShowcasePartialPathsPrice"
+      summary: "Price"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "amount"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/ranges/{low}..{high}":
+    get:
+      operationId: "ShowcasePartialPathsRange"
+      summary: "Range"
+      tags:
+        - "Showcase.PartialPaths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "low"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "high"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/paths/users/{user-id}":
+    get:
+      operationId: "ShowcasePathsHyphen"
+      summary: "Hyphen"
+      tags:
+        - "Showcase.Paths"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user-id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
   "/showcase/rooms/{room_id}/chat":
     get:
       operationId: "ShowcaseWebSocketsChat"
