@@ -265,6 +265,8 @@ Choose the owner based on where the model is used:
 
 `.asRef` references a declaration; it does not register it. Separately constructing another object named `User` creates another model identity. Every generator refuses a reference to a model that is in none of these lists, unless a [type mapping](#customize-type-mappings) replaces it. The error names the missing model and the model and property, or the operation, that uses it, with guidance when a same-named declaration has a different identity.
 
+`.reference(typeName: "User")` refers to a model by its name alone. That needs exactly one model with the name in the whole contract, inline ones included, whatever module or service uses it. Every generator refuses a name that several models have. Prefer `.asRef`, which always stands for its own model.
+
 #### Recursive models
 
 A model that refers to itself cannot use its own `.asRef`. Give it an identifier, and refer to that:
@@ -1829,6 +1831,10 @@ Operations that name the same placeholder differently, such as `GET /users/{id}`
 Only the Express generator used to check [success responses and public errors](#statuses-with-their-own-response), and no generator refused all repeated statuses. OpenAPI documents then had duplicate keys, or left out the response of a status that the operation did not accept. Every generator now refuses repeated and overlapping statuses, public errors outside 400 to 599, repeated required headers, and success responses for a status that is not acceptable. The error is an `ApiValidationError` that names the operation and the status, also in Express, where it was `TypeScriptBackendGeneratorError.invalidPackage`. Remove the repeated status, or add the missing one to `acceptableStatuses`.
 
 A success response with its own model now compiles in Express.
+
+### References by name need one model with that name
+
+A reference that only has a name, such as `.reference(typeName: "Category")`, stands for the model with that name. When several models had it, Spring Boot could use the wrong one, Express did not validate the data, and most other generators failed or generated code that did not compile. Every generator now refuses such a reference with an error that names the places that declare a model with this name. Refer to the one you mean with `.asRef`, or with its `uuid`.
 
 ### Contracts that could never work are refused
 

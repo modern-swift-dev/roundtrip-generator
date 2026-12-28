@@ -130,6 +130,51 @@ struct ApiContractValidationTests {
         try package(operation).validateContract(mappedTypeNames: ["Missing"])
     }
 
+    /// `Catalog` and the service `Blog.Posts` each declare a `Category`. An operation of `Blog.Posts` responds with `response`.
+    private func packageWithTwoCategories(ids: (UUID, UUID) = (UUID(), UUID()), response: ApiTypeSchema) -> ApiPackage {
+        func category(_ id: UUID) -> ApiTypeSchema {
+            .object(typeName: "Category", properties: [.string("name")], uuid: id)
+        }
+        return ApiPackage(name: "Test", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Catalog", definitions: [], references: [category(ids.0)]),
+            ApiModule(name: "Blog", definitions: [
+                ApiService(name: "Posts", operations: [.get(name: "get", path: .relative("/post"), response: response)], references: [category(ids.1)])
+            ])
+        ])
+    }
+
+    @Test(arguments: [
+        (ApiTypeSchema.reference(typeName: "Category"), "Operation Blog.Posts.Get"),
+        (.array(.reference(typeName: "Category", uuid: UUID())), "Operation Blog.Posts.Get"),
+        (.object(typeName: "Post", properties: [.object("category", of: .reference(typeName: "Category"))]), "Model Post, property category")
+    ])
+    func `a reference that several models have the name of is rejected`(response: ApiTypeSchema, user: String) throws {
+        let package = packageWithTwoCategories(response: response)
+        #expect(throws: ApiValidationError.failed(
+            "\(user): the reference Category is ambiguous, because several models have this name: Module Catalog and ApiService Blog.Posts declare one. Refer to the one you mean with .asRef, or with its uuid.",
+        )) {
+            try package.validateContract()
+        }
+        try package.validateContract(mappedTypeNames: ["Category"])
+    }
+
+    @Test func `an inline type makes a reference to its name ambiguous`() {
+        let status = ApiTypeSchema.stringEnum(typeName: "Status", values: [(name: "open", rawName: "open")])
+        let order = ApiTypeSchema.object(typeName: "Order", properties: [.stringEnum("status", typeName: "Status", values: [(name: "paid", rawName: "paid")])])
+        let get = ApiOperation.get(name: "get", path: .relative("/status"), response: .reference(typeName: "Status"))
+        #expect(throws: ApiValidationError.failed(
+            "Operation Store.Items.Get: the reference Status is ambiguous, because several models have this name: Package Test and Package Test (in Order) declare one. Refer to the one you mean with .asRef, or with its uuid.",
+        )) {
+            try package(get, references: [status, order]).validateContract()
+        }
+    }
+
+    @Test func `a name that several places declare the same model with is not ambiguous`() throws {
+        let id = UUID()
+        try packageWithTwoCategories(ids: (id, id), response: .reference(typeName: "Category")).validateContract()
+        try packageWithTwoCategories(ids: (UUID(), id), response: .reference(typeName: "Category", uuid: id)).validateContract()
+    }
+
     @Test func `types of the application need no declaration`() throws {
         try package(.get(name: "get", path: .relative("/item"), response: .reference(typeName: "External", strict: false))).validateContract()
     }

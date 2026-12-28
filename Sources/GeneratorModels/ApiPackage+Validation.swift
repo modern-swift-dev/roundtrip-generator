@@ -77,7 +77,7 @@ extension String {
 
 private extension ApiPackage {
     func validateReferences(catalog: ApiDeclarationCatalog, mappedTypeNames: Set<String>) throws {
-        let validator = ApiReferenceValidator(catalog: catalog, mappedTypeNames: mappedTypeNames)
+        let validator = ApiReferenceValidator(package: self, catalog: catalog, mappedTypeNames: mappedTypeNames)
         for type in references {
             try validator.validate(type, in: "Package \(name)")
         }
@@ -99,8 +99,33 @@ private extension ApiPackage {
     }
 }
 
-/// Finds references to models that nothing declares. A reference that is not strict stands for a type of the application.
+private extension ApiPackage {
+    /// The places that declare a type with this name, in words for an error.
+    func declarers(ofTypesNamed name: String) -> [String] {
+        var owners = [(owner: "Package \(self.name)", types: references), (owner: "commonReferences", types: commonReferences)]
+        for module in modules + referencedModules {
+            owners.append((owner: "Module \(module.name)", types: module.references))
+            for service in module.definitions {
+                owners.append((owner: "ApiService \(module.name).\(service.name)", types: service.referencedTypes))
+                for operation in service.operations {
+                    owners.append((owner: "Operation \(module.name).\(service.name).\(operation.name)", types: operation.rootDataTypes))
+                }
+            }
+        }
+        return owners.flatMap { owner, types in
+            types.flatMap { type in
+                type.withInlineTypes.filter { $0.typeName == name }.map { found in
+                    found.uuid == type.uuid ? owner : "\(owner) (in \(type.typeName ?? "a type"))"
+                }
+            }
+        }
+    }
+}
+
+/// Finds references to models that nothing declares, or that only have a name that several models have. A reference that is
+/// not strict stands for a type of the application.
 private struct ApiReferenceValidator {
+    let package: ApiPackage
     let catalog: ApiDeclarationCatalog
     let mappedTypeNames: Set<String>
 
@@ -115,9 +140,11 @@ private struct ApiReferenceValidator {
                     return
                 }
                 let isNameDeclared = catalog.declares(name: typeName)
-                // Several models have the name. Targets with scopes can tell them apart.
                 if isNameDeclared, embedded == nil {
-                    return
+                    let declarers = package.declarers(ofTypesNamed: typeName).joined(separator: " and ")
+                    throw ApiValidationError.failed(
+                        "\(user): the reference \(typeName) is ambiguous, because several models have this name: \(declarers) declare one. Refer to the one you mean with .asRef, or with its uuid.",
+                    )
                 }
                 let mismatch = isNameDeclared
                     ? " A type with this name is registered but has a different UUID; reuse the same ApiTypeSchema value when creating .asRef and registering it."
