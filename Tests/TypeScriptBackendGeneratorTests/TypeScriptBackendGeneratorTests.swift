@@ -230,24 +230,6 @@ struct TypeScriptBackendGeneratorTests {
         #expect(!routes.contains("validateGeneratedResponseStatus(output.status, [302, 200])"))
     }
 
-    @Test func `generated backend rejects success overrides outside declared statuses`() {
-        let operation = ApiOperation(
-            name: "receipt",
-            method: .get,
-            path: .relative("/receipt"),
-            security: .unsecured,
-            parameters: [],
-            request: .none,
-            response: .binary(mimeType: "image/png"),
-            acceptableStatuses: [200],
-            extraImports: [],
-        ).withSuccessResponse(status: 302, response: .none, requiredHeaders: ["Location"])
-
-        #expect(throws: TypeScriptBackendGeneratorError.invalidPackage(reason: "operation receipt has invalid success response override")) {
-            try TypeScriptBackendApiPackageGenerator(package: testPackage(operation: operation, references: [])).generatedFiles()
-        }
-    }
-
     @Test func `generated backend exposes application owned multipart adapters`() throws {
         let receipt = ApiTypeSchema.object(typeName: "Receipt", properties: [.string("id")])
         let operation = ApiOperation.postMultipart(

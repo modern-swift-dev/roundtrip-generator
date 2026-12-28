@@ -205,6 +205,25 @@ final class GuideExamplesTests {
         try generate([upload], references: [receipt])
     }
 
+    @Test func `statuses with their own response`() throws {
+        let report = ApiTypeSchema.object("Report") { ApiModelProperty.string("text") }
+        let progress = ApiTypeSchema.object("Progress") { ApiModelProperty.int32("percent") }
+        let conflict = ApiTypeSchema.object("Conflict") { ApiModelProperty.string("reason") }
+
+        let read =
+            ApiOperation.get(
+                name: "read",
+                path: .relative("/reports/{id}"),
+                security: .unsecured,
+                parameters: [.path("id", .string())],
+                response: report.asRef,
+                acceptableStatuses: [200, 202],
+                publicErrors: [.init(status: 409, response: .json(conflict.asRef))]
+            )
+            .withSuccessResponse(status: 202, response: .json(progress.asRef), requiredHeaders: ["Retry-After"])
+        try generate([read], references: [report, progress, conflict])
+    }
+
     @Test func `idempotency keys`() throws {
         let message = ApiTypeSchema.object("Message") { .string("text") }
         let projectId = ApiParameter.path("project_id", .int64())

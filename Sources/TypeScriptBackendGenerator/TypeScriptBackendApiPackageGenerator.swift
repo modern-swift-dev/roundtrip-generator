@@ -97,33 +97,6 @@ public struct TypeScriptBackendApiPackageGenerator {
                     reason: "operation \(operation.name) has a channel message whose data needs a schema binding, which message channels do not support",
                 )
             }
-            let successStatuses = operation.successResponses.map(\.status)
-            guard Set(successStatuses).count == successStatuses.count,
-                  successStatuses.allSatisfy(operation.acceptableStatuses.contains),
-                  operation.successResponses.allSatisfy({ success in
-                      !success.requiredHeaders.contains(where: \.isEmpty)
-                          && Set(success.requiredHeaders.map { $0.lowercased() }).count == success.requiredHeaders.count
-                  }) else {
-                throw TypeScriptBackendGeneratorError.invalidPackage(reason: "operation \(operation.name) has invalid success response override")
-            }
-            for error in operation.publicErrors {
-                guard (400 ... 599).contains(error.status) else {
-                    throw TypeScriptBackendGeneratorError.invalidPackage(reason: "operation \(operation.name) has a non-error public status")
-                }
-                switch error.response {
-                    case .json:
-                        break
-                    case .none,
-                         .binary,
-                         .eventStream,
-                         .messageChannel:
-                        break
-                }
-            }
-            let statuses = operation.acceptableStatuses + operation.publicErrors.map(\.status)
-            guard Set(statuses).count == statuses.count else {
-                throw TypeScriptBackendGeneratorError.invalidPackage(reason: "operation \(operation.name) has duplicate response statuses")
-            }
         }
         try validateHandlerNames()
         try validateGeneratedTypeNames(generatedDataTypes())

@@ -360,6 +360,86 @@ struct TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package serves a success response with its own model`() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let report = ApiTypeSchema.object(typeName: "Report", properties: [.string("text")])
+        let progress = ApiTypeSchema.object(typeName: "Progress", properties: [.int32("percent_done", propertyName: "percentDone")])
+        let operation = ApiOperation.get(
+            name: "read",
+            path: .relative("/reports/{id}"),
+            security: .unsecured,
+            parameters: [.path("id", .string())],
+            response: report.asRef,
+            acceptableStatuses: [200, 202],
+        ).withSuccessResponse(status: 202, response: .json(progress.asRef), requiredHeaders: ["Retry-After"])
+        let package = ApiPackage(
+            name: "Reports",
+            targetDirUrl: root,
+            modules: [ApiModule(name: "Work", definitions: [ApiService(name: "Reports", operations: [operation], references: [report, progress])])],
+        )
+
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        for file in try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles() {
+            try file.write(to: root)
+        }
+        // Typed handlers, so that the build checks the type of the override too.
+        try """
+        import express from "express";
+        import { z } from "zod";
+        import { generatedResponse, registerGeneratedRoutes } from "./generated/index.js";
+
+        export const app = express();
+        registerGeneratedRoutes(app, {
+            workReportsRead: async ({ id }) => {
+                switch (id) {
+                    case "done": return { text: "ready" };
+                    case "running": return generatedResponse({ percentDone: 40 }, { status: 202, headers: { "Retry-After": "5" } });
+                    default: return generatedResponse({ percentDone: 40 }, { status: 202 });
+                }
+            }
+        });
+
+        // One output schema handles the bodies of both statuses.
+        const output = z.union([
+            z.string().transform((text) => ({ text })),
+            z.number().transform((percentDone) => ({ percentDone }))
+        ]);
+        export const boundApp = express();
+        registerGeneratedRoutes(boundApp, {
+            workReportsRead: async ({ id }) => id === "done"
+                ? "ready"
+                : generatedResponse(40, { status: 202, headers: { "Retry-After": "5" } })
+        }, { workReportsRead: { output } });
+        """.write(to: root.appendingPathComponent("src/server.ts"), atomically: true, encoding: .utf8)
+        try """
+        import assert from "node:assert/strict";
+        import { app, boundApp } from "./dist/server.js";
+
+        for (const application of [app, boundApp]) {
+            const server = application.listen(0, "127.0.0.1");
+            await new Promise((resolve) => server.once("listening", resolve));
+            const base = `http://127.0.0.1:${server.address().port}/reports`;
+            try {
+                const done = await fetch(`${base}/done`);
+                assert.deepEqual([done.status, await done.json()], [200, { text: "ready" }]);
+                const running = await fetch(`${base}/running`);
+                assert.deepEqual([running.status, running.headers.get("retry-after"), await running.json()], [202, "5", { percent_done: 40 }]);
+                if (application === app) {
+                    assert.equal((await fetch(`${base}/missing-header`)).status, 500);
+                }
+            } finally {
+                server.close();
+            }
+        }
+        """.write(to: root.appendingPathComponent("test.mjs"), atomically: true, encoding: .utf8)
+
+        try run(["install", "--ignore-scripts", "--package-lock=false"], in: root)
+        try run(["run", "build"], in: root)
+        try run(["exec", "--", "node", "test.mjs"], in: root)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
     func `generated package preserves raw and bodyless transport`() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

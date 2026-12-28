@@ -46,6 +46,56 @@ struct ApiContractValidationTests {
         }
     }
 
+    private static func reading(_ statuses: [Int], publicErrors: [ApiPublicError] = []) -> ApiOperation {
+        .get(name: "get", path: .relative("/item"), response: .string(), acceptableStatuses: statuses, publicErrors: publicErrors)
+    }
+
+    @Test(arguments: [
+        (reading([200, 200]), "declares status 200 more than once"),
+        (reading([200]).withClientOnlyAcceptableStatuses([200]), "declares status 200 more than once"),
+        (reading([200]).withClientOnlyAcceptableStatuses([404, 404]), "declares status 404 more than once"),
+        (reading([200, 409], publicErrors: [.init(status: 409, response: .none)]), "declares status 409 as both an acceptable status and a public error"),
+        (
+            reading([200], publicErrors: [.init(status: 409, response: .none), .init(status: 409, response: .json(.string()))]),
+            "declares public error status 409 more than once",
+        ),
+        (reading([200], publicErrors: [.init(status: 202, response: .none)]), "has public error status 202, which is not between 400 and 599"),
+        (reading([200], publicErrors: [.init(status: 600, response: .none)]), "has public error status 600, which is not between 400 and 599"),
+        (reading([99]), "has invalid acceptable status 99"),
+        (reading([200, 600]), "has invalid acceptable status 600"),
+        (reading([200]).withClientOnlyAcceptableStatuses([600]), "has invalid acceptable status 600"),
+        (reading([200]).withSuccessResponse(status: 202, response: .none), "overrides the response of status 202, which it does not accept"),
+        (
+            reading([200]).withClientOnlyAcceptableStatuses([202]).withSuccessResponse(status: 202, response: .none),
+            "overrides the response of status 202, which it does not accept",
+        ),
+        (
+            reading([200, 202]).withSuccessResponse(status: 202, response: .none).withSuccessResponse(status: 202, response: .json(.string())),
+            "overrides the response of status 202 more than once",
+        ),
+        (
+            reading([200, 202]).withSuccessResponse(status: 202, response: .none, requiredHeaders: ["Location", "location"]),
+            "requires response header location of status 202 more than once",
+        ),
+        (
+            reading([200, 202]).withSuccessResponse(status: 202, response: .none, requiredHeaders: [""]),
+            "requires a response header without a name for status 202",
+        )
+    ])
+    func `response statuses that cannot work are rejected`(operation: ApiOperation, reason: String) {
+        #expect(throws: ApiValidationError.failed("Operation Get \(reason)")) {
+            try package(operation).validateContract()
+        }
+    }
+
+    @Test func `different statuses for responses, public errors and clients are valid`() throws {
+        try package(
+            Self.reading([200, 202], publicErrors: [.init(status: 400, response: .none), .init(status: 599, response: .json(.string()))])
+                .withSuccessResponse(status: 202, response: .none, requiredHeaders: ["Location", "Retry-After"])
+                .withClientOnlyAcceptableStatuses([302, 404]),
+        ).validateContract()
+    }
+
     @Test func `data types that only an operation uses are validated`() {
         let item = ApiTypeSchema.object(typeName: "Item", properties: [.string("id"), .string("id", propertyName: "other")])
 

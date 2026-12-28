@@ -397,6 +397,42 @@ Every generator refuses a relative path that not every target could send or matc
 - An empty segment, `.` or `..`, such as in `/items//parts`.
 - Control characters, and percent-encoded bytes that are not UTF-8.
 
+#### Statuses with their own response
+
+An operation has one response, which every acceptable status returns. Two settings describe the statuses that differ:
+
+```swift
+ApiOperation.get(
+    name: "read",
+    path: .relative("/reports/{id}"),
+    security: .unsecured,
+    parameters: [.path("id", .string())],
+    response: report.asRef,
+    acceptableStatuses: [200, 202],
+    publicErrors: [.init(status: 409, response: .json(conflict.asRef))]
+)
+.withSuccessResponse(status: 202, response: .json(progress.asRef), requiredHeaders: ["Retry-After"])
+```
+
+`withSuccessResponse` gives an acceptable status its own body and the response headers it must have. `publicErrors` declares error statuses and their bodies. Only two targets use these settings:
+
+| Target | `withSuccessResponse` | `publicErrors` |
+| --- | --- | --- |
+| Express | The handler returns the status with `generatedResponse(value, { status, headers })`. The server checks and encodes that status's body, and fails when a required header is missing. | The handler returns the error in the same way, or [`mapError`](#typescript-backend-middleware-and-thrown-errors) maps a thrown error to it. |
+| OpenAPI | Documents the body and the headers of the status. | Documents the status and its body. |
+| Vapor and Spring Boot | Ignored: a service returns the operation's response with every acceptable status. | Ignored: a service cannot return a status that is not acceptable, and the application turns thrown errors into responses. |
+| Swift, Kotlin Multiplatform, Android and TypeScript clients | Ignored: every acceptable status is read as the operation's response, so a status with another body makes the call fail or return the wrong value. | Ignored: the call fails as for any other status that is not acceptable, and the error has the raw response. |
+
+In Express, one `output` [schema binding](#typescript-backend-integration) receives the values of all successful statuses with a JSON body, so it must accept each of them, for example with `z.union`.
+
+Every generator refuses statuses that contradict each other:
+
+- a status outside 100 to 599, or a public error outside 400 to 599
+- the same status twice among the acceptable and client-only statuses, or among the public errors
+- a status that is both acceptable and a public error
+- `withSuccessResponse` for a status that is not in `acceptableStatuses`, or twice for the same status
+- a required header that is repeated, also in another case, or has no name
+
 Use `extraImports` on an operation when only that generated operation needs an import.
 
 ### Idempotency keys
@@ -1695,6 +1731,12 @@ Every generator now refuses two operations with the same method and path, whatev
 
 Operations that name the same placeholder differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`, no longer stop a Vapor server from starting. OpenAPI documents now have one path for `GET /users/{id}` and `DELETE /users/{user_id}`, so a path parameter can have another name than before in the document.
 
+### Statuses that contradict each other are refused
+
+Only the Express generator used to check [success responses and public errors](#statuses-with-their-own-response), and no generator refused all repeated statuses. OpenAPI documents then had duplicate keys, or left out the response of a status that the operation did not accept. Every generator now refuses repeated and overlapping statuses, public errors outside 400 to 599, repeated required headers, and success responses for a status that is not acceptable. The error is an `ApiValidationError` that names the operation and the status, also in Express, where it was `TypeScriptBackendGeneratorError.invalidPackage`. Remove the repeated status, or add the missing one to `acceptableStatuses`.
+
+A success response with its own model now compiles in Express.
+
 ### Dynamic objects keep unknown variants and refuse invalid known ones
 
 In the Swift client and Vapor, the `garbage` case of a dynamic object now has a value, `garbage(GeneratedJSONValue)`, with the full JSON of the unknown variant. It used to lose the discriminator and the payload, and encoded as `__garbage__`. This is a source change: `case .garbage:` still matches, but code that creates or compares a bare `.garbage` needs the value.
@@ -1841,7 +1883,7 @@ Parts declared with `withRepeatedMultipartParts` were only documented as arrays:
 
 ### Every generator validates the contract the same way
 
-Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters, operations or routes, paths that not every target can send or match, path placeholders without a parameter, invalid statuses, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
+Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters, operations or routes, paths that not every target can send or match, path placeholders without a parameter, statuses that are invalid or contradict each other, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
 
 ### TypeScript clients accept client-only statuses and send the headers and URLs you give
 

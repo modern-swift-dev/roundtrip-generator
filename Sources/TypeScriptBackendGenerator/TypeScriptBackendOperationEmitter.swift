@@ -190,12 +190,20 @@ struct TypeScriptBackendOperationEmitter {
             }
             return "GeneratedEventStreamBinding<{\(data.isEmpty ? "" : " \(data.joined(separator: "; ")) ")}>"
         }
-        let responseType: String = if case let .json(dataType?) = operation.response {
-            models.typeDeclaration(for: dataType)
-        } else {
-            "unknown"
+        let responseTypes = successBodyTypes
+        return "GeneratedOperationBinding<unknown, unknown, \(responseTypes.isEmpty ? "unknown" : responseTypes.joined(separator: " | "))>"
+    }
+
+    /// The types of the JSON bodies of the successful statuses. One output schema binding handles all of them.
+    private var successBodyTypes: [String] {
+        ([operation.response] + operation.successResponses.map(\.response)).compactMap { response in
+            if case let .json(dataType?) = response {
+                models.typeDeclaration(for: dataType)
+            } else {
+                nil
+            }
         }
-        return "GeneratedOperationBinding<unknown, unknown, \(responseType)>"
+        .uniqued()
     }
 
     func handlerField() -> String {
@@ -596,10 +604,12 @@ struct TypeScriptBackendOperationEmitter {
                     """
                 }
                 let responseType = models.typeDeclaration(for: dataType)
+                // A binding's output can be the body of any successful status, so only the status tells several types apart.
+                let outputType = successBodyTypes.count == 1 ? "GeneratedWireOutput<Bindings[\"\(handlerName)\"], \(responseType)>" : responseType
                 return """
-                let publicOutput: GeneratedWireOutput<Bindings["\(handlerName)"], \(responseType)>;
+                let publicOutput: \(outputType);
                 try {
-                    publicOutput = (bindings?.\(handlerName)?.output ? bindings.\(handlerName).output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["\(handlerName)"], \(responseType)>;
+                    publicOutput = (bindings?.\(handlerName)?.output ? bindings.\(handlerName).output.parse(output.value) : output.value) as \(outputType);
                 } catch (error) {
                     next(error instanceof z.ZodError ? new GeneratedValidationError(\(operationIdentifier.backendStringLiteral), "output", error) : generatedThrownError(error));
                     return;

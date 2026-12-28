@@ -263,6 +263,41 @@ private extension ApiOperation {
         if let status = clientAcceptableStatuses.first(where: { !(100 ... 599).contains($0) }) {
             throw fail("has invalid acceptable status \(status)")
         }
+        if let status = clientAcceptableStatuses.firstDuplicate(by: \.self) {
+            throw fail("declares status \(status) more than once")
+        }
+        try validatePublicErrorStatuses()
+        try validateSuccessResponses()
+    }
+
+    private func validatePublicErrorStatuses() throws {
+        let statuses = publicErrors.map(\.status)
+        if let status = statuses.first(where: { !(400 ... 599).contains($0) }) {
+            throw fail("has public error status \(status), which is not between 400 and 599")
+        }
+        if let status = statuses.firstDuplicate(by: \.self) {
+            throw fail("declares public error status \(status) more than once")
+        }
+        if let status = statuses.first(where: acceptableStatuses.contains) {
+            throw fail("declares status \(status) as both an acceptable status and a public error")
+        }
+    }
+
+    private func validateSuccessResponses() throws {
+        if let status = successResponses.map(\.status).first(where: { !acceptableStatuses.contains($0) }) {
+            throw fail("overrides the response of status \(status), which it does not accept")
+        }
+        if let status = successResponses.map(\.status).firstDuplicate(by: \.self) {
+            throw fail("overrides the response of status \(status) more than once")
+        }
+        for success in successResponses {
+            if success.requiredHeaders.contains(where: \.isEmpty) {
+                throw fail("requires a response header without a name for status \(success.status)")
+            }
+            if let header = success.requiredHeaders.firstDuplicate(by: { $0.lowercased() }) {
+                throw fail("requires response header \(header) of status \(success.status) more than once")
+            }
+        }
     }
 
     func validateMultipartParts() throws {
