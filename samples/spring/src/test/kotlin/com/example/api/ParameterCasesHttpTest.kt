@@ -34,7 +34,7 @@ class ParameterCasesHttpTest {
 
     @SpringBootConfiguration
     @EnableAutoConfiguration
-    @Import(ShowcaseParametersController::class, GeneratedSerializationConfiguration::class)
+    @Import(ShowcaseParametersController::class, GeneratedEventStreamEncoder::class, GeneratedSerializationConfiguration::class)
     class App {
         @Bean
         fun security() = AllowAllGeneratedSecurityMiddleware()
