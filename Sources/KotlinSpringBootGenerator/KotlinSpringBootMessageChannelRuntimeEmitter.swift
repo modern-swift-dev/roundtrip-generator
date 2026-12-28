@@ -16,6 +16,7 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                 imports: [
                     "jakarta.servlet.http.HttpServletRequest",
                     "jakarta.servlet.http.HttpServletRequestWrapper",
+                    "jakarta.servlet.http.HttpServletResponse",
                     "jakarta.websocket.Session",
                     "kotlinx.coroutines.CancellationException",
                     "kotlinx.coroutines.CompletableDeferred",
@@ -43,16 +44,24 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     "kotlinx.serialization.json.JsonObject",
                     "kotlinx.serialization.json.JsonPrimitive",
                     "kotlinx.serialization.json.buildJsonObject",
+                    "org.springframework.beans.factory.SmartInitializingSingleton",
                     "org.springframework.beans.factory.annotation.Value",
                     "org.springframework.context.SmartLifecycle",
+                    "org.springframework.core.Ordered",
+                    "org.springframework.core.annotation.AnnotatedElementUtils",
                     "org.springframework.http.HttpStatus",
-                    "org.springframework.http.server.ServerHttpRequest",
-                    "org.springframework.http.server.ServerHttpResponse",
                     "org.springframework.http.server.ServletServerHttpRequest",
+                    "org.springframework.http.server.ServletServerHttpResponse",
                     "org.springframework.stereotype.Component",
+                    "org.springframework.stereotype.Controller",
                     "org.springframework.util.unit.DataSize",
+                    "org.springframework.web.bind.annotation.RequestMethod",
+                    "org.springframework.web.method.HandlerMethod",
                     "org.springframework.web.server.ResponseStatusException",
                     "org.springframework.web.servlet.HandlerMapping",
+                    "org.springframework.web.servlet.mvc.method.RequestMappingInfo",
+                    "org.springframework.web.servlet.mvc.method.RequestMappingInfoHandlerMapping",
+                    "org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping",
                     "org.springframework.web.socket.BinaryMessage",
                     "org.springframework.web.socket.CloseStatus",
                     "org.springframework.web.socket.PingMessage",
@@ -63,10 +72,9 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     "org.springframework.web.socket.WebSocketMessage",
                     "org.springframework.web.socket.WebSocketSession",
                     "org.springframework.web.socket.adapter.NativeWebSocketSession",
-                    "org.springframework.web.socket.config.annotation.EnableWebSocket",
-                    "org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry",
-                    "org.springframework.web.socket.server.HandshakeInterceptor",
+                    "org.springframework.web.socket.server.support.DefaultHandshakeHandler",
                     "java.io.IOException",
+                    "java.lang.reflect.Method",
                     "java.time.Duration",
                     "java.util.Base64",
                     "java.util.Collections",
@@ -189,13 +197,21 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     }
                 }
 
+                /** Marks the controller method that opens the message channel of [path]. [GeneratedMessageChannels] routes handshakes to it. */
+                @Target(AnnotationTarget.FUNCTION)
+                annotation class GeneratedMessageChannelRoute(
+                    val path: String,
+                )
+
                 /**
                  * Serves generated message channels with spring-websocket on Spring MVC.
                  *
-                 * A request that is not a WebSocket upgrade answers `426 Upgrade Required` without running security or the service
-                 * method. For an upgrade, a `HandshakeInterceptor` runs security, parameter parsing and the service method first,
-                 * blocking the request thread on the runtime dispatcher, so their exceptions keep their HTTP error responses. The `Flow` the service
-                 * returns is collected once the connection opens, and every send goes through one lock because a `WebSocketSession`
+                 * This is the first `HandlerMapping` that Spring asks, and it only knows WebSocket handshakes, so a channel is reachable
+                 * whatever other operations match its path. Any other `GET` to a channel answers `426 Upgrade Required` without running
+                 * security or the service method, unless an operation serves it. For a handshake, the controller method runs security,
+                 * parameter parsing and the service method first, blocking the request thread on the runtime dispatcher, so their
+                 * exceptions keep their HTTP error responses and reach the application's advice. The `Flow` the service returns is
+                 * collected once the connection opens, and every send goes through one lock because a `WebSocketSession`
                  * does not allow concurrent sends. A received message is limited to `generated.message-channels.max-message-size`
                  * (1 MiB by default, closing with `1009`), and up to `generated.message-channels.incoming-buffer-size` received messages
                  * (64 by default) wait for the service to consume them, closing with `1008` beyond. The server pings every
@@ -205,7 +221,6 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                  * handshakes are refused with `503`.
                  */
                 @Component
-                @EnableWebSocket
                 class GeneratedMessageChannels(
                     @Value("\${generated.message-channels.ping-interval:15s}")
                     private val pingInterval: Duration,
@@ -215,23 +230,73 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     private val incomingBufferSize: Int,
                     @Value("\${generated.message-channels.send-timeout:20s}")
                     private val sendTimeout: Duration,
-                ) : SmartLifecycle {
+                ) : RequestMappingInfoHandlerMapping(), SmartInitializingSingleton, SmartLifecycle {
+                    private val handshakeHandler = DefaultHandshakeHandler()
+
                     @Volatile
                     private var running = false
 
                     @Volatile
                     private var scope = generatedConnectionScope()
 
-                    fun <C : Any> register(
-                        registry: WebSocketHandlerRegistry,
-                        path: String,
+                    init {
+                        order = Ordered.HIGHEST_PRECEDENCE
+                    }
+
+                    override fun isHandler(beanType: Class<*>): Boolean = AnnotatedElementUtils.hasAnnotation(beanType, Controller::class.java)
+
+                    override fun getMappingForMethod(
+                        method: Method,
+                        handlerType: Class<*>,
+                    ): RequestMappingInfo? =
+                        AnnotatedElementUtils.findMergedAnnotation(method, GeneratedMessageChannelRoute::class.java)?.let {
+                            RequestMappingInfo.paths(it.path).methods(RequestMethod.GET).build()
+                        }
+
+                    override fun getHandlerInternal(request: HttpServletRequest): HandlerMethod? =
+                        if (request.method == "GET" && request.getHeader("Upgrade").equals("websocket", ignoreCase = true)) {
+                            super.getHandlerInternal(request)
+                        } else {
+                            null
+                        }
+
+                    /** Answers `426` on the path of every channel, next to the operations, unless a `GET` operation has the same path. */
+                    override fun afterSingletonsInstantiated() {
+                        val operations = obtainApplicationContext().getBean("requestMappingHandlerMapping", RequestMappingHandlerMapping::class.java)
+                        val upgradeRequired = javaClass.getMethod("upgradeRequired", HttpServletResponse::class.java)
+                        for (channel in handlerMethods.keys) {
+                            val isServed =
+                                operations.handlerMethods.keys.any { operation ->
+                                    val methods = operation.methodsCondition.methods
+                                    (methods.isEmpty() || RequestMethod.GET in methods) && operation.routes.any { it in channel.routes }
+                                }
+                            if (!isServed) operations.registerMapping(channel, this, upgradeRequired)
+                        }
+                    }
+
+                    fun upgradeRequired(response: HttpServletResponse) {
+                        response.status = HttpStatus.UPGRADE_REQUIRED.value()
+                        response.setHeader("Upgrade", "websocket")
+                    }
+
+                    /** Runs [accept] and opens the channel with the `Flow` it returns. */
+                    fun <C : Any> serve(
+                        request: HttpServletRequest,
+                        response: HttpServletResponse,
                         decoder: GeneratedClientMessageDecoder<C>,
                         accept: suspend (request: GeneratedHandshakeRequest, incoming: Flow<C>) -> Flow<GeneratedServerMessage>,
                     ) {
-                        registry
-                            .addHandler(ChannelHandler, path)
-                            .addInterceptors(Handshake(decoder, accept))
-                            .setAllowedOriginPatterns("*")
+                        val incoming = Channel<C>(incomingBufferSize)
+                        val outgoing =
+                            runBlocking(generatedConnectionDispatcher) { accept(GeneratedHandshakeRequest(request), incoming.consumeAsFlow()) }
+                        val connection = Connection(decoder, incoming, outgoing)
+                        if (!connection.start()) {
+                            response.status = HttpStatus.SERVICE_UNAVAILABLE.value()
+                            return
+                        }
+                        ServletServerHttpResponse(response).use {
+                            handshakeHandler.doHandshake(ServletServerHttpRequest(request), it, ChannelHandler, mapOf(CONNECTION to connection))
+                        }
                     }
 
                     override fun start() {
@@ -247,39 +312,6 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     }
 
                     override fun isRunning(): Boolean = running
-
-                    private inner class Handshake<C : Any>(
-                        private val decoder: GeneratedClientMessageDecoder<C>,
-                        private val accept: suspend (GeneratedHandshakeRequest, Flow<C>) -> Flow<GeneratedServerMessage>,
-                    ) : HandshakeInterceptor {
-                        override fun beforeHandshake(
-                            request: ServerHttpRequest,
-                            response: ServerHttpResponse,
-                            wsHandler: WebSocketHandler,
-                            attributes: MutableMap<String, Any>,
-                        ): Boolean {
-                            if (!request.headers.upgrade.equals("websocket", ignoreCase = true)) {
-                                response.setStatusCode(HttpStatus.UPGRADE_REQUIRED)
-                                response.headers.upgrade = "websocket"
-                                return false
-                            }
-                            val handshakeRequest = GeneratedHandshakeRequest((request as ServletServerHttpRequest).servletRequest)
-                            val incoming = Channel<C>(incomingBufferSize)
-                            val outgoing = runBlocking(generatedConnectionDispatcher) { accept(handshakeRequest, incoming.consumeAsFlow()) }
-                            val connection = Connection(decoder, incoming, outgoing)
-                            attributes[CONNECTION] = connection
-                            if (connection.start()) return true
-                            response.setStatusCode(HttpStatus.SERVICE_UNAVAILABLE)
-                            return false
-                        }
-
-                        override fun afterHandshake(
-                            request: ServerHttpRequest,
-                            response: ServerHttpResponse,
-                            wsHandler: WebSocketHandler,
-                            exception: Exception?,
-                        ) = Unit
-                    }
 
                     private object ChannelHandler : WebSocketHandler, SubProtocolCapable {
                         override fun getSubProtocols(): List<String> = listOf("roundtrip")
@@ -463,6 +495,12 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
 
                     private companion object {
                         const val CONNECTION = "generated.message-channels.connection"
+                        val PLACEHOLDER = Regex("""\{[^*}/][^}/]*}""")
+
+                        /** The paths of a mapping, without the names of their placeholders. */
+                        val RequestMappingInfo.routes: List<String>
+                            get() = patternValues.map { it.replace(PLACEHOLDER, "{}") }
+
                         const val TOMCAT_SEND_TIMEOUT = "org.apache.tomcat.websocket.BLOCKING_SEND_TIMEOUT"
 
                         /** How long a client that does not read can hold up the end of the application. */

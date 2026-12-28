@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { ServerResponse, validateHeaderName, validateHeaderValue, type IncomingMessage, type Server } from "node:http";
 import type { Socket } from "node:net";
 import type { Duplex } from "node:stream";
+import { TLSSocket } from "node:tls";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
 import type { RequestHandler } from "express";
 import { parse, parseNumberAndBigInt, stringify } from "lossless-json";
@@ -668,10 +669,18 @@ const generatedReservedSubprotocolHeaderPrefixes: readonly string[] = ["proxy-",
  *
  * Each `upgrade` request goes through `app` with a response bound to its socket, so the routes' middleware
  * run as for any request. A generated channel route completes the upgrade; any other response is written
- * to the socket, which then closes.
+ * to the socket, which then closes. A request that offers another upgrade, such as `h2c`, stays an ordinary request.
  */
 export function attachGeneratedWebSockets(server: Server, app: (request: IncomingMessage, response: ServerResponse) => void): void {
+    // Node 22.21 and 24.9 or later ask the server which requests are upgrades. Older versions treat every offer as one.
+    if ("shouldUpgradeCallback" in server) {
+        server.shouldUpgradeCallback = offersWebSocket;
+    }
     server.on("upgrade", (request: IncomingMessage, socket: Duplex, head: Buffer) => {
+        if (!offersWebSocket(request)) {
+            serveWithoutUpgrade(server, request, socket, head);
+            return;
+        }
         socket.on("error", () => socket.destroy());
         applyGeneratedHeaderSubprotocols(request);
         const response = new ServerResponse(request);
@@ -681,6 +690,22 @@ export function attachGeneratedWebSockets(server: Server, app: (request: Incomin
         generatedUpgrades.set(request, { request, socket, head, response, release: destroyWhenClientLeaves(socket) });
         app(request, response);
     });
+}
+
+function offersWebSocket(request: IncomingMessage): boolean {
+    return request.headers.upgrade?.toLowerCase() === "websocket";
+}
+
+/** Gives the request back to its server without the `Upgrade` header, so that it is read again, now with its body. */
+function serveWithoutUpgrade(server: Server, request: IncomingMessage, socket: Duplex, head: Buffer): void {
+    const lines = [`${request.method} ${request.url} HTTP/${request.httpVersion}`];
+    for (let index = 0; index < request.rawHeaders.length; index += 2) {
+        if (request.rawHeaders[index].toLowerCase() !== "upgrade") {
+            lines.push(`${request.rawHeaders[index]}: ${request.rawHeaders[index + 1]}`);
+        }
+    }
+    socket.unshift(Buffer.concat([Buffer.from(`${lines.join("\r\n")}\r\n\r\n`, "latin1"), head]));
+    server.emit(socket instanceof TLSSocket ? "secureConnection" : "connection", socket);
 }
 
 /**
@@ -706,7 +731,7 @@ function destroyWhenClientLeaves(socket: Duplex): () => void {
 export function takeGeneratedUpgrade(request: IncomingMessage): GeneratedUpgrade | undefined {
     const upgrade = generatedUpgrades.get(request);
     generatedUpgrades.delete(request);
-    return request.headers.upgrade?.toLowerCase() === "websocket" ? upgrade : undefined;
+    return upgrade;
 }
 
 /** Copies each `roundtrip.header.<name>.<value>` subprotocol into the request headers, unless the request carries that header or it is reserved. */

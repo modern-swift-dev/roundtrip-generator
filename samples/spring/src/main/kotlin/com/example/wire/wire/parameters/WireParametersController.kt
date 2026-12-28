@@ -2,11 +2,13 @@
 package com.example.wire.wire.parameters
 
 import com.example.wire.GeneratedHandshakeRequest
+import com.example.wire.GeneratedMessageChannelRoute
 import com.example.wire.GeneratedMessageChannels
 import com.example.wire.GeneratedResponseEntityEncoder
 import com.example.wire.parameterItems
 import com.example.wire.wire.parameters.models.Choice
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.serializer
 import org.springframework.http.HttpStatus
@@ -25,18 +27,12 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
-import org.springframework.web.socket.config.annotation.WebSocketConfigurer
-import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 
 @RestController
 class WireParametersController(
     private val service: WireParametersService,
     private val messageChannels: GeneratedMessageChannels,
-) : WebSocketConfigurer {
-    override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
-        messageChannels.register(registry, "/wire/parameters/text/{text}/channel/{ids}", WireParametersChannelClientMessage, ::channel)
-    }
-
+) {
     private fun <T> badRequestOnParse(block: () -> T): T =
         try {
             block()
@@ -366,6 +362,14 @@ class WireParametersController(
             )
         val serviceResponse = this.service.choice(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
+    @GeneratedMessageChannelRoute("/wire/parameters/text/{text}/channel/{ids}")
+    fun channel(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) {
+        messageChannels.serve(request, response, WireParametersChannelClientMessage, ::channel)
     }
 
     private suspend fun channel(

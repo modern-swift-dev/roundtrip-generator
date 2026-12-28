@@ -415,6 +415,34 @@ try {
     assert.equal(notUpgraded.status, 426);
     assert.equal(notUpgraded.headers.get("upgrade"), "websocket");
 
+    // Java's HttpClient offers `h2c` with every request. Servers ignore the offer and answer the request, on the same connection.
+    const agent = new http.Agent({ keepAlive: true, maxSockets: 1 });
+    for (const reused of [false, true, true]) {
+        const offered = await new Promise((resolve, reject) => {
+            const request = http.request(`${base}/profiles/${profileId}/ledger`, {
+                method: "POST",
+                agent,
+                headers: {
+                    ...authorization,
+                    "content-type": "application/json",
+                    connection: "Upgrade, HTTP2-Settings, keep-alive",
+                    upgrade: "h2c",
+                    "http2-settings": "AAEAAEAAAAIAAAABAAMAAABkAAQBAAAAAAUAAEAA"
+                }
+            }, (response) => {
+                let body = "";
+                response.setEncoding("utf8");
+                response.on("data", (chunk) => { body += chunk; });
+                response.on("end", () => resolve({ status: response.statusCode, body, reused: request.reusedSocket }));
+            });
+            request.on("error", reject);
+            // Whitespace makes the body larger than one read of the socket.
+            request.end(" ".repeat(90_000) + ledgerBody);
+        });
+        assert.deepEqual(offered, { status: 200, body: ledgerBody.replace("56Z", "56.000Z"), reused });
+    }
+    agent.destroy();
+
     // Invalid frames close the channel and cancel the handler's sequence.
     const authorized = { protocols: ["roundtrip", headerProtocol("Authorization", "Bearer future-user")] };
     for (const [frame, code] of [

@@ -155,9 +155,15 @@ struct KotlinSpringBootMessageChannelTests {
             private val service: LiveRoomsService,
             private val security: GeneratedSecurityMiddleware,
             private val messageChannels: GeneratedMessageChannels,
-        ) : WebSocketConfigurer {
-            override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
-                messageChannels.register(registry, "/rooms/{room_id}/chat", LiveRoomsChatClientMessage, ::chat)
+        ) {
+        """))
+        #expect(controller.contains("""
+            @GeneratedMessageChannelRoute("/rooms/{room_id}/chat")
+            fun chat(
+                request: HttpServletRequest,
+                response: HttpServletResponse,
+            ) {
+                messageChannels.serve(request, response, LiveRoomsChatClientMessage, ::chat)
             }
         """))
         #expect(controller.contains("""
@@ -199,13 +205,6 @@ struct KotlinSpringBootMessageChannelTests {
         #expect(runtime.contains("@Value(\"\\${generated.message-channels.ping-interval:15s}\")"))
         #expect(runtime.contains("@Value(\"\\${generated.message-channels.max-message-size:1MB}\")"))
         #expect(runtime.contains("@Value(\"\\${generated.message-channels.incoming-buffer-size:64}\")"))
-        #expect(runtime.contains("""
-                    if (!request.headers.upgrade.equals("websocket", ignoreCase = true)) {
-                        response.setStatusCode(HttpStatus.UPGRADE_REQUIRED)
-                        response.headers.upgrade = "websocket"
-                        return false
-                    }
-        """))
         let build = try #require(withChannel.first { $0.relativePath == "build.gradle.kts" }).contents
         #expect(build.contains("implementation(libs.spring.boot.starter.websocket)"))
         let versions = try #require(withChannel.first { $0.relativePath == "gradle/libs.versions.toml" }).contents

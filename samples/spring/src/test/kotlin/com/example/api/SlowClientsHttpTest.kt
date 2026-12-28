@@ -47,7 +47,7 @@ import java.util.concurrent.atomic.AtomicInteger
 private const val SLOW_CLIENTS = 70
 
 /** Tells a server that is stuck from a slow computer, where a second of work can take many. */
-private const val STUCK_AFTER_SECONDS = 30
+const val STUCK_AFTER_SECONDS = 30L
 
 private const val FLOOD_STREAM = "/showcase/events/notifications?channel=flood"
 private const val IDLE_STREAM = "/showcase/events/notifications?channel=idle"
@@ -154,7 +154,7 @@ private class RawClients(
         path: String,
         text: String,
     ) {
-        val socket = open(path).apply { soTimeout = STUCK_AFTER_SECONDS * 1_000 }
+        val socket = open(path).apply { soTimeout = STUCK_AFTER_SECONDS.toInt() * 1_000 }
         val received = StringBuilder()
         val failure =
             runCatching {
@@ -174,7 +174,7 @@ private fun waitUntil(
     what: String,
     condition: () -> Boolean,
 ) {
-    val deadline = System.nanoTime() + STUCK_AFTER_SECONDS * 1_000_000_000L
+    val deadline = System.nanoTime() + STUCK_AFTER_SECONDS * 1_000_000_000
     while (!condition()) {
         assertTrue(System.nanoTime() < deadline, "not within $STUCK_AFTER_SECONDS s: $what")
         Thread.sleep(20)

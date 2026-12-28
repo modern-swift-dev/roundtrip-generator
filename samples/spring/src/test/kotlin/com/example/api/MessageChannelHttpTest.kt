@@ -186,7 +186,7 @@ class MessageChannelHttpTest {
             events.add("error $error")
         }
 
-        fun next(): String = events.poll(5, TimeUnit.SECONDS) ?: "nothing within 5 s"
+        fun next(): String = events.poll(STUCK_AFTER_SECONDS, TimeUnit.SECONDS) ?: "nothing within $STUCK_AFTER_SECONDS s"
 
         fun nextWithin(millis: Long): String? = events.poll(millis, TimeUnit.MILLISECONDS)
     }
@@ -207,7 +207,7 @@ class MessageChannelHttpTest {
         if (subprotocols.isNotEmpty()) {
             builder.subprotocols(subprotocols.first(), *subprotocols.drop(1).toTypedArray())
         }
-        return builder.buildAsync(URI("ws://localhost:$port/showcase/rooms/$room/chat$query"), recorder).get(5, TimeUnit.SECONDS)
+        return builder.buildAsync(URI("ws://localhost:$port/showcase/rooms/$room/chat$query"), recorder).get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS)
     }
 
     private fun handshakeStatus(
@@ -391,7 +391,7 @@ class MessageChannelHttpTest {
     fun pingsAndTerminatesAConnectionThatDoesNotAnswerThePreviousPing() {
         ChatService.cancelled = CompletableDeferred()
         Socket("localhost", port).use { socket ->
-            socket.soTimeout = 5_000
+            socket.soTimeout = STUCK_AFTER_SECONDS.toInt() * 1_000
             socket.getOutputStream().write(
                 (
                     "GET /showcase/rooms/watched/chat HTTP/1.1\r\nHost: localhost\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n" +
@@ -420,7 +420,7 @@ class MessageChannelHttpTest {
             assertEquals(listOf(0x9, 0x8), opcodes)
             assertEquals(1001, closeCode)
         }
-        runBlocking { withTimeout(5_000) { ChatService.cancelled.await() } }
+        runBlocking { withTimeout(STUCK_AFTER_SECONDS * 1_000) { ChatService.cancelled.await() } }
     }
 
     @Test
@@ -430,14 +430,14 @@ class MessageChannelHttpTest {
 
         channel.abort()
 
-        runBlocking { withTimeout(5_000) { ChatService.cancelled.await() } }
+        runBlocking { withTimeout(STUCK_AFTER_SECONDS * 1_000) { ChatService.cancelled.await() } }
     }
 
     @Test
     fun stoppingTheApplicationClosesOpenChannelsWith1001() {
         val context =
             SpringApplicationBuilder(App::class.java)
-                .properties("server.port=0", "server.shutdown=graceful", "spring.lifecycle.timeout-per-shutdown-phase=10s")
+                .properties("server.port=0", "server.shutdown=graceful", "spring.lifecycle.timeout-per-shutdown-phase=2m")
                 .run()
         val port = context.environment.getProperty("local.server.port")
         val recorder = Recorder()
@@ -446,13 +446,13 @@ class MessageChannelHttpTest {
             .newWebSocketBuilder()
             .subprotocols("roundtrip", good)
             .buildAsync(URI("ws://localhost:$port/showcase/rooms/lobby/chat"), recorder)
-            .get(5, TimeUnit.SECONDS)
+            .get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS)
 
         val start = System.nanoTime()
         context.close()
 
         assertEquals("close 1001", recorder.next())
-        assertTrue((System.nanoTime() - start) / 1_000_000 < 5_000, "shutdown waited for the open channel")
+        assertTrue((System.nanoTime() - start) / 1_000_000_000 < STUCK_AFTER_SECONDS, "shutdown waited for the open channel")
     }
 
     /** Clients see their channel open before the server has started to serve it, or after the application began to stop. */
@@ -470,20 +470,20 @@ class MessageChannelHttpTest {
         val channels = context.getBean(GeneratedMessageChannels::class.java)
         repeat(300) {
             val (recorder, socket) = open()
-            socket.get(5, TimeUnit.SECONDS)
+            socket.get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS)
             channels.stop()
             assertEquals("close 1001", recorder.next())
 
-            val refusal = assertThrows<ExecutionException> { open().second.get(5, TimeUnit.SECONDS) }.cause
+            val refusal = assertThrows<ExecutionException> { open().second.get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS) }.cause
             assertEquals(503, (refusal as WebSocketHandshakeException).response.statusCode())
             channels.start()
         }
 
         val opening = List(100) { open() }
-        opening[20].second.get(5, TimeUnit.SECONDS)
+        opening[20].second.get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS)
         context.close()
 
-        val opened = opening.filter { (_, socket) -> runCatching { socket.get(5, TimeUnit.SECONDS) }.isSuccess }
+        val opened = opening.filter { (_, socket) -> runCatching { socket.get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS) }.isSuccess }
         assertEquals(List(opened.size) { "close 1001" }, opened.map { (recorder, _) -> recorder.next() })
     }
 
@@ -510,9 +510,9 @@ class MessageChannelHttpTest {
                 .newWebSocketBuilder()
                 .subprotocols("roundtrip", good)
                 .buildAsync(URI("ws://localhost:${context.environment.getProperty("local.server.port")}/showcase/rooms/lobby/chat"), recorder)
-                .get(5, TimeUnit.SECONDS)
+                .get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS)
             assertEquals("close 1001", recorder.next())
-            assertEquals(false, context.getBean(StopBeforeOpening::class.java).stopReturnedEarly.get(5, TimeUnit.SECONDS))
+            assertEquals(false, context.getBean(StopBeforeOpening::class.java).stopReturnedEarly.get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS))
         }
     }
 
@@ -542,7 +542,7 @@ class MessageChannelDefaultsHttpTest {
                 .newWebSocketBuilder()
                 .subprotocols("roundtrip", auth)
                 .buildAsync(URI("ws://localhost:$port/showcase/rooms/lobby/chat"), recorder)
-                .get(5, TimeUnit.SECONDS)
+                .get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS)
         val envelope = """{"type":"say","data":{"request_id":"r1","text":""}}"""
 
         channel.sendText(envelope.replace("\"text\":\"\"", "\"text\":\"${"a".repeat(1_048_576 - envelope.length)}\""), true).get()

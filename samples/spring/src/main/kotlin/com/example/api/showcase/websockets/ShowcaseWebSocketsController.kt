@@ -2,11 +2,13 @@
 package com.example.api.showcase.websockets
 
 import com.example.api.GeneratedHandshakeRequest
+import com.example.api.GeneratedMessageChannelRoute
 import com.example.api.GeneratedMessageChannels
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecurityMiddleware
 import com.example.api.authorize
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.HttpServletResponse
 import kotlinx.coroutines.flow.Flow
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
@@ -22,17 +24,19 @@ import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
-import org.springframework.web.socket.config.annotation.WebSocketConfigurer
-import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry
 
 @RestController
 class ShowcaseWebSocketsController(
     private val service: ShowcaseWebSocketsService,
     private val security: GeneratedSecurityMiddleware,
     private val messageChannels: GeneratedMessageChannels,
-) : WebSocketConfigurer {
-    override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
-        messageChannels.register(registry, "/showcase/rooms/{room_id}/chat", ShowcaseWebSocketsChatClientMessage, ::chat)
+) {
+    @GeneratedMessageChannelRoute("/showcase/rooms/{room_id}/chat")
+    fun chat(
+        request: HttpServletRequest,
+        response: HttpServletResponse,
+    ) {
+        messageChannels.serve(request, response, ShowcaseWebSocketsChatClientMessage, ::chat)
     }
 
     private suspend fun chat(

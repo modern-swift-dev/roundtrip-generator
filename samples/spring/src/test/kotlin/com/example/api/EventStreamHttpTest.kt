@@ -308,14 +308,14 @@ class EventStreamHttpTest {
                 // Skip the status line, headers and chunk sizes.
             }
         }
-        runBlocking { withTimeout(5_000) { ShowcaseService.lifecycle.cancelled.await() } }
+        runBlocking { withTimeout(STUCK_AFTER_SECONDS * 1_000) { ShowcaseService.lifecycle.cancelled.await() } }
     }
 
     @Test
     fun shutdownEndsOpenStreamsBeforeGracefulShutdownWaitsForThem() {
         val context =
             SpringApplicationBuilder(App::class.java)
-                .properties("server.port=0", "server.shutdown=graceful", "spring.lifecycle.timeout-per-shutdown-phase=10s")
+                .properties("server.port=0", "server.shutdown=graceful", "spring.lifecycle.timeout-per-shutdown-phase=2m")
                 .run()
         val port = context.environment.getProperty("local.server.port")
         val lines =
@@ -330,7 +330,7 @@ class EventStreamHttpTest {
         val start = System.nanoTime()
         context.close()
 
-        assertTrue((System.nanoTime() - start) / 1_000_000 < 5_000, "shutdown waited for the open stream")
+        assertTrue((System.nanoTime() - start) / 1_000_000_000 < STUCK_AFTER_SECONDS, "shutdown waited for the open stream")
     }
 
     @Test
@@ -344,7 +344,7 @@ class EventStreamHttpTest {
                 .sendAsync(
                     HttpRequest.newBuilder(URI("http://localhost:$port/showcase/events/notifications?channel=live")).build(),
                     HttpResponse.BodyHandlers.ofString(),
-                ).get(5, TimeUnit.SECONDS)
+                ).get(STUCK_AFTER_SECONDS, TimeUnit.SECONDS)
 
         assertEquals("", response.body())
         context.close()

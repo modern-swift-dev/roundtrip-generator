@@ -311,7 +311,6 @@ struct KotlinSpringBootOperationEmitter {
         let imports = controllerImports()
         let skippedRoutes = definition.operations.compactMap(skippedRouteComment).joined(separator: "\n")
         let declarations = [
-            messageChannelRegistrationDeclaration(),
             parseBadRequestHelperDeclaration(),
             routableOperations.map(routeMethodDeclaration).joined(separator: "\n\n"),
             skippedRoutes
@@ -321,12 +320,11 @@ struct KotlinSpringBootOperationEmitter {
         let securityDependency = requiresSecurity ? "\n    private val security: GeneratedSecurityMiddleware," : ""
         let eventStreamsDependency = hasEventStreams ? "\n    private val eventStreams: GeneratedEventStreamEncoder," : ""
         let messageChannelsDependency = hasMessageChannels ? "\n    private val messageChannels: GeneratedMessageChannels," : ""
-        let supertype = hasMessageChannels ? " : WebSocketConfigurer" : ""
         let body = """
         @RestController
         class \(controllerName)(
             private val service: \(serviceName),\(securityDependency)\(eventStreamsDependency)\(messageChannelsDependency)
-        )\(supertype) {
+        ) {
         \(declarations)
         }
         """
@@ -335,27 +333,18 @@ struct KotlinSpringBootOperationEmitter {
         )
     }
 
-    private func messageChannelRegistrationDeclaration() -> String {
-        let registrations = routableOperations.compactMap { operation -> String? in
-            guard operation.response.messageChannel != nil, let pattern = routePattern(operation.path) else {
-                return nil
-            }
-            return "        messageChannels.register(registry, \(pattern.text.kotlinSpringBootStringLiteral), \(clientMessageTypeName(operation)), ::\(operation.kotlinSpringBootMethodName))"
-        }
-        guard !registrations.isEmpty else {
-            return ""
-        }
-        return """
-            override fun registerWebSocketHandlers(registry: WebSocketHandlerRegistry) {
-        \(registrations.joined(separator: "\n"))
-            }
-        """
-    }
-
-    /// The handshake of a message channel runs before the upgrade, from the runtime's `HandshakeInterceptor`, so
-    /// security, parameter parsing and the service call keep the HTTP error responses of ordinary routes.
-    private func messageChannelHandshakeDeclaration(_ operation: ApiOperation) -> String {
+    /// The handshake of a message channel runs security, parameter parsing and the service call before the upgrade, so they
+    /// keep the HTTP error responses of ordinary routes.
+    private func messageChannelHandshakeDeclaration(_ operation: ApiOperation, path: String) -> String {
         Block {
+            "    @GeneratedMessageChannelRoute(\(path.kotlinSpringBootStringLiteral))"
+            "    fun \(operation.kotlinSpringBootMethodName)("
+            "        request: HttpServletRequest,"
+            "        response: HttpServletResponse,"
+            "    ) {"
+            "        messageChannels.serve(request, response, \(clientMessageTypeName(operation)), ::\(operation.kotlinSpringBootMethodName))"
+            "    }"
+            ""
             "    private suspend fun \(operation.kotlinSpringBootMethodName)("
             "        servletRequest: GeneratedHandshakeRequest,"
             "        incoming: Flow<\(clientMessageTypeName(operation))>,"
@@ -509,7 +498,7 @@ struct KotlinSpringBootOperationEmitter {
             return skippedRouteComment(operation) ?? ""
         }
         if operation.response.messageChannel != nil {
-            return messageChannelHandshakeDeclaration(operation)
+            return messageChannelHandshakeDeclaration(operation, path: pattern.text)
         }
 
         let parameters = controllerParameters(operation)
@@ -1078,11 +1067,10 @@ struct KotlinSpringBootOperationEmitter {
             imports.insert("org.springframework.web.servlet.mvc.method.annotation.SseEmitter")
         }
         if hasMessageChannels {
-            imports.formUnion(runtimeImports(["GeneratedHandshakeRequest", "GeneratedMessageChannels"]))
+            imports.formUnion(runtimeImports(["GeneratedHandshakeRequest", "GeneratedMessageChannelRoute", "GeneratedMessageChannels"]))
             imports.formUnion([
-                "kotlinx.coroutines.flow.Flow",
-                "org.springframework.web.socket.config.annotation.WebSocketConfigurer",
-                "org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry"
+                "jakarta.servlet.http.HttpServletResponse",
+                "kotlinx.coroutines.flow.Flow"
             ])
         }
         if routableOperations.contains(where: \.request.isSpringBootMultipart) {
