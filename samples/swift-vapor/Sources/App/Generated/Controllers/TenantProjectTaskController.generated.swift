@@ -20,6 +20,7 @@ public struct TenantProjectTaskController: Sendable {
     private func create(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let body = try GeneratedBodyReader.json(TenantProjectTaskTask.self, from: req)
@@ -34,6 +35,7 @@ public struct TenantProjectTaskController: Sendable {
     private func patch(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let taskId = try GeneratedRequestValueParser.requiredString(req.parameters.get("task_id"), name: "task_id")
@@ -49,7 +51,8 @@ public struct TenantProjectTaskController: Sendable {
     }
     private func list(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let done = try GeneratedRequestValueParser.optional(requestQuery.value("done"), name: "done", as: Bool.self)
@@ -63,6 +66,7 @@ public struct TenantProjectTaskController: Sendable {
     }
     private func get(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let taskId = try GeneratedRequestValueParser.requiredString(req.parameters.get("task_id"), name: "task_id")
@@ -79,7 +83,8 @@ public struct TenantProjectTaskController: Sendable {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Tenant.ProjectTask.Complete")
             try await self.security.authorizeOptional(securityRequest)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
             let taskId = try GeneratedRequestValueParser.requiredString(req.parameters.get("task_id"), name: "task_id")

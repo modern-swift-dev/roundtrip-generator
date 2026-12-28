@@ -26,6 +26,7 @@ public struct AdminConsentController: Sendable {
     }
     private func patch(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let consentId = try GeneratedRequestValueParser.requiredString(req.parameters.get("consent_id"), name: "consent_id")
             let body = try GeneratedBodyReader.json(AdminConsentPatchedConsent.self, from: req)
             let serviceRequest = AdminConsentPatchOperationRequest(
@@ -36,6 +37,7 @@ public struct AdminConsentController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let consentId = try GeneratedRequestValueParser.requiredString(req.parameters.get("consent_id"), name: "consent_id")
             let serviceRequest = AdminConsentGetOperationRequest(
                 consentId: consentId

@@ -29,6 +29,7 @@ public struct LocationStructureController: Sendable {
     }
     private func update(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(LocationStructureStructure.self, from: req)
             let serviceRequest = LocationStructureUpdateOperationRequest(
@@ -40,6 +41,7 @@ public struct LocationStructureController: Sendable {
     }
     private func patch(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(LocationStructurePatchedStructure.self, from: req)
             let serviceRequest = LocationStructurePatchOperationRequest(
@@ -50,6 +52,7 @@ public struct LocationStructureController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func delete(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
             let serviceRequest = LocationStructureDeleteOperationRequest(
                 structureId: structureId
@@ -58,7 +61,7 @@ public struct LocationStructureController: Sendable {
             return try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])
     }
     private func list(req: Request) async throws -> Response {
-            let requestQuery = GeneratedRequestQuery(request: req)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let text = try GeneratedRequestValueParser.optionalString(requestQuery.value("text"))
             let type = try GeneratedRequestValueParser.requiredStringRawEnumArray(requestQuery.value("type"), name: "type", as: StructureType.self)
             let serviceRequest = LocationStructureListOperationRequest(
@@ -69,6 +72,7 @@ public struct LocationStructureController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let structureId = try GeneratedRequestValueParser.required(req.parameters.get("structure_id"), name: "structure_id", as: Int64.self)
             let serviceRequest = LocationStructureGetOperationRequest(
                 structureId: structureId

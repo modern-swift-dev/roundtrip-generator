@@ -183,6 +183,12 @@ Every generated server reads the text of a path, query, header or cookie paramet
 - **Numbers** are decimal digits with an optional sign, **booleans** are `true` or `false`. Anything else is answered with `400`, and so is a number or boolean that is repeated.
 - **Names** are matched exactly, also when they contain brackets: `filter[name]` is an ordinary name.
 
+Generated clients percent-encode every character that a URL reserves. Other clients should too, because servers disagree on the characters `"<>[\]^{|}`, the backquote, non-ASCII characters and a `%` without two hexadecimal digits behind it. JavaScript's `URL`, for example, leaves the brackets of `?filter[name]=a b` as they are.
+
+- **Spring Boot** on Tomcat answers `400` to all of them.
+- **Express** takes them as text: `?text=100%` is `100%`.
+- **Vapor** does the same, with one exception. When the server runs on macOS, Foundation loses the difference between `%20` and `%2520` in a query or path that contains one of them, so a request that may have either gets a `400`. On Linux, both are read correctly.
+
 A string item of an array cannot contain a comma, be empty, or start or end with a space, because servers could not tell it from two items, none, or a shorter one. Send such strings in a request body.
 
 **Header values must be printable ASCII.** Browsers, HTTP libraries and servers disagree on the encoding of other characters, so generated clients refuse them before sending anything: `InvalidHeaderValueError` in Swift, `ApiError.InvalidHeaderValue` in Kotlin, and an `ApiError` in TypeScript, each naming the header. This includes the event ID a client resumes a stream from, which travels in `Last-Event-ID`: servers must use ASCII event IDs. The Swift client does not check the default headers of its `DefaultHttpHeaderProvider`. Encode other text, for example with percent-encoding or Base64, or send it in the query or the body.
@@ -1892,7 +1898,7 @@ Generated servers used to disagree on spaces and empty items in arrays, repeated
 
 - **Clients** send an empty array as an empty value. The Swift, Kotlin and TypeScript clients used to leave an optional one out, so a server with a default used the default instead.
 - **Clients** refuse header values that are not printable ASCII.
-- **Vapor** servers read query names with brackets, such as `filter[name]`, which were always missing before. They answer `400` to a query value that is not valid percent-encoded UTF-8, and to a repeated number. An empty value of an optional array is now an empty array, no longer `nil` or the default.
+- **Vapor** servers read query names with brackets, such as `filter[name]`, which were always missing before. They answer `400` to a query value whose percent-encoding is not valid UTF-8, such as `%FF`, and to a repeated number. An empty value of an optional array is now an empty array, no longer `nil` or the default.
 - **Spring Boot** controllers take every parameter as a `String` or a `List<String>` and convert it themselves, which only matters if you call controller methods directly. Spring's own forms are answered with `400`: booleans such as `yes`, `on` or `1`, hexadecimal numbers, and numbers with spaces around them. An empty value of an optional unsigned number, enum or date is now missing instead of a `400`.
 - **Express** servers treat an empty value of an optional number, boolean, enum or date as missing instead of a `400`, and drop spaces around array items.
 

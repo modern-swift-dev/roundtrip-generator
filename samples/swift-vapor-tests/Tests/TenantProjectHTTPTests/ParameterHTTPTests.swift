@@ -33,6 +33,49 @@ import Vapor
         }
     }
 
+    /// Foundation accepts characters that must be percent-encoded, such as brackets. On Apple platforms it then encodes the
+    /// percent signs of the whole query or path a second time, so its escapes cannot be read any more.
+    @Test func `characters that must be percent-encoded never change a value`() async throws {
+        try await withServer { server in
+            // The text and the filter that the service received, or `nil` for a `400`.
+            func read(_ query: String) async throws -> [String?]? {
+                let answer = try await server.rawResponse("/showcase/parameters/values/1?count=1&\(query)")
+                guard !answer.hasPrefix("HTTP/1.1 400 ") else {
+                    return nil
+                }
+                let body = try #require(answer.firstRange(of: "{").map { answer[$0.lowerBound...] })
+                let echo = try JSONDecoder().decode(ShowcaseParametersValueEcho.self, from: Data(body.utf8))
+                return [echo.text, echo.filterName]
+            }
+
+            #expect(try await read("text=a+b&filter[name]=c") == ["a b", "c"])
+            #expect(try await read("text=a%2520b&filter%5Bname%5D=x%20y") == ["a%20b", "x y"])
+            #expect(try await read("text=100%25&filter%5Bname%5D=c") == ["100%", "c"])
+            #expect(try await read("text=%25zz") == ["%zz", nil])
+            #expect(try await read("text=100%&filter[name]=%zz") == ["100%", "%zz"])
+
+            let query = try await read("text=a%20b&filter[name]=x%20y")
+            let encodedName = try await read("text=a&filter%5Bname%5D=x[y]")
+            func names(_ path: String) async throws -> String {
+                try await server.rawResponse(
+                    "/showcase/parameters/names/\(path)?values=d&security=e",
+                    headers: ["X-Event-Streams": "f", "Cookie": "cookies=g", "Authorization": "key"],
+                )
+            }
+            #expect(try await names("a%20b%5Bc%5D").contains(#"data: ["a b[c]","d","e","f","g","key"]"#))
+            let path = try await names("a%20b[c]")
+            #if canImport(Darwin)
+                #expect(query == nil)
+                #expect(encodedName == nil)
+                #expect(path.contains("Percent-encode every reserved character"))
+            #else
+                #expect(query == ["a b", "x y"])
+                #expect(encodedName == ["a", "x[y]"])
+                #expect(path.contains(#"data: ["a b[c]","d","e","f","g","key"]"#))
+            #endif
+        }
+    }
+
     @Test func `parameters and parts may be named like the members of the generated controller`() async throws {
         try await withServer { server in
             let stream = try await server.response(

@@ -768,8 +768,10 @@ public struct GeneratedRequestHeaders: Sendable {
 /// `name` nested in `filter`.
 struct GeneratedRequestQuery {
     private var encodedValues: [String: [String]] = [:]
-    init(request: Request) {
-        for pair in (request.url.query ?? "").split(separator: "&") {
+    init(request: Request) throws {
+        let query = request.url.query ?? ""
+        try GeneratedRequestEncoding.validate(query)
+        for pair in query.split(separator: "&") {
             let parts = pair.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
             if let name = Self.decode(parts[0]) {
                 encodedValues[name, default: []].append(parts.count == 2 ? parts[1] : "")
@@ -788,6 +790,43 @@ struct GeneratedRequestQuery {
     }
     private static func decode(_ text: String) -> String? {
         text.replacingOccurrences(of: "+", with: " ").removingPercentEncoding
+    }
+}
+
+/// Refuses a query or a path that cannot be read any more.
+///
+/// Clients may leave out the percent-encoding of characters such as brackets, which Foundation then adds. On Apple
+/// platforms it also encodes every percent sign of that query or path a second time, so `a%20b` becomes `a%2520b`,
+/// which is also what a client sends for the text `a%20b`.
+enum GeneratedRequestEncoding {
+    private static let encodesTwice = URI(path: "/?%20[").query == "%2520%5B"
+    /// The ASCII characters that Foundation encodes: `"`, `<`, `>`, `[`, `\`, `]`, `^`, `` ` ``, `{`, `|` and `}`.
+    private static let encodedCharacters: Set<Substring> = ["22", "3C", "3E", "5B", "5C", "5D", "5E", "60", "7B", "7C", "7D"]
+    static func validate(_ encoded: String) throws {
+        guard encodesTwice else {
+            return
+        }
+        var hasEncodedCharacter = false
+        var hasEncodedEscape = false
+        for text in encoded.components(separatedBy: "%").dropFirst() {
+            let escape = text.prefix(2)
+            if escape == "25" {
+                let next = text.dropFirst(2).prefix(2)
+                if next.count == 2, next.allSatisfy(\.isHexDigit) {
+                    hasEncodedEscape = true
+                } else {
+                    hasEncodedCharacter = true
+                }
+            } else if encodedCharacters.contains(escape) || "89ABCDEF".contains(escape.prefix(1)) {
+                hasEncodedCharacter = true
+            } else {
+                // Foundation never encodes this character, so the client did, and nothing is encoded twice.
+                return
+            }
+        }
+        guard !hasEncodedCharacter || !hasEncodedEscape else {
+            throw Abort(.badRequest, reason: "Percent-encode every reserved character of the request target")
+        }
     }
 }
 

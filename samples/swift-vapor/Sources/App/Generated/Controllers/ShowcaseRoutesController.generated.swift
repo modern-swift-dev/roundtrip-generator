@@ -17,6 +17,7 @@ public struct ShowcaseRoutesController: Sendable {
 
     }
     private func getUser(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let id = try GeneratedRequestValueParser.requiredString(req.parameters.get("id"), name: "id")
             let serviceRequest = ShowcaseRoutesGetUserOperationRequest(
                 id: id
@@ -25,6 +26,7 @@ public struct ShowcaseRoutesController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func deleteUser(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let userId = try GeneratedRequestValueParser.requiredString(req.parameters.get("user_id"), name: "user_id")
             let serviceRequest = ShowcaseRoutesDeleteUserOperationRequest(
                 userId: userId
@@ -33,6 +35,7 @@ public struct ShowcaseRoutesController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func listPosts(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let userId = try GeneratedRequestValueParser.requiredString(req.parameters.get("id"), name: "user_id")
             let serviceRequest = ShowcaseRoutesListPostsOperationRequest(
                 userId: userId
@@ -41,6 +44,7 @@ public struct ShowcaseRoutesController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func getPost(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let owner = try GeneratedRequestValueParser.requiredString(req.parameters.get("id"), name: "owner")
             let id = try GeneratedRequestValueParser.requiredString(req.parameters.get("id_2"), name: "id")
             let serviceRequest = ShowcaseRoutesGetPostOperationRequest(

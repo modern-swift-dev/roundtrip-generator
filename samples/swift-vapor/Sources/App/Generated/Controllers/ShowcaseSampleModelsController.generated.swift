@@ -18,7 +18,8 @@ public struct ShowcaseSampleModelsController: Sendable {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.SampleModels.GetMatrix")
             try await self.security.authorizeOptional(securityRequest)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let matrixId = try GeneratedRequestValueParser.requiredString(req.parameters.get("matrix_id"), name: "matrix_id")
             let visible = (try GeneratedRequestValueParser.optional(requestQuery.value("visible"), name: "visible", as: Bool.self)) ?? true
             let visibility = (try GeneratedRequestValueParser.optionalStringRawEnum(requestQuery.value("visibility"), name: "visibility", as: ShowcaseSampleVisibility.self)) ?? .`public`

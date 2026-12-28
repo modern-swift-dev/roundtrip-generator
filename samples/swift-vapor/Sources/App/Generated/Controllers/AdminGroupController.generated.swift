@@ -29,6 +29,7 @@ public struct AdminGroupController: Sendable {
     }
     private func update(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let groupId = try GeneratedRequestValueParser.required(req.parameters.get("group_id"), name: "group_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(AdminGroupGroup.self, from: req)
             let serviceRequest = AdminGroupUpdateOperationRequest(
@@ -40,6 +41,7 @@ public struct AdminGroupController: Sendable {
     }
     private func patch(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
+            try GeneratedRequestEncoding.validate(req.url.path)
             let groupId = try GeneratedRequestValueParser.required(req.parameters.get("group_id"), name: "group_id", as: Int64.self)
             let body = try GeneratedBodyReader.json(AdminGroupPatchedGroup.self, from: req)
             let serviceRequest = AdminGroupPatchOperationRequest(
@@ -50,6 +52,7 @@ public struct AdminGroupController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func delete(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let groupId = try GeneratedRequestValueParser.required(req.parameters.get("group_id"), name: "group_id", as: Int64.self)
             let serviceRequest = AdminGroupDeleteOperationRequest(
                 groupId: groupId
@@ -58,7 +61,7 @@ public struct AdminGroupController: Sendable {
             return try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])
     }
     private func list(req: Request) async throws -> Response {
-            let requestQuery = GeneratedRequestQuery(request: req)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let text = try GeneratedRequestValueParser.optionalString(requestQuery.value("text"))
             let serviceRequest = AdminGroupListOperationRequest(
                 text: text
@@ -67,6 +70,7 @@ public struct AdminGroupController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let groupId = try GeneratedRequestValueParser.required(req.parameters.get("group_id"), name: "group_id", as: Int64.self)
             let serviceRequest = AdminGroupGetOperationRequest(
                 groupId: groupId

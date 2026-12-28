@@ -19,7 +19,8 @@ public struct ShowcaseParametersController: Sendable {
     }
     private func echoDates(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let pathDay = try GeneratedRequestValueParser.requiredDateOnly(req.parameters.get("path_day"), name: "path_day")
             let pathInstant = try GeneratedRequestValueParser.requiredDate(req.parameters.get("path_instant"), name: "path_instant")
             let queryDay = try GeneratedRequestValueParser.requiredDateOnly(requestQuery.value("query_day"), name: "query_day")
@@ -43,7 +44,8 @@ public struct ShowcaseParametersController: Sendable {
     }
     private func echoValues(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let pathNumbers = try GeneratedRequestValueParser.requiredArray(req.parameters.get("path_numbers"), name: "path_numbers", as: Int64.self)
             let count = try GeneratedRequestValueParser.required(requestQuery.value("count"), name: "count", as: Int32.self)
             let signed = try GeneratedRequestValueParser.optional(requestQuery.value("signed"), name: "signed", as: Int32.self)
@@ -92,7 +94,8 @@ public struct ShowcaseParametersController: Sendable {
     private func echoTimes(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let pathTime = try GeneratedRequestValueParser.requiredTime(req.parameters.get("path_time"), name: "path_time")
             let queryTime = try GeneratedRequestValueParser.requiredTime(requestQuery.value("query_time"), name: "query_time")
             let headerTime = try GeneratedRequestValueParser.requiredTime(requestHeaders["X-Time"], name: "X-Time")
@@ -112,7 +115,8 @@ public struct ShowcaseParametersController: Sendable {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Parameters.EchoNames")
             try await self.security.requireAuthorization(securityRequest)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            try GeneratedRequestEncoding.validate(req.url.path)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let service = try GeneratedRequestValueParser.requiredString(req.parameters.get("service"), name: "service")
             let values = try GeneratedRequestValueParser.requiredStringArray(requestQuery.value("values"), name: "values")
             let security = try GeneratedRequestValueParser.requiredString(requestQuery.value("security"), name: "security")

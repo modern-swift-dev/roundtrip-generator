@@ -387,7 +387,7 @@ struct SwiftVaporOperationEmitter {
             ["        try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.\($0))"]
         } ?? []
 
-        let body = (channelLines + collectLines + requestHeadersLines(operation) + securityLines + requestQueryLines(operation) + paramLines + bodyLines + lastEventIdLines + [
+        let body = (channelLines + collectLines + requestHeadersLines(operation) + securityLines + requestTargetLines(operation) + paramLines + bodyLines + lastEventIdLines + [
             "        let serviceRequest = \(serviceRequestSource)",
             "        let serviceResponse = try await self.service.\(operation.swiftVaporOperationName)(serviceRequest\(messagesArgument))",
             "        return \(responseLine)"
@@ -632,11 +632,10 @@ struct SwiftVaporOperationEmitter {
         return ["        let \(Self.requestHeadersLocalName) = try GeneratedRequestHeaders(request: req)"]
     }
 
-    private func requestQueryLines(_ operation: ApiOperation) -> [String] {
-        guard operation.expandedParameters.contains(where: { $0.location == .query }) else {
-            return []
-        }
-        return ["        let \(Self.requestQueryLocalName) = GeneratedRequestQuery(request: req)"]
+    private func requestTargetLines(_ operation: ApiOperation) -> [String] {
+        let locations = Set(operation.expandedParameters.map(\.location))
+        return (locations.contains(.path) ? ["        try GeneratedRequestEncoding.validate(req.url.path)"] : [])
+            + (locations.contains(.query) ? ["        let \(Self.requestQueryLocalName) = try GeneratedRequestQuery(request: req)"] : [])
     }
 
     private func securityLines(_ operation: ApiOperation) -> [String] {

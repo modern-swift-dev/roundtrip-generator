@@ -20,6 +20,7 @@ public struct V1CatalogProductsController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let productId = try GeneratedRequestValueParser.requiredString(req.parameters.get("product_id"), name: "product_id")
             let serviceRequest = V1CatalogProductsGetOperationRequest(
                 productId: productId

@@ -16,7 +16,7 @@ public struct ShowcaseEventStreamsController: Sendable {
     }
     private func watchNotifications(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
-            let requestQuery = GeneratedRequestQuery(request: req)
+            let requestQuery = try GeneratedRequestQuery(request: req)
             let channel = try GeneratedRequestValueParser.optionalString(requestQuery.value("channel"))
             let lastEventId = GeneratedRequestValueParser.optionalString(requestHeaders["Last-Event-ID"])
             let serviceRequest = ShowcaseEventStreamsWatchNotificationsOperationRequest(

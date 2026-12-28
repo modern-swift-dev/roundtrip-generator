@@ -81,6 +81,7 @@ public struct ShowcasePathsController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func hyphen(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let userId = try GeneratedRequestValueParser.requiredString(req.parameters.get("user-id"), name: "user-id")
             let serviceRequest = ShowcasePathsHyphenOperationRequest(
                 userId: userId
@@ -89,6 +90,7 @@ public struct ShowcasePathsController: Sendable {
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func symbols(req: Request) async throws -> Response {
+            try GeneratedRequestEncoding.validate(req.url.path)
             let groupId = try GeneratedRequestValueParser.requiredString(req.parameters.get("group.id"), name: "group.id")
             let serviceRequest = ShowcasePathsSymbolsOperationRequest(
                 groupId: groupId

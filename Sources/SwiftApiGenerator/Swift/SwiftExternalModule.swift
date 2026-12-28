@@ -43,7 +43,7 @@ extension [String: SwiftExternalModule] {
         .vapor: [
             "Abort", "Application", "AsyncBodyStreamWriter", "ByteBuffer", "ByteCount", "Content", "ContentConfiguration", "ContentDecoder",
             "Environment", "File", "HTTPHeaders", "HTTPMediaType", "HTTPResponseStatus", "LoggingSystem", "MultipartParser",
-            "MultipartPart", "Request", "Response", "RoutesBuilder", "StorageKey", "WebSocket", "WebSocketMaxFrameSize"
+            "MultipartPart", "Request", "Response", "RoutesBuilder", "StorageKey", "URI", "WebSocket", "WebSocketMaxFrameSize"
         ]
     ]).merging(standard) { own, _ in own }
 
