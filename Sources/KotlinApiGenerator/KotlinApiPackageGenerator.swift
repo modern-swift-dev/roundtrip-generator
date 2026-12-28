@@ -102,6 +102,8 @@ public struct KotlinApiPackageGenerator {
 
     /// Validates the package and returns the files without writing anything.
     ///
+    /// No model files are written for types that referenced modules or common references supply.
+    ///
     /// - Returns: The files, with paths relative to the output directory.
     /// - Throws: ``KotlinGeneratorError``, or `ApiValidationError` if the package breaks a rule shared by all targets or still
     ///   has operations that belong to API majors.
@@ -112,10 +114,11 @@ public struct KotlinApiPackageGenerator {
         var files = options.layout == .standaloneProject ? gradleFiles() : []
         var generatedModelIDs: Set<UUID> = []
         let excludedNestedTypeIDs = topLevelModelTypeIDs
+        let suppliedTypeIDs = Set((package.commonReferences + package.referencedModules.flatMap(\.allKotlinDataTypes)).compactMap(\.declaredKotlinTypeID))
 
         func appendModelFile(sourceBasePath: String, packageName: String, dataType: ApiTypeSchema, objCNameScope: String) {
             if let uuid = dataType.declaredKotlinTypeID,
-               generatedModelIDs.contains(uuid) {
+               suppliedTypeIDs.contains(uuid) || generatedModelIDs.contains(uuid) {
                 return
             }
             guard let file = modelFile(

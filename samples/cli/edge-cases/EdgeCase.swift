@@ -7,6 +7,8 @@ import TypeScriptApiGenerator
 /// Each one is a static member in its own file in `Contracts`, named like the file.
 struct EdgeCase {
     let package: ApiPackage
+    /// The package that supplies the contract's `commonReferences` and `referencedModules`. The Kotlin targets generate it too.
+    let supplier: ApiPackage?
     /// The targets whose output is compiled.
     let targets: Set<Target>
     /// The targets that must refuse the contract, each with a part of the expected error.
@@ -20,6 +22,8 @@ struct EdgeCase {
 
     /// - Parameters:
     ///   - package: The contract, with the `targetDirUrl` ``Foundation/URL/unused``.
+    ///   - supplier: The package that supplies the contract's `commonReferences` and `referencedModules`, without operations. Only
+    ///     the Kotlin targets generate it too.
     ///   - targets: The targets the contract is for. Say in a comment why a target is left out.
     ///   - refusals: The targets that must refuse the contract, whether or not `targets` has them, and a part of their error.
     ///   - kotlinFeatures: The optional parts of the Kotlin clients to generate.
@@ -27,6 +31,7 @@ struct EdgeCase {
     ///   - typeScriptMappings: The type mappings of the TypeScript client, besides the default ones.
     init(
         _ package: ApiPackage,
+        supplier: ApiPackage? = nil,
         targets: Set<Target> = Set(Target.allCases),
         refusals: [Target: String] = [:],
         kotlinFeatures: Set<KotlinFeature> = [],
@@ -34,6 +39,7 @@ struct EdgeCase {
         typeScriptMappings: [TypeScriptTypeMapping] = [],
     ) {
         self.package = package
+        self.supplier = supplier
         self.targets = targets.subtracting(refusals.keys)
         self.refusals = refusals
         self.kotlinFeatures = kotlinFeatures

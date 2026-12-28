@@ -1123,6 +1123,31 @@ import Testing
         #expect(service.contents.contains("ApiOperationResult<SharedThing>"))
     }
 
+    @Test func `types that another package supplies are not generated`() throws {
+        let common = ApiTypeSchema.object("Common") { ApiModelProperty.string("name") }
+        let parent = ApiTypeSchema.object("Parent") { ApiModelProperty.string("name") }
+        let own = ApiTypeSchema.object("Own") { ApiModelProperty.string("name") }
+        let package = ApiPackage(
+            name: "Test",
+            targetDirUrl: URL(fileURLWithPath: "/unused"),
+            modules: [ApiModule(name: "Admin", definitions: [
+                ApiService(name: "Users", operations: [common, parent, own].enumerated().map { index, type in
+                    .post(name: "send\(index)", path: .relative("/\(index)"), security: .unsecured, request: type, response: type.asRef)
+                }, references: [own, parent])
+            ])],
+            referencedModules: [ApiModule(name: "Shared", definitions: [], references: [parent])],
+            commonReferences: [common],
+        )
+
+        let files = try KotlinApiPackageGenerator(package: package).generatedFiles()
+        let names = Set(files.map { URL(fileURLWithPath: $0.relativePath).lastPathComponent })
+        #expect(names.isDisjoint(with: ["Common.kt", "Parent.kt"]))
+        #expect(names.contains("Own.kt"))
+        let service = try #require(files.first { $0.relativePath.hasSuffix("/AdminUsersApi.kt") })
+        #expect(service.contents.contains("import com.example.api.Common\n"))
+        #expect(service.contents.contains("import com.example.api.shared.shared.Parent\n"))
+    }
+
     @Test func `generated kotlin validation ignores referenced module external types`() throws {
         let external = ApiTypeSchema.reference(typeName: "ExternalThing", strict: false)
         let referencedOperation = ApiOperation.get(

@@ -14,6 +14,14 @@ struct GeneratedFile {
     let contents: String
 }
 
+private struct DuplicateFileError: LocalizedError {
+    let path: String
+
+    var errorDescription: String? {
+        "The contract and its supplier both generate \(path)"
+    }
+}
+
 extension EdgeCase {
     func generate(_ check: Check) throws -> [GeneratedFile] {
         // Servers serve every API major; clients and OpenAPI documents are for one, here the newest.
@@ -60,9 +68,27 @@ extension EdgeCase {
                     )).generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
                 }
             case .spring:
-                try KotlinSpringBootApiPackageGenerator(package: package, options: .existingProject(basePackage: kotlinBasePackage))
-                    .generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
+                try withSupplier(package) { package, isSupplier in
+                    try KotlinSpringBootApiPackageGenerator(package: package, options: .init(
+                        basePackage: kotlinBasePackage,
+                        generateRuntime: !isSupplier,
+                        layout: .existingProject,
+                    )).generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
+                }
         }
+    }
+
+    /// Generates the contract and the package that supplies some of its types, which must not write the same file.
+    private func withSupplier(_ package: ApiPackage, generate: (_ package: ApiPackage, _ isSupplier: Bool) throws -> [GeneratedFile]) throws -> [GeneratedFile] {
+        let files = try generate(package, false)
+        guard let supplier else {
+            return files
+        }
+        let supplied = try generate(supplier, true)
+        if let path = Set(files.map(\.path)).intersection(supplied.map(\.path)).min() {
+            throw DuplicateFileError(path: path)
+        }
+        return files + supplied
     }
 
     /// Generates one client, and with ``KotlinFeature/sharedRuntime`` also an empty one whose runtime it uses.
@@ -71,7 +97,9 @@ extension EdgeCase {
         generate: (_ package: ApiPackage, _ basePackage: String, _ runtimePackage: String?, _ features: Set<KotlinFeature>) throws -> [GeneratedFile],
     ) throws -> [GeneratedFile] {
         guard kotlinFeatures.contains(.sharedRuntime) else {
-            return try generate(package, kotlinBasePackage, nil, kotlinFeatures)
+            return try withSupplier(package) { package, isSupplier in
+                try generate(package, kotlinBasePackage, isSupplier ? kotlinBasePackage : nil, isSupplier ? [] : kotlinFeatures)
+            }
         }
         let empty = ApiPackage(name: "Shared", targetDirUrl: .unused, modules: [])
         return try generate(package, kotlinBasePackage, "com.example.shared", kotlinFeatures) + generate(empty, "com.example.shared", nil, [])
