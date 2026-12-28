@@ -309,10 +309,10 @@ struct KotlinSpringBootTypeEmitter {
                  .string,
                  .url:
                 return .init("String")
-            case .int,
-                 .int32:
+            case .int32:
                 return .init("Int")
-            case .int64:
+            case .int,
+                 .int64:
                 return .init("Long")
             case .int16:
                 return .init("Short")
@@ -453,9 +453,9 @@ struct KotlinSpringBootTypeEmitter {
     private var integerDefaultValue: String? {
         switch dataType {
             case let .int(initialValue):
-                initialValue.map { "\($0)" }
+                initialValue.map(\.kotlinSpringBootLongLiteral)
             case let .int64(initialValue):
-                initialValue.map { "\($0)L" }
+                initialValue.map(\.kotlinSpringBootLongLiteral)
             case let .int32(initialValue):
                 initialValue.map { "\($0)" }
             case let .int16(initialValue):
@@ -475,6 +475,13 @@ struct KotlinSpringBootTypeEmitter {
             default:
                 nil
         }
+    }
+}
+
+extension BinaryInteger {
+    /// The value as a Kotlin `Long`. Kotlin has no literal for the smallest one.
+    var kotlinSpringBootLongLiteral: String {
+        self == Int64.min ? "Long.MIN_VALUE" : "\(self)L"
     }
 }
 
@@ -592,38 +599,38 @@ struct KotlinSpringBootModelEmitter {
                         } else {
                             value.rawValue.description.kotlinSpringBootEnumCaseName
                         }
-                    return KotlinSpringBootEnumCase(name: name, arguments: [String(value.rawValue)])
+                    return KotlinSpringBootEnumCase(name: name, arguments: [value.rawValue.kotlinSpringBootLongLiteral])
                 }
                 return KotlinSpringBootEnumClass(
                     name: typeName.kotlinSpringBootTypeName,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
-                    rawValueType: .init("Int"),
+                    rawValueType: .init("Long"),
                     annotations: ["@Serializable(with = \(typeName.kotlinSpringBootTypeName).Serializer::class)"],
-                    interfaces: ["Identifiable<Int>"],
+                    interfaces: ["Identifiable<Long>"],
                     functions: [
                         """
-                        override val id: Int
+                        override val id: Long
                             get() = rawValue
                         """,
                         """
                         object Serializer : KSerializer<\(typeName.kotlinSpringBootTypeName)> {
                             override val descriptor: SerialDescriptor =
-                                PrimitiveSerialDescriptor("\(typeName.kotlinSpringBootTypeName)", PrimitiveKind.INT)
+                                PrimitiveSerialDescriptor("\(typeName.kotlinSpringBootTypeName)", PrimitiveKind.LONG)
 
-                            override fun deserialize(decoder: Decoder): \(typeName.kotlinSpringBootTypeName) = \(typeName.kotlinSpringBootTypeName).fromValue(decoder.decodeInt())
+                            override fun deserialize(decoder: Decoder): \(typeName.kotlinSpringBootTypeName) = \(typeName.kotlinSpringBootTypeName).fromValue(decoder.decodeLong())
 
                             override fun serialize(
                                 encoder: Encoder,
                                 value: \(typeName.kotlinSpringBootTypeName),
                             ) {
-                                encoder.encodeInt(value.rawValue)
+                                encoder.encodeLong(value.rawValue)
                             }
                         }
                         """,
                         """
                         companion object {
-                            fun fromValue(value: Int): \(typeName.kotlinSpringBootTypeName) =
+                            fun fromValue(value: Long): \(typeName.kotlinSpringBootTypeName) =
                                 entries.firstOrNull { it.rawValue == value }
                                     ?: throw IllegalArgumentException("Unknown \(typeName.kotlinSpringBootTypeName) value: $value")
                         }
@@ -1333,19 +1340,19 @@ extension ApiParameter.DataType {
                 return .init("String")
             case .stringArray:
                 return .init("List<String>")
-            case .int,
-                 .int32:
+            case .int32:
                 return .init("Int")
-            case .intArray,
-                 .int32Array:
+            case .int32Array:
                 return .init("List<Int>")
             case .int16:
                 return .init("Short")
             case .int16Array:
                 return .init("List<Short>")
-            case .int64:
+            case .int,
+                 .int64:
                 return .init("Long")
-            case .int64Array:
+            case .intArray,
+                 .int64Array:
                 return .init("List<Long>")
             case .uint,
                  .uint32:
@@ -1404,11 +1411,11 @@ extension ApiParameter.DataType {
                     )
                 }
             case let .intEnumValue(type, value):
-                value.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0))" }
+                value.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0.kotlinSpringBootLongLiteral))" }
             case let .intEnumArray(type, values):
                 values.map {
                     kotlinSpringBootListLiteral(
-                        $0.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0))" },
+                        $0.map { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0.kotlinSpringBootLongLiteral))" },
                     )
                 }
             case .dateTime,
@@ -1438,11 +1445,11 @@ extension ApiParameter.DataType {
     private var kotlinSpringBootIntegerDefaultValue: String? {
         switch self {
             case let .int(value):
-                value.map(String.init)
+                value.map(\.kotlinSpringBootLongLiteral)
             case let .int32(value):
                 value.map { "\($0)" }
             case let .intArray(value):
-                value.map { kotlinSpringBootListLiteral($0.map(String.init)) }
+                value.map { kotlinSpringBootListLiteral($0.map(\.kotlinSpringBootLongLiteral)) }
             case let .int32Array(value):
                 value.map { kotlinSpringBootListLiteral($0.map { "\($0)" }) }
             case let .int16(value):
@@ -1450,9 +1457,9 @@ extension ApiParameter.DataType {
             case let .int16Array(value):
                 value.map { kotlinSpringBootListLiteral($0.map { "\($0)" }) }
             case let .int64(value):
-                value.map { "\($0)L" }
+                value.map(\.kotlinSpringBootLongLiteral)
             case let .int64Array(value):
-                value.map { kotlinSpringBootListLiteral($0.map { "\($0)L" }) }
+                value.map { kotlinSpringBootListLiteral($0.map(\.kotlinSpringBootLongLiteral)) }
             case let .uint(value):
                 value.map { "\($0)u" }
             case let .uint32(value):

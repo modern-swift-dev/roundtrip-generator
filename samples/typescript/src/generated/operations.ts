@@ -225,6 +225,7 @@ export interface ShowcaseParametersEchoValuesRequest {
     signed?: number | null;
     unsigned?: number | null;
     wide?: number | null;
+    whole?: number | null;
     flag?: boolean | null;
     visibility?: Models.SampleVisibility | null;
     text?: string | null;
@@ -1112,6 +1113,9 @@ export function buildShowcaseParametersEchoValuesRequest(request: ShowcaseParame
     }
     if (request.wide !== undefined && request.wide !== null) {
         appendQueryParameter(queryParameters, "wide", request.wide);
+    }
+    if (request.whole !== undefined && request.whole !== null) {
+        appendQueryParameter(queryParameters, "whole", request.whole);
     }
     if (request.flag !== undefined && request.flag !== null) {
         appendQueryParameter(queryParameters, "flag", request.flag);

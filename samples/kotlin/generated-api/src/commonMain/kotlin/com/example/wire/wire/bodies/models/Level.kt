@@ -18,28 +18,28 @@ import kotlin.native.ObjCName
 @ObjCName("WireWireBodiesLevel")
 @Serializable(with = Level.Serializer::class)
 enum class Level(
-    val rawValue: Int,
-) : Identifiable<Int> {
-    Low(1),
+    val rawValue: Long,
+) : Identifiable<Long> {
+    Low(1L),
 
-    High(2),
+    High(5000000000L),
     ;
 
-    override val id: Int
+    override val id: Long
         get() = rawValue
     object Serializer : KSerializer<Level> {
         override val descriptor: SerialDescriptor =
-            PrimitiveSerialDescriptor("Level", PrimitiveKind.INT)
+            PrimitiveSerialDescriptor("Level", PrimitiveKind.LONG)
 
         override fun deserialize(decoder: Decoder): Level =
-            Level.fromValue(decoder.decodeInt())
+            Level.fromValue(decoder.decodeLong())
 
         override fun serialize(encoder: Encoder, value: Level) {
-            encoder.encodeInt(value.rawValue)
+            encoder.encodeLong(value.rawValue)
         }
     }
     companion object {
-        fun fromValue(value: Int): Level =
+        fun fromValue(value: Long): Level =
             entries.firstOrNull { it.rawValue == value }
                 ?: throw IllegalArgumentException("Unknown Level value: $value")
     }

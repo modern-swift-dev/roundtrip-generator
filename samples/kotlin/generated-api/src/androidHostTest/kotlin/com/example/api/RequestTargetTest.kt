@@ -148,6 +148,7 @@ class RequestTargetTest {
                 EchoValuesOperation.Request(
                     pathNumbers = listOf(1),
                     count = 1,
+                    whole = 5_000_000_000,
                     numbers = emptyList(),
                     defaulted = emptyList(),
                     headerTexts = emptyList(),
@@ -156,7 +157,7 @@ class RequestTargetTest {
             runCatching { ShowcaseParametersApiService(client).echoValues(request) }
 
             val sent = api.requests.single()
-            assertEquals("/api/v1/showcase/parameters/values/1?count=1&numbers=&defaulted=", sent.uri)
+            assertEquals("/api/v1/showcase/parameters/values/1?count=1&whole=5000000000&numbers=&defaulted=", sent.uri)
             assertEquals("", sent.header("X-Texts"))
             assertEquals("cookie_numbers=", sent.header("Cookie"))
             assertNull(sent.header("X-Numbers"))

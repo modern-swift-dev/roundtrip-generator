@@ -170,7 +170,7 @@ struct KotlinSpringBootMessageChannelTests {
                     LiveRoomsChatRequest(
                         roomId = servletRequest.pathVariable("room_id"),
                         nickname = servletRequest.parameterValues("nickname")?.joinToString(","),
-                        limit = servletRequest.parameterValues("limit")?.joinToString(",")?.ifEmpty { null }?.let { GeneratedHandshakeRequest.parse("limit") { it.toInt() } } ?: 10,
+                        limit = servletRequest.parameterValues("limit")?.joinToString(",")?.ifEmpty { null }?.let { GeneratedHandshakeRequest.parse("limit") { it.toLong() } } ?: 10L,
                         tags = servletRequest.parameterValues("tags")?.parameterItems(),
                         level =
                             GeneratedHandshakeRequest.required(

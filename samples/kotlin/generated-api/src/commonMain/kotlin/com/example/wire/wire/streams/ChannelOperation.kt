@@ -101,7 +101,7 @@ object ChannelOperation {
         @Serializable
         @SerialName("number")
         data class Number(
-            val data: Int,
+            val data: Long,
         ) : ClientMessage
 
         @Serializable
@@ -173,7 +173,7 @@ object ChannelOperation {
         @Serializable
         @SerialName("number")
         data class Number(
-            val data: Int,
+            val data: Long,
         ) : ServerMessage
 
         @Serializable

@@ -97,13 +97,13 @@ interface WireBodiesApi {
     suspend fun timeMap(request: TimeMapOperation.Request): ApiOperationResult<Map<String, LocalTime>>
 
     @NativeCoroutines
-    suspend fun int(request: IntOperation.Request): ApiOperationResult<Int>
+    suspend fun int(request: IntOperation.Request): ApiOperationResult<Long>
 
     @NativeCoroutines
-    suspend fun intList(request: IntListOperation.Request): ApiOperationResult<List<Int>>
+    suspend fun intList(request: IntListOperation.Request): ApiOperationResult<List<Long>>
 
     @NativeCoroutines
-    suspend fun intMap(request: IntMapOperation.Request): ApiOperationResult<Map<String, Int>>
+    suspend fun intMap(request: IntMapOperation.Request): ApiOperationResult<Map<String, Long>>
 
     @NativeCoroutines
     suspend fun double(request: DoubleOperation.Request): ApiOperationResult<Double>
@@ -349,26 +349,26 @@ class WireBodiesApiService(
         )
     }
 
-    override suspend fun int(request: IntOperation.Request): ApiOperationResult<Int> {
+    override suspend fun int(request: IntOperation.Request): ApiOperationResult<Long> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<Int>(typeName = "Int", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<Long>(typeName = "Long", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
 
-    override suspend fun intList(request: IntListOperation.Request): ApiOperationResult<List<Int>> {
+    override suspend fun intList(request: IntListOperation.Request): ApiOperationResult<List<Long>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<List<Int>>(typeName = "List<Int>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<List<Long>>(typeName = "List<Long>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
 
-    override suspend fun intMap(request: IntMapOperation.Request): ApiOperationResult<Map<String, Int>> {
+    override suspend fun intMap(request: IntMapOperation.Request): ApiOperationResult<Map<String, Long>> {
         return client.execute(
             request = request,
-            responseType = ApiResponseType<Map<String, Int>>(typeName = "Map<String, Int>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<Map<String, Long>>(typeName = "Map<String, Long>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

@@ -13,6 +13,7 @@ public extension ShowcaseParametersApi {
             public var signed: Int32?
             public var unsigned: UInt32?
             public var wide: UInt64?
+            public var whole: Int?
             public var flag: Bool?
             public var visibility: ShowcaseApi.SampleVisibility?
             public var text: String?
@@ -95,42 +96,46 @@ public extension ShowcaseParametersApi {
                 if let __api3WideValue = self.wide {
                     values["wide"] = String(describing: __api3WideValue)
                 }
-                if let __api4FlagValue = self.flag {
-                    values["flag"] = String(describing: __api4FlagValue)
+                if let __api4WholeValue = self.whole {
+                    values["whole"] = String(describing: __api4WholeValue)
                 }
-                if let __api5VisibilityValue = self.visibility {
-                    values["visibility"] = __api5VisibilityValue.rawValue
+                if let __api5FlagValue = self.flag {
+                    values["flag"] = String(describing: __api5FlagValue)
                 }
-                if let __api6TextValue = self.text {
-                    values["text"] = __api6TextValue
+                if let __api6VisibilityValue = self.visibility {
+                    values["visibility"] = __api6VisibilityValue.rawValue
                 }
-                if let __api7FilterNameValue = self.filterName {
-                    values["filter[name]"] = __api7FilterNameValue
+                if let __api7TextValue = self.text {
+                    values["text"] = __api7TextValue
                 }
-                if let __api8NumbersValue = self.numbers {
-                    values["numbers"] = __api8NumbersValue.map {
+                if let __api8FilterNameValue = self.filterName {
+                    values["filter[name]"] = __api8FilterNameValue
+                }
+                if let __api9NumbersValue = self.numbers {
+                    values["numbers"] = __api9NumbersValue.map {
                     String(describing: $0)
                 } .joined(separator: ",")
                 }
-                if let __api9UnsignedNumbersValue = self.unsignedNumbers {
-                    values["unsigned_numbers"] = __api9UnsignedNumbersValue.map {
+                if let __api10UnsignedNumbersValue = self.unsignedNumbers {
+                    values["unsigned_numbers"] = __api10UnsignedNumbersValue.map {
                     String(describing: $0)
                 } .joined(separator: ",")
                 }
-                if let __api10TextsValue = self.texts {
-                    values["texts"] = __api10TextsValue.joined(separator: ",")
+                if let __api11TextsValue = self.texts {
+                    values["texts"] = __api11TextsValue.joined(separator: ",")
                 }
-                if let __api11DefaultedValue = self.defaulted {
-                    values["defaulted"] = __api11DefaultedValue.joined(separator: ",")
+                if let __api12DefaultedValue = self.defaulted {
+                    values["defaulted"] = __api12DefaultedValue.joined(separator: ",")
                 }
                 return values
             }
-            public init(pathNumbers: [Int64], count: Int32, signed: Int32? = nil, unsigned: UInt32? = nil, wide: UInt64? = nil, flag: Bool? = nil, visibility: ShowcaseApi.SampleVisibility? = nil, text: String? = nil, filterName: String? = nil, numbers: [Int64]? = nil, unsignedNumbers: [UInt32]? = nil, texts: [String]? = nil, defaulted: [String]? = ["a", "b"], headerNumber: Int32? = nil, headerText: String? = nil, headerNumbers: [Int64]? = nil, headerTexts: [String]? = nil, cookieNumber: Int32? = nil, cookieNumbers: [Int64]? = nil) {
+            public init(pathNumbers: [Int64], count: Int32, signed: Int32? = nil, unsigned: UInt32? = nil, wide: UInt64? = nil, whole: Int? = nil, flag: Bool? = nil, visibility: ShowcaseApi.SampleVisibility? = nil, text: String? = nil, filterName: String? = nil, numbers: [Int64]? = nil, unsignedNumbers: [UInt32]? = nil, texts: [String]? = nil, defaulted: [String]? = ["a", "b"], headerNumber: Int32? = nil, headerText: String? = nil, headerNumbers: [Int64]? = nil, headerTexts: [String]? = nil, cookieNumber: Int32? = nil, cookieNumbers: [Int64]? = nil) {
                 self.pathNumbers = pathNumbers
                 self.count = count
                 self.signed = signed
                 self.unsigned = unsigned
                 self.wide = wide
+                self.whole = whole
                 self.flag = flag
                 self.visibility = visibility
                 self.text = text

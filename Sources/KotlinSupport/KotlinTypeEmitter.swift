@@ -28,9 +28,8 @@ package struct KotlinTypeEmitter {
                 return KotlinTypeName("String")
             case .string:
                 return KotlinTypeName("String")
-            case .int:
-                return KotlinTypeName("Int")
-            case .int64:
+            case .int,
+                 .int64:
                 return KotlinTypeName("Long")
             case .int32:
                 return KotlinTypeName("Int")
@@ -116,9 +115,9 @@ package struct KotlinTypeEmitter {
             case let .string(initialValue):
                 return initialValue?.kotlinStringLiteral
             case let .int(initialValue):
-                return initialValue.map { "\($0)" }
+                return initialValue.map(\.kotlinLongLiteral)
             case let .int64(initialValue):
-                return initialValue.map { "\($0)L" }
+                return initialValue.map(\.kotlinLongLiteral)
             case let .int32(initialValue):
                 return initialValue.map { "\($0)" }
             case let .int16(initialValue):

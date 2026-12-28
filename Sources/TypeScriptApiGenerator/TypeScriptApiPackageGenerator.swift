@@ -243,6 +243,12 @@ public struct TypeScriptApiPackageGenerator {
                let bodyless = operation.acceptableStatuses.first(where: \.isHttpBodylessStatus) {
                 throw TypeScriptGeneratorError.typedResponseWithBodylessStatus(operationName: operation.name, statusCode: bodyless)
             }
+            for parameter in operation.parameters {
+                let emitter = TypeScriptParameterEmitter(dataType: parameter.dataType, options: options, declaredTypePrefix: "")
+                if let value = emitter.inexactDefault {
+                    throw TypeScriptGeneratorError.inexactDefault(operationName: operation.name, parameterName: parameter.rawName, value: value)
+                }
+            }
         }
     }
 

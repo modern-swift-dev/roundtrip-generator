@@ -77,6 +77,8 @@ interface WireParametersApi {
         optionalList: List<ULong>? = null,
         defaulted: UInt = 4000000000u,
         defaultedList: List<ULong> = listOf(1uL, 18446744073709551615uL),
+        defaultedInt: Long = 5000000000L,
+        defaultedInts: List<Long> = listOf(Long.MIN_VALUE, 9223372036854775807L),
     ): ApiOperationResult<String>
 
     suspend fun text(
@@ -214,8 +216,10 @@ class WireParametersApiService(
         optionalList: List<ULong>?,
         defaulted: UInt,
         defaultedList: List<ULong>,
+        defaultedInt: Long,
+        defaultedInts: List<Long>,
     ): ApiOperationResult<String> {
-        val request = DefaultsOperation.Request(optional = optional, optionalList = optionalList, defaulted = defaulted, defaultedList = defaultedList)
+        val request = DefaultsOperation.Request(optional = optional, optionalList = optionalList, defaulted = defaulted, defaultedList = defaultedList, defaultedInt = defaultedInt, defaultedInts = defaultedInts)
         return client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),

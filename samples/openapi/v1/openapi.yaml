@@ -1215,6 +1215,13 @@ paths:
             format: "int64"
             minimum: 0
         -
+          name: "whole"
+          in: "query"
+          required: false
+          schema:
+            type: "integer"
+            format: "int64"
+        -
           name: "flag"
           in: "query"
           required: false
@@ -2742,6 +2749,13 @@ components:
               type: "integer"
               format: "int64"
               minimum: 0
+            -
+              type: "null"
+        whole:
+          anyOf:
+            -
+              type: "integer"
+              format: "int64"
             -
               type: "null"
         flag:

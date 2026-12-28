@@ -82,7 +82,7 @@ sealed interface WireStreamsChannelClientMessage {
     @Serializable
     @SerialName("number")
     data class Number(
-        val data: Int,
+        val data: Long,
     ) : WireStreamsChannelClientMessage
 
     @Serializable
@@ -101,7 +101,7 @@ sealed interface WireStreamsChannelClientMessage {
                 "bytes_list" -> BytesList(json.decodeFromJsonElement(ListSerializer(ByteArrayBase64Serializer), message.requireData()))
                 "bytes_map" -> BytesMap(json.decodeFromJsonElement(MapSerializer(serializer<String>(), ByteArrayBase64Serializer), message.requireData()))
                 "hour" -> Hour(json.decodeFromJsonElement(LocalTimeSerializer, message.requireData()))
-                "number" -> Number(json.decodeFromJsonElement(serializer<Int>(), message.requireData()))
+                "number" -> Number(json.decodeFromJsonElement(serializer<Long>(), message.requireData()))
                 "fields" -> Fields(json.decodeFromJsonElement(serializer<Presence>(), message.requireData()))
                 else -> null
             }

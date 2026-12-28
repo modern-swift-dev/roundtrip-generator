@@ -11,6 +11,11 @@ import com.example.wire.wire.bodies.BinaryLocalizedOperation
 import com.example.wire.wire.bodies.BinaryMapOperation
 import com.example.wire.wire.bodies.BinaryNullableMapOperation
 import com.example.wire.wire.bodies.BinaryPayloadOperation
+import com.example.wire.wire.bodies.IntListOperation
+import com.example.wire.wire.bodies.IntMapOperation
+import com.example.wire.wire.bodies.IntOperation
+import com.example.wire.wire.bodies.LevelListOperation
+import com.example.wire.wire.bodies.LevelOperation
 import com.example.wire.wire.bodies.NamedShapeOperation
 import com.example.wire.wire.bodies.NamesOperation
 import com.example.wire.wire.bodies.PresenceOperation
@@ -25,6 +30,7 @@ import com.example.wire.wire.bodies.WireBodiesApiService
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
+import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Presence
@@ -107,6 +113,18 @@ class JsonBodiesTest {
             assertEchoes("""{"a":"09:00:00"}""", mapOf("a" to LocalTime(9, 0))) { timeMap(TimeMapOperation.Request(it)).value }
             assertEquals("""{"time":"09:00:00"}""", Json.encodeToString(Values(time = LocalTime(9, 0))))
             assertEquals(LocalTime(9, 0), Json.decodeFromString<Values>("""{"time":"09:00"}""").time)
+        }
+
+    @Test
+    fun integersHave64Bits() =
+        withClient {
+            assertEchoes("""5000000000""", 5_000_000_000) { int(IntOperation.Request(it)).value }
+            assertEchoes("""-9223372036854775808""", Long.MIN_VALUE) { int(IntOperation.Request(it)).value }
+            assertEchoes("""[5000000000,9223372036854775807]""", listOf(5_000_000_000, Long.MAX_VALUE)) { intList(IntListOperation.Request(it)).value }
+            assertEchoes("""{"a":5000000000}""", mapOf("a" to 5_000_000_000)) { intMap(IntMapOperation.Request(it)).value }
+            assertEchoes("""5000000000""", Level.High) { level(LevelOperation.Request(it)).value }
+            assertEchoes("""[1,5000000000]""", listOf(Level.Low, Level.High)) { levelList(LevelListOperation.Request(it)).value }
+            assertEquals("""{"int":5000000000,"level":5000000000}""", Json.encodeToString(Values(int = 5_000_000_000, level = Level.High)))
         }
 
     private fun binaries() =

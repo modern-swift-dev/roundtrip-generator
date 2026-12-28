@@ -555,6 +555,7 @@ export interface ShowcaseParametersEchoValuesInput {
     signed?: number;
     unsigned?: number;
     wide?: bigint;
+    whole?: bigint;
     flag?: boolean;
     visibility?: SampleVisibility;
     text?: string;
@@ -883,6 +884,8 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const parsed_unsigned = parseParameterNarrowInteger(raw_unsigned, "unsigned", false, 0, 4294967295);
                                     const raw_wide = readRequestParameter(request, "query", "wide");
                                     const parsed_wide = parseParameterBigInt(raw_wide, "wide", false, 0n, 18446744073709551615n);
+                                    const raw_whole = readRequestParameter(request, "query", "whole");
+                                    const parsed_whole = parseParameterBigInt(raw_whole, "whole", false, -9223372036854775808n, 9223372036854775807n);
                                     const raw_flag = readRequestParameter(request, "query", "flag");
                                     const parsed_flag = parseParameterBoolean(raw_flag, "flag", false);
                                     const raw_visibility = readRequestParameter(request, "query", "visibility");
@@ -918,6 +921,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                         signed: parsed_signed,
                                         unsigned: parsed_unsigned,
                                         wide: parsed_wide,
+                                        whole: parsed_whole,
                                         flag: parsed_flag,
                                         visibility: parsed_visibility,
                                         text: parsed_text,

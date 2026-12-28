@@ -465,15 +465,15 @@ struct KotlinSpringBootOperationEmitter {
             case .bool,
                  .boolArray:
                 { "\($0).toBooleanStrict()" }
-            case .int,
-                 .int32,
-                 .intArray,
+            case .int32,
                  .int32Array:
                 { "\($0).toInt()" }
             case .int16,
                  .int16Array:
                 { "\($0).toShort()" }
-            case .int64,
+            case .int,
+                 .int64,
+                 .intArray,
                  .int64Array:
                 { "\($0).toLong()" }
             case .uint,
@@ -492,7 +492,7 @@ struct KotlinSpringBootOperationEmitter {
                 { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0))" }
             case let .intEnumValue(type, _),
                  let .intEnumArray(type, _):
-                { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0).toInt())" }
+                { "\(type.kotlinSpringBootTypeName(options: options).declaration).fromValue(\($0).toLong())" }
             case .dateTime:
                 { "Instant.parse(\($0))" }
             case .date:

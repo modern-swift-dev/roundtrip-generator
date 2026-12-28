@@ -16,5 +16,5 @@ import kotlin.native.ObjCName
 data class ReportRequest(
     val query: String,
     @SerialName("row_limit")
-    val rowLimit: Int? = null,
+    val rowLimit: Long? = null,
 )

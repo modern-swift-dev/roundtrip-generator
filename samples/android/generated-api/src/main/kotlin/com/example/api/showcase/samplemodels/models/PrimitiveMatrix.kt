@@ -24,8 +24,8 @@ data class PrimitiveMatrix(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val title: String = "Untitled",
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-    @Serializable(with = StrictIntSerializer::class)
-    val count: Int = 1,
+    @Serializable(with = StrictLongSerializer::class)
+    val count: Long = 1L,
     @SerialName("large_count")
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     @Serializable(with = StrictLongSerializer::class)
@@ -70,7 +70,7 @@ data class PrimitiveMatrix(
     val payload: Base64ByteArray,
     val metadata: Map<String, String?>,
     val aliases: List<String>,
-    val steps: List<Int>,
+    val steps: List<Long>,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val visibility: SampleVisibility = SampleVisibility.Public,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)

@@ -3,7 +3,7 @@ package com.example.wire.wire.bodies.models
 
 import com.example.api.ApiLocalTime
 import com.example.api.Base64ByteArray
-import com.example.api.StrictIntSerializer
+import com.example.api.StrictLongSerializer
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
 import kotlinx.datetime.LocalDate
@@ -20,8 +20,8 @@ data class Values(
     val instant: Instant? = null,
     val day: LocalDate? = null,
     val time: ApiLocalTime? = null,
-    @Serializable(with = StrictIntSerializer::class)
-    val int: Int? = null,
+    @Serializable(with = StrictLongSerializer::class)
+    val int: Long? = null,
     val double: Double? = null,
     val uint: UInt? = null,
     val uint64: ULong? = null,

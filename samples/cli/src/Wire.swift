@@ -26,7 +26,7 @@ private extension ApiService {
 
     /// Each value echoed as a whole JSON body, alone and inside a list and a map, and as a property of `Values`.
     static let wireBodies: ApiService = {
-        let level = ApiTypeSchema.intEnum(typeName: "Level", values: [(name: "low", rawValue: 1), (name: "high", rawValue: 2)])
+        let level = ApiTypeSchema.intEnum(typeName: "Level", values: [(name: "low", rawValue: 1), (name: "high", rawValue: 5_000_000_000)])
         let values: [(name: String, type: ApiTypeSchema)] = [
             ("string", .string()),
             ("uuid", .uuid),
@@ -162,7 +162,9 @@ private extension ApiService {
                         .query("optional", .uint()).optional,
                         .query("optional_list", .uint64Array()).optional,
                         .query("defaulted", .uint32(4_000_000_000)),
-                        .query("defaulted_list", .uint64Array([1, .max]))
+                        .query("defaulted_list", .uint64Array([1, .max])),
+                        .query("defaulted_int", .int(5_000_000_000)),
+                        .query("defaulted_ints", .intArray([.min, .max]))
                     ],
                     response: .string(),
                 ),

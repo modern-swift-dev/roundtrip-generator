@@ -20,7 +20,7 @@ object GetMatrixOperation {
         val matrixId: String,
         val visible: Boolean = true,
         val visibility: SampleVisibility = SampleVisibility.fromValue("public"),
-        val scores: List<SampleScore>? = listOf(SampleScore.fromValue(100)),
+        val scores: List<SampleScore>? = listOf(SampleScore.fromValue(100L)),
         val traceId: String? = null,
         val sampleSession: String? = null,
         val apiKey: String? = null,

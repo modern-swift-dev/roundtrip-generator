@@ -10,6 +10,8 @@ enum TypeScriptGeneratorError: Error, LocalizedError, Equatable {
     case invalidPackage(reason: String)
     case unresolvedExternalType(String)
     case typedResponseWithBodylessStatus(operationName: String, statusCode: Int)
+    /// A `number` would round the default, and the client would send another value.
+    case inexactDefault(operationName: String, parameterName: String, value: String)
     /// Two generated files export the same names, which the index re-exports ambiguously.
     case ambiguousExports(names: [String], files: [String])
     case runtimeOutsideSourceDirectory(runtimeModule: String)
@@ -26,6 +28,9 @@ enum TypeScriptGeneratorError: Error, LocalizedError, Equatable {
                 "Missing TypeScript type mapping for external type: \(value)"
             case let .typedResponseWithBodylessStatus(operationName, statusCode):
                 "TypeScript operation \(operationName) has a typed response but accepts bodyless HTTP status \(statusCode)"
+            case let .inexactDefault(operationName, parameterName, value):
+                "TypeScript cannot represent the default \(value) of parameter \(parameterName) of operation \(operationName) exactly; "
+                    + "use a default between -9007199254740991 and 9007199254740991"
             case let .runtimeOutsideSourceDirectory(runtimeModule):
                 "The runtime is generated into the source directory; pass generateRuntime: false to use the runtime in \(runtimeModule)"
             case let .ambiguousExports(names, files):
@@ -173,6 +178,13 @@ struct TypeScriptTypeEmitter {
     }
 }
 
+private extension Collection where Element: BinaryInteger {
+    /// The first number outside the range of JavaScript's safe integers.
+    var inexactNumber: String? {
+        first { $0.magnitude > UInt64(9_007_199_254_740_991) }.map { "\($0)" }
+    }
+}
+
 struct TypeScriptParameterEmitter {
     let dataType: ApiParameter.DataType
     let options: TypeScriptGeneratorOptions
@@ -216,6 +228,34 @@ struct TypeScriptParameterEmitter {
             case let .stringEnumArray(type, _),
                  let .intEnumArray(type, _):
                 "\(TypeScriptTypeEmitter(dataType: type, options: options, declaredTypePrefix: declaredTypePrefix).declaration)[]"
+        }
+    }
+
+    /// The first number of the default that a `number` cannot hold exactly.
+    var inexactDefault: String? {
+        switch dataType {
+            case let .int(value?):
+                [value].inexactNumber
+            case let .int64(value?):
+                [value].inexactNumber
+            case let .uint(value?):
+                [value].inexactNumber
+            case let .uint64(value?):
+                [value].inexactNumber
+            case let .intEnumValue(_, value?):
+                [value].inexactNumber
+            case let .intArray(values?):
+                values.inexactNumber
+            case let .int64Array(values?):
+                values.inexactNumber
+            case let .uintArray(values?):
+                values.inexactNumber
+            case let .uint64Array(values?):
+                values.inexactNumber
+            case let .intEnumArray(_, values?):
+                values.inexactNumber
+            default:
+                nil
         }
     }
 

@@ -82,7 +82,7 @@ sealed interface WireStreamsChannelServerMessage : GeneratedServerMessage {
     @Serializable
     @SerialName("number")
     data class Number(
-        val data: Int,
+        val data: Long,
     ) : WireStreamsChannelServerMessage
 
     @Serializable
@@ -97,7 +97,7 @@ sealed interface WireStreamsChannelServerMessage : GeneratedServerMessage {
             is BytesList -> GeneratedWireMessage("bytes_list", json.encodeToJsonElement(ListSerializer(ByteArrayBase64Serializer), data))
             is BytesMap -> GeneratedWireMessage("bytes_map", json.encodeToJsonElement(MapSerializer(serializer<String>(), ByteArrayBase64Serializer), data))
             is Hour -> GeneratedWireMessage("hour", json.encodeToJsonElement(LocalTimeSerializer, data))
-            is Number -> GeneratedWireMessage("number", json.encodeToJsonElement(serializer<Int>(), data))
+            is Number -> GeneratedWireMessage("number", json.encodeToJsonElement(serializer<Long>(), data))
             is Fields -> GeneratedWireMessage("fields", json.encodeToJsonElement(serializer<Presence>(), data))
         }
 }

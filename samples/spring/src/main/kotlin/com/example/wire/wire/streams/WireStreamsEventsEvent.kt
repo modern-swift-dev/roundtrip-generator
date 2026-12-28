@@ -82,7 +82,7 @@ sealed interface WireStreamsEventsEvent : GeneratedStreamEvent {
     @Serializable
     @SerialName("number")
     data class Number(
-        val data: Int,
+        val data: Long,
     ) : WireStreamsEventsEvent
 
     @Serializable
@@ -97,7 +97,7 @@ sealed interface WireStreamsEventsEvent : GeneratedStreamEvent {
             is BytesList -> GeneratedWireEvent("bytes_list", json.encodeToJsonElement(ListSerializer(ByteArrayBase64Serializer), data))
             is BytesMap -> GeneratedWireEvent("bytes_map", json.encodeToJsonElement(MapSerializer(serializer<String>(), ByteArrayBase64Serializer), data))
             is Hour -> GeneratedWireEvent("hour", json.encodeToJsonElement(LocalTimeSerializer, data))
-            is Number -> GeneratedWireEvent("number", json.encodeToJsonElement(serializer<Int>(), data))
+            is Number -> GeneratedWireEvent("number", json.encodeToJsonElement(serializer<Long>(), data))
             is Fields -> GeneratedWireEvent("fields", json.encodeToJsonElement(serializer<Presence>(), data))
         }
 }

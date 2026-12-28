@@ -64,11 +64,11 @@ interface WireBodiesService {
 
     suspend fun timeMap(request: WireBodiesTimeMapRequest): GeneratedResponse<Map<String, LocalTime>>
 
-    suspend fun int(request: WireBodiesIntRequest): GeneratedResponse<Int>
+    suspend fun int(request: WireBodiesIntRequest): GeneratedResponse<Long>
 
-    suspend fun intList(request: WireBodiesIntListRequest): GeneratedResponse<List<Int>>
+    suspend fun intList(request: WireBodiesIntListRequest): GeneratedResponse<List<Long>>
 
-    suspend fun intMap(request: WireBodiesIntMapRequest): GeneratedResponse<Map<String, Int>>
+    suspend fun intMap(request: WireBodiesIntMapRequest): GeneratedResponse<Map<String, Long>>
 
     suspend fun double(request: WireBodiesDoubleRequest): GeneratedResponse<Double>
 
@@ -181,13 +181,13 @@ class NotImplementedWireBodiesService : WireBodiesService {
     override suspend fun timeMap(request: WireBodiesTimeMapRequest): GeneratedResponse<Map<String, LocalTime>> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
-    override suspend fun int(request: WireBodiesIntRequest): GeneratedResponse<Int> =
+    override suspend fun int(request: WireBodiesIntRequest): GeneratedResponse<Long> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
-    override suspend fun intList(request: WireBodiesIntListRequest): GeneratedResponse<List<Int>> =
+    override suspend fun intList(request: WireBodiesIntListRequest): GeneratedResponse<List<Long>> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
-    override suspend fun intMap(request: WireBodiesIntMapRequest): GeneratedResponse<Map<String, Int>> =
+    override suspend fun intMap(request: WireBodiesIntMapRequest): GeneratedResponse<Map<String, Long>> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun double(request: WireBodiesDoubleRequest): GeneratedResponse<Double> =

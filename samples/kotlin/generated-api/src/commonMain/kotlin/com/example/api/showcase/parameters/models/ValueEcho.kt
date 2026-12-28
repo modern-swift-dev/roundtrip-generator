@@ -21,6 +21,7 @@ data class ValueEcho(
     val signed: Int? = null,
     val unsigned: UInt? = null,
     val wide: ULong? = null,
+    val whole: Long? = null,
     val flag: Boolean? = null,
     val visibility: SampleVisibility? = null,
     val text: String? = null,

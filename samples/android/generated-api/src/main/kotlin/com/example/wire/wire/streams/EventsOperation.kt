@@ -89,7 +89,7 @@ object EventsOperation {
         ) : Event
 
         data class Number(
-            val data: Int,
+            val data: Long,
         ) : Event
 
         data class Fields(
@@ -103,7 +103,7 @@ object EventsOperation {
                     ApiStreamEventType.Data("bytes_list", ListSerializer(ByteArrayBase64Serializer)) { BytesList(it) },
                     ApiStreamEventType.Data("bytes_map", MapSerializer(serializer<String>(), ByteArrayBase64Serializer)) { BytesMap(it) },
                     ApiStreamEventType.Data("hour", LocalTimeSerializer) { Hour(it) },
-                    ApiStreamEventType.Data("number", serializer<Int>()) { Number(it) },
+                    ApiStreamEventType.Data("number", serializer<Long>()) { Number(it) },
                     ApiStreamEventType.Data("fields", serializer<Presence>()) { Fields(it) },
                 )
         }

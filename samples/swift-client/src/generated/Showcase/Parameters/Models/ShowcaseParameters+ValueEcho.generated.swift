@@ -12,6 +12,7 @@ public extension ShowcaseParametersApi {
         public var signed: Int32?
         public var unsigned: UInt32?
         public var wide: UInt64?
+        public var whole: Int?
         public var flag: Bool?
         public var visibility: ShowcaseApi.SampleVisibility?
         public var text: String?
@@ -26,12 +27,13 @@ public extension ShowcaseParametersApi {
         public var headerTexts: [String]?
         public var cookieNumber: Int32?
         public var cookieNumbers: [Int64]?
-        public init(pathNumbers: [Int64], count: Int32, signed: Int32? = nil, unsigned: UInt32? = nil, wide: UInt64? = nil, flag: Bool? = false, visibility: ShowcaseApi.SampleVisibility? = nil, text: String? = nil, filterName: String? = nil, numbers: [Int64]? = nil, unsignedNumbers: [UInt32]? = nil, texts: [String]? = nil, defaulted: [String]? = nil, headerNumber: Int32? = nil, headerText: String? = nil, headerNumbers: [Int64]? = nil, headerTexts: [String]? = nil, cookieNumber: Int32? = nil, cookieNumbers: [Int64]? = nil) {
+        public init(pathNumbers: [Int64], count: Int32, signed: Int32? = nil, unsigned: UInt32? = nil, wide: UInt64? = nil, whole: Int? = nil, flag: Bool? = false, visibility: ShowcaseApi.SampleVisibility? = nil, text: String? = nil, filterName: String? = nil, numbers: [Int64]? = nil, unsignedNumbers: [UInt32]? = nil, texts: [String]? = nil, defaulted: [String]? = nil, headerNumber: Int32? = nil, headerText: String? = nil, headerNumbers: [Int64]? = nil, headerTexts: [String]? = nil, cookieNumber: Int32? = nil, cookieNumbers: [Int64]? = nil) {
             self.pathNumbers = pathNumbers
             self.count = count
             self.signed = signed
             self.unsigned = unsigned
             self.wide = wide
+            self.whole = whole
             self.flag = flag
             self.visibility = visibility
             self.text = text
@@ -53,6 +55,7 @@ public extension ShowcaseParametersApi {
             case signed
             case unsigned
             case wide
+            case whole
             case flag
             case visibility
             case text

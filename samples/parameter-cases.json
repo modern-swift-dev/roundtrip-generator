@@ -5,6 +5,8 @@
   {"name": "empty optional values are missing, except text", "target": "/showcase/parameters/values/1?count=1&signed=&unsigned=&wide=&flag=&visibility=&text=", "status": 200, "expected": {"signed": null, "unsigned": null, "wide": null, "flag": null, "visibility": null, "text": ""}},
   {"name": "empty header and cookie numbers are missing", "target": "/showcase/parameters/values/1?count=1", "headers": [["X-Number", ""], ["Cookie", "cookie_number="]], "status": 200, "expected": {"header_number": null, "cookie_number": null}},
   {"name": "numbers keep their sign and range", "target": "/showcase/parameters/values/1?count=1&signed=-2147483648&unsigned=4294967295&wide=9007199254740991", "status": 200, "expected": {"signed": -2147483648, "unsigned": 4294967295, "wide": 9007199254740991}},
+  {"name": "an integer without a declared width has 64 bits", "target": "/showcase/parameters/values/1?count=1&whole=5000000000", "status": 200, "expected": {"whole": 5000000000}},
+  {"name": "an integer beyond 64 bits is refused", "target": "/showcase/parameters/values/1?count=1&whole=9223372036854775808", "status": 400},
   {"name": "a signed number out of range is refused", "target": "/showcase/parameters/values/1?count=1&signed=2147483648", "status": 400},
   {"name": "a negative unsigned number is refused", "target": "/showcase/parameters/values/1?count=1&unsigned=-1", "status": 400},
   {"name": "an unsigned number out of range is refused", "target": "/showcase/parameters/values/1?count=1&unsigned=4294967296", "status": 400},

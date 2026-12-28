@@ -9,6 +9,7 @@ import com.example.wire.wire.bodies.WireBodiesApiService
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
 import com.example.wire.wire.bodies.models.CircleSize
+import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
 import com.example.wire.wire.bodies.models.Values
@@ -120,6 +121,23 @@ class JsonBodiesTest {
         assertEchoes("""{"a":"09:00:00"}""", mapOf("a" to LocalTime(9, 0))) { timeMap(it).value }
         assertEchoes("""{"time":"09:00:00"}""", Values(time = LocalTime(9, 0))) { values(it).value }
         assertEquals(LocalTime(9, 0), Json.decodeFromString<Values>("""{"time":"09:00"}""").time)
+    }
+
+    @Test
+    fun integersHave64Bits() {
+        assertEchoes("""5000000000""", 5_000_000_000) { int(it).value }
+        assertEchoes("""-9223372036854775808""", Long.MIN_VALUE) { int(it).value }
+        assertEchoes(
+            """[5000000000,9223372036854775807]""",
+            listOf(5_000_000_000, Long.MAX_VALUE),
+        ) { intList(it).value }
+        assertEchoes("""{"a":5000000000}""", mapOf("a" to 5_000_000_000)) { intMap(it).value }
+        assertEchoes("""5000000000""", Level.High) { level(it).value }
+        assertEchoes("""[1,5000000000]""", listOf(Level.Low, Level.High)) { levelList(it).value }
+        assertEquals(
+            """{"int":5000000000,"level":5000000000}""",
+            Json.encodeToString(Values(int = 5_000_000_000, level = Level.High)),
+        )
     }
 
     private fun binaries() =

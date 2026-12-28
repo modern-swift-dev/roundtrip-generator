@@ -1065,7 +1065,7 @@ import Testing
                 "visibility = visibility?.ifEmpty { null }?.let { this.badRequestOnParse { Visibility.fromValue(it) } }",
             ),
         )
-        #expect(controller.contents.contains("score = this.badRequestOnParse { Score.fromValue(score.toInt()) }"))
+        #expect(controller.contents.contains("score = this.badRequestOnParse { Score.fromValue(score.toLong()) }"))
         #expect(
             controller.contents.contains(
                 "createdAt = createdAt?.ifEmpty { null }?.let { this.badRequestOnParse { Instant.parse(it) } }",
@@ -1856,11 +1856,11 @@ import Testing
 
         #expect(model.contents.contains("@Serializable(with = Score.Serializer::class)"))
         #expect(model.contents.contains("object Serializer : KSerializer<Score>"))
-        #expect(model.contents.contains("enum class Score(\n    val rawValue: Int,\n) : Identifiable<Int>"))
-        #expect(model.contents.contains("override val id: Int\n        get() = rawValue"))
-        #expect(model.contents.contains("PrimitiveSerialDescriptor(\"Score\", PrimitiveKind.INT)"))
-        #expect(model.contents.contains("Score.fromValue(decoder.decodeInt())"))
-        #expect(model.contents.contains("encoder.encodeInt(value.rawValue)"))
+        #expect(model.contents.contains("enum class Score(\n    val rawValue: Long,\n) : Identifiable<Long>"))
+        #expect(model.contents.contains("override val id: Long\n        get() = rawValue"))
+        #expect(model.contents.contains("PrimitiveSerialDescriptor(\"Score\", PrimitiveKind.LONG)"))
+        #expect(model.contents.contains("Score.fromValue(decoder.decodeLong())"))
+        #expect(model.contents.contains("encoder.encodeLong(value.rawValue)"))
     }
 
     @Test func `dynamic object self payload uses flattening serializer`() throws {

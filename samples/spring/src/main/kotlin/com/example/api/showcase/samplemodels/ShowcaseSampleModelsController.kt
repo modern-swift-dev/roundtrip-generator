@@ -65,7 +65,7 @@ class ShowcaseSampleModelsController(
                 matrixId = matrixId,
                 visible = visible?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: true,
                 visibility = visibility?.ifEmpty { null }?.let { this.badRequestOnParse { SampleVisibility.fromValue(it) } } ?: SampleVisibility.fromValue("public"),
-                scores = scores?.parameterItems()?.let { this.badRequestOnParse { it.map { SampleScore.fromValue(it.toInt()) } } } ?: listOf(SampleScore.fromValue(100)),
+                scores = scores?.parameterItems()?.let { this.badRequestOnParse { it.map { SampleScore.fromValue(it.toLong()) } } } ?: listOf(SampleScore.fromValue(100L)),
                 traceId = traceId,
                 sampleSession = sampleSession,
                 apiKey = apiKey,

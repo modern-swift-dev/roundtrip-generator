@@ -135,37 +135,37 @@ struct KotlinAndroidModelEmitter {
                     } else {
                         value.rawValue.description.kotlinEnumCaseName
                     }
-                    return KotlinEnumCase(name: name, arguments: [String(value.rawValue)])
+                    return KotlinEnumCase(name: name, arguments: [value.rawValue.kotlinLongLiteral])
                 }
 
                 return KotlinEnumClass(
                     name: typeName.kotlinTypeName,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
-                    rawValueType: KotlinTypeName("Int"),
+                    rawValueType: KotlinTypeName("Long"),
                     annotations: ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"],
-                    interfaces: ["Identifiable<Int>"],
+                    interfaces: ["Identifiable<Long>"],
                     functions: [
                         """
-                        override val id: Int
+                        override val id: Long
                             get() = rawValue
                         """,
                         """
                         object Serializer : KSerializer<\(typeName.kotlinTypeName)> {
                             override val descriptor: SerialDescriptor =
-                                PrimitiveSerialDescriptor("\(typeName.kotlinTypeName)", PrimitiveKind.INT)
+                                PrimitiveSerialDescriptor("\(typeName.kotlinTypeName)", PrimitiveKind.LONG)
 
                             override fun deserialize(decoder: Decoder): \(typeName.kotlinTypeName) =
-                                \(typeName.kotlinTypeName).fromValue(decoder.decodeInt())
+                                \(typeName.kotlinTypeName).fromValue(decoder.decodeLong())
 
                             override fun serialize(encoder: Encoder, value: \(typeName.kotlinTypeName)) {
-                                encoder.encodeInt(value.rawValue)
+                                encoder.encodeLong(value.rawValue)
                             }
                         }
                         """,
                         """
                         companion object {
-                            fun fromValue(value: Int): \(typeName.kotlinTypeName) =
+                            fun fromValue(value: Long): \(typeName.kotlinTypeName) =
                                 entries.firstOrNull { it.rawValue == value }
                                     ?: throw IllegalArgumentException("Unknown \(typeName.kotlinTypeName) value: $value")
                         }

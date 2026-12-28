@@ -336,7 +336,7 @@ import Testing
         let model = try #require(files.first { $0.relativePath.hasSuffix("/Defaults.kt") }).contents
 
         #expect(model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val title: String = \"Untitled\""))
-        #expect(model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val count: Int = 1"))
+        #expect(model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val count: Long = 1L"))
         #expect(model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val state: "))
         #expect(!model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val name"))
         #expect(!model.contains("@EncodeDefault(EncodeDefault.Mode.ALWAYS)\n    val limit"))
@@ -471,11 +471,11 @@ import Testing
         #expect(model.contents.contains("@Serializable(with = Score.Serializer::class)"))
         #expect(model.contents.contains("object Serializer : KSerializer<Score>"))
         #expect(model.contents.contains("import com.example.api.Identifiable"))
-        #expect(model.contents.contains("enum class Score(\n    val rawValue: Int,\n) : Identifiable<Int>"))
-        #expect(model.contents.contains("override val id: Int\n        get() = rawValue"))
-        #expect(model.contents.contains("PrimitiveSerialDescriptor(\"Score\", PrimitiveKind.INT)"))
-        #expect(model.contents.contains("Score.fromValue(decoder.decodeInt())"))
-        #expect(model.contents.contains("encoder.encodeInt(value.rawValue)"))
+        #expect(model.contents.contains("enum class Score(\n    val rawValue: Long,\n) : Identifiable<Long>"))
+        #expect(model.contents.contains("override val id: Long\n        get() = rawValue"))
+        #expect(model.contents.contains("PrimitiveSerialDescriptor(\"Score\", PrimitiveKind.LONG)"))
+        #expect(model.contents.contains("Score.fromValue(decoder.decodeLong())"))
+        #expect(model.contents.contains("encoder.encodeLong(value.rawValue)"))
     }
 
     @Test func `dynamic object self payload uses flattening serializer`() throws {

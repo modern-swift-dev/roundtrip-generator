@@ -45,10 +45,10 @@ extension ApiModelProperty {
 private extension ApiTypeSchema {
     var kotlinAndroidStrictIntegerSerializerName: String? {
         switch self {
-            case .int,
-                 .int32:
+            case .int32:
                 "StrictIntSerializer"
-            case .int64:
+            case .int,
+                 .int64:
                 "StrictLongSerializer"
             case let .reference(_, _, _, _, dataType):
                 dataType?.kotlinAndroidStrictIntegerSerializerName

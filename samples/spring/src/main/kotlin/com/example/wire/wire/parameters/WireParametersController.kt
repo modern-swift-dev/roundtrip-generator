@@ -211,6 +211,8 @@ class WireParametersController(
         @RequestParam("optional_list", required = false) optionalList: List<String>? = null,
         @RequestParam("defaulted", required = false) defaulted: String? = null,
         @RequestParam("defaulted_list", required = false) defaultedList: List<String>? = null,
+        @RequestParam("defaulted_int", required = false) defaultedInt: String? = null,
+        @RequestParam("defaulted_ints", required = false) defaultedInts: List<String>? = null,
     ): ResponseEntity<ByteArray> {
 
         val serviceRequest =
@@ -219,6 +221,8 @@ class WireParametersController(
                 optionalList = optionalList?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toULong() } } },
                 defaulted = defaulted?.ifEmpty { null }?.let { this.badRequestOnParse { it.toUInt() } } ?: 4000000000u,
                 defaultedList = defaultedList?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toULong() } } } ?: listOf(1uL, 18446744073709551615uL),
+                defaultedInt = defaultedInt?.ifEmpty { null }?.let { this.badRequestOnParse { it.toLong() } } ?: 5000000000L,
+                defaultedInts = defaultedInts?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toLong() } } } ?: listOf(Long.MIN_VALUE, 9223372036854775807L),
             )
         val serviceResponse = service.defaults(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))

@@ -61,7 +61,7 @@ struct KotlinSpringBootEventStreamTests {
         #expect(model.contains("import kotlinx.serialization.EncodeDefault"))
         #expect(model.contains("@OptIn(ExperimentalSerializationApi::class)\n@Serializable"))
         #expect(model.contains("    @EncodeDefault\n    val title: String = \"Untitled\","))
-        #expect(model.contains("    val count: Int? = null,"))
+        #expect(model.contains("    val count: Long? = null,"))
         #expect(!model.contains("@EncodeDefault\n    val count"))
     }
 

@@ -779,6 +779,7 @@ export interface ValueEcho {
     signed?: number | null;
     unsigned?: number | null;
     wide?: bigint | null;
+    whole?: bigint | null;
     flag?: boolean | null;
     visibility?: SampleVisibility | null;
     text?: string | null;
@@ -801,6 +802,7 @@ export const ValueEchoWireSchema = lazySchema(() => z.object({
     "signed": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, -2147483648n, 2147483647n)).nullable().optional(),
     "unsigned": z.union([z.number(), z.bigint()]).transform((value) => parseNarrowInteger(value, 0n, 4294967295n)).nullable().optional(),
     "wide": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, 0n, 18446744073709551615n)).nullable().optional(),
+    "whole": z.union([z.number(), z.bigint()]).transform((value) => parseInteger(value, -9223372036854775808n, 9223372036854775807n)).nullable().optional(),
     "flag": z.boolean().nullable().optional(),
     "visibility": SampleVisibilityWireSchema().nullable().optional(),
     "text": z.string().nullable().optional(),
@@ -830,6 +832,7 @@ export function decodeValidatedValueEcho(value: unknown): ValueEcho {
         signed: (object["signed"] == null ? object["signed"] : object["signed"] as number),
         unsigned: (object["unsigned"] == null ? object["unsigned"] : object["unsigned"] as number),
         wide: (object["wide"] == null ? object["wide"] : object["wide"] as bigint),
+        whole: (object["whole"] == null ? object["whole"] : object["whole"] as bigint),
         flag: (object["flag"] == null ? object["flag"] : object["flag"] as boolean),
         visibility: (object["visibility"] == null ? object["visibility"] : object["visibility"] as SampleVisibility),
         text: (object["text"] == null ? object["text"] : object["text"] as string),
@@ -859,6 +862,7 @@ export function encodeUnvalidatedValueEcho(value: ValueEcho): Record<string, unk
         "signed": (value.signed == null ? value.signed : value.signed),
         "unsigned": (value.unsigned == null ? value.unsigned : value.unsigned),
         "wide": (value.wide == null ? value.wide : value.wide),
+        "whole": (value.whole == null ? value.whole : value.whole),
         "flag": (value.flag == null ? value.flag : value.flag),
         "visibility": (value.visibility == null ? value.visibility : value.visibility),
         "text": (value.text == null ? value.text : value.text),

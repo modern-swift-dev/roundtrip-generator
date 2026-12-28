@@ -1193,6 +1193,7 @@ export interface ValueEcho {
     signed?: number | null;
     unsigned?: number | null;
     wide?: number | null;
+    whole?: number | null;
     flag?: boolean | null;
     visibility?: SampleVisibility | null;
     text?: string | null;
@@ -1218,6 +1219,7 @@ export function decodeValueEcho(value: unknown): ValueEcho {
         signed: object["signed"] == null ? null : Number(object["signed"]),
         unsigned: object["unsigned"] == null ? null : Number(object["unsigned"]),
         wide: object["wide"] == null ? null : Number(object["wide"]),
+        whole: object["whole"] == null ? null : Number(object["whole"]),
         flag: object["flag"] == null ? null : Boolean(object["flag"]),
         visibility: object["visibility"] == null ? null : decodeSampleVisibility(object["visibility"]),
         text: object["text"] == null ? null : String(object["text"]),
@@ -1247,6 +1249,9 @@ export function encodeValueEcho(value: ValueEcho): unknown {
     }
     if (value.wide !== undefined) {
         output["wide"] = value.wide === null ? null : runtime.encodeJsonValue(value.wide);
+    }
+    if (value.whole !== undefined) {
+        output["whole"] = value.whole === null ? null : runtime.encodeJsonValue(value.whole);
     }
     if (value.flag !== undefined) {
         output["flag"] = value.flag === null ? null : runtime.encodeJsonValue(value.flag);

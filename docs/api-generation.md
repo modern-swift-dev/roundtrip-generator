@@ -154,6 +154,12 @@ swift run --package-path api-generator ApiGenerator
 
 `ApiTypeSchema` describes generated or referenced payload types. Common shapes include objects, arrays, enums, dictionaries, binary/file payloads, dynamic objects, references, and generic references.
 
+### Integers
+
+An `.int` has 64 bits in every target: `Int` in Swift, `Long` in Kotlin, and `format: int64` in the OpenAPI document. So do the values of integer enums. Use `.int32` for an integer that must fit in 32 bits.
+
+The TypeScript client holds every integer as a `number`, which is exact between -9007199254740991 and 9007199254740991. It refuses a parameter default outside that range, because it would send another value.
+
 ### Dates and UUIDs on the wire
 
 Every target writes and reads the same forms in JSON, whether in bodies, stream events or channel messages:
@@ -1536,6 +1542,14 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 ### Default statuses of typed responses
 
 `.post`, `.postMultipart` and `.delete` no longer accept 204 and 205 by default when the operation has a typed response, because those statuses have no body. The Kotlin and TypeScript generators used to refuse such an operation; the servers and OpenAPI documents no longer declare these statuses for it, and the Swift client reports them as unexpected. If a server does send one, list it in `acceptableStatuses`.
+
+### An `.int` is a `Long` in Kotlin
+
+The Kotlin Multiplatform, Android and Spring Boot targets used to generate `Int` for `.int`, which has 64 bits in every other target: the clients could not send or receive `5000000000`, and Spring Boot answered it with `400`. They now generate `Long`, in models, parameters, arrays, maps, events, messages, and as the `rawValue`, `id` and `fromValue` argument of integer enums. The JSON does not change.
+
+This changes the types in your Kotlin code. After regenerating, write `5L` or `count.toLong()` where the compiler expects a `Long`, and use `toInt()` where your code needs an `Int` and the value fits. To keep `Int`, declare the value as `.int32` in the contract; the servers then refuse larger values. Integer enums always use `Long`.
+
+In Kotlin, defaults now also compile for `.int` values and integer enum values of more than 32 bits, and for the smallest `.int64`. The TypeScript client generator now refuses an integer parameter default that a `number` cannot hold exactly, naming the parameter. It used to round it, and send for example `9223372036854776000`, which no 64-bit parser accepts.
 
 ### Every server reads parameters by the same rules
 

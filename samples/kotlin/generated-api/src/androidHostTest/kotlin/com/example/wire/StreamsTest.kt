@@ -43,7 +43,7 @@ class StreamsTest {
                     Event.BytesList(listOf(byteArrayOf(1, 2, 3), byteArrayOf())),
                     Event.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
                     Event.Hour(LocalTime(9, 0)),
-                    Event.Number(-5),
+                    Event.Number(5_000_000_000),
                 ),
                 service.events(EventsOperation.Request()).toList(),
             )
@@ -58,7 +58,7 @@ class StreamsTest {
                 ClientMessage.BytesList(listOf(byteArrayOf(1, 2, 3), byteArrayOf())),
                 ClientMessage.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
                 ClientMessage.Hour(LocalTime(9, 0)),
-                ClientMessage.Number(-5),
+                ClientMessage.Number(5_000_000_000),
                 ClientMessage.Fields(Presence(name = "a")),
             )) {
                 channel.send(message)
@@ -70,7 +70,7 @@ class StreamsTest {
                     ServerMessage.BytesList(listOf(byteArrayOf(1, 2, 3), byteArrayOf())),
                     ServerMessage.BytesMap(mapOf("a" to byteArrayOf(1, 2, 3))),
                     ServerMessage.Hour(LocalTime(9, 0)),
-                    ServerMessage.Number(-5),
+                    ServerMessage.Number(5_000_000_000),
                     ServerMessage.Fields(Presence(name = "a")),
                 ),
                 channel.incoming.take(6).toList(),
@@ -81,7 +81,7 @@ class StreamsTest {
                     """{"type":"bytes_list","data":["AQID",""]}""",
                     """{"type":"bytes_map","data":{"a":"AQID"}}""",
                     """{"type":"hour","data":"09:00:00"}""",
-                    """{"type":"number","data":-5}""",
+                    """{"type":"number","data":5000000000}""",
                     """{"type":"fields","data":{"name":"a","note":null}}""",
                 ),
                 received,
@@ -113,7 +113,7 @@ class StreamsTest {
                                 data: "09:00:00"
 
                                 event: number
-                                data: -5
+                                data: 5000000000
 
 
                                 """.trimIndent(),

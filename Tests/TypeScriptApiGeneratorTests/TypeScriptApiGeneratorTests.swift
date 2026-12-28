@@ -472,6 +472,27 @@ import Testing
         }
     }
 
+    @Test(arguments: [
+        (ApiParameter.DataType.int64(.max), "9223372036854775807"),
+        (.int(-9_007_199_254_740_992), "-9007199254740992"),
+        (.uint64Array([1, .max]), "18446744073709551615"),
+        (.intEnumValue(type: .intEnum(typeName: "Level", values: [(name: "max", rawValue: .max)]), defaultValue: .max), "9223372036854775807")
+    ]) func `a default that a number would round is refused`(dataType: ApiParameter.DataType, value: String) {
+        #expect(throws: TypeScriptGeneratorError.inexactDefault(operationName: "List", parameterName: "page_size", value: value)) {
+            try TypeScriptApiPackageGenerator(package: testPackage(operations: [list(defaultingTo: dataType)])).generatedFiles()
+        }
+    }
+
+    @Test func `the largest exact defaults are kept`() throws {
+        let operation = list(defaultingTo: .int64Array([-9_007_199_254_740_991, 9_007_199_254_740_991]))
+        let files = try TypeScriptApiPackageGenerator(package: testPackage(operations: [operation])).generatedFiles()
+        #expect(files.contains { $0.contents.contains("[-9007199254740991, 9007199254740991]") })
+    }
+
+    private func list(defaultingTo dataType: ApiParameter.DataType) -> ApiOperation {
+        .get(name: "list", path: .relative("/items"), parameters: [.query("page_size", dataType).optional], response: .string())
+    }
+
     private func testPackage(
         response: ApiTypeSchema? = nil,
         operations: [ApiOperation]? = nil,

@@ -97,7 +97,7 @@ object EventsOperation {
         ) : Event
 
         data class Number(
-            val data: Int,
+            val data: Long,
         ) : Event
 
         data class Fields(
@@ -115,7 +115,7 @@ object EventsOperation {
             "bytes_list" -> Event.BytesList(decoder.decode(event.data, ApiResponseType<List<ByteArray>>(typeName = "List<ByteArray>", mimeType = "application/json", serializer = ListSerializer(ByteArrayBase64Serializer))))
             "bytes_map" -> Event.BytesMap(decoder.decode(event.data, ApiResponseType<Map<String, ByteArray>>(typeName = "Map<String, ByteArray>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ByteArrayBase64Serializer))))
             "hour" -> Event.Hour(decoder.decode(event.data, ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = LocalTimeSerializer)))
-            "number" -> Event.Number(decoder.decode(event.data, ApiResponseType<Int>(typeName = "Int", mimeType = "application/json", serializer = serializer())))
+            "number" -> Event.Number(decoder.decode(event.data, ApiResponseType<Long>(typeName = "Long", mimeType = "application/json", serializer = serializer())))
             "fields" -> Event.Fields(decoder.decode(event.data, ApiResponseType<Presence>(typeName = "Presence", mimeType = "application/json", serializer = serializer())))
             else -> null
         }

@@ -49,6 +49,7 @@ private struct EchoingService: ShowcaseParametersService {
             signed: request.signed,
             unsigned: request.unsigned,
             wide: request.wide,
+            whole: request.whole,
             flag: request.flag,
             visibility: request.visibility,
             text: request.text,

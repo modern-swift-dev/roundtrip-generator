@@ -9,6 +9,7 @@ data class ShowcaseParametersEchoValuesRequest(
     val signed: Int?,
     val unsigned: UInt?,
     val wide: ULong?,
+    val whole: Long?,
     val flag: Boolean?,
     val visibility: SampleVisibility?,
     val text: String?,

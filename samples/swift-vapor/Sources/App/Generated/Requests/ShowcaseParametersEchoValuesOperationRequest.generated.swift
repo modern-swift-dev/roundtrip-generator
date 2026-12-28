@@ -8,6 +8,7 @@ public struct ShowcaseParametersEchoValuesOperationRequest: Sendable {
     public var signed: Int32?
     public var unsigned: UInt32?
     public var wide: UInt64?
+    public var whole: Int?
     public var flag: Bool?
     public var visibility: ShowcaseSampleVisibility?
     public var text: String?
@@ -22,12 +23,13 @@ public struct ShowcaseParametersEchoValuesOperationRequest: Sendable {
     public var headerTexts: [String]?
     public var cookieNumber: Int32?
     public var cookieNumbers: [Int64]?
-    public init(pathNumbers: [Int64], count: Int32, signed: Int32?, unsigned: UInt32?, wide: UInt64?, flag: Bool?, visibility: ShowcaseSampleVisibility?, text: String?, filterName: String?, numbers: [Int64]?, unsignedNumbers: [UInt32]?, texts: [String]?, defaulted: [String], headerNumber: Int32?, headerText: String?, headerNumbers: [Int64]?, headerTexts: [String]?, cookieNumber: Int32?, cookieNumbers: [Int64]?) {
+    public init(pathNumbers: [Int64], count: Int32, signed: Int32?, unsigned: UInt32?, wide: UInt64?, whole: Int?, flag: Bool?, visibility: ShowcaseSampleVisibility?, text: String?, filterName: String?, numbers: [Int64]?, unsignedNumbers: [UInt32]?, texts: [String]?, defaulted: [String], headerNumber: Int32?, headerText: String?, headerNumbers: [Int64]?, headerTexts: [String]?, cookieNumber: Int32?, cookieNumbers: [Int64]?) {
         self.pathNumbers = pathNumbers
         self.count = count
         self.signed = signed
         self.unsigned = unsigned
         self.wide = wide
+        self.whole = whole
         self.flag = flag
         self.visibility = visibility
         self.text = text

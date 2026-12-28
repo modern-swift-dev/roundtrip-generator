@@ -849,6 +849,7 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         signed: Int?,
         unsigned: UInt?,
         wide: ULong?,
+        whole: Long?,
         flag: Boolean?,
         visibility: com.example.api.showcase.shared.SampleVisibility?,
         text: String?,
@@ -864,7 +865,7 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         cookieNumber: Int?,
         cookieNumbers: List<Long>?,
     ): ApiOperationResult<com.example.api.showcase.parameters.models.ValueEcho> {
-            val request = com.example.api.showcase.parameters.EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
+            val request = com.example.api.showcase.parameters.EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, whole = whole, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
         echoValuesCalls += request
         return echoValuesHandler(request)
     }

@@ -31,7 +31,7 @@ struct KotlinAndroidApiMajorTests {
         #expect(operations.contents.contains("import com.example.api.RestClient"))
         #expect(!operations.contents.contains("import com.example.apiv1.RestClient"))
         #expect(modules.contents.contains("import com.example.api.ApiError"))
-        #expect(item.contents.contains("import com.example.api.StrictIntSerializer"))
+        #expect(item.contents.contains("import com.example.api.StrictLongSerializer"))
     }
 
     @Test func `a client cannot generate a runtime it takes from another package`() {

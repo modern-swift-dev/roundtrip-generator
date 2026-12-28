@@ -8,7 +8,7 @@ data class ShowcaseSampleModelsGetMatrixRequest(
     val matrixId: String,
     val visible: Boolean = true,
     val visibility: SampleVisibility = SampleVisibility.fromValue("public"),
-    val scores: List<SampleScore> = listOf(SampleScore.fromValue(100)),
+    val scores: List<SampleScore> = listOf(SampleScore.fromValue(100L)),
     val traceId: String?,
     val sampleSession: String?,
     val apiKey: String?,

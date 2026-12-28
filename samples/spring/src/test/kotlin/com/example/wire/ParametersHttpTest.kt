@@ -138,9 +138,9 @@ class ParametersHttpTest {
     }
 
     @Test
-    fun missingUnsignedParametersUseTheirDefault() {
-        assertEquals("null null 4000000000 [1, 18446744073709551615]", get("defaults"))
-        assertEquals("5 [6] 7 [8]", get("defaults?optional=5&optional_list=6&defaulted=7&defaulted_list=8"))
+    fun missingIntegersUseTheirDefault() {
+        assertEquals("null null 4000000000 [1, 18446744073709551615] 5000000000 [${Long.MIN_VALUE}, ${Long.MAX_VALUE}]", get("defaults"))
+        assertEquals("5 [6] 7 [8] 9 [10]", get("defaults?optional=5&optional_list=6&defaulted=7&defaulted_list=8&defaulted_int=9&defaulted_ints=10"))
         assertEquals("400", get("uint/1", mapOf("X-In-Header" to "1", "Cookie" to "in_cookie=1")))
     }
 

@@ -13,5 +13,5 @@ import kotlin.native.ObjCName
 @Serializable
 @JsonIgnoreUnknownKeys
 data class ApiMeta(
-    val majors: List<Int>,
+    val majors: List<Long>,
 )

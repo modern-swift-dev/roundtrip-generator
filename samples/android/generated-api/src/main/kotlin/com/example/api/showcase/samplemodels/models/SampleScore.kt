@@ -13,30 +13,30 @@ import kotlinx.serialization.encoding.Encoder
 // Generated code. Modify at your own risk.
 @Serializable(with = SampleScore.Serializer::class)
 enum class SampleScore(
-    val rawValue: Int,
-) : Identifiable<Int> {
-    Low(10),
+    val rawValue: Long,
+) : Identifiable<Long> {
+    Low(10L),
 
-    Medium(50),
+    Medium(50L),
 
-    High(100),
+    High(100L),
     ;
 
-    override val id: Int
+    override val id: Long
         get() = rawValue
     object Serializer : KSerializer<SampleScore> {
         override val descriptor: SerialDescriptor =
-            PrimitiveSerialDescriptor("SampleScore", PrimitiveKind.INT)
+            PrimitiveSerialDescriptor("SampleScore", PrimitiveKind.LONG)
 
         override fun deserialize(decoder: Decoder): SampleScore =
-            SampleScore.fromValue(decoder.decodeInt())
+            SampleScore.fromValue(decoder.decodeLong())
 
         override fun serialize(encoder: Encoder, value: SampleScore) {
-            encoder.encodeInt(value.rawValue)
+            encoder.encodeLong(value.rawValue)
         }
     }
     companion object {
-        fun fromValue(value: Int): SampleScore =
+        fun fromValue(value: Long): SampleScore =
             entries.firstOrNull { it.rawValue == value }
                 ?: throw IllegalArgumentException("Unknown SampleScore value: $value")
     }

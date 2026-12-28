@@ -26,7 +26,7 @@ data class Values(
     val instant: Instant? = null,
     val day: LocalDate? = null,
     val time: ApiLocalTime? = null,
-    val int: Int? = null,
+    val int: Long? = null,
     val double: Double? = null,
     val uint: UInt? = null,
     val uint64: ULong? = null,

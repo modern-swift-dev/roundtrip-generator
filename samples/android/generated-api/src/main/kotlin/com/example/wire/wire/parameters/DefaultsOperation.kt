@@ -12,6 +12,8 @@ object DefaultsOperation {
         val optionalList: List<ULong>? = null,
         val defaulted: UInt = 4000000000u,
         val defaultedList: List<ULong> = listOf(1uL, 18446744073709551615uL),
+        val defaultedInt: Long = 5000000000L,
+        val defaultedInts: List<Long> = listOf(Long.MIN_VALUE, 9223372036854775807L),
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
             ApiRequest(
@@ -33,6 +35,8 @@ object DefaultsOperation {
             optionalList?.let { values["optional_list"] = it.toApiFormValue() }
             values["defaulted"] = defaulted.toApiFormValue()
             values["defaulted_list"] = defaultedList.toApiFormValue()
+            values["defaulted_int"] = defaultedInt.toApiFormValue()
+            values["defaulted_ints"] = defaultedInts.toApiFormValue()
             return values
         }
 

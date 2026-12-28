@@ -2,5 +2,5 @@
 package com.example.wire.wire.bodies
 
 data class WireBodiesIntListRequest(
-    val body: List<Int>,
+    val body: List<Long>,
 )

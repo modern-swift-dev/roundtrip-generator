@@ -14,10 +14,6 @@ package extension ApiParameter.DataType {
                 "String"
             case .stringArray:
                 "List<String>"
-            case .int:
-                "Int"
-            case .intArray:
-                "List<Int>"
             case .int16:
                 "Short"
             case .int16Array:
@@ -26,9 +22,11 @@ package extension ApiParameter.DataType {
                 "Int"
             case .int32Array:
                 "List<Int>"
-            case .int64:
+            case .int,
+                 .int64:
                 "Long"
-            case .int64Array:
+            case .intArray,
+                 .int64Array:
                 "List<Long>"
             case .uint:
                 "UInt"
@@ -78,9 +76,9 @@ package extension ApiParameter.DataType {
             case let .stringEnumArray(type, values):
                 values.map { kotlinListLiteral($0.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0.kotlinStringLiteral))" }) }
             case let .intEnumValue(type, value):
-                value.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0))" }
+                value.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0.kotlinLongLiteral))" }
             case let .intEnumArray(type, values):
-                values.map { kotlinListLiteral($0.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0))" }) }
+                values.map { kotlinListLiteral($0.map { "\(type.kotlinTypeDeclaration(mappings: mappings)).fromValue(\($0.kotlinLongLiteral))" }) }
             case .dateTime,
                  .date,
                  .time:
@@ -108,9 +106,9 @@ package extension ApiParameter.DataType {
     private var kotlinOperationIntegerDefaultValue: String? {
         switch self {
             case let .int(value):
-                value.map(String.init)
+                value.map(\.kotlinLongLiteral)
             case let .intArray(value):
-                value.map { kotlinListLiteral($0.map(String.init)) }
+                value.map { kotlinListLiteral($0.map(\.kotlinLongLiteral)) }
             case let .int16(value):
                 value.map { "\($0)" }
             case let .int16Array(value):
@@ -120,9 +118,9 @@ package extension ApiParameter.DataType {
             case let .int32Array(value):
                 value.map { kotlinListLiteral($0.map { "\($0)" }) }
             case let .int64(value):
-                value.map { "\($0)L" }
+                value.map(\.kotlinLongLiteral)
             case let .int64Array(value):
-                value.map { kotlinListLiteral($0.map { "\($0)L" }) }
+                value.map { kotlinListLiteral($0.map(\.kotlinLongLiteral)) }
             case let .uint(value):
                 value.map { "\($0)u" }
             case let .uintArray(value):
@@ -183,6 +181,13 @@ package extension ApiParameter.DataType {
             default:
                 "\(expression).toApiPathSegment()"
         }
+    }
+}
+
+package extension BinaryInteger {
+    /// The value as a Kotlin `Long`. Kotlin has no literal for the smallest one.
+    var kotlinLongLiteral: String {
+        self == Int64.min ? "Long.MIN_VALUE" : "\(self)L"
     }
 }
 

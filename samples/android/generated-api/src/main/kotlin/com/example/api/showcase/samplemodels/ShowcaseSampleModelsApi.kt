@@ -30,7 +30,7 @@ interface ShowcaseSampleModelsApi {
         matrixId: String,
         visible: Boolean = true,
         visibility: SampleVisibility = SampleVisibility.fromValue("public"),
-        scores: List<SampleScore>? = listOf(SampleScore.fromValue(100)),
+        scores: List<SampleScore>? = listOf(SampleScore.fromValue(100L)),
         traceId: String? = null,
         sampleSession: String? = null,
         apiKey: String? = null,

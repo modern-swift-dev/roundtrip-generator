@@ -39,6 +39,7 @@ interface ShowcaseParametersApi {
         signed: Int? = null,
         unsigned: UInt? = null,
         wide: ULong? = null,
+        whole: Long? = null,
         flag: Boolean? = null,
         visibility: SampleVisibility? = null,
         text: String? = null,
@@ -92,6 +93,7 @@ class ShowcaseParametersApiService(
         signed: Int?,
         unsigned: UInt?,
         wide: ULong?,
+        whole: Long?,
         flag: Boolean?,
         visibility: SampleVisibility?,
         text: String?,
@@ -107,7 +109,7 @@ class ShowcaseParametersApiService(
         cookieNumber: Int?,
         cookieNumbers: List<Long>?,
     ): ApiOperationResult<ValueEcho> {
-        val request = EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
+        val request = EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, whole = whole, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
         return client.execute(
             request = request,
             responseType = ApiResponseType<ValueEcho>(typeName = "ValueEcho", mimeType = "application/json", serializer = serializer()),

@@ -29,7 +29,7 @@ data class PrimitiveMatrix(
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val title: String = "Untitled",
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-    val count: Int = 1,
+    val count: Long = 1L,
     @SerialName("large_count")
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val largeCount: Long = 1L,
@@ -72,7 +72,7 @@ data class PrimitiveMatrix(
     val payload: Base64ByteArray,
     val metadata: Map<String, String?>,
     val aliases: List<String>,
-    val steps: List<Int>,
+    val steps: List<Long>,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val visibility: SampleVisibility = SampleVisibility.Public,
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)

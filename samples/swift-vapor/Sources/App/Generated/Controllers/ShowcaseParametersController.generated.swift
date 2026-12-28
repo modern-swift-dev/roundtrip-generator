@@ -47,6 +47,7 @@ public struct ShowcaseParametersController: Sendable {
             let signed = try GeneratedRequestValueParser.optional(requestQuery.value("signed"), name: "signed", as: Int32.self)
             let unsigned = try GeneratedRequestValueParser.optional(requestQuery.value("unsigned"), name: "unsigned", as: UInt32.self)
             let wide = try GeneratedRequestValueParser.optional(requestQuery.value("wide"), name: "wide", as: UInt64.self)
+            let whole = try GeneratedRequestValueParser.optional(requestQuery.value("whole"), name: "whole", as: Int.self)
             let flag = try GeneratedRequestValueParser.optional(requestQuery.value("flag"), name: "flag", as: Bool.self)
             let visibility = try GeneratedRequestValueParser.optionalStringRawEnum(requestQuery.value("visibility"), name: "visibility", as: ShowcaseSampleVisibility.self)
             let text = try GeneratedRequestValueParser.optionalString(requestQuery.value("text"))
@@ -67,6 +68,7 @@ public struct ShowcaseParametersController: Sendable {
                 signed: signed,
                 unsigned: unsigned,
                 wide: wide,
+                whole: whole,
                 flag: flag,
                 visibility: visibility,
                 text: text,

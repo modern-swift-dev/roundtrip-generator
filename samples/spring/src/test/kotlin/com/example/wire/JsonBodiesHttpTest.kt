@@ -208,10 +208,11 @@ class JsonBodiesHttpTest {
                 arrayOf("time", "\"03:04:05\""),
                 arrayOf("time", "\"09:00:00\""),
                 arrayOf("int", "-5"),
+                arrayOf("int", "5000000000"),
                 arrayOf("double", "1.5"),
                 arrayOf("uint", "4294967295"),
                 arrayOf("uint64", "18446744073709551615"),
-                arrayOf("level", "2"),
+                arrayOf("level", "5000000000"),
             )
 
         @JvmStatic
@@ -228,6 +229,7 @@ class JsonBodiesHttpTest {
                 arrayOf("time", "\"99:00\""),
                 arrayOf("int", "\"x\""),
                 arrayOf("int", "1.5"),
+                arrayOf("int", "9223372036854775808"),
                 arrayOf("double", "{}"),
                 arrayOf("uint", "-1"),
                 arrayOf("uint", "4294967296"),

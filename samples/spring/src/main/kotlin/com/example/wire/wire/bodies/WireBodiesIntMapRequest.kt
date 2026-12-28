@@ -2,5 +2,5 @@
 package com.example.wire.wire.bodies
 
 data class WireBodiesIntMapRequest(
-    val body: Map<String, Int>,
+    val body: Map<String, Long>,
 )

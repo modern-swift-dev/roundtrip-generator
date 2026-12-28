@@ -2,6 +2,7 @@
 package com.example.api.showcase.parameters.models
 
 import com.example.api.StrictIntSerializer
+import com.example.api.StrictLongSerializer
 import com.example.api.showcase.shared.SampleVisibility
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -17,6 +18,8 @@ data class ValueEcho(
     val signed: Int? = null,
     val unsigned: UInt? = null,
     val wide: ULong? = null,
+    @Serializable(with = StrictLongSerializer::class)
+    val whole: Long? = null,
     val flag: Boolean? = null,
     val visibility: SampleVisibility? = null,
     val text: String? = null,

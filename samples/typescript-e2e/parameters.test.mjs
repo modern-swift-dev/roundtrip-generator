@@ -30,6 +30,7 @@ test("the backend receives values unchanged", async () => {
     const parameters = {
         text: "a+b, c&d=%25é",
         filterName: "bob",
+        whole: 5_000_000_000,
         texts: ["a b", "é"],
         defaulted: ["c"],
         headerText: "a, \"b\"",

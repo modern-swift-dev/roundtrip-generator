@@ -16,6 +16,7 @@ object EchoValuesOperation {
         val signed: Int? = null,
         val unsigned: UInt? = null,
         val wide: ULong? = null,
+        val whole: Long? = null,
         val flag: Boolean? = null,
         val visibility: SampleVisibility? = null,
         val text: String? = null,
@@ -56,6 +57,7 @@ object EchoValuesOperation {
             signed?.let { values["signed"] = it.toApiFormValue() }
             unsigned?.let { values["unsigned"] = it.toApiFormValue() }
             wide?.let { values["wide"] = it.toApiFormValue() }
+            whole?.let { values["whole"] = it.toApiFormValue() }
             flag?.let { values["flag"] = it.toApiFormValue() }
             visibility?.let { values["visibility"] = it.rawValue.toApiFormValue() }
             text?.let { values["text"] = it.toApiFormValue() }
