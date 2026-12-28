@@ -264,9 +264,10 @@ private extension String {
     }
 }
 
-/// The types that Kotlin imports by default and generated code uses, by name.
+/// The types that Kotlin imports by default and generated code uses, by name. `java.lang` only on the JVM.
 private let defaultImports: [String: String] = {
     let names = [
+        "java.lang": "Class",
         "kotlin": """
         Any Array ArithmeticException AutoCloseable Boolean Byte ByteArray Char CharArray CharSequence ClassCastException Comparable Deprecated
         Double Enum Error Exception Float Function IllegalArgumentException IllegalStateException IndexOutOfBoundsException Int IntArray Lazy
