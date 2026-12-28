@@ -1389,6 +1389,99 @@ paths:
       responses:
         "101":
           description: "Switching Protocols"
+  "/showcase/routes/users/{id}":
+    delete:
+      operationId: "ShowcaseRoutesDeleteUser"
+      summary: "DeleteUser"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+    get:
+      operationId: "ShowcaseRoutesGetUser"
+      summary: "GetUser"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/routes/users/{owner}/posts/{id}":
+    get:
+      operationId: "ShowcaseRoutesGetPost"
+      summary: "GetPost"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "owner"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/routes/users/{user_id}/posts":
+    get:
+      operationId: "ShowcaseRoutesListPosts"
+      summary: "ListPosts"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "user_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
   "/showcase/uploads":
     delete:
       operationId: "ShowcaseTransportDeleteWithBody"
@@ -2883,6 +2976,18 @@ components:
       required:
         - "days"
         - "times"
+    RouteEcho:
+      type: "object"
+      properties:
+        operation:
+          type: "string"
+        values:
+          type: "array"
+          items:
+            type: "string"
+      required:
+        - "operation"
+        - "values"
     ApiMeta:
       type: "object"
       properties:

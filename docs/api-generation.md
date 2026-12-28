@@ -378,6 +378,8 @@ Useful path forms:
 
 Path parameters are percent-encoded. Generated clients refuse an empty value, `.` and `..` with their own error (`ApiError.invalidURL` in Swift, `ApiError.InvalidUrl` in Kotlin and `ApiError.invalidUrl()` in TypeScript) before sending anything, because a URL resolves these values, encoded or not, to another endpoint.
 
+Two operations cannot have the same method and relative path. The names of placeholders make no difference, so `GET /items/{id}` and `GET /items/{name}` are the same route, and every generator refuses them. Operations that differ in method, or in the rest of the path, can name the same placeholder differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`. A message channel can share its path with an ordinary `GET` in Express and Spring Boot; the Vapor and OpenAPI generators refuse that.
+
 Use `extraImports` on an operation when only that generated operation needs an import.
 
 ### Idempotency keys
@@ -1262,6 +1264,8 @@ For an existing Vapor project, start with `SwiftVaporGeneratorOptions.existingPr
 - Keep hand-written service implementations separate from generated service protocols and controllers.
 - Register generated routes from the generated route configuration file in your app setup.
 
+Vapor needs one name for a path parameter that several routes of the same method share. When operations name it differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`, their routes use the name of the operation declared first. Only code that calls `req.parameters.get(_:)` itself sees this name; the request types keep the names of the contract.
+
 ### Vapor security
 
 Routes of `.secured` operations call `requireAuthorization` on your `GeneratedSecurityMiddleware` before the service, and routes of `.optional` operations call `authorizeOptional`. Throw `Abort(.unauthorized)` to reject a request. As soon as the package has such an operation, the generated `routes` functions require a `security` argument and the scaffolded `configure` throws `MissingSecurityMiddlewareError` at startup without one:
@@ -1523,6 +1527,8 @@ Generated documents declare `openapi: 3.2.0`. An event-stream operation document
 
 Every declared type is one component named after it, whichever module declares it. Two different types with the same name fail validation with `duplicateSchemaName`; rename one of them. Declaring the same schema twice is fine.
 
+OpenAPI does not allow two paths that only name their placeholders differently. Operations such as `GET /users/{id}` and `DELETE /users/{user_id}` are therefore documented under one path, with the placeholder names of the operation declared first.
+
 ### Internal operations and modules
 
 Append `.internal()` to an operation, or to an `ApiModule` to mark every operation in it, to keep it out of the OpenAPI document. Use it for operations your own apps call with no compatibility guarantee, or for test-only probes. Every server and client target still generates internal operations. The OpenAPI document leaves them out of `paths`, and leaves out of `components` the schemas only internal operations use and every schema an internal module declares. A schema that a public operation also uses stays. `.internal()` and `.backendOnly()` are independent: an operation marked with both is served, left out of clients, and left out of the document.
@@ -1586,6 +1592,12 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Operations with the same route are refused
+
+Every generator now refuses two operations with the same method and path, whatever the names of their placeholders. Such a contract used to generate a server that answered `500` or never reached the second operation, or that did not start. Remove one of the two operations, or give it another path.
+
+Operations that name the same placeholder differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`, no longer stop a Vapor server from starting. OpenAPI documents now have one path for `GET /users/{id}` and `DELETE /users/{user_id}`, so a path parameter can have another name than before in the document.
 
 ### Dynamic objects keep unknown variants and refuse invalid known ones
 
@@ -1733,7 +1745,7 @@ Parts declared with `withRepeatedMultipartParts` were only documented as arrays:
 
 ### Every generator validates the contract the same way
 
-Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters or operations, path placeholders without a parameter, invalid statuses, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
+Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters, operations or routes, path placeholders without a parameter, invalid statuses, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
 
 ### TypeScript clients accept client-only statuses and send the headers and URLs you give
 

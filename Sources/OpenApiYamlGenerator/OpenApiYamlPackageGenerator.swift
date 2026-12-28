@@ -6,7 +6,7 @@ import GeneratorModels
 
 /// Why ``OpenApiYamlPackageGenerator`` can't describe a package.
 public enum OpenApiYamlPackageGeneratorError: Error, Equatable {
-    /// Two operations have the same HTTP method and path. The value names both, such as `GET /users`.
+    /// A message channel and another operation have the same HTTP method and path. The value names both, such as `GET /users`.
     case duplicateMethodAndPath(String)
     /// Two different types would be the same component of `components/schemas`.
     case duplicateSchemaName(String)
@@ -210,27 +210,28 @@ public struct OpenApiYamlPackageGenerator {
             yaml.map(OpenApiYamlWriter.quotedKey(path)) {
                 for item in operations.sorted(by: { $0.operation.name < $1.operation.name }) {
                     yaml.map(item.operation.method.rawValue) {
-                        renderOperation(item.operation, operationId: item.operationId, tag: item.tag, &yaml, context: context)
+                        renderOperation(item, &yaml, context: context)
                     }
                 }
             }
         }
     }
 
-    private func renderOperation(_ operation: ApiOperation, operationId: String, tag: String, _ yaml: inout OpenApiYamlWriter, context: OpenApiYamlRenderContext) {
-        yaml.scalar("operationId", operationId)
+    private func renderOperation(_ item: OpenApiYamlOperation, _ yaml: inout OpenApiYamlWriter, context: OpenApiYamlRenderContext) {
+        let operation = item.operation
+        yaml.scalar("operationId", item.operationId)
         yaml.scalar("summary", operation.name.capitalCased)
-        yaml.list("tags", scalars: [tag])
+        yaml.list("tags", scalars: [item.tag])
         if operation.path.isRuntime {
             yaml.scalar("x-runtime-url", true)
         }
         if operation.response.messageChannel != nil {
             yaml.map("x-websocket") {
                 yaml.map("clientMessages") {
-                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: operationId, direction: .client))")
+                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: item.operationId, direction: .client))")
                 }
                 yaml.map("serverMessages") {
-                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: operationId, direction: .server))")
+                    yaml.scalar("$ref", "#/components/schemas/\(context.channelSchemaName(operationId: item.operationId, direction: .server))")
                 }
             }
         }
@@ -271,7 +272,7 @@ public struct OpenApiYamlPackageGenerator {
                 }
                 for parameter in parameters {
                     yaml.mapItem {
-                        renderParameter(parameter, &yaml, context: context)
+                        renderParameter(parameter, name: item.documentedName(of: parameter), &yaml, context: context)
                     }
                 }
                 if isResumable {
@@ -329,8 +330,8 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
-    private func renderParameter(_ parameter: ApiParameter, _ yaml: inout OpenApiYamlWriter, context: OpenApiYamlRenderContext) {
-        yaml.scalar("name", parameter.rawName)
+    private func renderParameter(_ parameter: ApiParameter, name: String, _ yaml: inout OpenApiYamlWriter, context: OpenApiYamlRenderContext) {
+        yaml.scalar("name", name)
         yaml.scalar("in", parameter.location.rawValue)
         yaml.scalar("required", parameter.location == .path ? true : parameter.isRequired)
         // Generated clients and servers carry an array as one comma-separated value, which
@@ -883,20 +884,27 @@ public struct OpenApiYamlPackageGenerator {
         }
     }
 
+    /// The operations of each path item. OpenAPI forbids two paths that only name their placeholders differently, so the
+    /// first operation's path stands for all of them.
     private func groupedOperations() -> [String: [OpenApiYamlOperation]] {
         var result: [String: [OpenApiYamlOperation]] = [:]
+        var documentedPaths: [String: String] = [:]
         for module in package.modules {
             for definition in module.definitions {
                 for operation in definition.operations {
                     guard case .relative = operation.path else {
                         continue
                     }
+                    let path = openApiPath(for: operation)
+                    let documentedPath = documentedPaths[path.blankingPlaceholders, default: path]
+                    documentedPaths[path.blankingPlaceholders] = documentedPath
                     let item = OpenApiYamlOperation(
                         moduleName: module.name,
                         definitionName: definition.name,
                         operation: operation,
+                        pathParameterNames: Dictionary(uniqueKeysWithValues: zip(path.placeholderNames, documentedPath.placeholderNames)),
                     )
-                    result[openApiPath(for: operation), default: []].append(item)
+                    result[documentedPath, default: []].append(item)
                 }
             }
         }
@@ -1124,6 +1132,12 @@ private struct OpenApiYamlOperation {
     let moduleName: String
     let definitionName: String
     let operation: ApiOperation
+    /// The operation's own placeholder names, and those of the path item it is documented under.
+    let pathParameterNames: [String: String]
+
+    func documentedName(of parameter: ApiParameter) -> String {
+        parameter.location == .path ? pathParameterNames[parameter.rawName, default: parameter.rawName] : parameter.rawName
+    }
 
     var tag: String {
         "\(moduleName).\(definitionName)"

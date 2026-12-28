@@ -11,12 +11,13 @@ public struct GeneratedApiServices: Sendable {
     public let showcaseEventStreamsService: any ShowcaseEventStreamsService
     public let showcaseWebSocketsService: any ShowcaseWebSocketsService
     public let showcaseParametersService: any ShowcaseParametersService
+    public let showcaseRoutesService: any ShowcaseRoutesService
     public let metaInfoService: any MetaInfoService
     public let tenantProjectService: any TenantProjectService
     public let tenantProjectTaskService: any TenantProjectTaskService
     public let v1CatalogProductsService: any V1CatalogProductsService
     public let v2CatalogProductsService: any V2CatalogProductsService
-    public init(adminUserService: any AdminUserService, adminRoleService: any AdminRoleService, adminGroupService: any AdminGroupService, locationStructureService: any LocationStructureService, showcaseSampleModelsService: any ShowcaseSampleModelsService, showcaseTransportService: any ShowcaseTransportService, showcaseEventStreamsService: any ShowcaseEventStreamsService, showcaseWebSocketsService: any ShowcaseWebSocketsService, showcaseParametersService: any ShowcaseParametersService, metaInfoService: any MetaInfoService, tenantProjectService: any TenantProjectService, tenantProjectTaskService: any TenantProjectTaskService, v1CatalogProductsService: any V1CatalogProductsService, v2CatalogProductsService: any V2CatalogProductsService) {
+    public init(adminUserService: any AdminUserService, adminRoleService: any AdminRoleService, adminGroupService: any AdminGroupService, locationStructureService: any LocationStructureService, showcaseSampleModelsService: any ShowcaseSampleModelsService, showcaseTransportService: any ShowcaseTransportService, showcaseEventStreamsService: any ShowcaseEventStreamsService, showcaseWebSocketsService: any ShowcaseWebSocketsService, showcaseParametersService: any ShowcaseParametersService, showcaseRoutesService: any ShowcaseRoutesService, metaInfoService: any MetaInfoService, tenantProjectService: any TenantProjectService, tenantProjectTaskService: any TenantProjectTaskService, v1CatalogProductsService: any V1CatalogProductsService, v2CatalogProductsService: any V2CatalogProductsService) {
         self.adminUserService = adminUserService
         self.adminRoleService = adminRoleService
         self.adminGroupService = adminGroupService
@@ -26,6 +27,7 @@ public struct GeneratedApiServices: Sendable {
         self.showcaseEventStreamsService = showcaseEventStreamsService
         self.showcaseWebSocketsService = showcaseWebSocketsService
         self.showcaseParametersService = showcaseParametersService
+        self.showcaseRoutesService = showcaseRoutesService
         self.metaInfoService = metaInfoService
         self.tenantProjectService = tenantProjectService
         self.tenantProjectTaskService = tenantProjectTaskService
@@ -43,6 +45,7 @@ public struct GeneratedApiServices: Sendable {
             showcaseEventStreamsService: NotImplementedShowcaseEventStreamsService(),
             showcaseWebSocketsService: NotImplementedShowcaseWebSocketsService(),
             showcaseParametersService: NotImplementedShowcaseParametersService(),
+            showcaseRoutesService: NotImplementedShowcaseRoutesService(),
             metaInfoService: NotImplementedMetaInfoService(),
             tenantProjectService: NotImplementedTenantProjectService(),
             tenantProjectTaskService: NotImplementedTenantProjectTaskService(),
@@ -99,6 +102,10 @@ public func routes(
     ).register(routes: routes)
     try ShowcaseParametersController(
         service: services.showcaseParametersService,
+        security: security
+    ).register(routes: routes)
+    try ShowcaseRoutesController(
+        service: services.showcaseRoutesService,
         security: security
     ).register(routes: routes)
     try MetaInfoController(

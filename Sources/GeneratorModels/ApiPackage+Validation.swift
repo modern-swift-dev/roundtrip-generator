@@ -29,6 +29,7 @@ public extension ApiPackage {
             try operation.validateMultipartParts()
             try operation.validatePath()
         }
+        try validateRoutes()
     }
 }
 

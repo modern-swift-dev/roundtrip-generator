@@ -259,6 +259,7 @@ public struct SwiftVaporApiPackageGenerator {
 
     private func routeEmitterFiles(registry: SwiftVaporTypeRegistry) -> [SwiftVaporGeneratedTextFile] {
         var files: [SwiftVaporGeneratedTextFile] = []
+        let routeParameters = SwiftVaporRouteParameters(package.modules.flatMap(\.definitions).flatMap(\.operations))
         for module in package.modules {
             for definition in module.definitions {
                 let emitter = SwiftVaporOperationEmitter(
@@ -267,6 +268,7 @@ public struct SwiftVaporApiPackageGenerator {
                     registry: registry,
                     sourceRoot: sourceRoot,
                     packageImports: package.imports,
+                    routeParameters: routeParameters,
                 )
                 files.append(contentsOf: emitter.requestFiles())
                 files.append(contentsOf: emitter.eventFiles())

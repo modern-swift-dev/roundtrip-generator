@@ -915,6 +915,41 @@ export function encodeUnvalidatedTimeEcho(value: TimeEcho): Record<string, unkno
     };
 }
 
+export interface RouteEcho {
+    operation: string;
+    values: string[];
+}
+
+export const RouteEchoWireSchema = lazySchema(() => z.object({
+    "operation": z.string(),
+    "values": z.array(z.string()),
+}));
+
+export function decodeRouteEcho(value: unknown): RouteEcho {
+    return decodeValidatedRouteEcho(RouteEchoWireSchema().parse(value));
+}
+
+/** Decodes a value that `RouteEchoWireSchema` has already parsed. */
+export function decodeValidatedRouteEcho(value: unknown): RouteEcho {
+    const object = value as Record<string, unknown>;
+    return {
+        operation: object["operation"] as string,
+        values: (object["values"] as unknown[]).map((item) => item as string),
+    };
+}
+
+export function encodeRouteEcho(value: RouteEcho): unknown {
+    return RouteEchoWireSchema().parse(encodeUnvalidatedRouteEcho(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `RouteEchoWireSchema`. */
+export function encodeUnvalidatedRouteEcho(value: RouteEcho): Record<string, unknown> {
+    return {
+        "operation": value.operation,
+        "values": value.values.map((item) => item),
+    };
+}
+
 export interface UploadReceipt {
     uploadId: string;
     bytes: bigint;

@@ -250,6 +250,23 @@ export interface ShowcaseParametersEchoTimesRequest {
     body: Models.TimeEcho;
 }
 
+export interface ShowcaseRoutesGetUserRequest {
+    id: string;
+}
+
+export interface ShowcaseRoutesDeleteUserRequest {
+    userId: string;
+}
+
+export interface ShowcaseRoutesListPostsRequest {
+    userId: string;
+}
+
+export interface ShowcaseRoutesGetPostRequest {
+    owner: string;
+    id: string;
+}
+
 export interface MetaInfoGetRequest {
 
 }
@@ -1208,6 +1225,94 @@ export function buildShowcaseParametersEchoTimesRequest(request: ShowcaseParamet
     };
 }
 
+export function buildShowcaseRoutesGetUserRequest(request: ShowcaseRoutesGetUserRequest): ApiRequest {
+    let requestPath = "/showcase/routes/users/{id}";
+    requestPath = requestPath.replace(
+        "{id}",
+        encodePathValue(encodeFormValue(request.id))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcaseRoutesDeleteUserRequest(request: ShowcaseRoutesDeleteUserRequest): ApiRequest {
+    let requestPath = "/showcase/routes/users/{user_id}";
+    requestPath = requestPath.replace(
+        "{user_id}",
+        encodePathValue(encodeFormValue(request.userId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "DELETE",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcaseRoutesListPostsRequest(request: ShowcaseRoutesListPostsRequest): ApiRequest {
+    let requestPath = "/showcase/routes/users/{user_id}/posts";
+    requestPath = requestPath.replace(
+        "{user_id}",
+        encodePathValue(encodeFormValue(request.userId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcaseRoutesGetPostRequest(request: ShowcaseRoutesGetPostRequest): ApiRequest {
+    let requestPath = "/showcase/routes/users/{owner}/posts/{id}";
+    requestPath = requestPath.replace(
+        "{owner}",
+        encodePathValue(encodeFormValue(request.owner))
+    );
+    requestPath = requestPath.replace(
+        "{id}",
+        encodePathValue(encodeFormValue(request.id))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
 export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -1891,6 +1996,37 @@ export class ShowcaseParametersApiService implements ShowcaseParametersApi {
     }
 }
 
+export interface ShowcaseRoutesApi {
+    getUser(request: ShowcaseRoutesGetUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    deleteUser(request: ShowcaseRoutesDeleteUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    listPosts(request: ShowcaseRoutesListPostsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    getPost(request: ShowcaseRoutesGetPostRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+}
+
+export class ShowcaseRoutesApiService implements ShowcaseRoutesApi {
+    constructor(private readonly client: ApiClient) {}
+
+    async getUser(request: ShowcaseRoutesGetUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this.client.execute(buildShowcaseRoutesGetUserRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+    }
+
+    async deleteUser(request: ShowcaseRoutesDeleteUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this.client.execute(buildShowcaseRoutesDeleteUserRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+    }
+
+    async listPosts(request: ShowcaseRoutesListPostsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this.client.execute(buildShowcaseRoutesListPostsRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+    }
+
+    async getPost(request: ShowcaseRoutesGetPostRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this.client.execute(buildShowcaseRoutesGetPostRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+    }
+}
+
 export interface MetaInfoApi {
     get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
@@ -2029,6 +2165,7 @@ export class ShowcaseApiModule {
     eventStreamsApi: ShowcaseEventStreamsApi;
     webSocketsApi: ShowcaseWebSocketsApi;
     parametersApi: ShowcaseParametersApi;
+    routesApi: ShowcaseRoutesApi;
 
     constructor(client: ApiClient) {
         this.sampleModelsApi = new ShowcaseSampleModelsApiService(client);
@@ -2036,6 +2173,7 @@ export class ShowcaseApiModule {
         this.eventStreamsApi = new ShowcaseEventStreamsApiService(client);
         this.webSocketsApi = new ShowcaseWebSocketsApiService(client);
         this.parametersApi = new ShowcaseParametersApiService(client);
+        this.routesApi = new ShowcaseRoutesApiService(client);
     }
 }
 

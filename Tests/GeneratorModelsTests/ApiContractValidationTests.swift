@@ -54,6 +54,48 @@ struct ApiContractValidationTests {
         }
     }
 
+    @Test(arguments: [
+        ("/items/{id}", "/items/{name}"),
+        ("/items/{id}/parts/{part}", "/items/{part}/parts/{id}"),
+        ("/items", "/items"),
+        ("/items", "items/")
+    ])
+    func `two operations with the same method and path are rejected`(first: String, second: String) {
+        func get(_ name: String, _ path: String) -> ApiOperation {
+            let placeholders = path.split(separator: "/").filter { $0.hasPrefix("{") }.map { String($0.dropFirst().dropLast()) }
+            return .get(name: name, path: .relative(path), parameters: placeholders.map { .path($0, .string()) })
+        }
+        #expect(throws: ApiValidationError.failed(
+            "Operations Store.Items.Get and Store.Items.Find have the same route: GET \(first) and GET \(second)",
+        )) {
+            try package(get("get", first), get("find", second)).validateContract()
+        }
+    }
+
+    @Test func `operations that differ in method or path are valid`() throws {
+        try package(
+            .get(name: "get", path: .relative("/items/{id}"), parameters: [.path("id", .string())]),
+            .delete(name: "delete", path: .relative("/items/{item_id}"), parameters: [.path("item_id", .string())]),
+            .get(name: "mine", path: .relative("/items/mine")),
+            .get(name: "parts", path: .relative("/items/{item_id}/parts"), parameters: [.path("item_id", .string())]),
+            .get(name: "elsewhere", path: .absolute("https://example.com/items/mine")),
+            .get(name: "again", path: .absolute("https://example.com/items/mine")),
+        ).validateContract()
+    }
+
+    @Test func `a message channel may share the path of another operation but not of another channel`() throws {
+        func channel(_ name: String) -> ApiOperation {
+            .webSocket(name: name, path: .relative("/items/live"), clientMessages: [ApiChannelMessage("ping")], serverMessages: [ApiChannelMessage("pong")])
+        }
+        try package(.get(name: "list", path: .relative("/items/live")), channel("watch")).validateContract()
+
+        #expect(throws: ApiValidationError.failed(
+            "Operations Store.Items.Watch and Store.Items.Follow have the same route: GET /items/live and GET /items/live",
+        )) {
+            try package(channel("watch"), channel("follow")).validateContract()
+        }
+    }
+
     @Test func `an operation is declared once per service`() {
         #expect(throws: ApiValidationError.failed("Operation Store.Items.Get is declared more than once")) {
             try package(.get(name: "get", path: .relative("/a")), .get(name: "get", path: .relative("/b"))).validateContract()

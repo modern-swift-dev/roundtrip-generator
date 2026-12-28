@@ -405,6 +405,12 @@ import Testing
         #expect(yaml.contains("enum:\n            - false"))
     }
 
+    private func package(operations: [ApiOperation]) -> ApiPackage {
+        ApiPackage(name: "Records", targetDirUrl: URL(fileURLWithPath: "/tmp/openapi"), modules: [
+            ApiModule(name: "Records", definitions: [ApiService(name: "Records", operations: operations)])
+        ])
+    }
+
     private func package(schemasByModule: [ApiTypeSchema]) -> ApiPackage {
         ApiPackage(
             name: "Duplicate",
@@ -447,28 +453,35 @@ import Testing
         #expect(yaml.contains("    Item:\n      type: \"object\"\n      properties:\n        name:"))
     }
 
-    @Test func `duplicate method and path is rejected`() {
-        let first = ApiOperation.get(
-            name: "first",
-            path: .relative("/records"),
-            security: .unsecured,
-            response: nil,
-        )
-        let second = ApiOperation.get(
-            name: "second",
-            path: .relative("/records"),
-            security: .secured,
-            response: nil,
-        )
-        let package = ApiPackage(
-            name: "Duplicate",
-            targetDirUrl: URL(fileURLWithPath: "/tmp/openapi"),
-            modules: [ApiModule(name: "Records", definitions: [ApiService(name: "Records", operations: [first, second])])],
-        )
+    @Test func `a message channel and another operation with the same path are rejected`() {
+        let package = package(operations: [
+            .get(name: "list", path: .relative("/records"), security: .unsecured),
+            .webSocket(name: "watch", path: .relative("/records"), clientMessages: [ApiChannelMessage("ping")], serverMessages: [ApiChannelMessage("pong")])
+        ])
 
         #expect(throws: OpenApiYamlPackageGeneratorError.duplicateMethodAndPath("GET /records")) {
             try OpenApiYamlPackageGenerator(package: package).generatedFile()
         }
+    }
+
+    @Test func `paths that only name their placeholders differently share one path item`() throws {
+        let yaml = try OpenApiYamlPackageGenerator(package: package(operations: [
+            .get(name: "get", path: .relative("/records/{id}/parts/{part}"), security: .unsecured, parameters: [
+                .path("id", .string()), .path("part", .int64())
+            ]),
+            .delete(name: "delete", path: .relative("/records/{part}/parts/{id}"), security: .unsecured, parameters: [
+                .path("part", .string()), .path("id", .int64()), .query("id", .string(), propertyName: "queryId")
+            ])
+        ])).generatedFile().contents
+
+        #expect(yaml.components(separatedBy: "/records/").count == 2)
+        let delete = try #require(yaml.components(separatedBy: "    delete:").last?.components(separatedBy: "    get:").first)
+        let parameters = delete.components(separatedBy: "\n        -\n").dropFirst().map { $0.split(separator: "\n").prefix(2).map { $0.trimmingCharacters(in: .whitespaces) } }
+        #expect(parameters == [
+            ["name: \"id\"", "in: \"path\""],
+            ["name: \"part\"", "in: \"path\""],
+            ["name: \"id\"", "in: \"query\""]
+        ])
     }
 
     @Test func `write refuses to overwrite user owned file`() throws {

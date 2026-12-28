@@ -17,6 +17,8 @@ import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.parameters.ShowcaseParametersApi
 import com.example.api.showcase.parameters.ShowcaseParametersApiService
+import com.example.api.showcase.routes.ShowcaseRoutesApi
+import com.example.api.showcase.routes.ShowcaseRoutesApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.transport.ShowcaseTransportApi
@@ -88,6 +90,9 @@ fun apiKoinModule(
         single<ShowcaseParametersApi> {
             ShowcaseParametersApiService(client = get())
         }
+        single<ShowcaseRoutesApi> {
+            ShowcaseRoutesApiService(client = get())
+        }
         single<MetaInfoApi> {
             MetaInfoApiService(client = get())
         }
@@ -102,7 +107,7 @@ fun apiKoinModule(
         }
         single { AdminApiModule(userApi = get(), roleApi = get(), groupApi = get()) }
         single { LocationApiModule(structureApi = get()) }
-        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get(), webSocketsApi = get(), parametersApi = get()) }
+        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get(), webSocketsApi = get(), parametersApi = get(), routesApi = get()) }
         single { MetaApiModule(infoApi = get()) }
         single { CatalogApiModule(productsApi = get()) }
         single { TenantApiModule(projectApi = get(), projectTaskApi = get()) }

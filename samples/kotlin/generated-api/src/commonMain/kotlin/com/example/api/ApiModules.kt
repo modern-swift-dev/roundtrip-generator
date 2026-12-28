@@ -17,6 +17,8 @@ import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.parameters.ShowcaseParametersApi
 import com.example.api.showcase.parameters.ShowcaseParametersApiService
+import com.example.api.showcase.routes.ShowcaseRoutesApi
+import com.example.api.showcase.routes.ShowcaseRoutesApiService
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.transport.ShowcaseTransportApi
@@ -57,6 +59,7 @@ data class ShowcaseApiModule(
     val eventStreamsApi: ShowcaseEventStreamsApi,
     val webSocketsApi: ShowcaseWebSocketsApi,
     val parametersApi: ShowcaseParametersApi,
+    val routesApi: ShowcaseRoutesApi,
 ) {
     constructor(client: RestClient) : this(
         sampleModelsApi = ShowcaseSampleModelsApiService(client = client),
@@ -64,6 +67,7 @@ data class ShowcaseApiModule(
         eventStreamsApi = ShowcaseEventStreamsApiService(client = client),
         webSocketsApi = ShowcaseWebSocketsApiService(client = client),
         parametersApi = ShowcaseParametersApiService(client = client),
+        routesApi = ShowcaseRoutesApiService(client = client),
     )
 }
 

@@ -1323,6 +1323,27 @@ export function encodeTimeEcho(value: TimeEcho): unknown {
     return output;
 }
 
+export interface RouteEcho {
+    operation: string;
+    values: string[];
+}
+
+export function decodeRouteEcho(value: unknown): RouteEcho {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        operation: String(object["operation"]),
+        values: ((object["values"] ?? []) as unknown[]).map((item) => String(item)),
+    };
+}
+
+export function encodeRouteEcho(value: RouteEcho): unknown {
+    const output: Record<string, unknown> = {};
+    output["operation"] = runtime.encodeJsonValue(value.operation);
+    output["values"] = value.values.map((item) => runtime.encodeJsonValue(item));
+    return output;
+}
+
 export interface ApiMeta {
     majors: number[];
 }

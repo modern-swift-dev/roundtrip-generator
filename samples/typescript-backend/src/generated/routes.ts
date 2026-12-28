@@ -62,6 +62,7 @@ import {
     encodePhotoReceipt,
     encodeProfile,
     encodeProfilePatch,
+    encodeRouteEcho,
     encodeTimeEcho,
     encodeUnvalidatedChatMember,
     encodeUnvalidatedChatMessage,
@@ -95,6 +96,7 @@ import {
     type ReportRequest,
     type ReportRow,
     type ReportSummary,
+    type RouteEcho,
     type SampleVisibility,
     type TimeEcho,
     type UploadReceipt,
@@ -116,6 +118,10 @@ export type GeneratedOperationId =
     | "Showcase.Parameters.EchoDates"
     | "Showcase.Parameters.EchoValues"
     | "Showcase.Parameters.EchoTimes"
+    | "Showcase.Routes.GetUser"
+    | "Showcase.Routes.DeleteUser"
+    | "Showcase.Routes.ListPosts"
+    | "Showcase.Routes.GetPost"
     | "Showcase.Transport.UploadMultipart"
     | "Showcase.Transport.UploadFile"
     | "Showcase.Transport.UploadBinary"
@@ -305,6 +311,10 @@ export interface GeneratedSchemaBindings {
     showcaseParametersEchoDates?: GeneratedOperationBinding<unknown, unknown, DateEcho>;
     showcaseParametersEchoValues?: GeneratedOperationBinding<unknown, unknown, ValueEcho>;
     showcaseParametersEchoTimes?: GeneratedOperationBinding<unknown, unknown, TimeEcho>;
+    showcaseRoutesGetUser?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
+    showcaseRoutesDeleteUser?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
+    showcaseRoutesListPosts?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
+    showcaseRoutesGetPost?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
     showcaseTransportUploadMultipart?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
     showcaseTransportUploadFile?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
     showcaseTransportUploadBinary?: GeneratedOperationBinding<unknown, unknown, unknown>;
@@ -582,6 +592,27 @@ export interface ShowcaseParametersEchoTimesInput {
 }
 
 export type ShowcaseParametersEchoTimesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+export interface ShowcaseRoutesGetUserInput {
+    id: string;
+}
+
+export type ShowcaseRoutesGetUserHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesGetUser"], ShowcaseRoutesGetUserInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesGetUser"], RouteEcho>;
+export interface ShowcaseRoutesDeleteUserInput {
+    userId: string;
+}
+
+export type ShowcaseRoutesDeleteUserHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesDeleteUser"], ShowcaseRoutesDeleteUserInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesDeleteUser"], RouteEcho>;
+export interface ShowcaseRoutesListPostsInput {
+    userId: string;
+}
+
+export type ShowcaseRoutesListPostsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesListPosts"], ShowcaseRoutesListPostsInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesListPosts"], RouteEcho>;
+export interface ShowcaseRoutesGetPostInput {
+    owner: string;
+    id: string;
+}
+
+export type ShowcaseRoutesGetPostHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesGetPost"], ShowcaseRoutesGetPostInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesGetPost"], RouteEcho>;
 export interface ShowcaseTransportUploadMultipartInput<Multipart extends GeneratedMultipartAdapters = {}> {
     compress?: boolean;
     apiKey: string;
@@ -657,6 +688,10 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseParametersEchoDates?: ShowcaseParametersEchoDatesHandler<Bindings, Integration>;
     showcaseParametersEchoValues?: ShowcaseParametersEchoValuesHandler<Bindings, Integration>;
     showcaseParametersEchoTimes?: ShowcaseParametersEchoTimesHandler<Bindings, Integration>;
+    showcaseRoutesGetUser?: ShowcaseRoutesGetUserHandler<Bindings, Integration>;
+    showcaseRoutesDeleteUser?: ShowcaseRoutesDeleteUserHandler<Bindings, Integration>;
+    showcaseRoutesListPosts?: ShowcaseRoutesListPostsHandler<Bindings, Integration>;
+    showcaseRoutesGetPost?: ShowcaseRoutesGetPostHandler<Bindings, Integration>;
     showcaseTransportUploadMultipart?: ShowcaseTransportUploadMultipartHandler<Bindings, Integration, Multipart>;
     showcaseTransportUploadFile?: ShowcaseTransportUploadFileHandler<Bindings, Integration>;
     showcaseTransportUploadBinary?: ShowcaseTransportUploadBinaryHandler<Bindings, Integration>;
@@ -716,6 +751,10 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_showcaseParametersEchoDates = handlers.showcaseParametersEchoDates;
     const handler_showcaseParametersEchoValues = handlers.showcaseParametersEchoValues;
     const handler_showcaseParametersEchoTimes = handlers.showcaseParametersEchoTimes;
+    const handler_showcaseRoutesGetUser = handlers.showcaseRoutesGetUser;
+    const handler_showcaseRoutesDeleteUser = handlers.showcaseRoutesDeleteUser;
+    const handler_showcaseRoutesListPosts = handlers.showcaseRoutesListPosts;
+    const handler_showcaseRoutesGetPost = handlers.showcaseRoutesGetPost;
     const handler_showcaseTransportUploadMultipart = handlers.showcaseTransportUploadMultipart;
     if (handler_showcaseTransportUploadMultipart) {
                     if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
@@ -754,6 +793,187 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     }
     const handler_adminUserGet = handlers.adminUserGet;
     app.use(generatedPathNormalizer);
+    if (handler_showcaseRoutesGetPost) {
+                    const sendPublicError_showcaseRoutesGetPost = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/showcase/routes/users/:owner/posts/:id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesGetPost ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseRoutesGetPostInput;
+                            try {
+                                        const raw_owner = readRequestParameter(request, "path", "owner");
+                                    const parsed_owner = parseParameterString(raw_owner, "owner", true);
+                                    const raw_id = readRequestParameter(request, "path", "id");
+                                    const parsed_id = parseParameterString(raw_id, "id", true);
+
+                                    decodedInput = {
+                                        owner: parsed_owner,
+                                        id: parsed_id,
+                                    } as ShowcaseRoutesGetPostInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Routes.GetPost", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseRoutesGetPost"], ShowcaseRoutesGetPostInput>;
+                            try {
+                                input = (bindings?.showcaseRoutesGetPost?.input ? bindings.showcaseRoutesGetPost.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseRoutesGetPost"], ShowcaseRoutesGetPostInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.GetPost", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseRoutesGetPost(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseRoutesGetPost(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesGetPost"], RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseRoutesGetPost?.output ? bindings.showcaseRoutesGetPost.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesGetPost"], RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.GetPost", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Routes.GetPost", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseRoutesGetPost(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Routes.GetPost", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseRoutesListPosts) {
+                    const sendPublicError_showcaseRoutesListPosts = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/showcase/routes/users/:user_id/posts", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesListPosts ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseRoutesListPostsInput;
+                            try {
+                                        const raw_userId = readRequestParameter(request, "path", "user_id");
+                                    const parsed_userId = parseParameterString(raw_userId, "user_id", true);
+
+                                    decodedInput = {
+                                        userId: parsed_userId,
+                                    } as ShowcaseRoutesListPostsInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Routes.ListPosts", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseRoutesListPosts"], ShowcaseRoutesListPostsInput>;
+                            try {
+                                input = (bindings?.showcaseRoutesListPosts?.input ? bindings.showcaseRoutesListPosts.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseRoutesListPosts"], ShowcaseRoutesListPostsInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.ListPosts", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseRoutesListPosts(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseRoutesListPosts(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesListPosts"], RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseRoutesListPosts?.output ? bindings.showcaseRoutesListPosts.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesListPosts"], RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.ListPosts", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Routes.ListPosts", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseRoutesListPosts(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Routes.ListPosts", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseParametersEchoDates) {
                     const sendPublicError_showcaseParametersEchoDates = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
@@ -1106,6 +1326,184 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Showcase.Parameters.EchoTimes", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseRoutesGetUser) {
+                    const sendPublicError_showcaseRoutesGetUser = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/showcase/routes/users/:id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesGetUser ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseRoutesGetUserInput;
+                            try {
+                                        const raw_id = readRequestParameter(request, "path", "id");
+                                    const parsed_id = parseParameterString(raw_id, "id", true);
+
+                                    decodedInput = {
+                                        id: parsed_id,
+                                    } as ShowcaseRoutesGetUserInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Routes.GetUser", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseRoutesGetUser"], ShowcaseRoutesGetUserInput>;
+                            try {
+                                input = (bindings?.showcaseRoutesGetUser?.input ? bindings.showcaseRoutesGetUser.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseRoutesGetUser"], ShowcaseRoutesGetUserInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.GetUser", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseRoutesGetUser(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseRoutesGetUser(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesGetUser"], RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseRoutesGetUser?.output ? bindings.showcaseRoutesGetUser.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesGetUser"], RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.GetUser", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Routes.GetUser", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseRoutesGetUser(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Routes.GetUser", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseRoutesDeleteUser) {
+                    const sendPublicError_showcaseRoutesDeleteUser = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.delete("/showcase/routes/users/:user_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseRoutesDeleteUser ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseRoutesDeleteUserInput;
+                            try {
+                                        const raw_userId = readRequestParameter(request, "path", "user_id");
+                                    const parsed_userId = parseParameterString(raw_userId, "user_id", true);
+
+                                    decodedInput = {
+                                        userId: parsed_userId,
+                                    } as ShowcaseRoutesDeleteUserInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Routes.DeleteUser", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseRoutesDeleteUser"], ShowcaseRoutesDeleteUserInput>;
+                            try {
+                                input = (bindings?.showcaseRoutesDeleteUser?.input ? bindings.showcaseRoutesDeleteUser.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseRoutesDeleteUser"], ShowcaseRoutesDeleteUserInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.DeleteUser", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseRoutesDeleteUser(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseRoutesDeleteUser(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesDeleteUser"], RouteEcho>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseRoutesDeleteUser?.output ? bindings.showcaseRoutesDeleteUser.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesDeleteUser"], RouteEcho>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.DeleteUser", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Routes.DeleteUser", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseRoutesDeleteUser(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Routes.DeleteUser", "output", failure));
                         }
                     });
     }

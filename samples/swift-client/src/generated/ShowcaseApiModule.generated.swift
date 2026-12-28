@@ -16,6 +16,8 @@ public struct ShowcaseApiModule: Sendable {
     public let webSocketsAsyncApi: any ShowcaseWebSocketsApiAsyncAwaitProtocol
     /// ShowcaseParametersApiAsyncAwaitProtocol
     public let parametersAsyncApi: any ShowcaseParametersApiAsyncAwaitProtocol
+    /// ShowcaseRoutesApiAsyncAwaitProtocol
+    public let routesAsyncApi: any ShowcaseRoutesApiAsyncAwaitProtocol
     /// Initializer
     public init(client: any RestClientProtocol) {
         let sampleModelsImpl = ShowcaseSampleModelsApi(client: client)
@@ -28,6 +30,8 @@ public struct ShowcaseApiModule: Sendable {
         webSocketsAsyncApi = webSocketsImpl
         let parametersImpl = ShowcaseParametersApi(client: client)
         parametersAsyncApi = parametersImpl
+        let routesImpl = ShowcaseRoutesApi(client: client)
+        routesAsyncApi = routesImpl
     }
     /// Initializer
     public init(
@@ -35,12 +39,14 @@ public struct ShowcaseApiModule: Sendable {
         transportAsyncApi: any ShowcaseTransportApiAsyncAwaitProtocol,
         eventStreamsAsyncApi: any ShowcaseEventStreamsApiAsyncAwaitProtocol,
         webSocketsAsyncApi: any ShowcaseWebSocketsApiAsyncAwaitProtocol,
-        parametersAsyncApi: any ShowcaseParametersApiAsyncAwaitProtocol
+        parametersAsyncApi: any ShowcaseParametersApiAsyncAwaitProtocol,
+        routesAsyncApi: any ShowcaseRoutesApiAsyncAwaitProtocol
     ) {
         self.sampleModelsAsyncApi = sampleModelsAsyncApi
         self.transportAsyncApi = transportAsyncApi
         self.eventStreamsAsyncApi = eventStreamsAsyncApi
         self.webSocketsAsyncApi = webSocketsAsyncApi
         self.parametersAsyncApi = parametersAsyncApi
+        self.routesAsyncApi = routesAsyncApi
     }
 }

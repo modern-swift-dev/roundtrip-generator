@@ -347,7 +347,11 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
         ];
         return { dates: dates.filter((date) => date !== undefined) };
     },
-    showcaseParametersEchoValues: async (input) => input
+    showcaseParametersEchoValues: async (input) => input,
+    showcaseRoutesGetUser: async (input) => ({ operation: "getUser", values: [input.id] }),
+    showcaseRoutesDeleteUser: async (input) => ({ operation: "deleteUser", values: [input.userId] }),
+    showcaseRoutesListPosts: async (input) => ({ operation: "listPosts", values: [input.userId] }),
+    showcaseRoutesGetPost: async (input) => ({ operation: "getPost", values: [input.owner, input.id] })
 };
 
 export function createApp(eventStreamKeepAliveIntervalMs?: number, messageChannels?: GeneratedMessageChannelOptions, bodyLimits?: GeneratedBodyLimits) {

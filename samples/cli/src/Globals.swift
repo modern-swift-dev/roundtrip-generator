@@ -184,7 +184,7 @@ extension ApiPackage {
                         references: [profile, profilePatch, photoReceipt, ledgerBatch, ledgerEntry],
                     )
                 ]),
-                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .transport]),
+                ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .routes, .transport]),
                 // The client sample patches a user of this backend.
                 ApiRestResourceGroup(name: "Admin", resources: [.user]).module()
             ],
@@ -294,7 +294,8 @@ extension ApiModule {
             .transport,
             .eventStreams,
             .webSockets,
-            .parameters
+            .parameters,
+            .routes
         ],
         references: [
             .predefined.sampleVisibility,
@@ -563,7 +564,55 @@ extension ApiService {
     )
 }
 
+extension ApiService {
+    /// Routes that have a placeholder in the same position, but not under the same name.
+    static let routes = ApiService(
+        name: "Routes",
+        operations: [
+            .get(
+                name: "getUser",
+                path: .relative("/showcase/routes/users/{id}"),
+                security: .unsecured,
+                parameters: [.path("id", .string())],
+                response: .predefined.routeEcho.asRef,
+                acceptableStatuses: [200],
+            ),
+            .delete(
+                name: "deleteUser",
+                path: .relative("/showcase/routes/users/{user_id}"),
+                security: .unsecured,
+                parameters: [.path("user_id", .string(), propertyName: "userId")],
+                response: .predefined.routeEcho.asRef,
+                acceptableStatuses: [200],
+            ),
+            .get(
+                name: "listPosts",
+                path: .relative("/showcase/routes/users/{user_id}/posts"),
+                security: .unsecured,
+                parameters: [.path("user_id", .string(), propertyName: "userId")],
+                response: .predefined.routeEcho.asRef,
+                acceptableStatuses: [200],
+            ),
+            .get(
+                name: "getPost",
+                path: .relative("/showcase/routes/users/{owner}/posts/{id}"),
+                security: .unsecured,
+                parameters: [.path("owner", .string()), .path("id", .string())],
+                response: .predefined.routeEcho.asRef,
+                acceptableStatuses: [200],
+            )
+        ],
+        references: [.predefined.routeEcho],
+    )
+}
+
 extension ApiTypeSchema.predefined {
+    /// The operation a server ran, and the path parameters it received.
+    static let routeEcho: ApiTypeSchema = .object(typeName: "RouteEcho", properties: [
+        .string("operation"),
+        .array("values", of: .string())
+    ])
+
     /// The date parameters a server received, in the contract's order. A day is midnight in UTC.
     static let dateEcho: ApiTypeSchema = .object(typeName: "DateEcho", properties: [
         .array("dates", of: .date())

@@ -2221,12 +2221,13 @@ import Testing
 
     @Test func `generated kotlin package collisions fail validation`() {
         let operation = ApiOperation.get(name: "list", path: .relative("/items"), security: .unsecured)
+        let otherOperation = ApiOperation.get(name: "list", path: .relative("/others"), security: .unsecured)
         let moduleCollision = ApiPackage(
             name: "Test",
             targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
             modules: [
                 ApiModule(name: "Class", definitions: [ApiService(name: "Items", operations: [operation])]),
-                ApiModule(name: "_class_", definitions: [ApiService(name: "Other", operations: [operation])])
+                ApiModule(name: "_class_", definitions: [ApiService(name: "Other", operations: [otherOperation])])
             ],
             referencedModules: [],
             references: [],
@@ -2246,7 +2247,7 @@ import Testing
             modules: [
                 ApiModule(name: "Admin", definitions: [
                     ApiService(name: "User-Group", operations: [operation]),
-                    ApiService(name: "User_Group", operations: [operation])
+                    ApiService(name: "User_Group", operations: [otherOperation])
                 ])
             ],
             referencedModules: [],

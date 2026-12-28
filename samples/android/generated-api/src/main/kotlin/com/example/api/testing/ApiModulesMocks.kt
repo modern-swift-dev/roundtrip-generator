@@ -51,6 +51,8 @@ import com.example.api.showcase.parameters.ShowcaseParametersApi
 import com.example.api.showcase.parameters.models.DateEcho
 import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
+import com.example.api.showcase.routes.ShowcaseRoutesApi
+import com.example.api.showcase.routes.models.RouteEcho
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
@@ -938,6 +940,76 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
     }
 }
 
+class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
+    val getUserCalls = mutableListOf<com.example.api.showcase.routes.GetUserOperation.Request>()
+
+    var getUserHandler: suspend (com.example.api.showcase.routes.GetUserOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getUser")
+    }
+
+    override suspend fun getUser(
+        id: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.routes.GetUserOperation.Request(id = id)
+        getUserCalls += request
+        return getUserHandler(request)
+    }
+
+    val deleteUserCalls = mutableListOf<com.example.api.showcase.routes.DeleteUserOperation.Request>()
+
+    var deleteUserHandler: suspend (com.example.api.showcase.routes.DeleteUserOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for deleteUser")
+    }
+
+    override suspend fun deleteUser(
+        userId: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.routes.DeleteUserOperation.Request(userId = userId)
+        deleteUserCalls += request
+        return deleteUserHandler(request)
+    }
+
+    val listPostsCalls = mutableListOf<com.example.api.showcase.routes.ListPostsOperation.Request>()
+
+    var listPostsHandler: suspend (com.example.api.showcase.routes.ListPostsOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for listPosts")
+    }
+
+    override suspend fun listPosts(
+        userId: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.routes.ListPostsOperation.Request(userId = userId)
+        listPostsCalls += request
+        return listPostsHandler(request)
+    }
+
+    val getPostCalls = mutableListOf<com.example.api.showcase.routes.GetPostOperation.Request>()
+
+    var getPostHandler: suspend (com.example.api.showcase.routes.GetPostOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getPost")
+    }
+
+    override suspend fun getPost(
+        owner: String,
+        id: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.routes.GetPostOperation.Request(owner = owner, id = id)
+        getPostCalls += request
+        return getPostHandler(request)
+    }
+
+    fun resetMock() {
+        getUserCalls.clear()
+        getUserHandler = { error("No mock handler for getUser") }
+        deleteUserCalls.clear()
+        deleteUserHandler = { error("No mock handler for deleteUser") }
+        listPostsCalls.clear()
+        listPostsHandler = { error("No mock handler for listPosts") }
+        getPostCalls.clear()
+        getPostHandler = { error("No mock handler for getPost") }
+    }
+}
+
 class MetaInfoApiMock : MetaInfoApi {
     val getCalls = mutableListOf<com.example.api.meta.info.GetOperation.Request>()
 
@@ -1243,6 +1315,7 @@ class ApiModulesMocks {
     lateinit var showcaseEventStreamsApi: ShowcaseEventStreamsApiMock
     lateinit var showcaseWebSocketsApi: ShowcaseWebSocketsApiMock
     lateinit var showcaseParametersApi: ShowcaseParametersApiMock
+    lateinit var showcaseRoutesApi: ShowcaseRoutesApiMock
     lateinit var metaInfoApi: MetaInfoApiMock
     lateinit var catalogProductsApi: CatalogProductsApiMock
     lateinit var tenantProjectApi: TenantProjectApiMock
@@ -1265,13 +1338,14 @@ class ApiModulesMocks {
         showcaseEventStreamsApi = ShowcaseEventStreamsApiMock()
         showcaseWebSocketsApi = ShowcaseWebSocketsApiMock()
         showcaseParametersApi = ShowcaseParametersApiMock()
+        showcaseRoutesApi = ShowcaseRoutesApiMock()
         metaInfoApi = MetaInfoApiMock()
         catalogProductsApi = CatalogProductsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
         adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
-        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi)
+        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi, routesApi = showcaseRoutesApi)
         metaModule = MetaApiModule(infoApi = metaInfoApi)
         catalogModule = CatalogApiModule(productsApi = catalogProductsApi)
         tenantModule = TenantApiModule(projectApi = tenantProjectApi, projectTaskApi = tenantProjectTaskApi)
@@ -1288,6 +1362,7 @@ class ApiModulesMocks {
         showcaseEventStreamsApi.resetMock()
         showcaseWebSocketsApi.resetMock()
         showcaseParametersApi.resetMock()
+        showcaseRoutesApi.resetMock()
         metaInfoApi.resetMock()
         catalogProductsApi.resetMock()
         tenantProjectApi.resetMock()

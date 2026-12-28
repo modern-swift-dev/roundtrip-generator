@@ -39,6 +39,11 @@ import type {
     ShowcaseParametersEchoDatesRequest,
     ShowcaseParametersEchoTimesRequest,
     ShowcaseParametersEchoValuesRequest,
+    ShowcaseRoutesApi,
+    ShowcaseRoutesDeleteUserRequest,
+    ShowcaseRoutesGetPostRequest,
+    ShowcaseRoutesGetUserRequest,
+    ShowcaseRoutesListPostsRequest,
     ShowcaseSampleModelsApi,
     ShowcaseSampleModelsCreateNotificationRequest,
     ShowcaseSampleModelsFollowRuntimeUrlRequest,
@@ -354,6 +359,46 @@ export function showcaseParametersEchoTimesMutationOptions(api: ShowcaseParamete
     return mutationOptions({
         mutationKey: [...keyPrefix, "ShowcaseParametersApi", "echoTimes"] as const,
         mutationFn: (request: ShowcaseParametersEchoTimesRequest) => api.echoTimes(request)
+    });
+}
+
+export function showcaseRoutesGetUserKey(request: ShowcaseRoutesGetUserRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseRoutesApi", "getUser", request] as const;
+}
+
+export function showcaseRoutesGetUserQueryOptions(api: ShowcaseRoutesApi, request: ShowcaseRoutesGetUserRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcaseRoutesGetUserKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.getUser(request, signal)
+    });
+}
+
+export function showcaseRoutesDeleteUserMutationOptions(api: ShowcaseRoutesApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "ShowcaseRoutesApi", "deleteUser"] as const,
+        mutationFn: (request: ShowcaseRoutesDeleteUserRequest) => api.deleteUser(request)
+    });
+}
+
+export function showcaseRoutesListPostsKey(request: ShowcaseRoutesListPostsRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseRoutesApi", "listPosts", request] as const;
+}
+
+export function showcaseRoutesListPostsQueryOptions(api: ShowcaseRoutesApi, request: ShowcaseRoutesListPostsRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcaseRoutesListPostsKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.listPosts(request, signal)
+    });
+}
+
+export function showcaseRoutesGetPostKey(request: ShowcaseRoutesGetPostRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseRoutesApi", "getPost", request] as const;
+}
+
+export function showcaseRoutesGetPostQueryOptions(api: ShowcaseRoutesApi, request: ShowcaseRoutesGetPostRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcaseRoutesGetPostKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.getPost(request, signal)
     });
 }
 

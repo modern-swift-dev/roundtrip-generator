@@ -110,6 +110,25 @@ struct ApiMajorTests {
             .localizedDescription == "Operations Catalog.Items.Get, Catalog.Items.Categories belong to API majors; generate each major from package.major(_:), or every major from package.allMajors()")
     }
 
+    @Test func `operations share a path only when they are served in different majors`() throws {
+        func package(unversioned path: String) -> ApiPackage {
+            ApiPackage(name: "Api", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+                ApiModule(name: "Catalog", definitions: [ApiService(name: "Items", operations: [
+                    .get(name: "old", path: .relative("/items")).versioned(.v1),
+                    .get(name: "new", path: .relative("/items")).versioned(.v2),
+                    .get(name: "plain", path: .relative(path))
+                ])])
+            ])
+        }
+        try package(unversioned: "/items").validateContract()
+
+        #expect(throws: ApiValidationError.failed(
+            "Operations Catalog.Items.Plain and V1Catalog.Items.Old have the same route: GET /api/v1/items and GET /api/v1/items",
+        )) {
+            try package(unversioned: "/api/v1/items").validateContract()
+        }
+    }
+
     @Test func `a contract without majors is unchanged by the projections`() throws {
         let plain = ApiPackage(name: "Api", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
             ApiModule(name: "Meta", definitions: [ApiService(name: "Info", operations: [

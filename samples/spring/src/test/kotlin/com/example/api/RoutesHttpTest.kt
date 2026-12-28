@@ -1,0 +1,75 @@
+package com.example.api
+
+import com.example.api.showcase.routes.NotImplementedShowcaseRoutesService
+import com.example.api.showcase.routes.ShowcaseRoutesController
+import com.example.api.showcase.routes.ShowcaseRoutesDeleteUserRequest
+import com.example.api.showcase.routes.ShowcaseRoutesGetPostRequest
+import com.example.api.showcase.routes.ShowcaseRoutesGetUserRequest
+import com.example.api.showcase.routes.ShowcaseRoutesListPostsRequest
+import com.example.api.showcase.routes.ShowcaseRoutesService
+import com.example.api.showcase.routes.models.RouteEcho
+import kotlinx.serialization.json.Json
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Value
+import org.springframework.boot.SpringBootConfiguration
+import org.springframework.boot.autoconfigure.EnableAutoConfiguration
+import org.springframework.boot.test.context.SpringBootTest
+import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Import
+import java.net.URI
+import java.net.http.HttpClient
+import java.net.http.HttpRequest
+import java.net.http.HttpResponse
+
+/** The generated server starts and routes when operations name the same placeholder differently. */
+@SpringBootTest(classes = [RoutesHttpTest.App::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+class RoutesHttpTest {
+    @Value("\${local.server.port}")
+    var port: Int = 0
+
+    @SpringBootConfiguration
+    @EnableAutoConfiguration
+    @Import(ShowcaseRoutesController::class, GeneratedSerializationConfiguration::class)
+    class App {
+        @Bean
+        fun security() = AllowAllGeneratedSecurityMiddleware()
+
+        @Bean
+        fun service(): ShowcaseRoutesService =
+            object : ShowcaseRoutesService by NotImplementedShowcaseRoutesService() {
+                override suspend fun getUser(request: ShowcaseRoutesGetUserRequest) = echo("getUser", request.id)
+
+                override suspend fun deleteUser(request: ShowcaseRoutesDeleteUserRequest) = echo("deleteUser", request.userId)
+
+                override suspend fun listPosts(request: ShowcaseRoutesListPostsRequest) = echo("listPosts", request.userId)
+
+                override suspend fun getPost(request: ShowcaseRoutesGetPostRequest) = echo("getPost", request.owner, request.id)
+            }
+
+        private fun echo(
+            operation: String,
+            vararg values: String,
+        ) = GeneratedResponse(RouteEcho(operation, values.toList()))
+    }
+
+    private val client = HttpClient.newHttpClient()
+
+    @Test
+    fun placeholdersInOnePositionMayHaveDifferentNames() {
+        assertEquals(RouteEcho("getUser", listOf("a")), echo("GET", "/showcase/routes/users/a"))
+        assertEquals(RouteEcho("deleteUser", listOf("a")), echo("DELETE", "/showcase/routes/users/a"))
+        assertEquals(RouteEcho("listPosts", listOf("a")), echo("GET", "/showcase/routes/users/a/posts"))
+        assertEquals(RouteEcho("getPost", listOf("a", "b")), echo("GET", "/showcase/routes/users/a/posts/b"))
+    }
+
+    private fun echo(
+        method: String,
+        path: String,
+    ): RouteEcho {
+        val request = HttpRequest.newBuilder(URI("http://localhost:$port$path")).method(method, HttpRequest.BodyPublishers.noBody())
+        val response = client.send(request.build(), HttpResponse.BodyHandlers.ofString())
+        assertEquals(200, response.statusCode(), response.body())
+        return Json.decodeFromString(response.body())
+    }
+}

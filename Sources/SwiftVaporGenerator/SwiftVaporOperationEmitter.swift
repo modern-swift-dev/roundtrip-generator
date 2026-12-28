@@ -11,6 +11,7 @@ struct SwiftVaporOperationEmitter {
     let registry: SwiftVaporTypeRegistry
     let sourceRoot: String
     let packageImports: [ApiImport]
+    let routeParameters: SwiftVaporRouteParameters
 
     private var serviceName: String {
         definition.swiftVaporServiceTypeName(moduleName: module.name)
@@ -345,7 +346,7 @@ struct SwiftVaporOperationEmitter {
     }
 
     private func routeRegistration(_ operation: ApiOperation) -> String? {
-        guard let components = routePathComponents(operation.path) else {
+        guard let components = routePathComponents(operation) else {
             return nil
         }
         let pathArguments = components.isEmpty ? "" : ", \(components.joined(separator: ", "))"
@@ -361,7 +362,7 @@ struct SwiftVaporOperationEmitter {
         let properties = requestProperties(operation)
         let propertyBindings = localBindings(for: properties.map(\.name))
         let paramLines = zip(operation.expandedParameters, propertyBindings.prefix(operation.expandedParameters.count))
-            .map { parameterDecodeLine($0, localName: $1.localName) }
+            .map { parameterDecodeLine($0, of: operation, localName: $1.localName) }
         let bodyLines = requestBodyDecodeLines(operation, localName: propertyBindings.first { $0.propertyName == "body" }?.localName ?? "body")
         let lastEventIdLines = lastEventIdDecodeLines(
             operation,
@@ -403,12 +404,8 @@ struct SwiftVaporOperationEmitter {
         }
     }
 
-    private func parameterDecodeLine(_ parameter: ApiParameter) -> String {
-        parameterDecodeLine(parameter, localName: parameter.propertyName)
-    }
-
-    private func parameterDecodeLine(_ parameter: ApiParameter, localName: String) -> String {
-        let rawValue = parameterRawValueExpression(parameter)
+    private func parameterDecodeLine(_ parameter: ApiParameter, of operation: ApiOperation, localName: String) -> String {
+        let rawValue = parameterRawValueExpression(parameter, of: operation)
         let parser = parserExpression(parameter: parameter, rawValue: rawValue)
         return "        let \(localName) = \(parser)"
     }
@@ -608,10 +605,10 @@ struct SwiftVaporOperationEmitter {
         return "try GeneratedRequestValueParser.\(method)(\(rawValue), name: \(parameter.rawName.swiftVaporStringLiteral), as: \(parameter.dataType.swiftVaporType(registry: registry).dropArraySyntax).self)"
     }
 
-    private func parameterRawValueExpression(_ parameter: ApiParameter) -> String {
+    private func parameterRawValueExpression(_ parameter: ApiParameter, of operation: ApiOperation) -> String {
         switch parameter.location {
             case .path:
-                "req.parameters.get(\(parameter.rawName.swiftVaporStringLiteral))"
+                "req.parameters.get(\(routeParameters.names(for: operation)[parameter.rawName, default: parameter.rawName].swiftVaporStringLiteral))"
             case .query:
                 "\(Self.requestQueryLocalName).value(\(parameter.rawName.swiftVaporStringLiteral))"
             case .header:
@@ -689,10 +686,10 @@ struct SwiftVaporOperationEmitter {
         }
     }
 
-    private func routePathComponents(_ path: ApiOperationPath) -> [String]? {
-        switch path {
+    private func routePathComponents(_ operation: ApiOperation) -> [String]? {
+        switch operation.path {
             case let .relative(path):
-                path.swiftVaporRouteComponents
+                path.swiftVaporRouteComponents(parameterNames: routeParameters.names(for: operation))
             case .absolute:
                 nil
             case .runtime:
@@ -701,7 +698,7 @@ struct SwiftVaporOperationEmitter {
     }
 
     private func skippedRouteComment(_ operation: ApiOperation) -> String? {
-        guard routePathComponents(operation.path) == nil else {
+        guard routePathComponents(operation) == nil else {
             return nil
         }
         let reason = switch operation.path {
@@ -884,7 +881,7 @@ private extension Int {
 }
 
 private extension String {
-    var swiftVaporRouteComponents: [String] {
+    func swiftVaporRouteComponents(parameterNames: [String: String]) -> [String] {
         let routePath = split(whereSeparator: { $0 == "?" || $0 == "#" })
             .first
             .map(String.init) ?? ""
@@ -895,7 +892,7 @@ private extension String {
             .map { component in
                 if component.hasPrefix("{"), component.hasSuffix("}") {
                     let parameterName = String(component.dropFirst().dropLast())
-                    return ".parameter(\(parameterName.swiftVaporStringLiteral))"
+                    return ".parameter(\(parameterNames[parameterName, default: parameterName].swiftVaporStringLiteral))"
                 }
                 return ".constant(\(component.swiftVaporStringLiteral))"
             }

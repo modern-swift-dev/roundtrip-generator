@@ -194,6 +194,7 @@ import Testing
         }
 
         let operation = ApiOperation.get(name: "list", path: .relative("/items"), security: .unsecured)
+        let otherOperation = ApiOperation.get(name: "list", path: .relative("/others"), security: .unsecured)
         let definitionCollisionPackage = ApiPackage(
             name: "Test",
             targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(
@@ -202,7 +203,7 @@ import Testing
             modules: [
                 ApiModule(name: "Admin", definitions: [
                     ApiService(name: "User-Group", operations: [operation]),
-                    ApiService(name: "User_Group", operations: [operation])
+                    ApiService(name: "User_Group", operations: [otherOperation])
                 ])
             ],
             referencedModules: [],

@@ -515,6 +515,17 @@ try {
         }
     }
     assert.deepEqual(failedCases, []);
+
+    // Operations may name the same placeholder differently.
+    for (const [method, path, expected] of [
+        ["GET", "/showcase/routes/users/a", { operation: "getUser", values: ["a"] }],
+        ["DELETE", "/showcase/routes/users/a", { operation: "deleteUser", values: ["a"] }],
+        ["GET", "/showcase/routes/users/a/posts", { operation: "listPosts", values: ["a"] }],
+        ["GET", "/showcase/routes/users/a/posts/b", { operation: "getPost", values: ["a", "b"] }]
+    ]) {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method });
+        assert.deepEqual(await response.json(), expected);
+    }
 } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
