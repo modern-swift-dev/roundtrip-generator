@@ -139,10 +139,6 @@ public struct SwiftVaporApiPackageGenerator {
             for definition in module.definitions {
                 for operation in definition.operations where operation.isSwiftVaporRoutable {
                     switch operation.response {
-                        case .json(nil):
-                            throw ApiValidationError.failed(
-                                "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has a typed response without a data type",
-                            )
                         case .json,
                              .binary:
                             let bodyStatuses = operation.acceptableStatuses.filter(Self.statusCodeCanCarryResponseBody)

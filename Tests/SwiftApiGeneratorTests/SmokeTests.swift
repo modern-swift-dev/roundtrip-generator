@@ -1333,24 +1333,6 @@ private func validate(operation: ApiOperation) throws {
         #expect(output.contains("let __api1ClassValue = self.Class"))
     }
 
-    @Test func `swift validator rejects typed json response without data type`() {
-        let operation = ApiOperation(
-            name: "nilJson",
-            method: .get,
-            path: .relative("/nil-json"),
-            security: .unsecured,
-            parameters: [],
-            request: .none,
-            response: .json(nil),
-            acceptableStatuses: [200],
-            extraImports: [],
-        )
-
-        #expect(throws: (any Error).self) {
-            try validate(operation: operation)
-        }
-    }
-
     @Test func `operation request drops sendable for class body`() {
         let body = ApiTypeSchema.object(
             typeName: "CreateItemRequest",

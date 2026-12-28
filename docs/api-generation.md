@@ -1849,6 +1849,7 @@ These contracts used to generate code that failed on every call, or that ignored
 - A fixed boolean value (`ApiModelPropertyConstraint.booleanLiteral`) on a property that is not a boolean.
 - A part in `withTextMultipartParts` that the operation does not declare. OpenAPI documented the misspelled part as binary.
 - A maximum below 1 in `withMaxMultipartParts`.
+- A JSON response without a data type, `.json(nil)`, which only TypeScript, Express and OpenAPI accepted. Use `.none` for an operation without a response body.
 
 Two generators refuse a contract that only they cannot support:
 

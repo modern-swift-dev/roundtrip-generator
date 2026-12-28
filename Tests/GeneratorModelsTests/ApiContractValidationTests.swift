@@ -92,6 +92,12 @@ struct ApiContractValidationTests {
         }
     }
 
+    @Test func `a JSON response needs a data type`() {
+        #expect(throws: ApiValidationError.failed("Operation Get has a typed response without a data type")) {
+            try package(Self.reading([200]).adaptingResponse { _ in nil }).validateContract()
+        }
+    }
+
     @Test func `different statuses for responses, public errors and clients are valid`() throws {
         try package(
             Self.reading([200, 202], publicErrors: [.init(status: 400, response: .none), .init(status: 599, response: .json(.string()))])

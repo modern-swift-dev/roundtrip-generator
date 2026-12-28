@@ -264,12 +264,6 @@ public struct KotlinApiPackageGenerator {
         }
         for operation in allOperations() {
             try validate(operation: operation)
-            if case .json(nil) = operation.response {
-                throw KotlinGeneratorError.invalidOperation(
-                    operationName: operation.name,
-                    reason: "has a typed response without a data type",
-                )
-            }
             if operation.response.dataType != nil,
                let statusCode = operation.clientAcceptableStatuses.first(where: \.isHttpBodylessStatus) {
                 throw KotlinGeneratorError.typedResponseWithBodylessStatus(operationName: operation.name, statusCode: statusCode)

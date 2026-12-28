@@ -1255,25 +1255,6 @@ import Testing
             try KotlinAndroidApiPackageGenerator(package: testPackage(operations: [caseInsensitiveHeaderConflict], references: [])).generatedFiles()
         }
 
-        let nilJsonResponse = ApiOperation(
-            name: "nilJson",
-            method: .get,
-            path: .relative("/nil-json"),
-            security: .unsecured,
-            parameters: [],
-            request: .none,
-            response: .json(nil),
-            acceptableStatuses: [200],
-            extraImports: [],
-        )
-
-        #expect(throws: KotlinAndroidGeneratorError.invalidOperation(
-            operationName: nilJsonResponse.name,
-            reason: "has a typed response without a data type",
-        )) {
-            try KotlinAndroidApiPackageGenerator(package: testPackage(operations: [nilJsonResponse], references: [])).generatedFiles()
-        }
-
         let pathMismatch = ApiOperation.get(
             name: "fetch",
             path: .relative("/users/{id}"),

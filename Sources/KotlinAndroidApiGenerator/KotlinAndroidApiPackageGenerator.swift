@@ -247,12 +247,6 @@ public struct KotlinAndroidApiPackageGenerator {
                     reason: "sends a request body with GET, which OkHttp refuses; use another method",
                 )
             }
-            if case .json(nil) = operation.response {
-                throw KotlinAndroidGeneratorError.invalidOperation(
-                    operationName: operation.name,
-                    reason: "has a typed response without a data type",
-                )
-            }
             if operation.response.dataType != nil,
                let statusCode = operation.clientAcceptableStatuses.first(where: \.isHttpBodylessStatus) {
                 throw KotlinAndroidGeneratorError.typedResponseWithBodylessStatus(operationName: operation.name, statusCode: statusCode)

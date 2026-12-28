@@ -1252,37 +1252,6 @@ import Testing
         }
     }
 
-    @Test func `typed bodyless json responses are rejected`() {
-        let operation = ApiOperation(
-            name: "emptyJson",
-            method: .get,
-            path: .relative("/empty"),
-            security: .unsecured,
-            parameters: [],
-            request: .none,
-            response: .json(nil),
-            acceptableStatuses: [200],
-            extraImports: [],
-        )
-        let package = ApiPackage(
-            name: "Test",
-            targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
-            modules: [
-                ApiModule(name: "Admin", definitions: [
-                    ApiService(name: "Empty", operations: [operation])
-                ])
-            ],
-            referencedModules: [],
-            references: [],
-            commonReferences: [],
-            imports: [],
-        )
-
-        #expect(throws: (any Error).self) {
-            try SwiftVaporApiPackageGenerator(package: package).generatedFiles()
-        }
-    }
-
     @Test func `binary bodyless responses are rejected`() {
         let operation = ApiOperation(
             name: "emptyBinary",

@@ -453,28 +453,6 @@ import Testing
             .generatedFiles()
         }
 
-        let jsonWithoutType = ApiOperation(
-            name: "emptyJson",
-            method: .get,
-            path: .relative("/empty"),
-            security: .unsecured,
-            parameters: [],
-            request: .none,
-            response: .json(nil),
-            acceptableStatuses: [200],
-            extraImports: [],
-        )
-
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: jsonWithoutType.name,
-            reason: "has a typed response without a data type",
-        )) {
-            try KotlinSpringBootApiPackageGenerator(
-                package: springValidationPackage(operations: [jsonWithoutType]),
-            )
-            .generatedFiles()
-        }
-
         let mixedBodyAndBodyless = ApiOperation.get(
             name: "fetch",
             path: .relative("/users"),

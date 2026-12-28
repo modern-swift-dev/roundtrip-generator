@@ -34,6 +34,7 @@ public extension ApiPackage {
 
         for operation in operations {
             try operation.validateParameters(catalog: catalog)
+            try operation.validateResponse()
             try operation.validateStatuses()
             try operation.validateMultipartParts()
             try operation.validatePath()
@@ -405,6 +406,12 @@ private extension ApiOperation {
         }
         if let value = defaults.first(where: { !values.contains($0) }) {
             throw fail("has \(parameter.location.rawValue) parameter \(parameter.rawName) whose default \(value) is not a value of its enum")
+        }
+    }
+
+    func validateResponse() throws {
+        if case .json(nil) = response {
+            throw fail("has a typed response without a data type")
         }
     }
 

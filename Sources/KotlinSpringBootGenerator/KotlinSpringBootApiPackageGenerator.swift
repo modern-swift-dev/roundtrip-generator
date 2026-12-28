@@ -424,11 +424,6 @@ public struct KotlinSpringBootApiPackageGenerator {
     }
 
     private func validateAcceptableStatuses(_ operation: ApiOperation) throws {
-
-        if case .json(nil) = operation.response {
-            throw invalidOperation(operation, "has a typed response without a data type")
-        }
-
         if operation.response.dataType != nil {
             let statusesWithBody = operation.acceptableStatuses.filter { !$0.isHttpBodylessStatus }
             guard !statusesWithBody.isEmpty else {
