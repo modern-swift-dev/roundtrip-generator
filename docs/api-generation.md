@@ -728,7 +728,7 @@ let package = Package(
         .library(name: "GeneratedApi", targets: ["GeneratedApi"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.2.0")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "3.0.0")
     ],
     targets: [
         .target(
@@ -746,7 +746,7 @@ let package = Package(
 
 Add any additional modules listed in `ApiPackage.imports` to your target dependencies. The generator adds the required `Foundation`, `RoundTrip`, and `RoundTripREST` imports automatically, plus `FoundationNetworking`, which holds `URLRequest` and `URLSession` on Linux; the consuming manifest must still declare the RoundTrip products.
 
-Generated clients require roundtrip-swift 2.2.0 or later.
+Generated clients require roundtrip-swift 3.0.0 or later.
 
 A relative operation path is appended to the path of the base URL: `/users/{id}` on `https://example.com/v1` gives `https://example.com/v1/users/42`. Before roundtrip-swift 2.0.0 it replaced that path, so if your base URL has a path that your operation paths repeat, remove it from one of them. Headers that an operation sets, `Accept` and `Content-Type` included, win over those of the client's `DefaultHttpHeaderProvider`.
 
@@ -1936,7 +1936,9 @@ In generated models, binary properties now have the type `Base64ByteArray`, an a
 
 Generated Swift clients and Vapor servers used to cut JSON dates to whole seconds and to write UUIDs in upper case. After regenerating, the text on the wire changes: `2026-12-24T10:20:40Z` becomes `2026-12-24T10:20:40.123Z`, and `3F2A9C1E-…` becomes `3f2a9c1e-…`. Check peers that compare these as text or cannot read a fraction, such as a client whose `JSONDecoder` uses `.iso8601` on an older platform. See [Dates and UUIDs on the wire](#dates-and-uuids-on-the-wire).
 
-Generated Swift clients now require roundtrip-swift 2.2.0.
+### Swift clients read and write `LocalizedData` like every other target
+
+Generated Swift clients now require roundtrip-swift 3.0.0. Its `LocalizedData` is `{"values": {"en": "Hello"}}` in JSON, as in every generated server, every other client and the OpenAPI document. It used to be `{"en": "Hello"}`, so a Swift client could not exchange localized data with a generated server. If your Swift client talks to a server that you wrote for the old format, or stored such JSON, convert it.
 
 ### Kotlin targets keep every wire name
 

@@ -117,7 +117,7 @@ struct Compiler {
             name: "EdgeCases",
             platforms: [.macOS(.v15)],
             dependencies: [
-                .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "2.2.0"),
+                .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "3.0.0"),
                 .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4")
             ],
             targets: [
