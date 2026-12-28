@@ -36,7 +36,7 @@ object CreateOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Tenant-Id"] = tenantId.toApiFormValue()
+            values["X-Tenant-Id"] = this.tenantId.toApiFormValue()
             return values
         }
     }

@@ -42,6 +42,14 @@ private struct EchoingService: ShowcaseParametersService {
         return GeneratedResponse(value: ShowcaseParametersTimeEcho(days: request.body.days, times: request.body.times + parameters))
     }
 
+    func echoNames(_: ShowcaseParametersEchoNamesOperationRequest) async throws -> GeneratedResponse<AsyncThrowingStream<ShowcaseParametersEchoNamesOperationEvent, any Error>> {
+        throw Abort(.notImplemented)
+    }
+
+    func echoParts(_: ShowcaseParametersEchoPartsOperationRequest) async throws -> GeneratedResponse<[String]> {
+        throw Abort(.notImplemented)
+    }
+
     func echoValues(_ request: ShowcaseParametersEchoValuesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersValueEcho> {
         GeneratedResponse(value: ShowcaseParametersValueEcho(
             pathNumbers: request.pathNumbers,

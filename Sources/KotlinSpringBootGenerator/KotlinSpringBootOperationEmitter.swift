@@ -360,9 +360,9 @@ struct KotlinSpringBootOperationEmitter {
             "        servletRequest: GeneratedHandshakeRequest,"
             "        incoming: Flow<\(clientMessageTypeName(operation))>,"
             "    ): Flow<\(serverMessageTypeName(operation))> {"
-            securityArguments(operation).map { "        security.authorize(servletRequest, \($0))" } ?? ""
+            securityArguments(operation).map { "        this.security.authorize(servletRequest, \($0))" } ?? ""
             handshakeServiceRequestDeclaration(operation)
-            "        return service.\(operation.kotlinSpringBootMethodName)(serviceRequest, incoming)"
+            "        return this.service.\(operation.kotlinSpringBootMethodName)(serviceRequest, incoming)"
             "    }"
         }
         .toString()
@@ -522,9 +522,9 @@ struct KotlinSpringBootOperationEmitter {
         return Block {
             annotations.prepad(1)
             "    suspend fun \(operation.kotlinSpringBootMethodName)\(parameterDeclaration): \(controllerReturnType(operation)) {"
-            securityArguments.map { "        security.authorize(servletRequest, \($0))" } ?? ""
+            securityArguments.map { "        this.security.authorize(servletRequest, \($0))" } ?? ""
             serviceRequest
-            "        val serviceResponse = service.\(operation.kotlinSpringBootMethodName)(serviceRequest)"
+            "        val serviceResponse = this.service.\(operation.kotlinSpringBootMethodName)(serviceRequest)"
             "        return \(responseLine)"
             "    }"
         }
@@ -874,7 +874,7 @@ struct KotlinSpringBootOperationEmitter {
             case let .json(type):
                 "GeneratedResponseEntityEncoder.json(serviceResponse, \(type?.kotlinSpringBootSerializer(options: options).expression ?? "serializer<Unit>()"), validStatusCodes = \(validStatusCodes))"
             case let .eventStream(stream):
-                "eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, validStatusCodes = \(validStatusCodes))"
+                "this.eventStreams.\(stream.resumable ? "messages" : "events")(serviceResponse, validStatusCodes = \(validStatusCodes))"
             case .messageChannel:
                 preconditionFailure("Message channels are served by a WebSocket handler, not a controller route")
         }

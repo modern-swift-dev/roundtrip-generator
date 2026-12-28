@@ -389,7 +389,7 @@ struct SwiftVaporOperationEmitter {
 
         let body = (channelLines + collectLines + requestHeadersLines(operation) + securityLines + requestQueryLines(operation) + paramLines + bodyLines + lastEventIdLines + [
             "        let serviceRequest = \(serviceRequestSource)",
-            "        let serviceResponse = try await service.\(operation.swiftVaporOperationName)(serviceRequest\(messagesArgument))",
+            "        let serviceResponse = try await self.service.\(operation.swiftVaporOperationName)(serviceRequest\(messagesArgument))",
             "        return \(responseLine)"
         ])
         .joined(separator: "\n")
@@ -643,9 +643,9 @@ struct SwiftVaporOperationEmitter {
         let securityRequest = "        let securityRequest = GeneratedSecurityRequest(request: req, headers: \(Self.requestHeadersLocalName), operationID: \(operationID(operation).swiftVaporStringLiteral))"
         return switch operation.security {
             case .secured:
-                [securityRequest, "        try await security.requireAuthorization(securityRequest)"]
+                [securityRequest, "        try await self.security.requireAuthorization(securityRequest)"]
             case .optional:
-                [securityRequest, "        try await security.authorizeOptional(securityRequest)"]
+                [securityRequest, "        try await self.security.authorizeOptional(securityRequest)"]
             case .unsecured:
                 []
         }

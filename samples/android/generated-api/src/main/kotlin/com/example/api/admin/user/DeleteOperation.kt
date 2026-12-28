@@ -25,7 +25,7 @@ object DeleteOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/user/{user_id}"
-                    .replace("{user_id}", userId.toApiPathSegment())
+                    .replace("{user_id}", this.userId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

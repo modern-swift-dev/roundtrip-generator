@@ -468,15 +468,7 @@ public struct KotlinAndroidApiPackageGenerator {
     }
 
     private func kotlinGeneratedRequestMemberNames(operation: ApiOperation) -> Set<String> {
-        var names: Set = [
-            "headers",
-            "queryParameters",
-            "requestPath",
-            "toApiRequest",
-            "request",
-            "adaptedRequest",
-            "client"
-        ]
+        var names: Set<String> = []
         if requestRequiresProgress(operation.request) {
             names.insert("progress")
         }
@@ -494,9 +486,6 @@ public struct KotlinAndroidApiPackageGenerator {
         }
         if let contentTypePropertyName = operation.request.contentTypePropertyName {
             names.insert(contentTypePropertyName)
-        }
-        if case let .multiPart(parts) = operation.request {
-            names.formUnion(parts.map { "with\($0.capitalCased)" })
         }
         return names
     }

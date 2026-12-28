@@ -39,21 +39,21 @@ object EchoTimesOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/showcase/parameters/times/{path_time}"
-                    .replace("{path_time}", pathTime.toApiPathSegment())
+                    .replace("{path_time}", this.pathTime.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["query_time"] = queryTime.toApiFormValue()
+            values["query_time"] = this.queryTime.toApiFormValue()
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Time"] = headerTime.toApiFormValue()
+            values["X-Time"] = this.headerTime.toApiFormValue()
             val cookies = mutableMapOf<String, String>()
-            cookieTime?.let { cookies["cookie_time"] = it.toApiFormValue() }
+            this.cookieTime?.let { cookies["cookie_time"] = it.toApiFormValue() }
             cookies.toCookieHeader()?.let { values["Cookie"] = it }
             return values
         }

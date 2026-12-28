@@ -250,6 +250,23 @@ export interface ShowcaseParametersEchoTimesRequest {
     body: Models.TimeEcho;
 }
 
+export interface ShowcaseParametersEchoNamesRequest {
+    service: string;
+    values: string[];
+    security: string;
+    request?: string | null;
+    eventStreams: string;
+    client?: string | null;
+    cookies: string;
+    headers?: string | null;
+    apiKey?: string | null;
+}
+
+export interface ShowcaseParametersEchoPartsRequest {
+    apiKey?: string | null;
+    body: MultipartBody;
+}
+
 export interface ShowcaseRoutesGetUserRequest {
     id: string;
 }
@@ -1225,6 +1242,63 @@ export function buildShowcaseParametersEchoTimesRequest(request: ShowcaseParamet
     };
 }
 
+export function buildShowcaseParametersEchoNamesRequest(request: ShowcaseParametersEchoNamesRequest): ApiRequest {
+    let requestPath = "/showcase/parameters/names/{service}";
+    requestPath = requestPath.replace(
+        "{service}",
+        encodePathValue(encodeFormValue(request.service))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    appendQueryParameter(queryParameters, "values", request.values);
+    appendQueryParameter(queryParameters, "security", request.security);
+    if (request.request !== undefined && request.request !== null) {
+        appendQueryParameter(queryParameters, "request", request.request);
+    }
+    const headers: Record<string, string> = {};
+    appendQueryParameter(headers, "X-Event-Streams", request.eventStreams);
+    if (request.client !== undefined && request.client !== null) {
+        appendQueryParameter(headers, "X-Client", request.client);
+    }
+    appendQueryParameter(headers, "Authorization", (request.apiKey ?? undefined));
+    const cookies: Record<string, string> = {};
+    appendQueryParameter(cookies, "cookies", request.cookies);
+    if (request.headers !== undefined && request.headers !== null) {
+        appendQueryParameter(cookies, "headers", request.headers);
+    }
+    const cookieHeader = makeCookieHeader(cookies);
+    if (cookieHeader) {
+        headers.Cookie = cookieHeader;
+    }
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "text/event-stream"
+    };
+}
+
+export function buildShowcaseParametersEchoPartsRequest(request: ShowcaseParametersEchoPartsRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/parameters/names" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    appendQueryParameter(headers, "Authorization", (request.apiKey ?? undefined));
+    const body = request.body;
+    return {
+        method: "POST",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
 export function buildShowcaseRoutesGetUserRequest(request: ShowcaseRoutesGetUserRequest): ApiRequest {
     let requestPath = "/showcase/routes/users/{id}";
     requestPath = requestPath.replace(
@@ -1971,10 +2045,24 @@ export class ShowcaseWebSocketsApiService implements ShowcaseWebSocketsApi {
     }
 }
 
+export type ShowcaseParametersEchoNamesEvent =
+    | { type: "names"; data: string[] };
+
+function decodeShowcaseParametersEchoNamesEvent(serverSentEvent: ServerSentEvent): ShowcaseParametersEchoNamesEvent | undefined {
+    switch (serverSentEvent.event) {
+        case "names":
+            return { type: "names", data: ((value) => ((value ?? []) as unknown[]).map((value) => value as string))(parseEventData(serverSentEvent, checkJsonArray(checkJsonString))) };
+        default:
+            return undefined;
+    }
+}
+
 export interface ShowcaseParametersApi {
     echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>>;
     echoValues(request: ShowcaseParametersEchoValuesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ValueEcho>>;
     echoTimes(request: ShowcaseParametersEchoTimesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.TimeEcho>>;
+    echoNames(request: ShowcaseParametersEchoNamesRequest, signal?: AbortSignal): Promise<AsyncIterable<ShowcaseParametersEchoNamesEvent>>;
+    echoParts(request: ShowcaseParametersEchoPartsRequest, signal?: AbortSignal): Promise<ApiOperationResult<string[]>>;
 }
 
 export class ShowcaseParametersApiService implements ShowcaseParametersApi {
@@ -1993,6 +2081,16 @@ export class ShowcaseParametersApiService implements ShowcaseParametersApi {
     async echoTimes(request: ShowcaseParametersEchoTimesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.TimeEcho>> {
 
         return this.client.execute(buildShowcaseParametersEchoTimesRequest(request), [200], ModelCodecs.decodeTimeEcho, signal);
+    }
+
+    async echoNames(request: ShowcaseParametersEchoNamesRequest, signal?: AbortSignal): Promise<AsyncIterable<ShowcaseParametersEchoNamesEvent>> {
+        const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
+        return this.client.executeEventStream(buildShowcaseParametersEchoNamesRequest(adaptedRequest), [200], decodeShowcaseParametersEchoNamesEvent, signal);
+    }
+
+    async echoParts(request: ShowcaseParametersEchoPartsRequest, signal?: AbortSignal): Promise<ApiOperationResult<string[]>> {
+        const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };
+        return this.client.execute(buildShowcaseParametersEchoPartsRequest(adaptedRequest), [200], (value) => ((value ?? []) as unknown[]).map((value) => value as string), signal);
     }
 }
 

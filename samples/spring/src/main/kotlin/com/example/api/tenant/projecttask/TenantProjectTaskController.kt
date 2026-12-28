@@ -58,7 +58,7 @@ class TenantProjectTaskController(
                 projectId = projectId,
                 body = GeneratedJson.decodeBody(serializer<Task>(), body, servletRequest),
             )
-        val serviceResponse = service.create(serviceRequest)
+        val serviceResponse = this.service.create(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdTask>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -82,7 +82,7 @@ class TenantProjectTaskController(
                 taskId = taskId,
                 body = GeneratedJson.decodeBody(serializer<PatchedTask>(), body, servletRequest),
             )
-        val serviceResponse = service.patch(serviceRequest)
+        val serviceResponse = this.service.patch(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdTask>(), validStatusCodes = setOf(200))
     }
 
@@ -100,7 +100,7 @@ class TenantProjectTaskController(
                 projectId = projectId,
                 done = done?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } },
             )
-        val serviceResponse = service.list(serviceRequest)
+        val serviceResponse = this.service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedTask>>(), validStatusCodes = setOf(200))
     }
 
@@ -118,7 +118,7 @@ class TenantProjectTaskController(
                 projectId = projectId,
                 taskId = taskId,
             )
-        val serviceResponse = service.`get`(serviceRequest)
+        val serviceResponse = this.service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedTask>(), validStatusCodes = setOf(200))
     }
 
@@ -137,7 +137,7 @@ class TenantProjectTaskController(
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Tenant.ProjectTask.Complete", optional = true)
+        this.security.authorize(servletRequest, "Tenant.ProjectTask.Complete", optional = true)
         val serviceRequest =
             TenantProjectTaskCompleteRequest(
                 tenantId = tenantId,
@@ -147,7 +147,7 @@ class TenantProjectTaskController(
                 apiKey = apiKey,
                 body = GeneratedJson.decodeBody(serializer<CompleteTaskRequest>(), body, servletRequest),
             )
-        val serviceResponse = service.complete(serviceRequest)
+        val serviceResponse = this.service.complete(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdObject>(), validStatusCodes = setOf(200))
     }
 }

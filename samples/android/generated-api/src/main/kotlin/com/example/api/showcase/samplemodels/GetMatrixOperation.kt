@@ -35,24 +35,24 @@ object GetMatrixOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/showcase/matrix/{matrix_id}"
-                    .replace("{matrix_id}", matrixId.toApiPathSegment())
+                    .replace("{matrix_id}", this.matrixId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["visible"] = visible.toApiFormValue()
-            values["visibility"] = visibility.rawValue.toApiFormValue()
-            scores?.let { values["scores"] = it.joinToString(",") { it.rawValue.toApiFormValue() } }
+            values["visible"] = this.visible.toApiFormValue()
+            values["visibility"] = this.visibility.rawValue.toApiFormValue()
+            this.scores?.let { values["scores"] = it.joinToString(",") { it.rawValue.toApiFormValue() } }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            traceId?.let { values["X-Trace-Id"] = it.toApiFormValue() }
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            this.traceId?.let { values["X-Trace-Id"] = it.toApiFormValue() }
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             val cookies = mutableMapOf<String, String>()
-            sampleSession?.let { cookies["sample_session"] = it.toApiFormValue() }
+            this.sampleSession?.let { cookies["sample_session"] = it.toApiFormValue() }
             cookies.toCookieHeader()?.let { values["Cookie"] = it }
             return values
         }

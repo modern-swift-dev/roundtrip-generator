@@ -1074,7 +1074,7 @@ import Testing
         )
         #expect(controller.contents.contains("localDate = this.badRequestOnParse { LocalDate.parse(localDate) }"))
         #expect(controller.contents.contains("localTime = this.badRequestOnParse { LocalTime.parse(localTime) }"))
-        #expect(controller.contents.contains("val serviceResponse = service.search(serviceRequest)"))
+        #expect(controller.contents.contains("val serviceResponse = this.service.search(serviceRequest)"))
         #expect(!controller.contents.contains("this.badRequestOnParse { service.search"))
     }
 

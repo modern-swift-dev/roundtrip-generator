@@ -33,8 +33,8 @@ object ChannelOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/wire/parameters/text/{text}/channel/{ids}"
-                    .replace("{text}", text.toApiPathSegment())
-                    .replace("{ids}", ids.toApiPathSegment())
+                    .replace("{text}", this.text.toApiPathSegment())
+                    .replace("{ids}", this.ids.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

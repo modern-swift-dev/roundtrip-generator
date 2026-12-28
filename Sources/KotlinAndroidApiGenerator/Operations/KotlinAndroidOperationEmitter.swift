@@ -81,9 +81,10 @@ struct KotlinAndroidOperationEmitter {
         return "val request = \(operation.kotlinOperationTypeName).Request(\(arguments))"
     }
 
-    func serviceMethodImplementation() -> any Node {
+    /// - Parameter serviceTypeName: The class that declares the method.
+    func serviceMethodImplementation(serviceTypeName: String) -> any Node {
         if operation.response.eventStream != nil {
-            return streamMethodImplementation()
+            return streamMethodImplementation(serviceTypeName: serviceTypeName)
         }
         if operation.response.messageChannel != nil {
             return messageChannelMethodImplementation()
@@ -108,9 +109,9 @@ struct KotlinAndroidOperationEmitter {
             Indentation {
                 requestConstruction()
                 if operation.security != .unsecured {
-                    "val adaptedRequest = \(adaptedRequestExpression)"
+                    "val adaptedRequest = \(adaptedRequestExpression())"
                 }
-                "return client.\(executeMethod)("
+                "return this.client.\(executeMethod)("
                 Indentation {
                     NodeList(argumentNodes)
                 }
@@ -120,7 +121,9 @@ struct KotlinAndroidOperationEmitter {
         }
     }
 
-    private func streamMethodImplementation() -> any Node {
+    private func streamMethodImplementation(serviceTypeName: String) -> any Node {
+        // A plain `this` is the flow's collector here.
+        let client = "this@\(serviceTypeName).client"
         let requestArgument = operation.security == .unsecured ? "request" : "adaptedRequest"
         var callArguments = [
             "request = \(requestArgument),",
@@ -137,11 +140,11 @@ struct KotlinAndroidOperationEmitter {
                 Indentation {
                     requestConstruction()
                     if operation.security != .unsecured {
-                        "val adaptedRequest = \(adaptedRequestExpression)"
+                        "val adaptedRequest = \(adaptedRequestExpression(client: client))"
                     }
                     "val messages ="
                     Indentation {
-                        "client.stream("
+                        "\(client).stream("
                         Indentation {
                             NodeList(callArguments.map { $0 as any Node })
                         }
@@ -194,9 +197,9 @@ struct KotlinAndroidOperationEmitter {
             Indentation {
                 requestConstruction()
                 if operation.security != .unsecured {
-                    "val adaptedRequest = \(adaptedRequestExpression)"
+                    "val adaptedRequest = \(adaptedRequestExpression())"
                 }
-                "return client.execute("
+                "return this.client.execute("
                 Indentation {
                     "request = NextPageRequest("
                     Indentation {
@@ -213,14 +216,14 @@ struct KotlinAndroidOperationEmitter {
         }
     }
 
-    var adaptedRequestExpression: String {
+    func adaptedRequestExpression(client: String = "this.client") -> String {
         switch operation.security {
             case .unsecured:
                 "request"
             case .optional:
-                "request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())"
+                "request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: \(client).apiKey())"
             case .secured:
-                "request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())"
+                "request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: \(client).requireApiKey())"
         }
     }
 
@@ -475,7 +478,7 @@ struct KotlinAndroidOperationEmitter {
 
         let replacements = pathParameters
             .map { parameter in
-                let value = parameter.dataType.kotlinOperationPathSegmentExpression(parameter.propertyName.kotlinPropertyName)
+                let value = parameter.dataType.kotlinOperationPathSegmentExpression(memberReference(to: parameter))
                 return ".replace(\("{\(parameter.rawName)}".kotlinStringLiteral), \(value))"
                     .prepad(1) as any Node
             }
@@ -537,7 +540,7 @@ struct KotlinAndroidOperationEmitter {
             .toString()
         }
 
-        let lines = (parameters.map(mapAssignment) + additionalLines).map { $0 as any Node }
+        let lines = (parameters.map { mapAssignment(for: $0) } + additionalLines).map { $0 as any Node }
         return Block {
             "private fun \(name)(): Map<String, String> {"
             Indentation {
@@ -550,19 +553,24 @@ struct KotlinAndroidOperationEmitter {
         .toString()
     }
 
-    private func mapAssignment(for parameter: ApiParameter) -> String {
-        let propertyName = parameter.propertyName.kotlinPropertyName
-        let value = parameter.dataType.kotlinOperationFormValueExpression(propertyName)
+    /// The request's property of a parameter. A bare name could mean a local variable of the generated function.
+    private func memberReference(to parameter: ApiParameter) -> String {
+        "this.\(parameter.propertyName.kotlinPropertyName)"
+    }
+
+    private func mapAssignment(for parameter: ApiParameter, map: String = "values") -> String {
+        let property = memberReference(to: parameter)
+        let value = parameter.dataType.kotlinOperationFormValueExpression(property)
         let key = parameter.rawName.kotlinStringLiteral
         if isGeneratedApiKeyParameter(parameter) {
-            return "\(propertyName)?.takeIf { it.isNotBlank() }?.let { values[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
+            return "\(property)?.takeIf { it.isNotBlank() }?.let { \(map)[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
         }
 
         if parameter.isRequired {
-            return "values[\(key)] = \(value)"
+            return "\(map)[\(key)] = \(value)"
         }
 
-        return "\(propertyName)?.let { values[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
+        return "\(property)?.let { \(map)[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
     }
 
     private func isGeneratedApiKeyParameter(_ parameter: ApiParameter) -> Bool {
@@ -580,11 +588,11 @@ struct KotlinAndroidOperationEmitter {
             return []
         }
 
-        let cookieMap = cookies.map(mapAssignment).joined(separator: "\n")
+        let cookieMap = cookies.map { mapAssignment(for: $0, map: "cookies") }.joined(separator: "\n")
         return [
             Block {
                 "val cookies = mutableMapOf<String, String>()"
-                cookieMap.replacingOccurrences(of: "values[", with: "cookies[")
+                cookieMap
                 "cookies.toCookieHeader()?.let { values[\"Cookie\"] = it }"
             }
             .toString()
@@ -648,7 +656,8 @@ struct KotlinAndroidApiServiceEmitter {
             Indentation {
                 (
                     definition.operations.map {
-                        KotlinAndroidOperationEmitter(operation: $0, options: options).serviceMethodImplementation() as any Node
+                        KotlinAndroidOperationEmitter(operation: $0, options: options)
+                            .serviceMethodImplementation(serviceTypeName: definition.kotlinApiServiceTypeName(moduleName: moduleName)) as any Node
                     }
                         + pagedResultsOperations.map {
                             KotlinAndroidOperationEmitter(operation: $0, options: options).nextPageMethodImplementation()

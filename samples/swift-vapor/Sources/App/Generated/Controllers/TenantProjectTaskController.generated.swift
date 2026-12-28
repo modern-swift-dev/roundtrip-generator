@@ -28,7 +28,7 @@ public struct TenantProjectTaskController: Sendable {
                 projectId: projectId,
                 body: body
             )
-            let serviceResponse = try await service.create(serviceRequest)
+            let serviceResponse = try await self.service.create(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func patch(req: Request) async throws -> Response {
@@ -44,7 +44,7 @@ public struct TenantProjectTaskController: Sendable {
                 taskId: taskId,
                 body: body
             )
-            let serviceResponse = try await service.patch(serviceRequest)
+            let serviceResponse = try await self.service.patch(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func list(req: Request) async throws -> Response {
@@ -58,7 +58,7 @@ public struct TenantProjectTaskController: Sendable {
                 projectId: projectId,
                 done: done
             )
-            let serviceResponse = try await service.list(serviceRequest)
+            let serviceResponse = try await self.service.list(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
@@ -71,14 +71,14 @@ public struct TenantProjectTaskController: Sendable {
                 projectId: projectId,
                 taskId: taskId
             )
-            let serviceResponse = try await service.get(serviceRequest)
+            let serviceResponse = try await self.service.get(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func complete(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Tenant.ProjectTask.Complete")
-            try await security.authorizeOptional(securityRequest)
+            try await self.security.authorizeOptional(securityRequest)
             let requestQuery = GeneratedRequestQuery(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
@@ -94,7 +94,7 @@ public struct TenantProjectTaskController: Sendable {
                 apiKey: apiKey,
                 body: body
             )
-            let serviceResponse = try await service.complete(serviceRequest)
+            let serviceResponse = try await self.service.complete(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

@@ -104,7 +104,8 @@ import {
     type ValueEcho
 } from "./models.js";
 
-const generatedSchema1 = lazySchema(() => PagedResultsWireSchema(IdentifiedUserWireSchema()));
+const generatedSchema1 = lazySchema(() => z.array(z.string()));
+const generatedSchema2 = lazySchema(() => PagedResultsWireSchema(IdentifiedUserWireSchema()));
 
 export type GeneratedOperationId =
     | "Future.Profiles.GetProfile"
@@ -118,6 +119,8 @@ export type GeneratedOperationId =
     | "Showcase.Parameters.EchoDates"
     | "Showcase.Parameters.EchoValues"
     | "Showcase.Parameters.EchoTimes"
+    | "Showcase.Parameters.EchoNames"
+    | "Showcase.Parameters.EchoParts"
     | "Showcase.Routes.GetUser"
     | "Showcase.Routes.DeleteUser"
     | "Showcase.Routes.ListPosts"
@@ -195,6 +198,7 @@ export type GeneratedMultipartAdapterFactory<Part = unknown> =
 
 export interface GeneratedMultipartAdapters {
     futureProfilesUploadProfilePhoto?: GeneratedMultipartAdapterFactory;
+    showcaseParametersEchoParts?: GeneratedMultipartAdapterFactory;
     showcaseTransportUploadMultipart?: GeneratedMultipartAdapterFactory;
 }
 
@@ -311,6 +315,8 @@ export interface GeneratedSchemaBindings {
     showcaseParametersEchoDates?: GeneratedOperationBinding<unknown, unknown, DateEcho>;
     showcaseParametersEchoValues?: GeneratedOperationBinding<unknown, unknown, ValueEcho>;
     showcaseParametersEchoTimes?: GeneratedOperationBinding<unknown, unknown, TimeEcho>;
+    showcaseParametersEchoNames?: GeneratedEventStreamBinding<{ names: string[] }>;
+    showcaseParametersEchoParts?: GeneratedOperationBinding<unknown, unknown, string[]>;
     showcaseRoutesGetUser?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
     showcaseRoutesDeleteUser?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
     showcaseRoutesListPosts?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
@@ -592,6 +598,49 @@ export interface ShowcaseParametersEchoTimesInput {
 }
 
 export type ShowcaseParametersEchoTimesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+export interface ShowcaseParametersEchoNamesInput {
+    service: string;
+    values: string[];
+    security: string;
+    request?: string;
+    eventStreams: string;
+    client?: string;
+    cookies: string;
+    headers?: string;
+    apiKey: string;
+}
+export type ShowcaseParametersEchoNamesEvent<Binding = {}> =
+    | { type: "names"; data: GeneratedEventDataValue<Binding, "names", string[]> };
+
+export const ShowcaseParametersEchoNamesEventWireSchema = lazySchema(() => z.discriminatedUnion("type", [
+    z.object({
+        type: z.literal("names"),
+        data: z.array(z.string()),
+    })
+]));
+
+export function encodeShowcaseParametersEchoNamesEvent(value: ShowcaseParametersEchoNamesEvent): z.output<ReturnType<typeof ShowcaseParametersEchoNamesEventWireSchema>> {
+    switch (value.type) {
+        case "names":
+            return ShowcaseParametersEchoNamesEventWireSchema().parse({ type: value.type, data: value.data.map((item) => item) });
+        default:
+            return ShowcaseParametersEchoNamesEventWireSchema().parse(value);
+    }
+}
+
+function encodeEvent_showcaseParametersEchoNames(event: ShowcaseParametersEchoNamesEvent): GeneratedEventFrame {
+    const wire = encodeShowcaseParametersEchoNamesEvent(event);
+    switch (wire.type) {
+        case "names": return { event: "names", data: stringifyJsonResponse(wire.data) };
+    }
+}
+export type ShowcaseParametersEchoNamesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoNames"], ShowcaseParametersEchoNamesInput>, context: GeneratedHandlerContext<Integration, "secured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<ShowcaseParametersEchoNamesEvent<Bindings["showcaseParametersEchoNames"]>>>;
+export interface ShowcaseParametersEchoPartsInput<Multipart extends GeneratedMultipartAdapters = {}> {
+    apiKey: string;
+    body: GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart["showcaseParametersEchoParts"]>, "service" | "security" | "eventStreams">;
+}
+
+export type ShowcaseParametersEchoPartsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoParts"], ShowcaseParametersEchoPartsInput<Multipart>>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoParts"], string[]>;
 export interface ShowcaseRoutesGetUserInput {
     id: string;
 }
@@ -688,6 +737,8 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseParametersEchoDates?: ShowcaseParametersEchoDatesHandler<Bindings, Integration>;
     showcaseParametersEchoValues?: ShowcaseParametersEchoValuesHandler<Bindings, Integration>;
     showcaseParametersEchoTimes?: ShowcaseParametersEchoTimesHandler<Bindings, Integration>;
+    showcaseParametersEchoNames?: ShowcaseParametersEchoNamesHandler<Bindings, Integration>;
+    showcaseParametersEchoParts?: ShowcaseParametersEchoPartsHandler<Bindings, Integration, Multipart>;
     showcaseRoutesGetUser?: ShowcaseRoutesGetUserHandler<Bindings, Integration>;
     showcaseRoutesDeleteUser?: ShowcaseRoutesDeleteUserHandler<Bindings, Integration>;
     showcaseRoutesListPosts?: ShowcaseRoutesListPostsHandler<Bindings, Integration>;
@@ -751,6 +802,23 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const handler_showcaseParametersEchoDates = handlers.showcaseParametersEchoDates;
     const handler_showcaseParametersEchoValues = handlers.showcaseParametersEchoValues;
     const handler_showcaseParametersEchoTimes = handlers.showcaseParametersEchoTimes;
+    const handler_showcaseParametersEchoNames = handlers.showcaseParametersEchoNames;
+    if (handler_showcaseParametersEchoNames) {
+                    if (bindings?.showcaseParametersEchoNames?.output) { throw new Error("Event stream operation showcaseParametersEchoNames does not support an output schema binding"); }
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const handler_showcaseParametersEchoParts = handlers.showcaseParametersEchoParts;
+    if (handler_showcaseParametersEchoParts) {
+                    if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
+    }
+    const multipartAdapter_showcaseParametersEchoPartsFactory = options?.multipart?.showcaseParametersEchoParts;
+    if (handler_showcaseParametersEchoParts && !multipartAdapter_showcaseParametersEchoPartsFactory) { throw new Error("Missing multipart adapter for showcaseParametersEchoParts"); }
+    const multipartAdapter_showcaseParametersEchoParts = handler_showcaseParametersEchoParts && multipartAdapter_showcaseParametersEchoPartsFactory?.({
+        id: "Showcase.Parameters.EchoParts",
+        requiredParts: ["service", "security", "eventStreams"],
+        maxParts: {},
+        maxBodySize: bodyLimits.upload
+    }) as GeneratedMultipartAdapter<GeneratedMultipartAdapterPart<Multipart["showcaseParametersEchoParts"]>> | undefined;
     const handler_showcaseRoutesGetUser = handlers.showcaseRoutesGetUser;
     const handler_showcaseRoutesDeleteUser = handlers.showcaseRoutesDeleteUser;
     const handler_showcaseRoutesListPosts = handlers.showcaseRoutesListPosts;
@@ -1329,6 +1397,116 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_showcaseParametersEchoNames) {
+                    const sendPublicError_showcaseParametersEchoNames = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+                    const bindEvent_showcaseParametersEchoNames = (event: ShowcaseParametersEchoNamesEvent<Bindings["showcaseParametersEchoNames"]>): ShowcaseParametersEchoNamesEvent => {
+                        switch (event.type) {
+                            case "names": {
+                                const binding = bindings?.showcaseParametersEchoNames?.events?.["names"];
+                                return (binding ? { type: event.type, data: binding.parse(event.data) } : event) as ShowcaseParametersEchoNamesEvent;
+                            }
+                            default:
+                                return event as ShowcaseParametersEchoNamesEvent;
+                        }
+                    };
+                        app.get("/showcase/parameters/names/:service", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoNames ?? []), generatedRequestContextMiddleware(options?.integration?.secured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: ShowcaseParametersEchoNamesInput;
+                            try {
+                                        const raw_service = readRequestParameter(request, "path", "service");
+                                    const parsed_service = parseParameterString(raw_service, "service", true);
+                                    const raw_values = readRequestParameter(request, "query", "values");
+                                    const parsed_values = parseParameterArray(raw_values, "values", true)?.map((item) => parseParameterString(item, "values", true));
+                                    const raw_security = readRequestParameter(request, "query", "security");
+                                    const parsed_security = parseParameterString(raw_security, "security", true);
+                                    const raw_request = readRequestParameter(request, "query", "request");
+                                    const parsed_request = parseParameterString(raw_request, "request", false);
+                                    const raw_eventStreams = readRequestParameter(request, "header", "X-Event-Streams");
+                                    const parsed_eventStreams = parseParameterString(raw_eventStreams, "X-Event-Streams", true);
+                                    const raw_client = readRequestParameter(request, "header", "X-Client");
+                                    const parsed_client = parseParameterString(raw_client, "X-Client", false);
+                                    const raw_cookies = readRequestParameter(request, "cookie", "cookies");
+                                    const parsed_cookies = parseParameterString(raw_cookies, "cookies", true);
+                                    const raw_headers = readRequestParameter(request, "cookie", "headers");
+                                    const parsed_headers = parseParameterString(raw_headers, "headers", false);
+                                    const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+
+                                    decodedInput = {
+                                        service: parsed_service,
+                                        values: parsed_values,
+                                        security: parsed_security,
+                                        request: parsed_request,
+                                        eventStreams: parsed_eventStreams,
+                                        client: parsed_client,
+                                        cookies: parsed_cookies,
+                                        headers: parsed_headers,
+                                        apiKey: parsed_apiKey,
+                                    } as ShowcaseParametersEchoNamesInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Parameters.EchoNames", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseParametersEchoNames"], ShowcaseParametersEchoNamesInput>;
+                            try {
+                                input = (bindings?.showcaseParametersEchoNames?.input ? bindings.showcaseParametersEchoNames.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseParametersEchoNames"], ShowcaseParametersEchoNamesInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoNames", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+                                        const eventStreamController = createGeneratedEventStreamAbortController(response);
+                                    if (eventStreamController.signal.aborted) {
+                                        return;
+                                    }
+                            try {
+                                const handlerOutput = await handler_showcaseParametersEchoNames(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request), eventStreamController.signal);
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseParametersEchoNames(output, response)) { return; }
+                                                    await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, (event: ShowcaseParametersEchoNamesEvent<Bindings["showcaseParametersEchoNames"]>) => encodeEvent_showcaseParametersEchoNames(bindEvent_showcaseParametersEchoNames(event)));
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Parameters.EchoNames", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseParametersEchoNames(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Parameters.EchoNames", "output", failure));
+                        }
+                    });
+    }
     if (handler_showcaseRoutesGetUser) {
                     const sendPublicError_showcaseRoutesGetUser = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
@@ -1692,6 +1870,112 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Showcase.EventStreams.GenerateReport", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseParametersEchoParts && multipartAdapter_showcaseParametersEchoParts) {
+                    const sendPublicError_showcaseParametersEchoParts = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/showcase/parameters/names", ...generatedGuardedMiddleware([...(options?.integration?.secured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseParametersEchoParts ?? []), generatedRequestContextMiddleware(options?.integration?.secured), generatedUploadLimit(bodyLimits.upload), ...multipartAdapter_showcaseParametersEchoParts.middleware]), async (request: Request, response: Response, next: NextFunction) => {
+                                        let multipartParts: ReadonlyMap<string, readonly GeneratedMultipartAdapterPart<Multipart["showcaseParametersEchoParts"]>[]>;
+                                    try {
+                                        multipartParts = await multipartAdapter_showcaseParametersEchoParts.read(request, response);
+                                    } catch (error) {
+                                        next(generatedThrownError(error));
+                                        return;
+                                    }
+                                    if (response.headersSent || response.writableEnded) {
+                                        return;
+                                    }
+                            let decodedInput: ShowcaseParametersEchoPartsInput<Multipart>;
+                            try {
+                                        const raw_apiKey = readRequestParameter(request, "header", "Authorization");
+                                    const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
+                                    const body = {
+                                        parts: multipartParts,
+                                        required: {
+                                                                    "service": generatedRequiredMultipartPart(multipartParts, "service"),
+                                                                    "security": generatedRequiredMultipartPart(multipartParts, "security"),
+                                                                    "eventStreams": generatedRequiredMultipartPart(multipartParts, "eventStreams")
+                                        }
+                                    } as GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart["showcaseParametersEchoParts"]>, "service" | "security" | "eventStreams">;
+                                    decodedInput = {
+                                        apiKey: parsed_apiKey,
+                                        body,
+                                    } as ShowcaseParametersEchoPartsInput<Multipart>;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Parameters.EchoParts", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseParametersEchoParts"], ShowcaseParametersEchoPartsInput<Multipart>>;
+                            try {
+                                input = (bindings?.showcaseParametersEchoParts?.input ? bindings.showcaseParametersEchoParts.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseParametersEchoParts"], ShowcaseParametersEchoPartsInput<Multipart>>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoParts", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseParametersEchoParts(input, generatedRequestContext<GeneratedHandlerContext<Integration, "secured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseParametersEchoParts(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoParts"], string[]>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseParametersEchoParts?.output ? bindings.showcaseParametersEchoParts.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoParts"], string[]>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoParts", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = generatedSchema1().parse(publicOutput.map((item) => item));
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Parameters.EchoParts", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseParametersEchoParts(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Parameters.EchoParts", "output", failure));
                         }
                     });
     }
@@ -3204,7 +3488,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.List", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = generatedSchema1().parse({ results: publicOutput.results.map((item) => encodeUnvalidatedIdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
+                                                    const body = generatedSchema2().parse({ results: publicOutput.results.map((item) => encodeUnvalidatedIdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);

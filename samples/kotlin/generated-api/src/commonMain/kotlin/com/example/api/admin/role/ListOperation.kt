@@ -31,7 +31,7 @@ object ListOperation {
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            text?.let { values["text"] = it.toApiFormValue() }
+            this.text?.let { values["text"] = it.toApiFormValue() }
             return values
         }
 

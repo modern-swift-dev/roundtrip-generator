@@ -31,7 +31,7 @@ class CatalogProductsApiService(
 
     ): ApiOperationResult<List<ProductCategory>> {
         val request = ListCategoriesOperation.Request()
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<ProductCategory>>(typeName = "List<ProductCategory>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -42,7 +42,7 @@ class CatalogProductsApiService(
         productId: String,
     ): ApiOperationResult<Product> {
         val request = GetOperation.Request(productId = productId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Product>(typeName = "Product", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),

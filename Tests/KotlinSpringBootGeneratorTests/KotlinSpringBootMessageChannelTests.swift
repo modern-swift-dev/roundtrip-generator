@@ -165,7 +165,7 @@ struct KotlinSpringBootMessageChannelTests {
                 servletRequest: GeneratedHandshakeRequest,
                 incoming: Flow<LiveRoomsChatClientMessage>,
             ): Flow<LiveRoomsChatServerMessage> {
-                security.authorize(servletRequest, "Live.Rooms.Chat")
+                this.security.authorize(servletRequest, "Live.Rooms.Chat")
                 val serviceRequest =
                     LiveRoomsChatRequest(
                         roomId = servletRequest.pathVariable("room_id"),
@@ -184,7 +184,7 @@ struct KotlinSpringBootMessageChannelTests {
                                 servletRequest.headerValues("Authorization")?.joinToString(","),
                             ),
                     )
-                return service.chat(serviceRequest, incoming)
+                return this.service.chat(serviceRequest, incoming)
             }
         """))
         #expect(!controller.contains("@GetMapping(\"/rooms/{room_id}/chat\""))

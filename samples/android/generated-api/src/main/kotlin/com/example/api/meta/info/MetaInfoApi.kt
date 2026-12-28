@@ -25,7 +25,7 @@ class MetaInfoApiService(
 
     ): ApiOperationResult<ApiMeta> {
         val request = GetOperation.Request()
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<ApiMeta>(typeName = "ApiMeta", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),

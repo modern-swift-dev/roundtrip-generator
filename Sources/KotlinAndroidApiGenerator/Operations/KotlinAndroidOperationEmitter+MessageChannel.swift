@@ -55,9 +55,9 @@ extension KotlinAndroidOperationEmitter {
             Indentation {
                 requestConstruction()
                 if operation.security != .unsecured {
-                    "val adaptedRequest = \(adaptedRequestExpression)"
+                    "val adaptedRequest = \(adaptedRequestExpression())"
                 }
-                "return client.messageChannel("
+                "return this.client.messageChannel("
                 Indentation {
                     "request = \(requestArgument),"
                     "validStatusCodes = setOf(\(validStatusCodes.map(String.init).joined(separator: ", "))),"

@@ -31,8 +31,8 @@ object PatchOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/project/{project_id}/task/{task_id}"
-                    .replace("{project_id}", projectId.toApiPathSegment())
-                    .replace("{task_id}", taskId.toApiPathSegment())
+                    .replace("{project_id}", this.projectId.toApiPathSegment())
+                    .replace("{task_id}", this.taskId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
@@ -40,7 +40,7 @@ object PatchOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Tenant-Id"] = tenantId.toApiFormValue()
+            values["X-Tenant-Id"] = this.tenantId.toApiFormValue()
             return values
         }
     }

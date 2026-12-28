@@ -72,7 +72,7 @@ class AdminGroupApiService(
         body: Group,
     ): ApiOperationResult<IdGroup> {
         val request = CreateOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
@@ -84,7 +84,7 @@ class AdminGroupApiService(
         body: Group,
     ): ApiOperationResult<IdGroup> {
         val request = UpdateOperation.Request(groupId = groupId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -96,7 +96,7 @@ class AdminGroupApiService(
         body: PatchedGroup,
     ): ApiOperationResult<IdGroup> {
         val request = PatchOperation.Request(groupId = groupId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdGroup>(typeName = "IdGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -107,7 +107,7 @@ class AdminGroupApiService(
         groupId: Long,
     ): ApiResponse {
         val request = DeleteOperation.Request(groupId = groupId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             validStatusCodes = setOf(200, 204, 205),
         )
@@ -117,7 +117,7 @@ class AdminGroupApiService(
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedGroup>> {
         val request = ListOperation.Request(text = text)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<PagedResults<IdentifiedGroup>>(typeName = "PagedResults<IdentifiedGroup>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -128,7 +128,7 @@ class AdminGroupApiService(
         groupId: Long,
     ): ApiOperationResult<IdentifiedGroup> {
         val request = GetOperation.Request(groupId = groupId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdentifiedGroup>(typeName = "IdentifiedGroup", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -140,7 +140,7 @@ class AdminGroupApiService(
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedGroup>> {
         val request = ListOperation.Request(text = text)
-        return client.execute(
+        return this.client.execute(
             request = NextPageRequest(
                 next = currentPage.next,
                 request = request,

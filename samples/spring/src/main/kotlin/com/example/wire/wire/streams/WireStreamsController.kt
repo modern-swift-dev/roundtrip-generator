@@ -39,8 +39,8 @@ class WireStreamsController(
     suspend fun events(servletRequest: HttpServletRequest): ResponseEntity<SseEmitter> {
 
         val serviceRequest = WireStreamsEventsRequest()
-        val serviceResponse = service.events(serviceRequest)
-        return eventStreams.events(serviceResponse, validStatusCodes = setOf(200))
+        val serviceResponse = this.service.events(serviceRequest)
+        return this.eventStreams.events(serviceResponse, validStatusCodes = setOf(200))
     }
 
     private suspend fun channel(
@@ -49,6 +49,6 @@ class WireStreamsController(
     ): Flow<WireStreamsChannelServerMessage> {
 
         val serviceRequest = WireStreamsChannelRequest()
-        return service.channel(serviceRequest, incoming)
+        return this.service.channel(serviceRequest, incoming)
     }
 }

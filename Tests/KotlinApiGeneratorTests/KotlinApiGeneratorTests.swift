@@ -1514,7 +1514,7 @@ import Testing
             $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/admin/users/SearchOperation.kt"
         })
 
-        #expect(operationFile.contents.contains(".replace(\"{visibility}\", visibility.rawValue.toApiPathSegment())"))
+        #expect(operationFile.contents.contains(".replace(\"{visibility}\", this.visibility.rawValue.toApiPathSegment())"))
         #expect(operationFile.contents.contains("values[\"scores\"] = it.joinToString(\",\") { it.rawValue.toApiFormValue() }"))
         #expect(operationFile.contents.contains("headerVisibility?.let { values[\"X-Visibility\"] = it.rawValue.toApiFormValue() }"))
         #expect(!operationFile.contents.contains("values[\"scores\"] = it.toApiFormValue()"))
@@ -1535,7 +1535,7 @@ import Testing
             $0.relativePath == "generated-api/src/commonMain/kotlin/com/example/api/admin/users/SearchOperation.kt"
         })
 
-        #expect(operationFile.contents.contains("values[\"tags\"] = tags.toApiFormValue()"))
+        #expect(operationFile.contents.contains("values[\"tags\"] = this.tags.toApiFormValue()"))
         #expect(!operationFile.contents.contains("if (tags.isNotEmpty())"))
     }
 
@@ -1555,7 +1555,7 @@ import Testing
         })
 
         #expect(operationFile.contents.contains("val apiKey: String,"))
-        #expect(operationFile.contents.contains("values[\"X-Api-Key\"] = apiKey.toApiFormValue()"))
+        #expect(operationFile.contents.contains("values[\"X-Api-Key\"] = this.apiKey.toApiFormValue()"))
         #expect(operationFile.contents.contains("var result = apiKey.hashCode()"))
         #expect(!operationFile.contents.contains("val apiKey: String? = null"))
         #expect(!operationFile.contents.contains("values[\"X-Api-Key\"] = it.toApiFormValue()"))
@@ -1992,7 +1992,7 @@ import Testing
         #expect(!service.contents.contains("val adaptedRequest = request\n"))
         #expect(service.contents.contains("val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())"))
         #expect(secureOperation.contents.contains("apiKey?.takeIf { it.isNotBlank() }?.let { values[\"Authorization\"] = it.toApiFormValue() }"))
-        #expect(!secureOperation.contents.contains("values[\"Authorization\"] = apiKey.toApiFormValue()"))
+        #expect(!secureOperation.contents.contains("values[\"Authorization\"] = this.apiKey.toApiFormValue()"))
     }
 
     @Test func `mapped operation imports use generator options`() throws {

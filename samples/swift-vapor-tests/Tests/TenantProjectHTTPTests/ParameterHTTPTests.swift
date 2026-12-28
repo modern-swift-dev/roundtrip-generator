@@ -33,6 +33,29 @@ import Vapor
         }
     }
 
+    @Test func `parameters and parts may be named like the members of the generated controller`() async throws {
+        try await withServer { server in
+            let stream = try await server.response(
+                .GET,
+                "/showcase/parameters/names/service?values=a,b&security=security&request=request",
+                headers: [
+                    "X-Event-Streams": "eventStreams", "X-Client": "client", "Cookie": "cookies=cookies; headers=headers",
+                    "Authorization": "key"
+                ],
+            )
+            #expect(stream.body.contains(#"data: ["service","a","b","security","request","eventStreams","client","cookies","headers","key"]"#))
+
+            let sections = ["service", "security", "eventStreams"].map { "--b\r\nContent-Disposition: form-data; name=\"\($0)\"\r\n\r\n\($0)\r\n" }
+            let upload = try await server.response(
+                .POST,
+                "/showcase/parameters/names",
+                headers: ["Content-Type": "multipart/form-data; boundary=b", "Authorization": "key"],
+                body: sections.joined() + "--b--\r\n",
+            )
+            #expect(upload.body == #"["service","security","eventStreams"]"#)
+        }
+    }
+
     private func withServer(_ body: (TestServer) async throws -> Void) async throws {
         func register(on app: Application) throws {
             try ShowcaseParametersController(service: EchoingService(), security: AllowAllGeneratedSecurityMiddleware()).register(routes: app)
@@ -93,6 +116,20 @@ private struct EchoingService: ShowcaseParametersService {
 
     func echoTimes(_: ShowcaseParametersEchoTimesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersTimeEcho> {
         throw Abort(.notImplemented)
+    }
+
+    func echoNames(_ request: ShowcaseParametersEchoNamesOperationRequest) async throws -> GeneratedResponse<AsyncThrowingStream<ShowcaseParametersEchoNamesOperationEvent, any Error>> {
+        let others = [request.security, request.request, request.eventStreams, request.client, request.cookies, request.headers, request.apiKey]
+        let names = [request.service] + request.values + others.compactMap(\.self)
+        return GeneratedResponse(value: AsyncThrowingStream { continuation in
+            continuation.yield(.names(names))
+            continuation.finish()
+        })
+    }
+
+    func echoParts(_ request: ShowcaseParametersEchoPartsOperationRequest) async throws -> GeneratedResponse<[String]> {
+        let parts = [request.body.service, request.body.security, request.body.eventStreams]
+        return GeneratedResponse(value: parts.compactMap { $0.map { String(decoding: $0.data, as: UTF8.self) } })
     }
 
     func echoValues(_ request: ShowcaseParametersEchoValuesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersValueEcho> {

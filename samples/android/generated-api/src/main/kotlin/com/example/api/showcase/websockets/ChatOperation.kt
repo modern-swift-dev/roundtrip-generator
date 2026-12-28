@@ -36,20 +36,20 @@ object ChatOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/showcase/rooms/{room_id}/chat"
-                    .replace("{room_id}", roomId.toApiPathSegment())
+                    .replace("{room_id}", this.roomId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            nickname?.let { values["nickname"] = it.toApiFormValue() }
+            this.nickname?.let { values["nickname"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            clientVersion?.let { values["X-Client-Version"] = it.toApiFormValue() }
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            this.clientVersion?.let { values["X-Client-Version"] = it.toApiFormValue() }
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }
     }

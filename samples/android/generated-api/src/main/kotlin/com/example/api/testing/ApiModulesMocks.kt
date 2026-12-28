@@ -91,8 +91,8 @@ class AdminUserApiMock : AdminUserApi {
         body: User,
     ): ApiOperationResult<IdUser> {
             val request = com.example.api.admin.user.CreateOperation.Request(body = body)
-        createCalls += request
-        return createHandler(request)
+        this.createCalls += request
+        return this.createHandler(request)
     }
 
     val updateCalls = mutableListOf<com.example.api.admin.user.UpdateOperation.Request>()
@@ -106,8 +106,8 @@ class AdminUserApiMock : AdminUserApi {
         body: User,
     ): ApiOperationResult<IdUser> {
             val request = com.example.api.admin.user.UpdateOperation.Request(userId = userId, body = body)
-        updateCalls += request
-        return updateHandler(request)
+        this.updateCalls += request
+        return this.updateHandler(request)
     }
 
     val patchCalls = mutableListOf<com.example.api.admin.user.PatchOperation.Request>()
@@ -121,8 +121,8 @@ class AdminUserApiMock : AdminUserApi {
         body: PatchedUser,
     ): ApiOperationResult<IdUser> {
             val request = com.example.api.admin.user.PatchOperation.Request(userId = userId, body = body)
-        patchCalls += request
-        return patchHandler(request)
+        this.patchCalls += request
+        return this.patchHandler(request)
     }
 
     val deleteCalls = mutableListOf<com.example.api.admin.user.DeleteOperation.Request>()
@@ -135,8 +135,8 @@ class AdminUserApiMock : AdminUserApi {
         userId: Long,
     ): ApiResponse {
             val request = com.example.api.admin.user.DeleteOperation.Request(userId = userId)
-        deleteCalls += request
-        return deleteHandler(request)
+        this.deleteCalls += request
+        return this.deleteHandler(request)
     }
 
     val listCalls = mutableListOf<com.example.api.admin.user.ListOperation.Request>()
@@ -149,8 +149,8 @@ class AdminUserApiMock : AdminUserApi {
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedUser>> {
             val request = com.example.api.admin.user.ListOperation.Request(text = text)
-        listCalls += request
-        return listHandler(request)
+        this.listCalls += request
+        return this.listHandler(request)
     }
 
     val getCalls = mutableListOf<com.example.api.admin.user.GetOperation.Request>()
@@ -163,8 +163,8 @@ class AdminUserApiMock : AdminUserApi {
         userId: Long,
     ): ApiOperationResult<IdentifiedUser> {
             val request = com.example.api.admin.user.GetOperation.Request(userId = userId)
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
@@ -185,8 +185,8 @@ class AdminUserApiMock : AdminUserApi {
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedUser>> {
         val request = com.example.api.admin.user.ListOperation.Request(text = text)
-        getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
-        return getNextPageForListOperationHandler(currentPage, request)
+        this.getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
+        return this.getNextPageForListOperationHandler(currentPage, request)
     }
 
     fun resetMock() {
@@ -218,8 +218,8 @@ class AdminRoleApiMock : AdminRoleApi {
         body: Role,
     ): ApiOperationResult<IdRole> {
             val request = com.example.api.admin.role.CreateOperation.Request(body = body)
-        createCalls += request
-        return createHandler(request)
+        this.createCalls += request
+        return this.createHandler(request)
     }
 
     val updateCalls = mutableListOf<com.example.api.admin.role.UpdateOperation.Request>()
@@ -233,8 +233,8 @@ class AdminRoleApiMock : AdminRoleApi {
         body: Role,
     ): ApiOperationResult<IdRole> {
             val request = com.example.api.admin.role.UpdateOperation.Request(roleId = roleId, body = body)
-        updateCalls += request
-        return updateHandler(request)
+        this.updateCalls += request
+        return this.updateHandler(request)
     }
 
     val patchCalls = mutableListOf<com.example.api.admin.role.PatchOperation.Request>()
@@ -248,8 +248,8 @@ class AdminRoleApiMock : AdminRoleApi {
         body: PatchedRole,
     ): ApiOperationResult<IdRole> {
             val request = com.example.api.admin.role.PatchOperation.Request(roleId = roleId, body = body)
-        patchCalls += request
-        return patchHandler(request)
+        this.patchCalls += request
+        return this.patchHandler(request)
     }
 
     val deleteCalls = mutableListOf<com.example.api.admin.role.DeleteOperation.Request>()
@@ -262,8 +262,8 @@ class AdminRoleApiMock : AdminRoleApi {
         roleId: Long,
     ): ApiResponse {
             val request = com.example.api.admin.role.DeleteOperation.Request(roleId = roleId)
-        deleteCalls += request
-        return deleteHandler(request)
+        this.deleteCalls += request
+        return this.deleteHandler(request)
     }
 
     val listCalls = mutableListOf<com.example.api.admin.role.ListOperation.Request>()
@@ -276,8 +276,8 @@ class AdminRoleApiMock : AdminRoleApi {
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedRole>> {
             val request = com.example.api.admin.role.ListOperation.Request(text = text)
-        listCalls += request
-        return listHandler(request)
+        this.listCalls += request
+        return this.listHandler(request)
     }
 
     val getCalls = mutableListOf<com.example.api.admin.role.GetOperation.Request>()
@@ -290,8 +290,8 @@ class AdminRoleApiMock : AdminRoleApi {
         roleId: Long,
     ): ApiOperationResult<IdentifiedRole> {
             val request = com.example.api.admin.role.GetOperation.Request(roleId = roleId)
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
@@ -312,8 +312,8 @@ class AdminRoleApiMock : AdminRoleApi {
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedRole>> {
         val request = com.example.api.admin.role.ListOperation.Request(text = text)
-        getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
-        return getNextPageForListOperationHandler(currentPage, request)
+        this.getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
+        return this.getNextPageForListOperationHandler(currentPage, request)
     }
 
     fun resetMock() {
@@ -345,8 +345,8 @@ class AdminGroupApiMock : AdminGroupApi {
         body: Group,
     ): ApiOperationResult<IdGroup> {
             val request = com.example.api.admin.group.CreateOperation.Request(body = body)
-        createCalls += request
-        return createHandler(request)
+        this.createCalls += request
+        return this.createHandler(request)
     }
 
     val updateCalls = mutableListOf<com.example.api.admin.group.UpdateOperation.Request>()
@@ -360,8 +360,8 @@ class AdminGroupApiMock : AdminGroupApi {
         body: Group,
     ): ApiOperationResult<IdGroup> {
             val request = com.example.api.admin.group.UpdateOperation.Request(groupId = groupId, body = body)
-        updateCalls += request
-        return updateHandler(request)
+        this.updateCalls += request
+        return this.updateHandler(request)
     }
 
     val patchCalls = mutableListOf<com.example.api.admin.group.PatchOperation.Request>()
@@ -375,8 +375,8 @@ class AdminGroupApiMock : AdminGroupApi {
         body: PatchedGroup,
     ): ApiOperationResult<IdGroup> {
             val request = com.example.api.admin.group.PatchOperation.Request(groupId = groupId, body = body)
-        patchCalls += request
-        return patchHandler(request)
+        this.patchCalls += request
+        return this.patchHandler(request)
     }
 
     val deleteCalls = mutableListOf<com.example.api.admin.group.DeleteOperation.Request>()
@@ -389,8 +389,8 @@ class AdminGroupApiMock : AdminGroupApi {
         groupId: Long,
     ): ApiResponse {
             val request = com.example.api.admin.group.DeleteOperation.Request(groupId = groupId)
-        deleteCalls += request
-        return deleteHandler(request)
+        this.deleteCalls += request
+        return this.deleteHandler(request)
     }
 
     val listCalls = mutableListOf<com.example.api.admin.group.ListOperation.Request>()
@@ -403,8 +403,8 @@ class AdminGroupApiMock : AdminGroupApi {
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedGroup>> {
             val request = com.example.api.admin.group.ListOperation.Request(text = text)
-        listCalls += request
-        return listHandler(request)
+        this.listCalls += request
+        return this.listHandler(request)
     }
 
     val getCalls = mutableListOf<com.example.api.admin.group.GetOperation.Request>()
@@ -417,8 +417,8 @@ class AdminGroupApiMock : AdminGroupApi {
         groupId: Long,
     ): ApiOperationResult<IdentifiedGroup> {
             val request = com.example.api.admin.group.GetOperation.Request(groupId = groupId)
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
@@ -439,8 +439,8 @@ class AdminGroupApiMock : AdminGroupApi {
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedGroup>> {
         val request = com.example.api.admin.group.ListOperation.Request(text = text)
-        getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
-        return getNextPageForListOperationHandler(currentPage, request)
+        this.getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
+        return this.getNextPageForListOperationHandler(currentPage, request)
     }
 
     fun resetMock() {
@@ -472,8 +472,8 @@ class LocationStructureApiMock : LocationStructureApi {
         body: Structure,
     ): ApiOperationResult<IdStructure> {
             val request = com.example.api.location.structure.CreateOperation.Request(body = body)
-        createCalls += request
-        return createHandler(request)
+        this.createCalls += request
+        return this.createHandler(request)
     }
 
     val updateCalls = mutableListOf<com.example.api.location.structure.UpdateOperation.Request>()
@@ -487,8 +487,8 @@ class LocationStructureApiMock : LocationStructureApi {
         body: Structure,
     ): ApiOperationResult<IdStructure> {
             val request = com.example.api.location.structure.UpdateOperation.Request(structureId = structureId, body = body)
-        updateCalls += request
-        return updateHandler(request)
+        this.updateCalls += request
+        return this.updateHandler(request)
     }
 
     val patchCalls = mutableListOf<com.example.api.location.structure.PatchOperation.Request>()
@@ -502,8 +502,8 @@ class LocationStructureApiMock : LocationStructureApi {
         body: PatchedStructure,
     ): ApiOperationResult<IdStructure> {
             val request = com.example.api.location.structure.PatchOperation.Request(structureId = structureId, body = body)
-        patchCalls += request
-        return patchHandler(request)
+        this.patchCalls += request
+        return this.patchHandler(request)
     }
 
     val deleteCalls = mutableListOf<com.example.api.location.structure.DeleteOperation.Request>()
@@ -516,8 +516,8 @@ class LocationStructureApiMock : LocationStructureApi {
         structureId: Long,
     ): ApiResponse {
             val request = com.example.api.location.structure.DeleteOperation.Request(structureId = structureId)
-        deleteCalls += request
-        return deleteHandler(request)
+        this.deleteCalls += request
+        return this.deleteHandler(request)
     }
 
     val listCalls = mutableListOf<com.example.api.location.structure.ListOperation.Request>()
@@ -531,8 +531,8 @@ class LocationStructureApiMock : LocationStructureApi {
         type: List<StructureType>,
     ): ApiOperationResult<PagedResults<IdentifiedStructure>> {
             val request = com.example.api.location.structure.ListOperation.Request(text = text, type = type)
-        listCalls += request
-        return listHandler(request)
+        this.listCalls += request
+        return this.listHandler(request)
     }
 
     val getCalls = mutableListOf<com.example.api.location.structure.GetOperation.Request>()
@@ -545,8 +545,8 @@ class LocationStructureApiMock : LocationStructureApi {
         structureId: Long,
     ): ApiOperationResult<IdentifiedStructure> {
             val request = com.example.api.location.structure.GetOperation.Request(structureId = structureId)
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
@@ -568,8 +568,8 @@ class LocationStructureApiMock : LocationStructureApi {
         type: List<StructureType>,
     ): ApiOperationResult<PagedResults<IdentifiedStructure>> {
         val request = com.example.api.location.structure.ListOperation.Request(text = text, type = type)
-        getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
-        return getNextPageForListOperationHandler(currentPage, request)
+        this.getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
+        return this.getNextPageForListOperationHandler(currentPage, request)
     }
 
     fun resetMock() {
@@ -607,8 +607,8 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
         apiKey: String?,
     ): ApiOperationResult<PrimitiveMatrix> {
             val request = com.example.api.showcase.samplemodels.GetMatrixOperation.Request(matrixId = matrixId, visible = visible, visibility = visibility, scores = scores, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
-        getMatrixCalls += request
-        return getMatrixHandler(request)
+        this.getMatrixCalls += request
+        return this.getMatrixHandler(request)
     }
 
     val createNotificationCalls = mutableListOf<com.example.api.showcase.samplemodels.CreateNotificationOperation.Request>()
@@ -623,8 +623,8 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
         body: NotificationEnvelope,
     ): ApiOperationResult<NotificationEnvelope> {
             val request = com.example.api.showcase.samplemodels.CreateNotificationOperation.Request(idempotencyKey = idempotencyKey, apiKey = apiKey, body = body)
-        createNotificationCalls += request
-        return createNotificationHandler(request)
+        this.createNotificationCalls += request
+        return this.createNotificationHandler(request)
     }
 
     val followRuntimeUrlCalls = mutableListOf<com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request>()
@@ -640,8 +640,8 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
         apiKey: String?,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
             val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
-        followRuntimeUrlCalls += request
-        return followRuntimeUrlHandler(request)
+        this.followRuntimeUrlCalls += request
+        return this.followRuntimeUrlHandler(request)
     }
 
     data class GetNextPageForFollowRuntimeUrlOperationCall(
@@ -665,8 +665,8 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
         apiKey: String?,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
         val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
-        getNextPageForFollowRuntimeUrlOperationCalls += GetNextPageForFollowRuntimeUrlOperationCall(currentPage, request)
-        return getNextPageForFollowRuntimeUrlOperationHandler(currentPage, request)
+        this.getNextPageForFollowRuntimeUrlOperationCalls += GetNextPageForFollowRuntimeUrlOperationCall(currentPage, request)
+        return this.getNextPageForFollowRuntimeUrlOperationHandler(currentPage, request)
     }
 
     fun resetMock() {
@@ -699,8 +699,8 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         progress: ApiProgress?,
     ): ApiOperationResult<UploadReceipt> {
         val request = com.example.api.showcase.transport.UploadMultipartOperation.Request(compress = compress, apiKey = apiKey, body = body)
-        uploadMultipartCalls += UploadMultipartOperationCall(request, progress)
-        return uploadMultipartHandler(request, progress)
+        this.uploadMultipartCalls += UploadMultipartOperationCall(request, progress)
+        return this.uploadMultipartHandler(request, progress)
     }
 
     data class UploadFileOperationCall(
@@ -719,8 +719,8 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         progress: ApiProgress?,
     ): ApiOperationResult<UploadReceipt> {
         val request = com.example.api.showcase.transport.UploadFileOperation.Request(apiKey = apiKey, body = body)
-        uploadFileCalls += UploadFileOperationCall(request, progress)
-        return uploadFileHandler(request, progress)
+        this.uploadFileCalls += UploadFileOperationCall(request, progress)
+        return this.uploadFileHandler(request, progress)
     }
 
     data class UploadBinaryOperationCall(
@@ -740,8 +740,8 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         progress: ApiProgress?,
     ): ApiResponse {
         val request = com.example.api.showcase.transport.UploadBinaryOperation.Request(contentMd5 = contentMd5, apiKey = apiKey, body = body)
-        uploadBinaryCalls += UploadBinaryOperationCall(request, progress)
-        return uploadBinaryHandler(request, progress)
+        this.uploadBinaryCalls += UploadBinaryOperationCall(request, progress)
+        return this.uploadBinaryHandler(request, progress)
     }
 
     data class UploadImageOperationCall(
@@ -761,8 +761,8 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         progress: ApiProgress?,
     ): ApiOperationResult<UploadReceipt> {
         val request = com.example.api.showcase.transport.UploadImageOperation.Request(apiKey = apiKey, contentType = contentType, body = body)
-        uploadImageCalls += UploadImageOperationCall(request, progress)
-        return uploadImageHandler(request, progress)
+        this.uploadImageCalls += UploadImageOperationCall(request, progress)
+        return this.uploadImageHandler(request, progress)
     }
 
     val deleteWithBodyCalls = mutableListOf<com.example.api.showcase.transport.DeleteWithBodyOperation.Request>()
@@ -776,8 +776,8 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         body: DeleteReceiptRequest,
     ): ApiOperationResult<UploadReceipt> {
             val request = com.example.api.showcase.transport.DeleteWithBodyOperation.Request(apiKey = apiKey, body = body)
-        deleteWithBodyCalls += request
-        return deleteWithBodyHandler(request)
+        this.deleteWithBodyCalls += request
+        return this.deleteWithBodyHandler(request)
     }
 
     fun resetMock() {
@@ -806,8 +806,8 @@ class ShowcaseEventStreamsApiMock : ShowcaseEventStreamsApi {
         lastEventId: String?,
     ): Flow<StreamMessage<com.example.api.showcase.eventstreams.WatchNotificationsOperation.Event>> {
             val request = com.example.api.showcase.eventstreams.WatchNotificationsOperation.Request(channel = channel, lastEventId = lastEventId)
-        watchNotificationsCalls += request
-        return watchNotificationsHandler(request)
+        this.watchNotificationsCalls += request
+        return this.watchNotificationsHandler(request)
     }
 
     val generateReportCalls = mutableListOf<com.example.api.showcase.eventstreams.GenerateReportOperation.Request>()
@@ -821,8 +821,8 @@ class ShowcaseEventStreamsApiMock : ShowcaseEventStreamsApi {
         body: ReportRequest,
     ): Flow<com.example.api.showcase.eventstreams.GenerateReportOperation.Event> {
             val request = com.example.api.showcase.eventstreams.GenerateReportOperation.Request(apiKey = apiKey, body = body)
-        generateReportCalls += request
-        return generateReportHandler(request)
+        this.generateReportCalls += request
+        return this.generateReportHandler(request)
     }
 
     fun resetMock() {
@@ -847,8 +847,8 @@ class ShowcaseWebSocketsApiMock : ShowcaseWebSocketsApi {
         apiKey: String?,
     ): MessageChannel<com.example.api.showcase.websockets.ChatOperation.ClientMessage, com.example.api.showcase.websockets.ChatOperation.ServerMessage> {
             val request = com.example.api.showcase.websockets.ChatOperation.Request(roomId = roomId, nickname = nickname, clientVersion = clientVersion, apiKey = apiKey)
-        chatCalls += request
-        return chatHandler(request)
+        this.chatCalls += request
+        return this.chatHandler(request)
     }
 
     fun resetMock() {
@@ -875,8 +875,8 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         cookieInstant: Instant?,
     ): ApiOperationResult<DateEcho> {
             val request = com.example.api.showcase.parameters.EchoDatesOperation.Request(pathDay = pathDay, pathInstant = pathInstant, queryDay = queryDay, queryInstant = queryInstant, headerDay = headerDay, headerInstant = headerInstant, cookieDay = cookieDay, cookieInstant = cookieInstant)
-        echoDatesCalls += request
-        return echoDatesHandler(request)
+        this.echoDatesCalls += request
+        return this.echoDatesHandler(request)
     }
 
     val echoValuesCalls = mutableListOf<com.example.api.showcase.parameters.EchoValuesOperation.Request>()
@@ -908,8 +908,8 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         cookieNumbers: List<Long>?,
     ): ApiOperationResult<ValueEcho> {
             val request = com.example.api.showcase.parameters.EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, whole = whole, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
-        echoValuesCalls += request
-        return echoValuesHandler(request)
+        this.echoValuesCalls += request
+        return this.echoValuesHandler(request)
     }
 
     val echoTimesCalls = mutableListOf<com.example.api.showcase.parameters.EchoTimesOperation.Request>()
@@ -926,8 +926,50 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         body: TimeEcho,
     ): ApiOperationResult<TimeEcho> {
             val request = com.example.api.showcase.parameters.EchoTimesOperation.Request(pathTime = pathTime, queryTime = queryTime, headerTime = headerTime, cookieTime = cookieTime, body = body)
-        echoTimesCalls += request
-        return echoTimesHandler(request)
+        this.echoTimesCalls += request
+        return this.echoTimesHandler(request)
+    }
+
+    val echoNamesCalls = mutableListOf<com.example.api.showcase.parameters.EchoNamesOperation.Request>()
+
+    var echoNamesHandler: (com.example.api.showcase.parameters.EchoNamesOperation.Request) -> Flow<com.example.api.showcase.parameters.EchoNamesOperation.Event> = {
+        error("No mock handler for echoNames")
+    }
+
+    override fun echoNames(
+        service: String,
+        values: List<String>,
+        security: String,
+        request: String?,
+        eventStreams: String,
+        client: String?,
+        cookies: String,
+        headers: String?,
+        apiKey: String?,
+    ): Flow<com.example.api.showcase.parameters.EchoNamesOperation.Event> {
+            val request = com.example.api.showcase.parameters.EchoNamesOperation.Request(service = service, values = values, security = security, request = request, eventStreams = eventStreams, client = client, cookies = cookies, headers = headers, apiKey = apiKey)
+        this.echoNamesCalls += request
+        return this.echoNamesHandler(request)
+    }
+
+    data class EchoPartsOperationCall(
+        val request: com.example.api.showcase.parameters.EchoPartsOperation.Request,
+        val progress: ApiProgress?,
+    )
+    val echoPartsCalls = mutableListOf<EchoPartsOperationCall>()
+
+    var echoPartsHandler: suspend (com.example.api.showcase.parameters.EchoPartsOperation.Request, ApiProgress?) -> ApiOperationResult<List<String>> = { _, _ ->
+        error("No mock handler for echoParts")
+    }
+
+    override suspend fun echoParts(
+        apiKey: String?,
+        body: MultipartBody,
+        progress: ApiProgress?,
+    ): ApiOperationResult<List<String>> {
+        val request = com.example.api.showcase.parameters.EchoPartsOperation.Request(apiKey = apiKey, body = body)
+        this.echoPartsCalls += EchoPartsOperationCall(request, progress)
+        return this.echoPartsHandler(request, progress)
     }
 
     fun resetMock() {
@@ -937,6 +979,10 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         echoValuesHandler = { error("No mock handler for echoValues") }
         echoTimesCalls.clear()
         echoTimesHandler = { error("No mock handler for echoTimes") }
+        echoNamesCalls.clear()
+        echoNamesHandler = { error("No mock handler for echoNames") }
+        echoPartsCalls.clear()
+        echoPartsHandler = { _, _ -> error("No mock handler for echoParts") }
     }
 }
 
@@ -951,8 +997,8 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         id: String,
     ): ApiOperationResult<RouteEcho> {
             val request = com.example.api.showcase.routes.GetUserOperation.Request(id = id)
-        getUserCalls += request
-        return getUserHandler(request)
+        this.getUserCalls += request
+        return this.getUserHandler(request)
     }
 
     val deleteUserCalls = mutableListOf<com.example.api.showcase.routes.DeleteUserOperation.Request>()
@@ -965,8 +1011,8 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         userId: String,
     ): ApiOperationResult<RouteEcho> {
             val request = com.example.api.showcase.routes.DeleteUserOperation.Request(userId = userId)
-        deleteUserCalls += request
-        return deleteUserHandler(request)
+        this.deleteUserCalls += request
+        return this.deleteUserHandler(request)
     }
 
     val listPostsCalls = mutableListOf<com.example.api.showcase.routes.ListPostsOperation.Request>()
@@ -979,8 +1025,8 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         userId: String,
     ): ApiOperationResult<RouteEcho> {
             val request = com.example.api.showcase.routes.ListPostsOperation.Request(userId = userId)
-        listPostsCalls += request
-        return listPostsHandler(request)
+        this.listPostsCalls += request
+        return this.listPostsHandler(request)
     }
 
     val getPostCalls = mutableListOf<com.example.api.showcase.routes.GetPostOperation.Request>()
@@ -994,8 +1040,8 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         id: String,
     ): ApiOperationResult<RouteEcho> {
             val request = com.example.api.showcase.routes.GetPostOperation.Request(owner = owner, id = id)
-        getPostCalls += request
-        return getPostHandler(request)
+        this.getPostCalls += request
+        return this.getPostHandler(request)
     }
 
     fun resetMock() {
@@ -1021,8 +1067,8 @@ class MetaInfoApiMock : MetaInfoApi {
 
     ): ApiOperationResult<ApiMeta> {
             val request = com.example.api.meta.info.GetOperation.Request()
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     fun resetMock() {
@@ -1042,8 +1088,8 @@ class CatalogProductsApiMock : CatalogProductsApi {
 
     ): ApiOperationResult<List<ProductCategory>> {
             val request = com.example.api.catalog.products.ListCategoriesOperation.Request()
-        listCategoriesCalls += request
-        return listCategoriesHandler(request)
+        this.listCategoriesCalls += request
+        return this.listCategoriesHandler(request)
     }
 
     val getCalls = mutableListOf<com.example.api.catalog.products.GetOperation.Request>()
@@ -1056,8 +1102,8 @@ class CatalogProductsApiMock : CatalogProductsApi {
         productId: String,
     ): ApiOperationResult<Product> {
             val request = com.example.api.catalog.products.GetOperation.Request(productId = productId)
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     fun resetMock() {
@@ -1080,8 +1126,8 @@ class TenantProjectApiMock : TenantProjectApi {
         body: Project,
     ): ApiOperationResult<IdProject> {
             val request = com.example.api.tenant.project.CreateOperation.Request(tenantId = tenantId, body = body)
-        createCalls += request
-        return createHandler(request)
+        this.createCalls += request
+        return this.createHandler(request)
     }
 
     val updateCalls = mutableListOf<com.example.api.tenant.project.UpdateOperation.Request>()
@@ -1096,8 +1142,8 @@ class TenantProjectApiMock : TenantProjectApi {
         body: Project,
     ): ApiOperationResult<IdProject> {
             val request = com.example.api.tenant.project.UpdateOperation.Request(tenantId = tenantId, projectId = projectId, body = body)
-        updateCalls += request
-        return updateHandler(request)
+        this.updateCalls += request
+        return this.updateHandler(request)
     }
 
     val deleteCalls = mutableListOf<com.example.api.tenant.project.DeleteOperation.Request>()
@@ -1111,8 +1157,8 @@ class TenantProjectApiMock : TenantProjectApi {
         projectId: String,
     ): ApiResponse {
             val request = com.example.api.tenant.project.DeleteOperation.Request(tenantId = tenantId, projectId = projectId)
-        deleteCalls += request
-        return deleteHandler(request)
+        this.deleteCalls += request
+        return this.deleteHandler(request)
     }
 
     val listCalls = mutableListOf<com.example.api.tenant.project.ListOperation.Request>()
@@ -1127,8 +1173,8 @@ class TenantProjectApiMock : TenantProjectApi {
         includeArchived: Boolean?,
     ): ApiOperationResult<List<IdentifiedProject>> {
             val request = com.example.api.tenant.project.ListOperation.Request(tenantId = tenantId, status = status, includeArchived = includeArchived)
-        listCalls += request
-        return listHandler(request)
+        this.listCalls += request
+        return this.listHandler(request)
     }
 
     val getCalls = mutableListOf<com.example.api.tenant.project.GetOperation.Request>()
@@ -1142,8 +1188,8 @@ class TenantProjectApiMock : TenantProjectApi {
         projectId: String,
     ): ApiOperationResult<IdentifiedProject> {
             val request = com.example.api.tenant.project.GetOperation.Request(tenantId = tenantId, projectId = projectId)
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     val archiveCalls = mutableListOf<com.example.api.tenant.project.ArchiveOperation.Request>()
@@ -1160,8 +1206,8 @@ class TenantProjectApiMock : TenantProjectApi {
         apiKey: String?,
     ): ApiOperationResult<IdObject> {
             val request = com.example.api.tenant.project.ArchiveOperation.Request(tenantId = tenantId, projectId = projectId, cascade = cascade, idempotencyKey = idempotencyKey, apiKey = apiKey)
-        archiveCalls += request
-        return archiveHandler(request)
+        this.archiveCalls += request
+        return this.archiveHandler(request)
     }
 
     fun resetMock() {
@@ -1193,8 +1239,8 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         body: Task,
     ): ApiOperationResult<IdTask> {
             val request = com.example.api.tenant.projecttask.CreateOperation.Request(tenantId = tenantId, projectId = projectId, body = body)
-        createCalls += request
-        return createHandler(request)
+        this.createCalls += request
+        return this.createHandler(request)
     }
 
     val patchCalls = mutableListOf<com.example.api.tenant.projecttask.PatchOperation.Request>()
@@ -1210,8 +1256,8 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         body: PatchedTask,
     ): ApiOperationResult<IdTask> {
             val request = com.example.api.tenant.projecttask.PatchOperation.Request(tenantId = tenantId, projectId = projectId, taskId = taskId, body = body)
-        patchCalls += request
-        return patchHandler(request)
+        this.patchCalls += request
+        return this.patchHandler(request)
     }
 
     val listCalls = mutableListOf<com.example.api.tenant.projecttask.ListOperation.Request>()
@@ -1226,8 +1272,8 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         done: Boolean?,
     ): ApiOperationResult<PagedResults<IdentifiedTask>> {
             val request = com.example.api.tenant.projecttask.ListOperation.Request(tenantId = tenantId, projectId = projectId, done = done)
-        listCalls += request
-        return listHandler(request)
+        this.listCalls += request
+        return this.listHandler(request)
     }
 
     val getCalls = mutableListOf<com.example.api.tenant.projecttask.GetOperation.Request>()
@@ -1242,8 +1288,8 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         taskId: String,
     ): ApiOperationResult<IdentifiedTask> {
             val request = com.example.api.tenant.projecttask.GetOperation.Request(tenantId = tenantId, projectId = projectId, taskId = taskId)
-        getCalls += request
-        return getHandler(request)
+        this.getCalls += request
+        return this.getHandler(request)
     }
 
     val completeCalls = mutableListOf<com.example.api.tenant.projecttask.CompleteOperation.Request>()
@@ -1261,8 +1307,8 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         body: CompleteTaskRequest,
     ): ApiOperationResult<IdObject> {
             val request = com.example.api.tenant.projecttask.CompleteOperation.Request(tenantId = tenantId, projectId = projectId, taskId = taskId, notify = notify, apiKey = apiKey, body = body)
-        completeCalls += request
-        return completeHandler(request)
+        this.completeCalls += request
+        return this.completeHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
@@ -1285,8 +1331,8 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         done: Boolean?,
     ): ApiOperationResult<PagedResults<IdentifiedTask>> {
         val request = com.example.api.tenant.projecttask.ListOperation.Request(tenantId = tenantId, projectId = projectId, done = done)
-        getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
-        return getNextPageForListOperationHandler(currentPage, request)
+        this.getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
+        return this.getNextPageForListOperationHandler(currentPage, request)
     }
 
     fun resetMock() {

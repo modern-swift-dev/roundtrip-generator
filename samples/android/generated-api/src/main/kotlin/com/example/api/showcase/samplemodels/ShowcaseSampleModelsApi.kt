@@ -79,8 +79,8 @@ class ShowcaseSampleModelsApiService(
         apiKey: String?,
     ): ApiOperationResult<PrimitiveMatrix> {
         val request = GetMatrixOperation.Request(matrixId = matrixId, visible = visible, visibility = visibility, scores = scores, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
-        return client.execute(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.apiKey())
+        return this.client.execute(
             request = adaptedRequest,
             responseType = ApiResponseType<PrimitiveMatrix>(typeName = "PrimitiveMatrix", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -93,8 +93,8 @@ class ShowcaseSampleModelsApiService(
         body: NotificationEnvelope,
     ): ApiOperationResult<NotificationEnvelope> {
         val request = CreateNotificationOperation.Request(idempotencyKey = idempotencyKey, apiKey = apiKey, body = body)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.execute(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.execute(
             request = adaptedRequest,
             responseType = ApiResponseType<NotificationEnvelope>(typeName = "NotificationEnvelope", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201, 202),
@@ -108,8 +108,8 @@ class ShowcaseSampleModelsApiService(
         apiKey: String?,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
         val request = FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
-        return client.execute(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.apiKey())
+        return this.client.execute(
             request = adaptedRequest,
             responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 404),
@@ -124,8 +124,8 @@ class ShowcaseSampleModelsApiService(
         apiKey: String?,
     ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
         val request = FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.apiKey())
-        return client.execute(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.apiKey())
+        return this.client.execute(
             request = NextPageRequest(
                 next = currentPage.next,
                 request = adaptedRequest,

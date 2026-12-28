@@ -47,37 +47,37 @@ object EchoValuesOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/showcase/parameters/values/{path_numbers}"
-                    .replace("{path_numbers}", pathNumbers.toApiPathSegment())
+                    .replace("{path_numbers}", this.pathNumbers.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["count"] = count.toApiFormValue()
-            signed?.let { values["signed"] = it.toApiFormValue() }
-            unsigned?.let { values["unsigned"] = it.toApiFormValue() }
-            wide?.let { values["wide"] = it.toApiFormValue() }
-            whole?.let { values["whole"] = it.toApiFormValue() }
-            flag?.let { values["flag"] = it.toApiFormValue() }
-            visibility?.let { values["visibility"] = it.rawValue.toApiFormValue() }
-            text?.let { values["text"] = it.toApiFormValue() }
-            filterName?.let { values["filter[name]"] = it.toApiFormValue() }
-            numbers?.let { values["numbers"] = it.toApiFormValue() }
-            unsignedNumbers?.let { values["unsigned_numbers"] = it.toApiFormValue() }
-            texts?.let { values["texts"] = it.toApiFormValue() }
-            defaulted?.let { values["defaulted"] = it.toApiFormValue() }
+            values["count"] = this.count.toApiFormValue()
+            this.signed?.let { values["signed"] = it.toApiFormValue() }
+            this.unsigned?.let { values["unsigned"] = it.toApiFormValue() }
+            this.wide?.let { values["wide"] = it.toApiFormValue() }
+            this.whole?.let { values["whole"] = it.toApiFormValue() }
+            this.flag?.let { values["flag"] = it.toApiFormValue() }
+            this.visibility?.let { values["visibility"] = it.rawValue.toApiFormValue() }
+            this.text?.let { values["text"] = it.toApiFormValue() }
+            this.filterName?.let { values["filter[name]"] = it.toApiFormValue() }
+            this.numbers?.let { values["numbers"] = it.toApiFormValue() }
+            this.unsignedNumbers?.let { values["unsigned_numbers"] = it.toApiFormValue() }
+            this.texts?.let { values["texts"] = it.toApiFormValue() }
+            this.defaulted?.let { values["defaulted"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            headerNumber?.let { values["X-Number"] = it.toApiFormValue() }
-            headerText?.let { values["X-Text"] = it.toApiFormValue() }
-            headerNumbers?.let { values["X-Numbers"] = it.toApiFormValue() }
-            headerTexts?.let { values["X-Texts"] = it.toApiFormValue() }
+            this.headerNumber?.let { values["X-Number"] = it.toApiFormValue() }
+            this.headerText?.let { values["X-Text"] = it.toApiFormValue() }
+            this.headerNumbers?.let { values["X-Numbers"] = it.toApiFormValue() }
+            this.headerTexts?.let { values["X-Texts"] = it.toApiFormValue() }
             val cookies = mutableMapOf<String, String>()
-            cookieNumber?.let { cookies["cookie_number"] = it.toApiFormValue() }
-            cookieNumbers?.let { cookies["cookie_numbers"] = it.toApiFormValue() }
+            this.cookieNumber?.let { cookies["cookie_number"] = it.toApiFormValue() }
+            this.cookieNumbers?.let { cookies["cookie_numbers"] = it.toApiFormValue() }
             cookies.toCookieHeader()?.let { values["Cookie"] = it }
             return values
         }

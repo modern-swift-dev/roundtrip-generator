@@ -38,21 +38,21 @@ object CompleteOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/project/{project_id}/task/{task_id}/complete"
-                    .replace("{project_id}", projectId.toApiPathSegment())
-                    .replace("{task_id}", taskId.toApiPathSegment())
+                    .replace("{project_id}", this.projectId.toApiPathSegment())
+                    .replace("{task_id}", this.taskId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            notify?.let { values["notify"] = it.toApiFormValue() }
+            this.notify?.let { values["notify"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Tenant-Id"] = tenantId.toApiFormValue()
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            values["X-Tenant-Id"] = this.tenantId.toApiFormValue()
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }
     }

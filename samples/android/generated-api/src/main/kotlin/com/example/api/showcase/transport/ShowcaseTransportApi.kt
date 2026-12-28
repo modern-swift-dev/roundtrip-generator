@@ -64,8 +64,8 @@ class ShowcaseTransportApiService(
         progress: ApiProgress?,
     ): ApiOperationResult<UploadReceipt> {
         val request = UploadMultipartOperation.Request(compress = compress, apiKey = apiKey, body = body)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.postMultipart(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.postMultipart(
             request = adaptedRequest,
             progress = progress,
             responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
@@ -79,8 +79,8 @@ class ShowcaseTransportApiService(
         progress: ApiProgress?,
     ): ApiOperationResult<UploadReceipt> {
         val request = UploadFileOperation.Request(apiKey = apiKey, body = body)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.upload(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.upload(
             request = adaptedRequest,
             progress = progress,
             responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
@@ -95,8 +95,8 @@ class ShowcaseTransportApiService(
         progress: ApiProgress?,
     ): ApiResponse {
         val request = UploadBinaryOperation.Request(contentMd5 = contentMd5, apiKey = apiKey, body = body)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.upload(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.upload(
             request = adaptedRequest,
             progress = progress,
             validStatusCodes = setOf(200, 202),
@@ -110,8 +110,8 @@ class ShowcaseTransportApiService(
         progress: ApiProgress?,
     ): ApiOperationResult<UploadReceipt> {
         val request = UploadImageOperation.Request(apiKey = apiKey, contentType = contentType, body = body)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.upload(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.upload(
             request = adaptedRequest,
             progress = progress,
             responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
@@ -124,8 +124,8 @@ class ShowcaseTransportApiService(
         body: DeleteReceiptRequest,
     ): ApiOperationResult<UploadReceipt> {
         val request = DeleteWithBodyOperation.Request(apiKey = apiKey, body = body)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.execute(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.execute(
             request = adaptedRequest,
             responseType = ApiResponseType<UploadReceipt>(typeName = "UploadReceipt", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 202),

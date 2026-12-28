@@ -91,7 +91,7 @@ struct KotlinSpringBootEventStreamTests {
         #expect(controller.contains("@GetMapping(\"/watch\", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])"))
         #expect(controller.contains("suspend fun watch(servletRequest: HttpServletRequest): ResponseEntity<SseEmitter> {"))
         #expect(controller.contains(
-            "return eventStreams.events(serviceResponse, validStatusCodes = setOf(200))",
+            "return this.eventStreams.events(serviceResponse, validStatusCodes = setOf(200))",
         ))
     }
 
@@ -123,7 +123,7 @@ struct KotlinSpringBootEventStreamTests {
         #expect(controller.contains("@RequestHeader(\"Last-Event-ID\", required = false) lastEventId: String? = null,"))
         #expect(controller.contains("lastEventId = lastEventId,"))
         #expect(controller.contains(
-            "return eventStreams.messages(serviceResponse, validStatusCodes = setOf(200))",
+            "return this.eventStreams.messages(serviceResponse, validStatusCodes = setOf(200))",
         ))
         let security = try #require(controller.range(of: "security.authorize(servletRequest, "))
         let call = try #require(controller.range(of: "service.watch(serviceRequest)"))

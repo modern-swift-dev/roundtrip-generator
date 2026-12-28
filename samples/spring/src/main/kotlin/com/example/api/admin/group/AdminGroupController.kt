@@ -48,7 +48,7 @@ class AdminGroupController(
             AdminGroupCreateRequest(
                 body = GeneratedJson.decodeBody(serializer<Group>(), body, servletRequest),
             )
-        val serviceResponse = service.create(serviceRequest)
+        val serviceResponse = this.service.create(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdGroup>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -64,7 +64,7 @@ class AdminGroupController(
                 groupId = this.badRequestOnParse { groupId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<Group>(), body, servletRequest),
             )
-        val serviceResponse = service.update(serviceRequest)
+        val serviceResponse = this.service.update(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdGroup>(), validStatusCodes = setOf(200))
     }
 
@@ -80,7 +80,7 @@ class AdminGroupController(
                 groupId = this.badRequestOnParse { groupId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<PatchedGroup>(), body, servletRequest),
             )
-        val serviceResponse = service.patch(serviceRequest)
+        val serviceResponse = this.service.patch(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdGroup>(), validStatusCodes = setOf(200))
     }
 
@@ -94,7 +94,7 @@ class AdminGroupController(
             AdminGroupDeleteRequest(
                 groupId = this.badRequestOnParse { groupId.toLong() },
             )
-        val serviceResponse = service.delete(serviceRequest)
+        val serviceResponse = this.service.delete(serviceRequest)
         return GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = setOf(200, 204, 205))
     }
 
@@ -108,7 +108,7 @@ class AdminGroupController(
             AdminGroupListRequest(
                 text = text,
             )
-        val serviceResponse = service.list(serviceRequest)
+        val serviceResponse = this.service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedGroup>>(), validStatusCodes = setOf(200))
     }
 
@@ -122,7 +122,7 @@ class AdminGroupController(
             AdminGroupGetRequest(
                 groupId = this.badRequestOnParse { groupId.toLong() },
             )
-        val serviceResponse = service.`get`(serviceRequest)
+        val serviceResponse = this.service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedGroup>(), validStatusCodes = setOf(200))
     }
 }

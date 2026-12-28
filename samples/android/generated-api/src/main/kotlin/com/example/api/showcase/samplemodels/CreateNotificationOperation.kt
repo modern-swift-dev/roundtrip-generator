@@ -32,8 +32,8 @@ object CreateNotificationOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            idempotencyKey?.let { values["Idempotency-Key"] = it.toApiFormValue() }
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            this.idempotencyKey?.let { values["Idempotency-Key"] = it.toApiFormValue() }
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }
     }

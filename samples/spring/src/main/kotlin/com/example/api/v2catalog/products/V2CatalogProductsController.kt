@@ -29,7 +29,7 @@ class V2CatalogProductsController(
     suspend fun listCategories(servletRequest: HttpServletRequest): ResponseEntity<ByteArray> {
 
         val serviceRequest = V2CatalogProductsListCategoriesRequest()
-        val serviceResponse = service.listCategories(serviceRequest)
+        val serviceResponse = this.service.listCategories(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<ProductCategory>>(), validStatusCodes = setOf(200))
     }
 
@@ -43,7 +43,7 @@ class V2CatalogProductsController(
             V2CatalogProductsGetRequest(
                 productId = productId,
             )
-        val serviceResponse = service.`get`(serviceRequest)
+        val serviceResponse = this.service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Product>(), validStatusCodes = setOf(200))
     }
 }

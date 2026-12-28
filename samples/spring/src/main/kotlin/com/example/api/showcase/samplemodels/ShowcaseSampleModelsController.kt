@@ -54,7 +54,7 @@ class ShowcaseSampleModelsController(
         @CookieValue("sample_session", required = false) sampleSession: String? = null,
         @RequestHeader("Authorization", required = false) apiKey: String? = null,
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Showcase.SampleModels.GetMatrix", optional = true)
+        this.security.authorize(servletRequest, "Showcase.SampleModels.GetMatrix", optional = true)
         val serviceRequest =
             ShowcaseSampleModelsGetMatrixRequest(
                 matrixId = matrixId,
@@ -65,7 +65,7 @@ class ShowcaseSampleModelsController(
                 sampleSession = sampleSession,
                 apiKey = apiKey,
             )
-        val serviceResponse = service.getMatrix(serviceRequest)
+        val serviceResponse = this.service.getMatrix(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PrimitiveMatrix>(), validStatusCodes = setOf(200))
     }
 
@@ -77,14 +77,14 @@ class ShowcaseSampleModelsController(
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Showcase.SampleModels.CreateNotification")
+        this.security.authorize(servletRequest, "Showcase.SampleModels.CreateNotification")
         val serviceRequest =
             ShowcaseSampleModelsCreateNotificationRequest(
                 idempotencyKey = idempotencyKey,
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = GeneratedJson.decodeBody(serializer<NotificationEnvelope>(), body, servletRequest),
             )
-        val serviceResponse = service.createNotification(serviceRequest)
+        val serviceResponse = this.service.createNotification(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<NotificationEnvelope>(), validStatusCodes = setOf(200, 201, 202))
     }
 

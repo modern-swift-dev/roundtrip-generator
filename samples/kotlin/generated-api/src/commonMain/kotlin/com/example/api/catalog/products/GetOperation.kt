@@ -30,7 +30,7 @@ object GetOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/api/v2/products/{product_id}"
-                    .replace("{product_id}", productId.toApiPathSegment())
+                    .replace("{product_id}", this.productId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

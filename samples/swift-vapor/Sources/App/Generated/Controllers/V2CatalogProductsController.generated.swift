@@ -16,7 +16,7 @@ public struct V2CatalogProductsController: Sendable {
     }
     private func listCategories(req: Request) async throws -> Response {
             let serviceRequest = V2CatalogProductsListCategoriesOperationRequest()
-            let serviceResponse = try await service.listCategories(serviceRequest)
+            let serviceResponse = try await self.service.listCategories(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
@@ -24,7 +24,7 @@ public struct V2CatalogProductsController: Sendable {
             let serviceRequest = V2CatalogProductsGetOperationRequest(
                 productId: productId
             )
-            let serviceResponse = try await service.get(serviceRequest)
+            let serviceResponse = try await self.service.get(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

@@ -75,7 +75,7 @@ class LocationStructureApiService(
         body: Structure,
     ): ApiOperationResult<IdStructure> {
         val request = CreateOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
@@ -87,7 +87,7 @@ class LocationStructureApiService(
         body: Structure,
     ): ApiOperationResult<IdStructure> {
         val request = UpdateOperation.Request(structureId = structureId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -99,7 +99,7 @@ class LocationStructureApiService(
         body: PatchedStructure,
     ): ApiOperationResult<IdStructure> {
         val request = PatchOperation.Request(structureId = structureId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdStructure>(typeName = "IdStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -110,7 +110,7 @@ class LocationStructureApiService(
         structureId: Long,
     ): ApiResponse {
         val request = DeleteOperation.Request(structureId = structureId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             validStatusCodes = setOf(200, 204, 205),
         )
@@ -121,7 +121,7 @@ class LocationStructureApiService(
         type: List<StructureType>,
     ): ApiOperationResult<PagedResults<IdentifiedStructure>> {
         val request = ListOperation.Request(text = text, type = type)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<PagedResults<IdentifiedStructure>>(typeName = "PagedResults<IdentifiedStructure>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -132,7 +132,7 @@ class LocationStructureApiService(
         structureId: Long,
     ): ApiOperationResult<IdentifiedStructure> {
         val request = GetOperation.Request(structureId = structureId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdentifiedStructure>(typeName = "IdentifiedStructure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -145,7 +145,7 @@ class LocationStructureApiService(
         type: List<StructureType>,
     ): ApiOperationResult<PagedResults<IdentifiedStructure>> {
         val request = ListOperation.Request(text = text, type = type)
-        return client.execute(
+        return this.client.execute(
             request = NextPageRequest(
                 next = currentPage.next,
                 request = request,

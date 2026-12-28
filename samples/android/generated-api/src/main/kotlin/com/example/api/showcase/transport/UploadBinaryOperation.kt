@@ -48,8 +48,8 @@ object UploadBinaryOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            contentMd5?.let { values["Content-MD5"] = it.toApiFormValue() }
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            this.contentMd5?.let { values["Content-MD5"] = it.toApiFormValue() }
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }
     }

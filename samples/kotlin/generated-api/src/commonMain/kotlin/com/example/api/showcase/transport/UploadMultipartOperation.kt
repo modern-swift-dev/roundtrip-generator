@@ -49,13 +49,13 @@ object UploadMultipartOperation {
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            compress?.let { values["compress"] = it.toApiFormValue() }
+            this.compress?.let { values["compress"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }
     }

@@ -44,6 +44,118 @@ class WireParametersController(
             throw ResponseStatusException(HttpStatus.BAD_REQUEST, exception.message, exception)
         }
 
+    @GetMapping("/wire/parameters/values_in_path/{values}", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun valuesInPath(
+        servletRequest: HttpServletRequest,
+        @PathVariable("values") values: String,
+        @RequestParam("cookies") cookies: String,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireParametersValuesInPathRequest(
+                values = values,
+                cookies = cookies,
+            )
+        val serviceResponse = this.service.valuesInPath(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/wire/parameters/values_in_query", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun valuesInQuery(
+        servletRequest: HttpServletRequest,
+        @RequestParam("values") values: String,
+        @RequestParam("cookies", required = false) cookies: List<String>? = null,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireParametersValuesInQueryRequest(
+                values = values,
+                cookies = cookies?.parameterItems(),
+            )
+        val serviceResponse = this.service.valuesInQuery(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/wire/parameters/values_in_optional_query", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun valuesInOptionalQuery(
+        servletRequest: HttpServletRequest,
+        @RequestParam("values", required = false) values: List<String>? = null,
+        @RequestHeader("X-cookies") cookies: String,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireParametersValuesInOptionalQueryRequest(
+                values = values?.parameterItems(),
+                cookies = cookies,
+            )
+        val serviceResponse = this.service.valuesInOptionalQuery(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/wire/parameters/values_in_header", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun valuesInHeader(
+        servletRequest: HttpServletRequest,
+        @RequestHeader("X-values") values: String,
+        @RequestHeader("X-cookies", required = false) cookies: String? = null,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireParametersValuesInHeaderRequest(
+                values = values,
+                cookies = cookies,
+            )
+        val serviceResponse = this.service.valuesInHeader(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/wire/parameters/values_in_optional_header", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun valuesInOptionalHeader(
+        servletRequest: HttpServletRequest,
+        @RequestHeader("X-values", required = false) values: String? = null,
+        @CookieValue("cookies") cookies: String,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireParametersValuesInOptionalHeaderRequest(
+                values = values,
+                cookies = cookies,
+            )
+        val serviceResponse = this.service.valuesInOptionalHeader(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/wire/parameters/values_in_cookie", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun valuesInCookie(
+        servletRequest: HttpServletRequest,
+        @CookieValue("values") values: String,
+        @CookieValue("cookies", required = false) cookies: String? = null,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireParametersValuesInCookieRequest(
+                values = values,
+                cookies = cookies,
+            )
+        val serviceResponse = this.service.valuesInCookie(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/wire/parameters/values_in_optional_cookie/{cookies}", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun valuesInOptionalCookie(
+        servletRequest: HttpServletRequest,
+        @CookieValue("values", required = false) values: String? = null,
+        @PathVariable("cookies") cookies: String,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireParametersValuesInOptionalCookieRequest(
+                values = values,
+                cookies = cookies,
+            )
+        val serviceResponse = this.service.valuesInOptionalCookie(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
+    }
+
     @GetMapping("/wire/parameters/uint/{in_path}", produces = [MediaType.APPLICATION_JSON_VALUE])
     suspend fun uint(
         servletRequest: HttpServletRequest,
@@ -60,7 +172,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.toUInt() },
                 inCookie = this.badRequestOnParse { inCookie.toUInt() },
             )
-        val serviceResponse = service.uint(serviceRequest)
+        val serviceResponse = this.service.uint(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -80,7 +192,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toUInt() } },
                 inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toUInt() } },
             )
-        val serviceResponse = service.uintList(serviceRequest)
+        val serviceResponse = this.service.uintList(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -100,7 +212,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.toUShort() },
                 inCookie = this.badRequestOnParse { inCookie.toUShort() },
             )
-        val serviceResponse = service.uint16(serviceRequest)
+        val serviceResponse = this.service.uint16(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -120,7 +232,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toUShort() } },
                 inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toUShort() } },
             )
-        val serviceResponse = service.uint16List(serviceRequest)
+        val serviceResponse = this.service.uint16List(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -140,7 +252,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.toUInt() },
                 inCookie = this.badRequestOnParse { inCookie.toUInt() },
             )
-        val serviceResponse = service.uint32(serviceRequest)
+        val serviceResponse = this.service.uint32(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -160,7 +272,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toUInt() } },
                 inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toUInt() } },
             )
-        val serviceResponse = service.uint32List(serviceRequest)
+        val serviceResponse = this.service.uint32List(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -180,7 +292,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.toULong() },
                 inCookie = this.badRequestOnParse { inCookie.toULong() },
             )
-        val serviceResponse = service.uint64(serviceRequest)
+        val serviceResponse = this.service.uint64(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -200,7 +312,7 @@ class WireParametersController(
                 xInHeader = this.badRequestOnParse { xInHeader.parameterItems().map { it.toULong() } },
                 inCookie = this.badRequestOnParse { inCookie.parameterItems().map { it.toULong() } },
             )
-        val serviceResponse = service.uint64List(serviceRequest)
+        val serviceResponse = this.service.uint64List(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -224,7 +336,7 @@ class WireParametersController(
                 defaultedInt = defaultedInt?.ifEmpty { null }?.let { this.badRequestOnParse { it.toLong() } } ?: 5000000000L,
                 defaultedInts = defaultedInts?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toLong() } } } ?: listOf(Long.MIN_VALUE, 9223372036854775807L),
             )
-        val serviceResponse = service.defaults(serviceRequest)
+        val serviceResponse = this.service.defaults(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -238,7 +350,7 @@ class WireParametersController(
             WireParametersTextRequest(
                 text = text,
             )
-        val serviceResponse = service.text(serviceRequest)
+        val serviceResponse = this.service.text(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -252,7 +364,7 @@ class WireParametersController(
             WireParametersChoiceRequest(
                 choice = this.badRequestOnParse { Choice.fromValue(choice) },
             )
-        val serviceResponse = service.choice(serviceRequest)
+        val serviceResponse = this.service.choice(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<String>(), validStatusCodes = setOf(200))
     }
 
@@ -266,6 +378,6 @@ class WireParametersController(
                 text = servletRequest.pathVariable("text"),
                 ids = GeneratedHandshakeRequest.parse("ids") { listOf(servletRequest.pathVariable("ids")).parameterItems().map { it.toUInt() } },
             )
-        return service.channel(serviceRequest, incoming)
+        return this.service.channel(serviceRequest, incoming)
     }
 }

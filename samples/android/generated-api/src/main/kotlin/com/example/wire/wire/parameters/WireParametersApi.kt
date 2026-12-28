@@ -16,6 +16,41 @@ import com.example.wire.wire.parameters.models.Choice
 import kotlinx.serialization.serializer
 
 interface WireParametersApi {
+    suspend fun valuesInPath(
+        values: String,
+        cookies: String,
+    ): ApiOperationResult<String>
+
+    suspend fun valuesInQuery(
+        values: String,
+        cookies: List<String>? = null,
+    ): ApiOperationResult<String>
+
+    suspend fun valuesInOptionalQuery(
+        values: List<String>? = null,
+        cookies: String,
+    ): ApiOperationResult<String>
+
+    suspend fun valuesInHeader(
+        values: String,
+        cookies: String? = null,
+    ): ApiOperationResult<String>
+
+    suspend fun valuesInOptionalHeader(
+        values: String? = null,
+        cookies: String,
+    ): ApiOperationResult<String>
+
+    suspend fun valuesInCookie(
+        values: String,
+        cookies: String? = null,
+    ): ApiOperationResult<String>
+
+    suspend fun valuesInOptionalCookie(
+        values: String? = null,
+        cookies: String,
+    ): ApiOperationResult<String>
+
     suspend fun uint(
         inPath: UInt,
         inQuery: UInt,
@@ -99,6 +134,90 @@ interface WireParametersApi {
 class WireParametersApiService(
     private val client: RestClient,
 ) : WireParametersApi {
+    override suspend fun valuesInPath(
+        values: String,
+        cookies: String,
+    ): ApiOperationResult<String> {
+        val request = ValuesInPathOperation.Request(values = values, cookies = cookies)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInQuery(
+        values: String,
+        cookies: List<String>?,
+    ): ApiOperationResult<String> {
+        val request = ValuesInQueryOperation.Request(values = values, cookies = cookies)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInOptionalQuery(
+        values: List<String>?,
+        cookies: String,
+    ): ApiOperationResult<String> {
+        val request = ValuesInOptionalQueryOperation.Request(values = values, cookies = cookies)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInHeader(
+        values: String,
+        cookies: String?,
+    ): ApiOperationResult<String> {
+        val request = ValuesInHeaderOperation.Request(values = values, cookies = cookies)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInOptionalHeader(
+        values: String?,
+        cookies: String,
+    ): ApiOperationResult<String> {
+        val request = ValuesInOptionalHeaderOperation.Request(values = values, cookies = cookies)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInCookie(
+        values: String,
+        cookies: String?,
+    ): ApiOperationResult<String> {
+        val request = ValuesInCookieOperation.Request(values = values, cookies = cookies)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInOptionalCookie(
+        values: String?,
+        cookies: String,
+    ): ApiOperationResult<String> {
+        val request = ValuesInOptionalCookieOperation.Request(values = values, cookies = cookies)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
     override suspend fun uint(
         inPath: UInt,
         inQuery: UInt,
@@ -106,7 +225,7 @@ class WireParametersApiService(
         inCookie: UInt,
     ): ApiOperationResult<String> {
         val request = UintOperation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -120,7 +239,7 @@ class WireParametersApiService(
         inCookie: List<UInt>,
     ): ApiOperationResult<String> {
         val request = UintListOperation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -134,7 +253,7 @@ class WireParametersApiService(
         inCookie: UShort,
     ): ApiOperationResult<String> {
         val request = Uint16Operation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -148,7 +267,7 @@ class WireParametersApiService(
         inCookie: List<UShort>,
     ): ApiOperationResult<String> {
         val request = Uint16ListOperation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -162,7 +281,7 @@ class WireParametersApiService(
         inCookie: UInt,
     ): ApiOperationResult<String> {
         val request = Uint32Operation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -176,7 +295,7 @@ class WireParametersApiService(
         inCookie: List<UInt>,
     ): ApiOperationResult<String> {
         val request = Uint32ListOperation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -190,7 +309,7 @@ class WireParametersApiService(
         inCookie: ULong,
     ): ApiOperationResult<String> {
         val request = Uint64Operation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -204,7 +323,7 @@ class WireParametersApiService(
         inCookie: List<ULong>,
     ): ApiOperationResult<String> {
         val request = Uint64ListOperation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -220,7 +339,7 @@ class WireParametersApiService(
         defaultedInts: List<Long>,
     ): ApiOperationResult<String> {
         val request = DefaultsOperation.Request(optional = optional, optionalList = optionalList, defaulted = defaulted, defaultedList = defaultedList, defaultedInt = defaultedInt, defaultedInts = defaultedInts)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -231,7 +350,7 @@ class WireParametersApiService(
         text: String,
     ): ApiOperationResult<String> {
         val request = TextOperation.Request(text = text)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -242,7 +361,7 @@ class WireParametersApiService(
         choice: Choice,
     ): ApiOperationResult<String> {
         val request = ChoiceOperation.Request(choice = choice)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -254,7 +373,7 @@ class WireParametersApiService(
         ids: List<UInt>,
     ): MessageChannel<ChannelOperation.ClientMessage, ChannelOperation.ServerMessage> {
         val request = ChannelOperation.Request(text = text, ids = ids)
-        return client.messageChannel(
+        return this.client.messageChannel(
             request = request,
             validStatusCodes = setOf(101),
             clientMessageSerializer = ChannelOperation.ClientMessage.serializer(),

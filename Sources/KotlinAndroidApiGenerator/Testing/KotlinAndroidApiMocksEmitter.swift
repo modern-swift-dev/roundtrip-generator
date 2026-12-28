@@ -176,16 +176,16 @@ struct KotlinAndroidApiMocksEmitter {
             return """
             override \(emitter.serviceMethodDeclaration(includeProgressDefault: false)) {
                 \(emitter.requestConstruction())
-                \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Calls += \(operation.kotlinOperationTypeName)Call(request, progress)
-                return \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler(request, progress)
+                this.\(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Calls += \(operation.kotlinOperationTypeName)Call(request, progress)
+                return this.\(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler(request, progress)
             }
             """
         }
         return """
         override \(emitter.serviceMethodDeclaration(includeProgressDefault: false)) {
                 \(emitter.requestConstruction())
-            \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Calls += request
-            return \(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler(request)
+            this.\(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Calls += request
+            return this.\(operation.kotlinMethodName.replacingOccurrences(of: "`", with: ""))Handler(request)
         }
         """
     }
@@ -216,8 +216,8 @@ struct KotlinAndroidApiMocksEmitter {
         return """
         override \(emitter.nextPageMethodDeclaration(includeDefaults: false)) {
             \(emitter.requestConstruction())
-            \(nextPageName(operation: operation))Calls += \(nextPageName(operation: operation).kotlinTypeName)Call(currentPage, request)
-            return \(nextPageName(operation: operation))Handler(currentPage, request)
+            this.\(nextPageName(operation: operation))Calls += \(nextPageName(operation: operation).kotlinTypeName)Call(currentPage, request)
+            return this.\(nextPageName(operation: operation))Handler(currentPage, request)
         }
         """
     }

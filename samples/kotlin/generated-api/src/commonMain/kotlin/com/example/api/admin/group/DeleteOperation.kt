@@ -30,7 +30,7 @@ object DeleteOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/group/{group_id}"
-                    .replace("{group_id}", groupId.toApiPathSegment())
+                    .replace("{group_id}", this.groupId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

@@ -72,7 +72,7 @@ class AdminUserApiService(
         body: User,
     ): ApiOperationResult<IdUser> {
         val request = CreateOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
@@ -84,7 +84,7 @@ class AdminUserApiService(
         body: User,
     ): ApiOperationResult<IdUser> {
         val request = UpdateOperation.Request(userId = userId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -96,7 +96,7 @@ class AdminUserApiService(
         body: PatchedUser,
     ): ApiOperationResult<IdUser> {
         val request = PatchOperation.Request(userId = userId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdUser>(typeName = "IdUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -107,7 +107,7 @@ class AdminUserApiService(
         userId: Long,
     ): ApiResponse {
         val request = DeleteOperation.Request(userId = userId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             validStatusCodes = setOf(200, 204, 205),
         )
@@ -117,7 +117,7 @@ class AdminUserApiService(
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedUser>> {
         val request = ListOperation.Request(text = text)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<PagedResults<IdentifiedUser>>(typeName = "PagedResults<IdentifiedUser>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -128,7 +128,7 @@ class AdminUserApiService(
         userId: Long,
     ): ApiOperationResult<IdentifiedUser> {
         val request = GetOperation.Request(userId = userId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdentifiedUser>(typeName = "IdentifiedUser", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -140,7 +140,7 @@ class AdminUserApiService(
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedUser>> {
         val request = ListOperation.Request(text = text)
-        return client.execute(
+        return this.client.execute(
             request = NextPageRequest(
                 next = currentPage.next,
                 request = request,

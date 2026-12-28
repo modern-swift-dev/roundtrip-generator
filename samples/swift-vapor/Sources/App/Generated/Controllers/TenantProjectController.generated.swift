@@ -27,7 +27,7 @@ public struct TenantProjectController: Sendable {
                 tenantId: tenantId,
                 body: body
             )
-            let serviceResponse = try await service.create(serviceRequest)
+            let serviceResponse = try await self.service.create(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func update(req: Request) async throws -> Response {
@@ -41,7 +41,7 @@ public struct TenantProjectController: Sendable {
                 projectId: projectId,
                 body: body
             )
-            let serviceResponse = try await service.update(serviceRequest)
+            let serviceResponse = try await self.service.update(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func delete(req: Request) async throws -> Response {
@@ -52,7 +52,7 @@ public struct TenantProjectController: Sendable {
                 tenantId: tenantId,
                 projectId: projectId
             )
-            let serviceResponse = try await service.delete(serviceRequest)
+            let serviceResponse = try await self.service.delete(serviceRequest)
             return try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])
     }
     private func list(req: Request) async throws -> Response {
@@ -66,7 +66,7 @@ public struct TenantProjectController: Sendable {
                 status: status,
                 includeArchived: includeArchived
             )
-            let serviceResponse = try await service.list(serviceRequest)
+            let serviceResponse = try await self.service.list(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
@@ -77,13 +77,13 @@ public struct TenantProjectController: Sendable {
                 tenantId: tenantId,
                 projectId: projectId
             )
-            let serviceResponse = try await service.get(serviceRequest)
+            let serviceResponse = try await self.service.get(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func archive(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Tenant.Project.Archive")
-            try await security.requireAuthorization(securityRequest)
+            try await self.security.requireAuthorization(securityRequest)
             let requestQuery = GeneratedRequestQuery(request: req)
             let tenantId = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Tenant-Id"], name: "X-Tenant-Id")
             let projectId = try GeneratedRequestValueParser.requiredString(req.parameters.get("project_id"), name: "project_id")
@@ -97,7 +97,7 @@ public struct TenantProjectController: Sendable {
                 idempotencyKey: idempotencyKey,
                 apiKey: apiKey
             )
-            let serviceResponse = try await service.archive(serviceRequest)
+            let serviceResponse = try await self.service.archive(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 202])
     }
 }

@@ -55,7 +55,7 @@ class TenantProjectController(
                 tenantId = tenantId,
                 body = GeneratedJson.decodeBody(serializer<Project>(), body, servletRequest),
             )
-        val serviceResponse = service.create(serviceRequest)
+        val serviceResponse = this.service.create(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdProject>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -73,7 +73,7 @@ class TenantProjectController(
                 projectId = projectId,
                 body = GeneratedJson.decodeBody(serializer<Project>(), body, servletRequest),
             )
-        val serviceResponse = service.update(serviceRequest)
+        val serviceResponse = this.service.update(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdProject>(), validStatusCodes = setOf(200))
     }
 
@@ -89,7 +89,7 @@ class TenantProjectController(
                 tenantId = tenantId,
                 projectId = projectId,
             )
-        val serviceResponse = service.delete(serviceRequest)
+        val serviceResponse = this.service.delete(serviceRequest)
         return GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = setOf(200, 204, 205))
     }
 
@@ -107,7 +107,7 @@ class TenantProjectController(
                 status = status?.parameterItems()?.let { this.badRequestOnParse { it.map { TenantStatus.fromValue(it) } } } ?: listOf(TenantStatus.fromValue("active")),
                 includeArchived = includeArchived?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: false,
             )
-        val serviceResponse = service.list(serviceRequest)
+        val serviceResponse = this.service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<IdentifiedProject>>(), validStatusCodes = setOf(200))
     }
 
@@ -123,7 +123,7 @@ class TenantProjectController(
                 tenantId = tenantId,
                 projectId = projectId,
             )
-        val serviceResponse = service.`get`(serviceRequest)
+        val serviceResponse = this.service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedProject>(), validStatusCodes = setOf(200))
     }
 
@@ -137,7 +137,7 @@ class TenantProjectController(
         @RequestHeader("Idempotency-Key") idempotencyKey: String,
         @RequestHeader("Authorization", required = false) apiKey: String?,
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Tenant.Project.Archive")
+        this.security.authorize(servletRequest, "Tenant.Project.Archive")
         val serviceRequest =
             TenantProjectArchiveRequest(
                 tenantId = tenantId,
@@ -146,7 +146,7 @@ class TenantProjectController(
                 idempotencyKey = idempotencyKey,
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
             )
-        val serviceResponse = service.archive(serviceRequest)
+        val serviceResponse = this.service.archive(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdObject>(), validStatusCodes = setOf(200, 202))
     }
 }

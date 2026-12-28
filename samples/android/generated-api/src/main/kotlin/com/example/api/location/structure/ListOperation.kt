@@ -28,8 +28,8 @@ object ListOperation {
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            text?.let { values["text"] = it.toApiFormValue() }
-            values["type"] = type.joinToString(",") { it.rawValue.toApiFormValue() }
+            this.text?.let { values["text"] = it.toApiFormValue() }
+            values["type"] = this.type.joinToString(",") { it.rawValue.toApiFormValue() }
             return values
         }
 

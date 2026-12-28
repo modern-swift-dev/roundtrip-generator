@@ -1116,6 +1116,145 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/DateEcho"
+  "/showcase/parameters/names":
+    post:
+      operationId: "ShowcaseParametersEchoParts"
+      summary: "EchoParts"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: "object"
+              properties:
+                service:
+                  type: "string"
+                  format: "binary"
+                security:
+                  type: "string"
+                  format: "binary"
+                eventStreams:
+                  type: "string"
+                  format: "binary"
+              required:
+                - "service"
+                - "security"
+                - "eventStreams"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  type: "string"
+  "/showcase/parameters/names/{service}":
+    get:
+      operationId: "ShowcaseParametersEchoNames"
+      summary: "EchoNames"
+      tags:
+        - "Showcase.Parameters"
+      security:
+        -
+          apiKey: []
+      parameters:
+        -
+          name: "service"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "values"
+          in: "query"
+          required: true
+          style: "form"
+          explode: false
+          schema:
+            type: "array"
+            items:
+              type: "string"
+        -
+          name: "security"
+          in: "query"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "request"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "X-Event-Streams"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "X-Client"
+          in: "header"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "cookies"
+          in: "cookie"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "headers"
+          in: "cookie"
+          required: false
+          schema:
+            type: "string"
+        -
+          name: "Authorization"
+          in: "header"
+          required: true
+          schema:
+            type: "string"
+            default: ""
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            text/event-stream:
+              itemSchema:
+                oneOf:
+                  -
+                    title: "names"
+                    type: "object"
+                    properties:
+                      event:
+                        type: "string"
+                        const: "names"
+                      data:
+                        type: "string"
+                        contentMediaType: "application/json"
+                        contentSchema:
+                          type: "array"
+                          items:
+                            type: "string"
+                    required:
+                      - "event"
+                      - "data"
   "/showcase/parameters/times/{path_time}":
     post:
       operationId: "ShowcaseParametersEchoTimes"

@@ -72,7 +72,7 @@ struct KotlinAndroidEventStreamTests {
                 flow {
                     val request = WatchOperation.Request(channel = channel)
                     val messages =
-                        client.stream(
+                        this@LiveFeedApiService.client.stream(
                             request = request,
                             events = WatchOperation.Event.streamEvents,
                             validStatusCodes = setOf(200),
@@ -113,7 +113,7 @@ struct KotlinAndroidEventStreamTests {
         let event = "com.example.api.live.feed.WatchOperation.Event"
         #expect(mocks.contains("val watchCalls = mutableListOf<\(request)>()"))
         #expect(mocks.contains("var watchHandler: (\(request)) -> Flow<StreamMessage<\(event)>> = {\n        error(\"No mock handler for watch\")"))
-        #expect(mocks.contains("return watchHandler(request)"))
+        #expect(mocks.contains("return this.watchHandler(request)"))
         #expect(mocks.contains("override fun watch("))
         #expect(mocks.contains("import kotlinx.coroutines.flow.Flow\n"))
         #expect(mocks.contains("import com.example.api.StreamMessage\n"))

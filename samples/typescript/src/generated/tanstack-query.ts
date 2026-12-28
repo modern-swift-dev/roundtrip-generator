@@ -37,6 +37,7 @@ import type {
     MetaInfoGetRequest,
     ShowcaseParametersApi,
     ShowcaseParametersEchoDatesRequest,
+    ShowcaseParametersEchoPartsRequest,
     ShowcaseParametersEchoTimesRequest,
     ShowcaseParametersEchoValuesRequest,
     ShowcaseRoutesApi,
@@ -359,6 +360,13 @@ export function showcaseParametersEchoTimesMutationOptions(api: ShowcaseParamete
     return mutationOptions({
         mutationKey: [...keyPrefix, "ShowcaseParametersApi", "echoTimes"] as const,
         mutationFn: (request: ShowcaseParametersEchoTimesRequest) => api.echoTimes(request)
+    });
+}
+
+export function showcaseParametersEchoPartsMutationOptions(api: ShowcaseParametersApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "ShowcaseParametersApi", "echoParts"] as const,
+        mutationFn: (request: ShowcaseParametersEchoPartsRequest) => api.echoParts(request)
     });
 }
 

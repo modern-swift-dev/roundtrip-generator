@@ -17,7 +17,7 @@ public struct ShowcaseSampleModelsController: Sendable {
     private func getMatrix(req: Request) async throws -> Response {
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.SampleModels.GetMatrix")
-            try await security.authorizeOptional(securityRequest)
+            try await self.security.authorizeOptional(securityRequest)
             let requestQuery = GeneratedRequestQuery(request: req)
             let matrixId = try GeneratedRequestValueParser.requiredString(req.parameters.get("matrix_id"), name: "matrix_id")
             let visible = (try GeneratedRequestValueParser.optional(requestQuery.value("visible"), name: "visible", as: Bool.self)) ?? true
@@ -35,14 +35,14 @@ public struct ShowcaseSampleModelsController: Sendable {
                 sampleSession: sampleSession,
                 apiKey: apiKey
             )
-            let serviceResponse = try await service.getMatrix(serviceRequest)
+            let serviceResponse = try await self.service.getMatrix(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func createNotification(req: Request) async throws -> Response {
             try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.json)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.SampleModels.CreateNotification")
-            try await security.requireAuthorization(securityRequest)
+            try await self.security.requireAuthorization(securityRequest)
             let idempotencyKey = GeneratedRequestValueParser.optionalString(requestHeaders["Idempotency-Key"])
             let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
             let body = try GeneratedBodyReader.json(ShowcaseNotificationEnvelope.self, from: req)
@@ -51,7 +51,7 @@ public struct ShowcaseSampleModelsController: Sendable {
                 apiKey: apiKey,
                 body: body
             )
-            let serviceResponse = try await service.createNotification(serviceRequest)
+            let serviceResponse = try await self.service.createNotification(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201, 202])
     }
 }

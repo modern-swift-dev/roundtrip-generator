@@ -38,7 +38,7 @@ object WatchNotificationsOperation {
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            channel?.let { values["channel"] = it.toApiFormValue() }
+            this.channel?.let { values["channel"] = it.toApiFormValue() }
             return values
         }
 

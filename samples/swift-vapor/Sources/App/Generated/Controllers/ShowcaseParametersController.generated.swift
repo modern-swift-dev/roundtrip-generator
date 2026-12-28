@@ -13,6 +13,8 @@ public struct ShowcaseParametersController: Sendable {
             routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("dates"), .parameter("path_day"), .parameter("path_instant"), use: echoDates)
             routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("values"), .parameter("path_numbers"), use: echoValues)
             routes.on(.POST, .constant("showcase"), .constant("parameters"), .constant("times"), .parameter("path_time"), body: .stream, use: echoTimes)
+            routes.on(.GET, .constant("showcase"), .constant("parameters"), .constant("names"), .parameter("service"), use: echoNames)
+            routes.on(.POST, .constant("showcase"), .constant("parameters"), .constant("names"), body: .stream, use: echoParts)
 
     }
     private func echoDates(req: Request) async throws -> Response {
@@ -36,7 +38,7 @@ public struct ShowcaseParametersController: Sendable {
                 cookieDay: cookieDay,
                 cookieInstant: cookieInstant
             )
-            let serviceResponse = try await service.echoDates(serviceRequest)
+            let serviceResponse = try await self.service.echoDates(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func echoValues(req: Request) async throws -> Response {
@@ -84,7 +86,7 @@ public struct ShowcaseParametersController: Sendable {
                 cookieNumber: cookieNumber,
                 cookieNumbers: cookieNumbers
             )
-            let serviceResponse = try await service.echoValues(serviceRequest)
+            let serviceResponse = try await self.service.echoValues(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func echoTimes(req: Request) async throws -> Response {
@@ -103,7 +105,54 @@ public struct ShowcaseParametersController: Sendable {
                 cookieTime: cookieTime,
                 body: body
             )
-            let serviceResponse = try await service.echoTimes(serviceRequest)
+            let serviceResponse = try await self.service.echoTimes(serviceRequest)
+            return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
+    }
+    private func echoNames(req: Request) async throws -> Response {
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Parameters.EchoNames")
+            try await self.security.requireAuthorization(securityRequest)
+            let requestQuery = GeneratedRequestQuery(request: req)
+            let service = try GeneratedRequestValueParser.requiredString(req.parameters.get("service"), name: "service")
+            let values = try GeneratedRequestValueParser.requiredStringArray(requestQuery.value("values"), name: "values")
+            let security = try GeneratedRequestValueParser.requiredString(requestQuery.value("security"), name: "security")
+            let request = try GeneratedRequestValueParser.optionalString(requestQuery.value("request"))
+            let eventStreams = try GeneratedRequestValueParser.requiredString(requestHeaders["X-Event-Streams"], name: "X-Event-Streams")
+            let client = GeneratedRequestValueParser.optionalString(requestHeaders["X-Client"])
+            let cookies = try GeneratedRequestValueParser.requiredString(requestHeaders.cookies["cookies"], name: "cookies")
+            let headers = GeneratedRequestValueParser.optionalString(requestHeaders.cookies["headers"])
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
+            let serviceRequest = ShowcaseParametersEchoNamesOperationRequest(
+                service: service,
+                values: values,
+                security: security,
+                request: request,
+                eventStreams: eventStreams,
+                client: client,
+                cookies: cookies,
+                headers: headers,
+                apiKey: apiKey
+            )
+            let serviceResponse = try await self.service.echoNames(serviceRequest)
+            return try GeneratedResponseEncoder.eventStream(serviceResponse, request: req, validStatusCodes: [200])
+    }
+    private func echoParts(req: Request) async throws -> Response {
+            try await GeneratedBodyReader.collect(req, limit: req.application.generatedBodyLimits.upload)
+            let requestHeaders = try GeneratedRequestHeaders(request: req)
+            let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.Parameters.EchoParts")
+            try await self.security.requireAuthorization(securityRequest)
+            let apiKey = try GeneratedRequestValueParser.requiredString(requestHeaders["Authorization"], name: "Authorization")
+            let multipartForm = try GeneratedMultipartForm(request: req)
+            let body = ShowcaseParametersEchoPartsOperationMultipartBody(
+                service: multipartForm.part("service"),
+                security: multipartForm.part("security"),
+                eventStreams: multipartForm.part("eventStreams")
+            )
+            let serviceRequest = ShowcaseParametersEchoPartsOperationRequest(
+                apiKey: apiKey,
+                body: body
+            )
+            let serviceResponse = try await self.service.echoParts(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

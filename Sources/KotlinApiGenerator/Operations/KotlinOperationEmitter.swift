@@ -424,7 +424,7 @@ struct KotlinOperationEmitter {
 
         let replacements = pathParameters
             .map { parameter in
-                let value = parameter.dataType.kotlinOperationPathSegmentExpression(parameter.propertyName.kotlinPropertyName)
+                let value = parameter.dataType.kotlinOperationPathSegmentExpression(memberReference(to: parameter))
                 return ".replace(\("{\(parameter.rawName)}".kotlinStringLiteral), \(value))"
                     .prepad(1) as any Node
             }
@@ -486,7 +486,7 @@ struct KotlinOperationEmitter {
             .toString()
         }
 
-        let lines = (parameters.map(mapAssignment) + additionalLines).map { $0 as any Node }
+        let lines = (parameters.map { mapAssignment(for: $0) } + additionalLines).map { $0 as any Node }
         return Block {
             "private fun \(name)(): Map<String, String> {"
             Indentation {
@@ -499,19 +499,24 @@ struct KotlinOperationEmitter {
         .toString()
     }
 
-    private func mapAssignment(for parameter: ApiParameter) -> String {
-        let propertyName = parameter.propertyName.kotlinPropertyName
-        let value = parameter.dataType.kotlinOperationFormValueExpression(propertyName)
+    /// The request's property of a parameter. A bare name could mean a local variable of the generated function.
+    private func memberReference(to parameter: ApiParameter) -> String {
+        "this.\(parameter.propertyName.kotlinPropertyName)"
+    }
+
+    private func mapAssignment(for parameter: ApiParameter, map: String = "values") -> String {
+        let property = memberReference(to: parameter)
+        let value = parameter.dataType.kotlinOperationFormValueExpression(property)
         let key = parameter.rawName.kotlinStringLiteral
         if isGeneratedApiKeyParameter(parameter) {
-            return "\(propertyName)?.takeIf { it.isNotBlank() }?.let { values[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
+            return "\(property)?.takeIf { it.isNotBlank() }?.let { \(map)[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
         }
 
         if parameter.isRequired {
-            return "values[\(key)] = \(value)"
+            return "\(map)[\(key)] = \(value)"
         }
 
-        return "\(propertyName)?.let { values[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
+        return "\(property)?.let { \(map)[\(key)] = \(parameter.dataType.kotlinOperationFormValueExpression("it")) }"
     }
 
     private func isGeneratedApiKeyParameter(_ parameter: ApiParameter) -> Bool {
@@ -529,11 +534,11 @@ struct KotlinOperationEmitter {
             return []
         }
 
-        let cookieMap = cookies.map(mapAssignment).joined(separator: "\n")
+        let cookieMap = cookies.map { mapAssignment(for: $0, map: "cookies") }.joined(separator: "\n")
         return [
             Block {
                 "val cookies = mutableMapOf<String, String>()"
-                cookieMap.replacingOccurrences(of: "values[", with: "cookies[")
+                cookieMap
                 "cookies.toCookieHeader()?.let { values[\"Cookie\"] = it }"
             }
             .toString()

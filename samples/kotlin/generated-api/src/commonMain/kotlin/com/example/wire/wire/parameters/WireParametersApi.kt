@@ -16,6 +16,27 @@ import kotlin.native.ObjCName
 @ObjCName("WireWireParametersApi")
 interface WireParametersApi {
     @NativeCoroutines
+    suspend fun valuesInPath(request: ValuesInPathOperation.Request): ApiOperationResult<String>
+
+    @NativeCoroutines
+    suspend fun valuesInQuery(request: ValuesInQueryOperation.Request): ApiOperationResult<String>
+
+    @NativeCoroutines
+    suspend fun valuesInOptionalQuery(request: ValuesInOptionalQueryOperation.Request): ApiOperationResult<String>
+
+    @NativeCoroutines
+    suspend fun valuesInHeader(request: ValuesInHeaderOperation.Request): ApiOperationResult<String>
+
+    @NativeCoroutines
+    suspend fun valuesInOptionalHeader(request: ValuesInOptionalHeaderOperation.Request): ApiOperationResult<String>
+
+    @NativeCoroutines
+    suspend fun valuesInCookie(request: ValuesInCookieOperation.Request): ApiOperationResult<String>
+
+    @NativeCoroutines
+    suspend fun valuesInOptionalCookie(request: ValuesInOptionalCookieOperation.Request): ApiOperationResult<String>
+
+    @NativeCoroutines
     suspend fun uint(request: UintOperation.Request): ApiOperationResult<String>
 
     @NativeCoroutines
@@ -59,6 +80,62 @@ interface WireParametersApi {
 class WireParametersApiService(
     private val client: RestClient,
 ) : WireParametersApi {
+    override suspend fun valuesInPath(request: ValuesInPathOperation.Request): ApiOperationResult<String> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInQuery(request: ValuesInQueryOperation.Request): ApiOperationResult<String> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInOptionalQuery(request: ValuesInOptionalQueryOperation.Request): ApiOperationResult<String> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInHeader(request: ValuesInHeaderOperation.Request): ApiOperationResult<String> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInOptionalHeader(request: ValuesInOptionalHeaderOperation.Request): ApiOperationResult<String> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInCookie(request: ValuesInCookieOperation.Request): ApiOperationResult<String> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun valuesInOptionalCookie(request: ValuesInOptionalCookieOperation.Request): ApiOperationResult<String> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
     override suspend fun uint(request: UintOperation.Request): ApiOperationResult<String> {
         return client.execute(
             request = request,

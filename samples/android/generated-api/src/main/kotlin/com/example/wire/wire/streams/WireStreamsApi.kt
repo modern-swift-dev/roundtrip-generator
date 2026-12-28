@@ -35,7 +35,7 @@ class WireStreamsApiService(
         flow {
             val request = EventsOperation.Request()
             val messages =
-                client.stream(
+                this@WireStreamsApiService.client.stream(
                     request = request,
                     events = EventsOperation.Event.streamEvents,
                     validStatusCodes = setOf(200),
@@ -47,7 +47,7 @@ class WireStreamsApiService(
 
     ): MessageChannel<ChannelOperation.ClientMessage, ChannelOperation.ServerMessage> {
         val request = ChannelOperation.Request()
-        return client.messageChannel(
+        return this.client.messageChannel(
             request = request,
             validStatusCodes = setOf(101),
             clientMessageSerializer = ChannelOperation.ClientMessage.serializer(),

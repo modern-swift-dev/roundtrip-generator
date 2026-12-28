@@ -21,7 +21,7 @@ public struct ShowcaseRoutesController: Sendable {
             let serviceRequest = ShowcaseRoutesGetUserOperationRequest(
                 id: id
             )
-            let serviceResponse = try await service.getUser(serviceRequest)
+            let serviceResponse = try await self.service.getUser(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func deleteUser(req: Request) async throws -> Response {
@@ -29,7 +29,7 @@ public struct ShowcaseRoutesController: Sendable {
             let serviceRequest = ShowcaseRoutesDeleteUserOperationRequest(
                 userId: userId
             )
-            let serviceResponse = try await service.deleteUser(serviceRequest)
+            let serviceResponse = try await self.service.deleteUser(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func listPosts(req: Request) async throws -> Response {
@@ -37,7 +37,7 @@ public struct ShowcaseRoutesController: Sendable {
             let serviceRequest = ShowcaseRoutesListPostsOperationRequest(
                 userId: userId
             )
-            let serviceResponse = try await service.listPosts(serviceRequest)
+            let serviceResponse = try await self.service.listPosts(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func getPost(req: Request) async throws -> Response {
@@ -47,7 +47,7 @@ public struct ShowcaseRoutesController: Sendable {
                 owner: owner,
                 id: id
             )
-            let serviceResponse = try await service.getPost(serviceRequest)
+            let serviceResponse = try await self.service.getPost(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

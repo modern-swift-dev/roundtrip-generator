@@ -35,21 +35,21 @@ object ArchiveOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/project/{project_id}/archive"
-                    .replace("{project_id}", projectId.toApiPathSegment())
+                    .replace("{project_id}", this.projectId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            cascade?.let { values["cascade"] = it.toApiFormValue() }
+            this.cascade?.let { values["cascade"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Tenant-Id"] = tenantId.toApiFormValue()
-            values["Idempotency-Key"] = idempotencyKey.toApiFormValue()
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            values["X-Tenant-Id"] = this.tenantId.toApiFormValue()
+            values["Idempotency-Key"] = this.idempotencyKey.toApiFormValue()
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }
     }

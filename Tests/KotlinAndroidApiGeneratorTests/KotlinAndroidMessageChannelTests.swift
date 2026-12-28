@@ -115,8 +115,8 @@ struct KotlinAndroidMessageChannelTests {
                 apiKey: String?,
             ): MessageChannel<ChatOperation.ClientMessage, ChatOperation.ServerMessage> {
                 val request = ChatOperation.Request(roomId = roomId, clientVersion = clientVersion, apiKey = apiKey)
-                val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-                return client.messageChannel(
+                val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+                return this.client.messageChannel(
                     request = adaptedRequest,
                     validStatusCodes = setOf(101),
                     clientMessageSerializer = ChatOperation.ClientMessage.serializer(),
@@ -179,7 +179,7 @@ struct KotlinAndroidMessageChannelTests {
                 roomId: String,
             ): MessageChannel<\(operation).ClientMessage, \(operation).ServerMessage> {
         """))
-        #expect(mocks.contains("return chatHandler(request)"))
+        #expect(mocks.contains("return this.chatHandler(request)"))
         #expect(mocks.contains("class TestMessageChannel<C : Any, S : Any> : MessageChannel<C, S> {"))
         #expect(mocks.contains("fun emit(message: S)"))
         #expect(mocks.contains("fun close(\n        code: Int,\n        reason: String = \"\",\n    )"))

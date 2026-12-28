@@ -40,7 +40,7 @@ class ShowcaseEventStreamsApiService(
         flow {
             val request = WatchNotificationsOperation.Request(channel = channel, lastEventId = lastEventId)
             val messages =
-                client.stream(
+                this@ShowcaseEventStreamsApiService.client.stream(
                     request = request,
                     events = WatchNotificationsOperation.Event.streamEvents,
                     validStatusCodes = setOf(200),
@@ -54,9 +54,9 @@ class ShowcaseEventStreamsApiService(
     ): Flow<GenerateReportOperation.Event> =
         flow {
             val request = GenerateReportOperation.Request(apiKey = apiKey, body = body)
-            val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
+            val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this@ShowcaseEventStreamsApiService.client.requireApiKey())
             val messages =
-                client.stream(
+                this@ShowcaseEventStreamsApiService.client.stream(
                     request = adaptedRequest,
                     events = GenerateReportOperation.Event.streamEvents,
                     validStatusCodes = setOf(200),

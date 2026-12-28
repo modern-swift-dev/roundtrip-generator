@@ -30,21 +30,21 @@ object Uint64Operation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/wire/parameters/uint64/{in_path}"
-                    .replace("{in_path}", inPath.toApiPathSegment())
+                    .replace("{in_path}", this.inPath.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["in_query"] = inQuery.toApiFormValue()
+            values["in_query"] = this.inQuery.toApiFormValue()
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-In-Header"] = xInHeader.toApiFormValue()
+            values["X-In-Header"] = this.xInHeader.toApiFormValue()
             val cookies = mutableMapOf<String, String>()
-            cookies["in_cookie"] = inCookie.toApiFormValue()
+            cookies["in_cookie"] = this.inCookie.toApiFormValue()
             cookies.toCookieHeader()?.let { values["Cookie"] = it }
             return values
         }

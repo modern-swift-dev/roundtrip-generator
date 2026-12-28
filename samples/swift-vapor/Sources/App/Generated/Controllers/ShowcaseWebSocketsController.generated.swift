@@ -17,7 +17,7 @@ public struct ShowcaseWebSocketsController: Sendable {
             let messageChannel = try GeneratedMessageChannel<ShowcaseWebSocketsChatOperationClientMessage, ShowcaseWebSocketsChatOperationServerMessage>(request: req)
             let requestHeaders = try GeneratedRequestHeaders(request: req)
             let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: "Showcase.WebSockets.Chat")
-            try await security.requireAuthorization(securityRequest)
+            try await self.security.requireAuthorization(securityRequest)
             let requestQuery = GeneratedRequestQuery(request: req)
             let roomId = try GeneratedRequestValueParser.requiredString(req.parameters.get("room_id"), name: "room_id")
             let nickname = try GeneratedRequestValueParser.optionalString(requestQuery.value("nickname"))
@@ -29,7 +29,7 @@ public struct ShowcaseWebSocketsController: Sendable {
                 clientVersion: clientVersion,
                 apiKey: apiKey
             )
-            let serviceResponse = try await service.chat(serviceRequest, messages: messageChannel.clientMessages)
+            let serviceResponse = try await self.service.chat(serviceRequest, messages: messageChannel.clientMessages)
             return messageChannel.upgrade(serverMessages: serviceResponse)
     }
 }

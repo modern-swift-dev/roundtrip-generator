@@ -31,8 +31,8 @@ object GetPostOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/showcase/routes/users/{owner}/posts/{id}"
-                    .replace("{owner}", owner.toApiPathSegment())
-                    .replace("{id}", id.toApiPathSegment())
+                    .replace("{owner}", this.owner.toApiPathSegment())
+                    .replace("{id}", this.id.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

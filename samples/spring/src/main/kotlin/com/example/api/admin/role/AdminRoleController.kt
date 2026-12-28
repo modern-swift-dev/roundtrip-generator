@@ -48,7 +48,7 @@ class AdminRoleController(
             AdminRoleCreateRequest(
                 body = GeneratedJson.decodeBody(serializer<Role>(), body, servletRequest),
             )
-        val serviceResponse = service.create(serviceRequest)
+        val serviceResponse = this.service.create(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdRole>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -64,7 +64,7 @@ class AdminRoleController(
                 roleId = this.badRequestOnParse { roleId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<Role>(), body, servletRequest),
             )
-        val serviceResponse = service.update(serviceRequest)
+        val serviceResponse = this.service.update(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdRole>(), validStatusCodes = setOf(200))
     }
 
@@ -80,7 +80,7 @@ class AdminRoleController(
                 roleId = this.badRequestOnParse { roleId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<PatchedRole>(), body, servletRequest),
             )
-        val serviceResponse = service.patch(serviceRequest)
+        val serviceResponse = this.service.patch(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdRole>(), validStatusCodes = setOf(200))
     }
 
@@ -94,7 +94,7 @@ class AdminRoleController(
             AdminRoleDeleteRequest(
                 roleId = this.badRequestOnParse { roleId.toLong() },
             )
-        val serviceResponse = service.delete(serviceRequest)
+        val serviceResponse = this.service.delete(serviceRequest)
         return GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = setOf(200, 204, 205))
     }
 
@@ -108,7 +108,7 @@ class AdminRoleController(
             AdminRoleListRequest(
                 text = text,
             )
-        val serviceResponse = service.list(serviceRequest)
+        val serviceResponse = this.service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedRole>>(), validStatusCodes = setOf(200))
     }
 
@@ -122,7 +122,7 @@ class AdminRoleController(
             AdminRoleGetRequest(
                 roleId = this.badRequestOnParse { roleId.toLong() },
             )
-        val serviceResponse = service.`get`(serviceRequest)
+        val serviceResponse = this.service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedRole>(), validStatusCodes = setOf(200))
     }
 }

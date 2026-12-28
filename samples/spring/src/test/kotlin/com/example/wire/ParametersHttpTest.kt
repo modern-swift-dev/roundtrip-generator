@@ -3,6 +3,9 @@ package com.example.wire
 import com.example.api.AllowAllGeneratedSecurityMiddleware
 import com.example.api.GeneratedApiApplication
 import com.example.api.showcase.parameters.NotImplementedShowcaseParametersService
+import com.example.api.showcase.parameters.ShowcaseParametersEchoNamesEvent
+import com.example.api.showcase.parameters.ShowcaseParametersEchoNamesRequest
+import com.example.api.showcase.parameters.ShowcaseParametersEchoPartsRequest
 import com.example.api.showcase.parameters.ShowcaseParametersEchoTimesRequest
 import com.example.api.showcase.parameters.ShowcaseParametersService
 import com.example.api.showcase.parameters.models.TimeEcho
@@ -80,6 +83,27 @@ class ParametersHttpTest {
                     val parameters = listOfNotNull(request.pathTime, request.queryTime, request.headerTime, request.cookieTime)
                     return com.example.api.GeneratedResponse(TimeEcho(request.body.days, request.body.times + parameters))
                 }
+
+                override suspend fun echoNames(request: ShowcaseParametersEchoNamesRequest) =
+                    com.example.api.GeneratedResponse(
+                        flowOf<ShowcaseParametersEchoNamesEvent>(
+                            ShowcaseParametersEchoNamesEvent.Names(
+                                listOf(request.service) + request.values +
+                                    listOfNotNull(
+                                        request.security,
+                                        request.request,
+                                        request.eventStreams,
+                                        request.client,
+                                        request.cookies,
+                                        request.headers,
+                                        request.apiKey,
+                                    ),
+                            ),
+                        ),
+                    )
+
+                override suspend fun echoParts(request: ShowcaseParametersEchoPartsRequest) =
+                    com.example.api.GeneratedResponse(request.body.map { (name, part) -> "$name=${part?.bytes?.decodeToString()}" })
             }
     }
 
@@ -170,6 +194,47 @@ class ParametersHttpTest {
     fun anEnumValueMayContainSlashes() {
         assertEquals("SLASHED", get("choice/${encode("a/b\\c")}").uppercase())
         assertEquals("400", get("choice/${encode("a/b")}"))
+    }
+
+    @Test
+    fun parametersMayBeNamedLikeGeneratedVariables() {
+        assertEquals("a/b c", get("values_in_path/a%2Fb?cookies=c"))
+        assertEquals("a [c, d]", get("values_in_query?values=a&cookies=c,d"))
+        assertEquals("[a, b] c", get("values_in_optional_query?values=a,b", mapOf("X-cookies" to "c")))
+        assertEquals("a c", get("values_in_header", mapOf("X-values" to "a", "X-cookies" to "c")))
+        assertEquals("a c", get("values_in_optional_header", mapOf("X-values" to "a", "Cookie" to "cookies=c")))
+        assertEquals("a c", get("values_in_cookie", mapOf("Cookie" to "values=a; cookies=c")))
+        assertEquals("a c", get("values_in_optional_cookie/c", mapOf("Cookie" to "values=a")))
+    }
+
+    @Test
+    fun parametersMayBeNamedLikeMembersOfTheController() {
+        val names = "http://localhost:$port/showcase/parameters/names"
+        val stream =
+            HttpRequest
+                .newBuilder(URI("$names/service?values=a,b&security=security&request=request"))
+                .header("X-Event-Streams", "eventStreams")
+                .header("X-Client", "client")
+                .header("Cookie", "cookies=cookies; headers=headers")
+                .header("Authorization", "key")
+                .build()
+        assertEquals(
+            """data: ["service","a","b","security","request","eventStreams","client","cookies","headers","key"]""",
+            client.send(stream, HttpResponse.BodyHandlers.ofString()).body().lines().single { it.startsWith("data:") },
+        )
+
+        val sections = listOf("service", "security", "eventStreams").joinToString("") { "--b\r\nContent-Disposition: form-data; name=\"$it\"\r\n\r\n$it\r\n" }
+        val upload =
+            HttpRequest
+                .newBuilder(URI(names))
+                .header("Content-Type", "multipart/form-data; boundary=b")
+                .header("Authorization", "key")
+                .POST(HttpRequest.BodyPublishers.ofString("$sections--b--\r\n"))
+                .build()
+        assertEquals(
+            """["service=service","security=security","eventStreams=eventStreams"]""",
+            client.send(upload, HttpResponse.BodyHandlers.ofString()).body(),
+        )
     }
 
     private fun firstMessage(path: String): String {

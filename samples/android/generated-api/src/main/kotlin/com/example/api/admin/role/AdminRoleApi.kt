@@ -72,7 +72,7 @@ class AdminRoleApiService(
         body: Role,
     ): ApiOperationResult<IdRole> {
         val request = CreateOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
@@ -84,7 +84,7 @@ class AdminRoleApiService(
         body: Role,
     ): ApiOperationResult<IdRole> {
         val request = UpdateOperation.Request(roleId = roleId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -96,7 +96,7 @@ class AdminRoleApiService(
         body: PatchedRole,
     ): ApiOperationResult<IdRole> {
         val request = PatchOperation.Request(roleId = roleId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdRole>(typeName = "IdRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -107,7 +107,7 @@ class AdminRoleApiService(
         roleId: Long,
     ): ApiResponse {
         val request = DeleteOperation.Request(roleId = roleId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             validStatusCodes = setOf(200, 204, 205),
         )
@@ -117,7 +117,7 @@ class AdminRoleApiService(
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedRole>> {
         val request = ListOperation.Request(text = text)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<PagedResults<IdentifiedRole>>(typeName = "PagedResults<IdentifiedRole>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -128,7 +128,7 @@ class AdminRoleApiService(
         roleId: Long,
     ): ApiOperationResult<IdentifiedRole> {
         val request = GetOperation.Request(roleId = roleId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdentifiedRole>(typeName = "IdentifiedRole", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -140,7 +140,7 @@ class AdminRoleApiService(
         text: String?,
     ): ApiOperationResult<PagedResults<IdentifiedRole>> {
         val request = ListOperation.Request(text = text)
-        return client.execute(
+        return this.client.execute(
             request = NextPageRequest(
                 next = currentPage.next,
                 request = request,

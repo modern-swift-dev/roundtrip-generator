@@ -52,7 +52,7 @@ class ShowcaseTransportController(
         @RequestPart("metadata", required = false) metadata: Part?,
         @RequestPart("attachments", required = false) attachments: List<@JvmSuppressWildcards Part>?,
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Showcase.Transport.UploadMultipart")
+        this.security.authorize(servletRequest, "Showcase.Transport.UploadMultipart")
         val serviceRequest =
             ShowcaseTransportUploadMultipartRequest(
                 compress = compress?.ifEmpty { null }?.let { this.badRequestOnParse { it.toBooleanStrict() } } ?: false,
@@ -64,7 +64,7 @@ class ShowcaseTransportController(
                         "attachments" to GeneratedMultipartPart.fromAll("attachments", attachments, maximum = 2),
                     ),
             )
-        val serviceResponse = service.uploadMultipart(serviceRequest)
+        val serviceResponse = this.service.uploadMultipart(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -75,13 +75,13 @@ class ShowcaseTransportController(
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody(required = false) body: ByteArray = ByteArray(0),
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Showcase.Transport.UploadFile")
+        this.security.authorize(servletRequest, "Showcase.Transport.UploadFile")
         val serviceRequest =
             ShowcaseTransportUploadFileRequest(
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = GeneratedFileBody.bytes(body, servletRequest),
             )
-        val serviceResponse = service.uploadFile(serviceRequest)
+        val serviceResponse = this.service.uploadFile(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -93,14 +93,14 @@ class ShowcaseTransportController(
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody(required = false) body: ByteArray = ByteArray(0),
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Showcase.Transport.UploadBinary")
+        this.security.authorize(servletRequest, "Showcase.Transport.UploadBinary")
         val serviceRequest =
             ShowcaseTransportUploadBinaryRequest(
                 contentMd5 = contentMd5,
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = body,
             )
-        val serviceResponse = service.uploadBinary(serviceRequest)
+        val serviceResponse = this.service.uploadBinary(serviceRequest)
         return GeneratedResponseEntityEncoder.binary(serviceResponse, MediaType.parseMediaType("application/zip"), validStatusCodes = setOf(200, 202))
     }
 
@@ -111,13 +111,13 @@ class ShowcaseTransportController(
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody(required = false) body: ByteArray = ByteArray(0),
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Showcase.Transport.UploadImage")
+        this.security.authorize(servletRequest, "Showcase.Transport.UploadImage")
         val serviceRequest =
             ShowcaseTransportUploadImageRequest(
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = GeneratedFileBody.bytes(body, servletRequest),
             )
-        val serviceResponse = service.uploadImage(serviceRequest)
+        val serviceResponse = this.service.uploadImage(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -128,13 +128,13 @@ class ShowcaseTransportController(
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: ByteArray,
     ): ResponseEntity<ByteArray> {
-        security.authorize(servletRequest, "Showcase.Transport.DeleteWithBody")
+        this.security.authorize(servletRequest, "Showcase.Transport.DeleteWithBody")
         val serviceRequest =
             ShowcaseTransportDeleteWithBodyRequest(
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = GeneratedJson.decodeBody(serializer<DeleteReceiptRequest>(), body, servletRequest),
             )
-        val serviceResponse = service.deleteWithBody(serviceRequest)
+        val serviceResponse = this.service.deleteWithBody(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UploadReceipt>(), validStatusCodes = setOf(200, 202))
     }
 }

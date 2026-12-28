@@ -554,6 +554,29 @@ extension ApiService {
                 request: .predefined.timeEcho.asRef,
                 response: .predefined.timeEcho.asRef,
                 acceptableStatuses: [200],
+            ),
+            // Members and local variables of the generated code have the names below.
+            .get(
+                name: "echoNames",
+                path: .relative("/showcase/parameters/names/{service}"),
+                parameters: [
+                    .path("service", .string()),
+                    .query("values", .stringArray()),
+                    .query("security", .string()),
+                    .query("request", .string()).optional,
+                    .header("X-Event-Streams", .string(), propertyName: "eventStreams"),
+                    .header("X-Client", .string(), propertyName: "client").optional,
+                    .cookie("cookies", .string()),
+                    .cookie("headers", .string()).optional
+                ],
+                events: .eventStream(events: [ApiStreamEvent("names", .array(.string()))]),
+            ),
+            .postMultipart(
+                name: "echoParts",
+                path: .relative("/showcase/parameters/names"),
+                multiParts: ["service", "security", "eventStreams"],
+                response: .array(.string()),
+                acceptableStatuses: [200],
             )
         ],
         references: [

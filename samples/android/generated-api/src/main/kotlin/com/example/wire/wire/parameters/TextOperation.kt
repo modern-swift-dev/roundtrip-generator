@@ -25,7 +25,7 @@ object TextOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/wire/parameters/text/{text}"
-                    .replace("{text}", text.toApiPathSegment())
+                    .replace("{text}", this.text.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

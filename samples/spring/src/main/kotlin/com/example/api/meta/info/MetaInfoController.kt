@@ -28,7 +28,7 @@ class MetaInfoController(
     suspend fun `get`(servletRequest: HttpServletRequest): ResponseEntity<ByteArray> {
 
         val serviceRequest = MetaInfoGetRequest()
-        val serviceResponse = service.`get`(serviceRequest)
+        val serviceResponse = this.service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<ApiMeta>(), validStatusCodes = setOf(200))
     }
 }

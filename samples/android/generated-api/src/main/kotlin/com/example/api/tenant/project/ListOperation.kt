@@ -29,14 +29,14 @@ object ListOperation {
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            status?.let { values["status"] = it.joinToString(",") { it.rawValue.toApiFormValue() } }
-            includeArchived?.let { values["include_archived"] = it.toApiFormValue() }
+            this.status?.let { values["status"] = it.joinToString(",") { it.rawValue.toApiFormValue() } }
+            this.includeArchived?.let { values["include_archived"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Tenant-Id"] = tenantId.toApiFormValue()
+            values["X-Tenant-Id"] = this.tenantId.toApiFormValue()
             return values
         }
     }

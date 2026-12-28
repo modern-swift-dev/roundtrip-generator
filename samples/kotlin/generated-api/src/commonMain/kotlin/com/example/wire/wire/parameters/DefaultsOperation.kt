@@ -36,12 +36,12 @@ object DefaultsOperation {
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            optional?.let { values["optional"] = it.toApiFormValue() }
-            optionalList?.let { values["optional_list"] = it.toApiFormValue() }
-            values["defaulted"] = defaulted.toApiFormValue()
-            values["defaulted_list"] = defaultedList.toApiFormValue()
-            values["defaulted_int"] = defaultedInt.toApiFormValue()
-            values["defaulted_ints"] = defaultedInts.toApiFormValue()
+            this.optional?.let { values["optional"] = it.toApiFormValue() }
+            this.optionalList?.let { values["optional_list"] = it.toApiFormValue() }
+            values["defaulted"] = this.defaulted.toApiFormValue()
+            values["defaulted_list"] = this.defaultedList.toApiFormValue()
+            values["defaulted_int"] = this.defaultedInt.toApiFormValue()
+            values["defaulted_ints"] = this.defaultedInts.toApiFormValue()
             return values
         }
 

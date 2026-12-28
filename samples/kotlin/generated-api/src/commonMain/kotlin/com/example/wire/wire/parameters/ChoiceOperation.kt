@@ -31,7 +31,7 @@ object ChoiceOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/wire/parameters/choice/{choice}"
-                    .replace("{choice}", choice.rawValue.toApiPathSegment())
+                    .replace("{choice}", this.choice.rawValue.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

@@ -30,7 +30,7 @@ object GetUserOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/showcase/routes/users/{id}"
-                    .replace("{id}", id.toApiPathSegment())
+                    .replace("{id}", this.id.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

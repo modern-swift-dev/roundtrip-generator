@@ -32,8 +32,8 @@ class ShowcaseWebSocketsApiService(
         apiKey: String?,
     ): MessageChannel<ChatOperation.ClientMessage, ChatOperation.ServerMessage> {
         val request = ChatOperation.Request(roomId = roomId, nickname = nickname, clientVersion = clientVersion, apiKey = apiKey)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.messageChannel(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.messageChannel(
             request = adaptedRequest,
             validStatusCodes = setOf(101),
             clientMessageSerializer = ChatOperation.ClientMessage.serializer(),

@@ -244,7 +244,7 @@ class WireBodiesApiService(
         body: String,
     ): ApiOperationResult<String> {
         val request = StringOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -255,7 +255,7 @@ class WireBodiesApiService(
         body: List<String>,
     ): ApiOperationResult<List<String>> {
         val request = StringListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<String>>(typeName = "List<String>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -266,7 +266,7 @@ class WireBodiesApiService(
         body: Map<String, String>,
     ): ApiOperationResult<Map<String, String>> {
         val request = StringMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, String>>(typeName = "Map<String, String>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -277,7 +277,7 @@ class WireBodiesApiService(
         body: String,
     ): ApiOperationResult<String> {
         val request = UuidOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -288,7 +288,7 @@ class WireBodiesApiService(
         body: List<String>,
     ): ApiOperationResult<List<String>> {
         val request = UuidListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<String>>(typeName = "List<String>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -299,7 +299,7 @@ class WireBodiesApiService(
         body: Map<String, String>,
     ): ApiOperationResult<Map<String, String>> {
         val request = UuidMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, String>>(typeName = "Map<String, String>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -310,7 +310,7 @@ class WireBodiesApiService(
         body: String,
     ): ApiOperationResult<String> {
         val request = UrlOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<String>(typeName = "String", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -321,7 +321,7 @@ class WireBodiesApiService(
         body: List<String>,
     ): ApiOperationResult<List<String>> {
         val request = UrlListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<String>>(typeName = "List<String>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -332,7 +332,7 @@ class WireBodiesApiService(
         body: Map<String, String>,
     ): ApiOperationResult<Map<String, String>> {
         val request = UrlMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, String>>(typeName = "Map<String, String>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -343,7 +343,7 @@ class WireBodiesApiService(
         body: ByteArray,
     ): ApiOperationResult<ByteArray> {
         val request = BinaryOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<ByteArray>(typeName = "ByteArray", mimeType = "application/json", serializer = ByteArrayBase64Serializer),
             validStatusCodes = setOf(200),
@@ -354,7 +354,7 @@ class WireBodiesApiService(
         body: List<ByteArray>,
     ): ApiOperationResult<List<ByteArray>> {
         val request = BinaryListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<ByteArray>>(typeName = "List<ByteArray>", mimeType = "application/json", serializer = ListSerializer(ByteArrayBase64Serializer)),
             validStatusCodes = setOf(200),
@@ -365,7 +365,7 @@ class WireBodiesApiService(
         body: Map<String, ByteArray>,
     ): ApiOperationResult<Map<String, ByteArray>> {
         val request = BinaryMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, ByteArray>>(typeName = "Map<String, ByteArray>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ByteArrayBase64Serializer)),
             validStatusCodes = setOf(200),
@@ -376,7 +376,7 @@ class WireBodiesApiService(
         body: Instant,
     ): ApiOperationResult<Instant> {
         val request = InstantOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Instant>(typeName = "Instant", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -387,7 +387,7 @@ class WireBodiesApiService(
         body: List<Instant>,
     ): ApiOperationResult<List<Instant>> {
         val request = InstantListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<Instant>>(typeName = "List<Instant>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -398,7 +398,7 @@ class WireBodiesApiService(
         body: Map<String, Instant>,
     ): ApiOperationResult<Map<String, Instant>> {
         val request = InstantMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, Instant>>(typeName = "Map<String, Instant>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -409,7 +409,7 @@ class WireBodiesApiService(
         body: LocalDate,
     ): ApiOperationResult<LocalDate> {
         val request = DayOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<LocalDate>(typeName = "LocalDate", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -420,7 +420,7 @@ class WireBodiesApiService(
         body: List<LocalDate>,
     ): ApiOperationResult<List<LocalDate>> {
         val request = DayListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<LocalDate>>(typeName = "List<LocalDate>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -431,7 +431,7 @@ class WireBodiesApiService(
         body: Map<String, LocalDate>,
     ): ApiOperationResult<Map<String, LocalDate>> {
         val request = DayMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, LocalDate>>(typeName = "Map<String, LocalDate>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -442,7 +442,7 @@ class WireBodiesApiService(
         body: LocalTime,
     ): ApiOperationResult<LocalTime> {
         val request = TimeOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<LocalTime>(typeName = "LocalTime", mimeType = "application/json", serializer = LocalTimeSerializer),
             validStatusCodes = setOf(200),
@@ -453,7 +453,7 @@ class WireBodiesApiService(
         body: List<LocalTime>,
     ): ApiOperationResult<List<LocalTime>> {
         val request = TimeListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<LocalTime>>(typeName = "List<LocalTime>", mimeType = "application/json", serializer = ListSerializer(LocalTimeSerializer)),
             validStatusCodes = setOf(200),
@@ -464,7 +464,7 @@ class WireBodiesApiService(
         body: Map<String, LocalTime>,
     ): ApiOperationResult<Map<String, LocalTime>> {
         val request = TimeMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, LocalTime>>(typeName = "Map<String, LocalTime>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), LocalTimeSerializer)),
             validStatusCodes = setOf(200),
@@ -475,7 +475,7 @@ class WireBodiesApiService(
         body: Long,
     ): ApiOperationResult<Long> {
         val request = IntOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Long>(typeName = "Long", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -486,7 +486,7 @@ class WireBodiesApiService(
         body: List<Long>,
     ): ApiOperationResult<List<Long>> {
         val request = IntListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<Long>>(typeName = "List<Long>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -497,7 +497,7 @@ class WireBodiesApiService(
         body: Map<String, Long>,
     ): ApiOperationResult<Map<String, Long>> {
         val request = IntMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, Long>>(typeName = "Map<String, Long>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -508,7 +508,7 @@ class WireBodiesApiService(
         body: Double,
     ): ApiOperationResult<Double> {
         val request = DoubleOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Double>(typeName = "Double", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -519,7 +519,7 @@ class WireBodiesApiService(
         body: List<Double>,
     ): ApiOperationResult<List<Double>> {
         val request = DoubleListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<Double>>(typeName = "List<Double>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -530,7 +530,7 @@ class WireBodiesApiService(
         body: Map<String, Double>,
     ): ApiOperationResult<Map<String, Double>> {
         val request = DoubleMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, Double>>(typeName = "Map<String, Double>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -541,7 +541,7 @@ class WireBodiesApiService(
         body: UInt,
     ): ApiOperationResult<UInt> {
         val request = UintOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<UInt>(typeName = "UInt", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -552,7 +552,7 @@ class WireBodiesApiService(
         body: List<UInt>,
     ): ApiOperationResult<List<UInt>> {
         val request = UintListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<UInt>>(typeName = "List<UInt>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -563,7 +563,7 @@ class WireBodiesApiService(
         body: Map<String, UInt>,
     ): ApiOperationResult<Map<String, UInt>> {
         val request = UintMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, UInt>>(typeName = "Map<String, UInt>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -574,7 +574,7 @@ class WireBodiesApiService(
         body: ULong,
     ): ApiOperationResult<ULong> {
         val request = Uint64Operation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<ULong>(typeName = "ULong", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -585,7 +585,7 @@ class WireBodiesApiService(
         body: List<ULong>,
     ): ApiOperationResult<List<ULong>> {
         val request = Uint64ListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<ULong>>(typeName = "List<ULong>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -596,7 +596,7 @@ class WireBodiesApiService(
         body: Map<String, ULong>,
     ): ApiOperationResult<Map<String, ULong>> {
         val request = Uint64MapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, ULong>>(typeName = "Map<String, ULong>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -607,7 +607,7 @@ class WireBodiesApiService(
         body: Level,
     ): ApiOperationResult<Level> {
         val request = LevelOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Level>(typeName = "Level", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -618,7 +618,7 @@ class WireBodiesApiService(
         body: List<Level>,
     ): ApiOperationResult<List<Level>> {
         val request = LevelListOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<Level>>(typeName = "List<Level>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -629,7 +629,7 @@ class WireBodiesApiService(
         body: Map<String, Level>,
     ): ApiOperationResult<Map<String, Level>> {
         val request = LevelMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, Level>>(typeName = "Map<String, Level>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -640,7 +640,7 @@ class WireBodiesApiService(
         body: Map<String, ByteArray?>,
     ): ApiOperationResult<Map<String, ByteArray?>> {
         val request = BinaryNullableMapOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, ByteArray?>>(typeName = "Map<String, ByteArray?>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ByteArrayBase64Serializer.nullable)),
             validStatusCodes = setOf(200),
@@ -651,7 +651,7 @@ class WireBodiesApiService(
         body: Map<String, List<ByteArray>>,
     ): ApiOperationResult<Map<String, List<ByteArray>>> {
         val request = BinaryListsOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Map<String, List<ByteArray>>>(typeName = "Map<String, List<ByteArray>>", mimeType = "application/json", serializer = MapSerializer(serializer<String>(), ListSerializer(ByteArrayBase64Serializer))),
             validStatusCodes = setOf(200),
@@ -662,7 +662,7 @@ class WireBodiesApiService(
         body: LocalizedData<ByteArray>,
     ): ApiOperationResult<LocalizedData<ByteArray>> {
         val request = BinaryLocalizedOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<LocalizedData<ByteArray>>(typeName = "LocalizedData<ByteArray>", mimeType = "application/json", serializer = LocalizedData.serializer(ByteArrayBase64Serializer)),
             validStatusCodes = setOf(200),
@@ -673,7 +673,7 @@ class WireBodiesApiService(
         body: Binaries,
     ): ApiOperationResult<Binaries> {
         val request = BinariesOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Binaries>(typeName = "Binaries", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -684,7 +684,7 @@ class WireBodiesApiService(
         body: BinaryPayload,
     ): ApiOperationResult<BinaryPayload> {
         val request = BinaryPayloadOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<BinaryPayload>(typeName = "BinaryPayload", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -695,7 +695,7 @@ class WireBodiesApiService(
         body: Values,
     ): ApiOperationResult<Values> {
         val request = ValuesOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Values>(typeName = "Values", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -706,7 +706,7 @@ class WireBodiesApiService(
         body: Shape,
     ): ApiOperationResult<Shape> {
         val request = ShapeOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Shape>(typeName = "Shape", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -717,7 +717,7 @@ class WireBodiesApiService(
         body: Names,
     ): ApiOperationResult<Names> {
         val request = NamesOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Names>(typeName = "Names", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -728,7 +728,7 @@ class WireBodiesApiService(
         body: Presence,
     ): ApiOperationResult<Presence> {
         val request = PresenceOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Presence>(typeName = "Presence", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -739,7 +739,7 @@ class WireBodiesApiService(
         body: NamedShape,
     ): ApiOperationResult<NamedShape> {
         val request = NamedShapeOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<NamedShape>(typeName = "NamedShape", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -750,7 +750,7 @@ class WireBodiesApiService(
         body: Members,
     ): ApiOperationResult<Members> {
         val request = MembersOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Members>(typeName = "Members", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -761,7 +761,7 @@ class WireBodiesApiService(
         body: Tag,
     ): ApiOperationResult<Tag> {
         val request = TagOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<Tag>(typeName = "Tag", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -772,7 +772,7 @@ class WireBodiesApiService(
         body: OpenFigure,
     ): ApiOperationResult<OpenFigure> {
         val request = OpenFigureOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<OpenFigure>(typeName = "OpenFigure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -783,7 +783,7 @@ class WireBodiesApiService(
         body: ClosedFigure,
     ): ApiOperationResult<ClosedFigure> {
         val request = ClosedFigureOperation.Request(body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<ClosedFigure>(typeName = "ClosedFigure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),

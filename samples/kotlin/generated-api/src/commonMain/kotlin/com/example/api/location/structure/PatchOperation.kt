@@ -33,7 +33,7 @@ object PatchOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/structure/{structure_id}"
-                    .replace("{structure_id}", structureId.toApiPathSegment())
+                    .replace("{structure_id}", this.structureId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

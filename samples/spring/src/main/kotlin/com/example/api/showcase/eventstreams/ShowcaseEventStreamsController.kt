@@ -46,8 +46,8 @@ class ShowcaseEventStreamsController(
                 channel = channel,
                 lastEventId = lastEventId,
             )
-        val serviceResponse = service.watchNotifications(serviceRequest)
-        return eventStreams.messages(serviceResponse, validStatusCodes = setOf(200))
+        val serviceResponse = this.service.watchNotifications(serviceRequest)
+        return this.eventStreams.messages(serviceResponse, validStatusCodes = setOf(200))
     }
 
     @GeneratedSecuredOperation("Showcase.EventStreams.GenerateReport")
@@ -57,13 +57,13 @@ class ShowcaseEventStreamsController(
         @RequestHeader("Authorization", required = false) apiKey: String?,
         @RequestBody body: ByteArray,
     ): ResponseEntity<SseEmitter> {
-        security.authorize(servletRequest, "Showcase.EventStreams.GenerateReport")
+        this.security.authorize(servletRequest, "Showcase.EventStreams.GenerateReport")
         val serviceRequest =
             ShowcaseEventStreamsGenerateReportRequest(
                 apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
                 body = GeneratedJson.decodeBody(serializer<ReportRequest>(), body, servletRequest),
             )
-        val serviceResponse = service.generateReport(serviceRequest)
-        return eventStreams.events(serviceResponse, validStatusCodes = setOf(200))
+        val serviceResponse = this.service.generateReport(serviceRequest)
+        return this.eventStreams.events(serviceResponse, validStatusCodes = setOf(200))
     }
 }

@@ -9,6 +9,20 @@ import org.springframework.stereotype.Service
 import org.springframework.web.server.ResponseStatusException
 
 interface WireParametersService {
+    suspend fun valuesInPath(request: WireParametersValuesInPathRequest): GeneratedResponse<String>
+
+    suspend fun valuesInQuery(request: WireParametersValuesInQueryRequest): GeneratedResponse<String>
+
+    suspend fun valuesInOptionalQuery(request: WireParametersValuesInOptionalQueryRequest): GeneratedResponse<String>
+
+    suspend fun valuesInHeader(request: WireParametersValuesInHeaderRequest): GeneratedResponse<String>
+
+    suspend fun valuesInOptionalHeader(request: WireParametersValuesInOptionalHeaderRequest): GeneratedResponse<String>
+
+    suspend fun valuesInCookie(request: WireParametersValuesInCookieRequest): GeneratedResponse<String>
+
+    suspend fun valuesInOptionalCookie(request: WireParametersValuesInOptionalCookieRequest): GeneratedResponse<String>
+
     suspend fun uint(request: WireParametersUintRequest): GeneratedResponse<String>
 
     suspend fun uintList(request: WireParametersUintListRequest): GeneratedResponse<String>
@@ -40,6 +54,27 @@ interface WireParametersService {
 @Fallback
 @Service
 class NotImplementedWireParametersService : WireParametersService {
+    override suspend fun valuesInPath(request: WireParametersValuesInPathRequest): GeneratedResponse<String> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun valuesInQuery(request: WireParametersValuesInQueryRequest): GeneratedResponse<String> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun valuesInOptionalQuery(request: WireParametersValuesInOptionalQueryRequest): GeneratedResponse<String> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun valuesInHeader(request: WireParametersValuesInHeaderRequest): GeneratedResponse<String> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun valuesInOptionalHeader(request: WireParametersValuesInOptionalHeaderRequest): GeneratedResponse<String> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun valuesInCookie(request: WireParametersValuesInCookieRequest): GeneratedResponse<String> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun valuesInOptionalCookie(request: WireParametersValuesInOptionalCookieRequest): GeneratedResponse<String> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
     override suspend fun uint(request: WireParametersUintRequest): GeneratedResponse<String> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 

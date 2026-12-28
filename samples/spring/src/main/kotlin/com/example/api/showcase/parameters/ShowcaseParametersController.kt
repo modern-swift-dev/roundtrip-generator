@@ -1,14 +1,20 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.api.showcase.parameters
 
+import com.example.api.GeneratedEventStreamEncoder
 import com.example.api.GeneratedJson
+import com.example.api.GeneratedMultipartPart
 import com.example.api.GeneratedResponseEntityEncoder
+import com.example.api.GeneratedSecuredOperation
+import com.example.api.GeneratedSecurityMiddleware
+import com.example.api.authorize
 import com.example.api.parameterItems
 import com.example.api.showcase.parameters.models.DateEcho
 import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
 import com.example.api.showcase.shared.SampleVisibility
 import jakarta.servlet.http.HttpServletRequest
+import jakarta.servlet.http.Part
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.serializer
@@ -28,11 +34,14 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestPart
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter
 import kotlin.time.Instant
 
 @RestController
 class ShowcaseParametersController(
     private val service: ShowcaseParametersService,
+    private val security: GeneratedSecurityMiddleware,
+    private val eventStreams: GeneratedEventStreamEncoder,
 ) {
     private fun <T> badRequestOnParse(block: () -> T): T =
         try {
@@ -65,7 +74,7 @@ class ShowcaseParametersController(
                 cookieDay = this.badRequestOnParse { LocalDate.parse(cookieDay) },
                 cookieInstant = cookieInstant?.ifEmpty { null }?.let { this.badRequestOnParse { Instant.parse(it) } },
             )
-        val serviceResponse = service.echoDates(serviceRequest)
+        val serviceResponse = this.service.echoDates(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<DateEcho>(), validStatusCodes = setOf(200))
     }
 
@@ -117,7 +126,7 @@ class ShowcaseParametersController(
                 cookieNumber = cookieNumber?.ifEmpty { null }?.let { this.badRequestOnParse { it.toInt() } },
                 cookieNumbers = cookieNumbers?.parameterItems()?.let { this.badRequestOnParse { it.map { it.toLong() } } },
             )
-        val serviceResponse = service.echoValues(serviceRequest)
+        val serviceResponse = this.service.echoValues(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<ValueEcho>(), validStatusCodes = setOf(200))
     }
 
@@ -143,7 +152,57 @@ class ShowcaseParametersController(
                 cookieTime = cookieTime?.ifEmpty { null }?.let { this.badRequestOnParse { LocalTime.parse(it) } },
                 body = GeneratedJson.decodeBody(serializer<TimeEcho>(), body, servletRequest),
             )
-        val serviceResponse = service.echoTimes(serviceRequest)
+        val serviceResponse = this.service.echoTimes(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<TimeEcho>(), validStatusCodes = setOf(200))
+    }
+
+    @GeneratedSecuredOperation("Showcase.Parameters.EchoNames")
+    @GetMapping("/showcase/parameters/names/{service}", produces = [MediaType.TEXT_EVENT_STREAM_VALUE])
+    suspend fun echoNames(
+        servletRequest: HttpServletRequest,
+        @PathVariable("service") service: String,
+        @RequestParam("values") values: List<String>,
+        @RequestParam("security") security: String,
+        @RequestParam("request", required = false) request: String? = null,
+        @RequestHeader("X-Event-Streams") eventStreams: String,
+        @RequestHeader("X-Client", required = false) client: String? = null,
+        @CookieValue("cookies") cookies: String,
+        @CookieValue("headers", required = false) headers: String? = null,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
+    ): ResponseEntity<SseEmitter> {
+        this.security.authorize(servletRequest, "Showcase.Parameters.EchoNames")
+        val serviceRequest =
+            ShowcaseParametersEchoNamesRequest(
+                service = service,
+                values = values.parameterItems(),
+                security = security,
+                request = request,
+                eventStreams = eventStreams,
+                client = client,
+                cookies = cookies,
+                headers = headers,
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
+            )
+        val serviceResponse = this.service.echoNames(serviceRequest)
+        return this.eventStreams.events(serviceResponse, validStatusCodes = setOf(200))
+    }
+
+    @GeneratedSecuredOperation("Showcase.Parameters.EchoParts")
+    @PostMapping("/showcase/parameters/names", consumes = [MediaType.MULTIPART_FORM_DATA_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun echoParts(
+        servletRequest: HttpServletRequest,
+        @RequestHeader("Authorization", required = false) apiKey: String?,
+        @RequestPart("service", required = false) service: Part?,
+        @RequestPart("security", required = false) security: Part?,
+        @RequestPart("eventStreams", required = false) eventStreams: Part?,
+    ): ResponseEntity<ByteArray> {
+        this.security.authorize(servletRequest, "Showcase.Parameters.EchoParts")
+        val serviceRequest =
+            ShowcaseParametersEchoPartsRequest(
+                apiKey = apiKey ?: throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Missing Authorization header"),
+                body = mapOf("service" to service?.let(GeneratedMultipartPart::from), "security" to security?.let(GeneratedMultipartPart::from), "eventStreams" to eventStreams?.let(GeneratedMultipartPart::from)),
+            )
+        val serviceResponse = this.service.echoParts(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<String>>(), validStatusCodes = setOf(200))
     }
 }

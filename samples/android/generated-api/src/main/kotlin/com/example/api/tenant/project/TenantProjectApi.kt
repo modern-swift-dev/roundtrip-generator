@@ -64,7 +64,7 @@ class TenantProjectApiService(
         body: Project,
     ): ApiOperationResult<IdProject> {
         val request = CreateOperation.Request(tenantId = tenantId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdProject>(typeName = "IdProject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 201),
@@ -77,7 +77,7 @@ class TenantProjectApiService(
         body: Project,
     ): ApiOperationResult<IdProject> {
         val request = UpdateOperation.Request(tenantId = tenantId, projectId = projectId, body = body)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdProject>(typeName = "IdProject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -89,7 +89,7 @@ class TenantProjectApiService(
         projectId: String,
     ): ApiResponse {
         val request = DeleteOperation.Request(tenantId = tenantId, projectId = projectId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             validStatusCodes = setOf(200, 204, 205),
         )
@@ -101,7 +101,7 @@ class TenantProjectApiService(
         includeArchived: Boolean?,
     ): ApiOperationResult<List<IdentifiedProject>> {
         val request = ListOperation.Request(tenantId = tenantId, status = status, includeArchived = includeArchived)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<List<IdentifiedProject>>(typeName = "List<IdentifiedProject>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -113,7 +113,7 @@ class TenantProjectApiService(
         projectId: String,
     ): ApiOperationResult<IdentifiedProject> {
         val request = GetOperation.Request(tenantId = tenantId, projectId = projectId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<IdentifiedProject>(typeName = "IdentifiedProject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -128,8 +128,8 @@ class TenantProjectApiService(
         apiKey: String?,
     ): ApiOperationResult<IdObject> {
         val request = ArchiveOperation.Request(tenantId = tenantId, projectId = projectId, cascade = cascade, idempotencyKey = idempotencyKey, apiKey = apiKey)
-        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: client.requireApiKey())
-        return client.execute(
+        val adaptedRequest = request.copy(apiKey = request.apiKey?.takeIf { it.isNotBlank() } ?: this.client.requireApiKey())
+        return this.client.execute(
             request = adaptedRequest,
             responseType = ApiResponseType<IdObject>(typeName = "IdObject", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200, 202),

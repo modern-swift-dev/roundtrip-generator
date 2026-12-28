@@ -6,6 +6,8 @@ public protocol ShowcaseParametersService: Sendable {
     func echoDates(_ request: ShowcaseParametersEchoDatesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersDateEcho>
     func echoValues(_ request: ShowcaseParametersEchoValuesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersValueEcho>
     func echoTimes(_ request: ShowcaseParametersEchoTimesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersTimeEcho>
+    func echoNames(_ request: ShowcaseParametersEchoNamesOperationRequest) async throws -> GeneratedResponse<AsyncThrowingStream<ShowcaseParametersEchoNamesOperationEvent, any Error>>
+    func echoParts(_ request: ShowcaseParametersEchoPartsOperationRequest) async throws -> GeneratedResponse<[String]>
 }
 
 public struct NotImplementedShowcaseParametersService: ShowcaseParametersService {
@@ -18,6 +20,12 @@ public struct NotImplementedShowcaseParametersService: ShowcaseParametersService
         throw Abort(.notImplemented)
     }
     public func echoTimes(_: ShowcaseParametersEchoTimesOperationRequest) async throws -> GeneratedResponse<ShowcaseParametersTimeEcho> {
+        throw Abort(.notImplemented)
+    }
+    public func echoNames(_: ShowcaseParametersEchoNamesOperationRequest) async throws -> GeneratedResponse<AsyncThrowingStream<ShowcaseParametersEchoNamesOperationEvent, any Error>> {
+        throw Abort(.notImplemented)
+    }
+    public func echoParts(_: ShowcaseParametersEchoPartsOperationRequest) async throws -> GeneratedResponse<[String]> {
         throw Abort(.notImplemented)
     }
 }

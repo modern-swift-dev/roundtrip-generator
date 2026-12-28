@@ -39,7 +39,7 @@ class ShowcaseWebSocketsController(
         servletRequest: GeneratedHandshakeRequest,
         incoming: Flow<ShowcaseWebSocketsChatClientMessage>,
     ): Flow<ShowcaseWebSocketsChatServerMessage> {
-        security.authorize(servletRequest, "Showcase.WebSockets.Chat")
+        this.security.authorize(servletRequest, "Showcase.WebSockets.Chat")
         val serviceRequest =
             ShowcaseWebSocketsChatRequest(
                 roomId = servletRequest.pathVariable("room_id"),
@@ -51,6 +51,6 @@ class ShowcaseWebSocketsController(
                         servletRequest.headerValues("Authorization")?.joinToString(","),
                     ),
             )
-        return service.chat(serviceRequest, incoming)
+        return this.service.chat(serviceRequest, incoming)
     }
 }

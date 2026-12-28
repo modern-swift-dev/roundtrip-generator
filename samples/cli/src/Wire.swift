@@ -177,9 +177,30 @@ private extension ApiService {
             ("uint32", .uint32()), ("uint32_list", .uint32Array()),
             ("uint64", .uint64()), ("uint64_list", .uint64Array())
         ]
+        // Local variables of the generated clients have these names. Each operation has them in two locations, side by side.
+        let locations: [(name: String, parameter: (String) -> ApiParameter)] = [
+            ("path", { .path($0, .string()) }),
+            ("query", { .query($0, .string()) }),
+            ("optional_query", { .query($0, .stringArray()).optional }),
+            ("header", { .header("X-\($0)", .string(), propertyName: $0) }),
+            ("optional_header", { .header("X-\($0)", .string(), propertyName: $0).optional }),
+            ("cookie", { .cookie($0, .string()) }),
+            ("optional_cookie", { .cookie($0, .string()).optional })
+        ]
+        let localNames = locations.indices.map { index in
+            let (values, cookies) = (locations[index], locations[(index + 1) % locations.count])
+            let placeholder = values.name == "path" ? "/{values}" : cookies.name == "path" ? "/{cookies}" : ""
+            return ApiOperation.get(
+                name: "values_in_\(values.name)",
+                path: .relative("/wire/parameters/values_in_\(values.name)\(placeholder)"),
+                security: .unsecured,
+                parameters: [values.parameter("values"), cookies.parameter("cookies")],
+                response: .string(),
+            )
+        }
         return ApiService(
             name: "Parameters",
-            operations: unsigned.map { value in
+            operations: localNames + unsigned.map { value in
                 .get(
                     name: value.name,
                     path: .relative("/wire/parameters/\(value.name)/{in_path}"),

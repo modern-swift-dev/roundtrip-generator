@@ -45,7 +45,7 @@ object GenerateReportOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
+            this.apiKey?.takeIf { it.isNotBlank() }?.let { values["Authorization"] = it.toApiFormValue() }
             return values
         }
     }

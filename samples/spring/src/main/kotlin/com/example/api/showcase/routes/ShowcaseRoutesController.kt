@@ -34,7 +34,7 @@ class ShowcaseRoutesController(
             ShowcaseRoutesGetUserRequest(
                 id = id,
             )
-        val serviceResponse = service.getUser(serviceRequest)
+        val serviceResponse = this.service.getUser(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
     }
 
@@ -48,7 +48,7 @@ class ShowcaseRoutesController(
             ShowcaseRoutesDeleteUserRequest(
                 userId = userId,
             )
-        val serviceResponse = service.deleteUser(serviceRequest)
+        val serviceResponse = this.service.deleteUser(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
     }
 
@@ -62,7 +62,7 @@ class ShowcaseRoutesController(
             ShowcaseRoutesListPostsRequest(
                 userId = userId,
             )
-        val serviceResponse = service.listPosts(serviceRequest)
+        val serviceResponse = this.service.listPosts(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
     }
 
@@ -78,7 +78,7 @@ class ShowcaseRoutesController(
                 owner = owner,
                 id = id,
             )
-        val serviceResponse = service.getPost(serviceRequest)
+        val serviceResponse = this.service.getPost(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
     }
 }

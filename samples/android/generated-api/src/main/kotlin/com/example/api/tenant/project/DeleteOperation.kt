@@ -27,7 +27,7 @@ object DeleteOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/project/{project_id}"
-                    .replace("{project_id}", projectId.toApiPathSegment())
+                    .replace("{project_id}", this.projectId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
@@ -35,7 +35,7 @@ object DeleteOperation {
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Tenant-Id"] = tenantId.toApiFormValue()
+            values["X-Tenant-Id"] = this.tenantId.toApiFormValue()
             return values
         }
     }

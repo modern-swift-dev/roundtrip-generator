@@ -15,7 +15,7 @@ public struct MetaInfoController: Sendable {
     }
     private func get(req: Request) async throws -> Response {
             let serviceRequest = MetaInfoGetOperationRequest()
-            let serviceResponse = try await service.get(serviceRequest)
+            let serviceResponse = try await self.service.get(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }

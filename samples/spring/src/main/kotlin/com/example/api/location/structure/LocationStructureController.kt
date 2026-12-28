@@ -50,7 +50,7 @@ class LocationStructureController(
             LocationStructureCreateRequest(
                 body = GeneratedJson.decodeBody(serializer<Structure>(), body, servletRequest),
             )
-        val serviceResponse = service.create(serviceRequest)
+        val serviceResponse = this.service.create(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdStructure>(), validStatusCodes = setOf(200, 201))
     }
 
@@ -66,7 +66,7 @@ class LocationStructureController(
                 structureId = this.badRequestOnParse { structureId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<Structure>(), body, servletRequest),
             )
-        val serviceResponse = service.update(serviceRequest)
+        val serviceResponse = this.service.update(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdStructure>(), validStatusCodes = setOf(200))
     }
 
@@ -82,7 +82,7 @@ class LocationStructureController(
                 structureId = this.badRequestOnParse { structureId.toLong() },
                 body = GeneratedJson.decodeBody(serializer<PatchedStructure>(), body, servletRequest),
             )
-        val serviceResponse = service.patch(serviceRequest)
+        val serviceResponse = this.service.patch(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdStructure>(), validStatusCodes = setOf(200))
     }
 
@@ -96,7 +96,7 @@ class LocationStructureController(
             LocationStructureDeleteRequest(
                 structureId = this.badRequestOnParse { structureId.toLong() },
             )
-        val serviceResponse = service.delete(serviceRequest)
+        val serviceResponse = this.service.delete(serviceRequest)
         return GeneratedResponseEntityEncoder.empty(serviceResponse, validStatusCodes = setOf(200, 204, 205))
     }
 
@@ -112,7 +112,7 @@ class LocationStructureController(
                 text = text,
                 type = this.badRequestOnParse { type.parameterItems().map { StructureType.fromValue(it) } },
             )
-        val serviceResponse = service.list(serviceRequest)
+        val serviceResponse = this.service.list(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<PagedResults<IdentifiedStructure>>(), validStatusCodes = setOf(200))
     }
 
@@ -126,7 +126,7 @@ class LocationStructureController(
             LocationStructureGetRequest(
                 structureId = this.badRequestOnParse { structureId.toLong() },
             )
-        val serviceResponse = service.`get`(serviceRequest)
+        val serviceResponse = this.service.`get`(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<IdentifiedStructure>(), validStatusCodes = setOf(200))
     }
 }

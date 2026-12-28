@@ -53,8 +53,8 @@ import Testing
         #expect(output.contains("public struct GeneratedApiServices: Sendable"))
         #expect(output.contains("public protocol AdminUsersService: Sendable"))
         #expect(output.contains("public struct NotImplementedAdminUsersService: AdminUsersService"))
-        #expect(output.contains("try await security.requireAuthorization(securityRequest)"))
-        #expect(output.contains("try await security.authorizeOptional(securityRequest)"))
+        #expect(output.contains("try await self.security.requireAuthorization(securityRequest)"))
+        #expect(output.contains("try await self.security.authorizeOptional(securityRequest)"))
         #expect(output.contains("try routes(app.routes, services: services, security: security)"))
         #expect(output.contains("_ routes: RoutesBuilder"))
         #expect(output.contains(").register(routes: routes)"))
@@ -836,11 +836,11 @@ import Testing
         )
         let securityRequestRange = try #require(controller.contents
             .range(of: "let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: \"Admin.Users.Get\")"))
-        let authorizationRange = try #require(controller.contents.range(of: "try await security.requireAuthorization(securityRequest)"))
+        let authorizationRange = try #require(controller.contents.range(of: "try await self.security.requireAuthorization(securityRequest)"))
         let pathDecodeRange = try #require(controller.contents.range(of: "let userId = try GeneratedRequestValueParser.required(req.parameters.get(\"user_id\"), name: \"user_id\", as: Int64.self)"))
         let createSecurityRequestRange = try #require(controller.contents
             .range(of: "let securityRequest = GeneratedSecurityRequest(request: req, headers: requestHeaders, operationID: \"Admin.Users.Create\")"))
-        let optionalAuthorizationRange = try #require(controller.contents.range(of: "try await security.authorizeOptional(securityRequest)"))
+        let optionalAuthorizationRange = try #require(controller.contents.range(of: "try await self.security.authorizeOptional(securityRequest)"))
         let bodyDecodeRange = try #require(controller.contents.range(of: "let body = try GeneratedBodyReader.json(AdminUsersUser.self, from: req)"))
 
         #expect(securityRequestRange.lowerBound < authorizationRange.lowerBound)

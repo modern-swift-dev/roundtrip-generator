@@ -101,4 +101,12 @@ private struct EchoingParametersService: ShowcaseParametersService {
         let parameters = [request.pathTime, request.queryTime, request.headerTime, request.cookieTime].compactMap(\.self)
         return GeneratedResponse(value: ShowcaseParametersTimeEcho(days: request.body.days, times: request.body.times + parameters))
     }
+
+    func echoNames(_: ShowcaseParametersEchoNamesOperationRequest) async throws -> GeneratedResponse<AsyncThrowingStream<ShowcaseParametersEchoNamesOperationEvent, any Error>> {
+        throw Abort(.notImplemented)
+    }
+
+    func echoParts(_: ShowcaseParametersEchoPartsOperationRequest) async throws -> GeneratedResponse<[String]> {
+        throw Abort(.notImplemented)
+    }
 }

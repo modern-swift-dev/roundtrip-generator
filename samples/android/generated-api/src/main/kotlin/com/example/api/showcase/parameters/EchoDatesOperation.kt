@@ -36,25 +36,25 @@ object EchoDatesOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/showcase/parameters/dates/{path_day}/{path_instant}"
-                    .replace("{path_day}", pathDay.toApiPathSegment())
-                    .replace("{path_instant}", pathInstant.toApiPathSegment())
+                    .replace("{path_day}", this.pathDay.toApiPathSegment())
+                    .replace("{path_instant}", this.pathInstant.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["query_day"] = queryDay.toApiFormValue()
-            queryInstant?.let { values["query_instant"] = it.toApiFormValue() }
+            values["query_day"] = this.queryDay.toApiFormValue()
+            this.queryInstant?.let { values["query_instant"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            headerDay?.let { values["X-Day"] = it.toApiFormValue() }
-            values["X-Instant"] = headerInstant.toApiFormValue()
+            this.headerDay?.let { values["X-Day"] = it.toApiFormValue() }
+            values["X-Instant"] = this.headerInstant.toApiFormValue()
             val cookies = mutableMapOf<String, String>()
-            cookies["cookie_day"] = cookieDay.toApiFormValue()
-            cookieInstant?.let { cookies["cookie_instant"] = it.toApiFormValue() }
+            cookies["cookie_day"] = this.cookieDay.toApiFormValue()
+            this.cookieInstant?.let { cookies["cookie_instant"] = it.toApiFormValue() }
             cookies.toCookieHeader()?.let { values["Cookie"] = it }
             return values
         }

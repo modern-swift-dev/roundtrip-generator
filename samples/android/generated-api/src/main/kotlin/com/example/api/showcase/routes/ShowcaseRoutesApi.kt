@@ -39,7 +39,7 @@ class ShowcaseRoutesApiService(
         id: String,
     ): ApiOperationResult<RouteEcho> {
         val request = GetUserOperation.Request(id = id)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -50,7 +50,7 @@ class ShowcaseRoutesApiService(
         userId: String,
     ): ApiOperationResult<RouteEcho> {
         val request = DeleteUserOperation.Request(userId = userId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -61,7 +61,7 @@ class ShowcaseRoutesApiService(
         userId: String,
     ): ApiOperationResult<RouteEcho> {
         val request = ListPostsOperation.Request(userId = userId)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
@@ -73,7 +73,7 @@ class ShowcaseRoutesApiService(
         id: String,
     ): ApiOperationResult<RouteEcho> {
         val request = GetPostOperation.Request(owner = owner, id = id)
-        return client.execute(
+        return this.client.execute(
             request = request,
             responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),

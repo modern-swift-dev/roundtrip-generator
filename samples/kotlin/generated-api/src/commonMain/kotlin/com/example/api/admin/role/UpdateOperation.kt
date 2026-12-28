@@ -33,7 +33,7 @@ object UpdateOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/role/{role_id}"
-                    .replace("{role_id}", roleId.toApiPathSegment())
+                    .replace("{role_id}", this.roleId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 

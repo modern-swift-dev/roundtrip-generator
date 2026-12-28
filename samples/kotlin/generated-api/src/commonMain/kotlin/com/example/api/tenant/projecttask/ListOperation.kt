@@ -33,19 +33,19 @@ object ListOperation {
         private fun requestPath(): ApiRequestPath {
             val path =
                 "/project/{project_id}/task"
-                    .replace("{project_id}", projectId.toApiPathSegment())
+                    .replace("{project_id}", this.projectId.toApiPathSegment())
             return ApiRequestPath.Relative(path = path)
         }
 
         private fun queryParameters(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            done?.let { values["done"] = it.toApiFormValue() }
+            this.done?.let { values["done"] = it.toApiFormValue() }
             return values
         }
 
         private fun headers(): Map<String, String> {
             val values = mutableMapOf<String, String>()
-            values["X-Tenant-Id"] = tenantId.toApiFormValue()
+            values["X-Tenant-Id"] = this.tenantId.toApiFormValue()
             return values
         }
     }

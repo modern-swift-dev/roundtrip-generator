@@ -24,7 +24,7 @@ public struct AdminRoleController: Sendable {
             let serviceRequest = AdminRoleCreateOperationRequest(
                 body: body
             )
-            let serviceResponse = try await service.create(serviceRequest)
+            let serviceResponse = try await self.service.create(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200, 201])
     }
     private func update(req: Request) async throws -> Response {
@@ -35,7 +35,7 @@ public struct AdminRoleController: Sendable {
                 roleId: roleId,
                 body: body
             )
-            let serviceResponse = try await service.update(serviceRequest)
+            let serviceResponse = try await self.service.update(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func patch(req: Request) async throws -> Response {
@@ -46,7 +46,7 @@ public struct AdminRoleController: Sendable {
                 roleId: roleId,
                 body: body
             )
-            let serviceResponse = try await service.patch(serviceRequest)
+            let serviceResponse = try await self.service.patch(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func delete(req: Request) async throws -> Response {
@@ -54,7 +54,7 @@ public struct AdminRoleController: Sendable {
             let serviceRequest = AdminRoleDeleteOperationRequest(
                 roleId: roleId
             )
-            let serviceResponse = try await service.delete(serviceRequest)
+            let serviceResponse = try await self.service.delete(serviceRequest)
             return try GeneratedResponseEncoder.empty(serviceResponse, validStatusCodes: [200, 204, 205])
     }
     private func list(req: Request) async throws -> Response {
@@ -63,7 +63,7 @@ public struct AdminRoleController: Sendable {
             let serviceRequest = AdminRoleListOperationRequest(
                 text: text
             )
-            let serviceResponse = try await service.list(serviceRequest)
+            let serviceResponse = try await self.service.list(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
     private func get(req: Request) async throws -> Response {
@@ -71,7 +71,7 @@ public struct AdminRoleController: Sendable {
             let serviceRequest = AdminRoleGetOperationRequest(
                 roleId: roleId
             )
-            let serviceResponse = try await service.get(serviceRequest)
+            let serviceResponse = try await self.service.get(serviceRequest)
             return try GeneratedResponseEncoder.json(serviceResponse, validStatusCodes: [200])
     }
 }
