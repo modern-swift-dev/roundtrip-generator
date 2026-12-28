@@ -11,7 +11,7 @@ import { attachGeneratedWebSockets, registerGeneratedRoutes } from "./dist/index
 import { createGeneratedEventStreamAbortController, parseDouble, parseJsonBody, sendGeneratedEventStream } from "./dist/generated/runtime.js";
 import { chatProbe, createApp, integration, notificationStreamProbe, patchHandlerCalls } from "./dist/server.js";
 
-const app = createApp(20, { pingIntervalMs: 30, maxMessageBytes: 1024 });
+const app = createApp(undefined, { maxMessageBytes: 1024 });
 const server = app.listen(0);
 await new Promise((resolve) => server.once("listening", resolve));
 attachGeneratedWebSockets(server, app);
@@ -43,16 +43,37 @@ function framedBody(port, path, headers = {}) {
     });
 }
 
+/** Waits as long as it takes; a condition that never holds fails the test after a minute. */
 async function waitFor(condition) {
-    for (let attempt = 0; attempt < 100 && !condition(); attempt += 1) {
+    const deadline = Date.now() + 60_000;
+    while (!condition()) {
+        assert.ok(Date.now() < deadline, `Never happened: ${condition}`);
         await sleep(10);
     }
-    assert.ok(condition());
 }
 
 /** A `roundtrip.header.<name>.<value>` subprotocol entry, which carries a header the way browsers must. */
 function headerProtocol(name, value) {
     return `roundtrip.header.${Buffer.from(name).toString("base64url")}.${Buffer.from(value).toString("base64url")}`;
+}
+
+/** Opens a channel whose server only pings when the test calls `ping`, so that the speed of the machine makes no difference. */
+async function connectWithPings(url, options) {
+    const { setInterval } = globalThis;
+    let ping;
+    globalThis.setInterval = (callback, milliseconds, ...values) => {
+        if (milliseconds !== 15_000) {
+            return setInterval(callback, milliseconds, ...values);
+        }
+        ping = callback;
+        return undefined;
+    };
+    try {
+        const channel = await connect(url, options);
+        return { ...channel, ping };
+    } finally {
+        globalThis.setInterval = setInterval;
+    }
 }
 
 /**
@@ -271,7 +292,11 @@ try {
         ""
     ].join("\n"));
 
-    const keepAlive = await rawGet(`${base}/showcase/events/notifications?channel=slow`);
+    // Only this server sends comments while the test runs. They come first, because its interval is shorter than the handler's delay.
+    const keepAliveServer = createApp(20).listen(0);
+    await new Promise((resolve) => keepAliveServer.once("listening", resolve));
+    const keepAlive = await rawGet(`http://127.0.0.1:${keepAliveServer.address().port}/showcase/events/notifications?channel=slow`);
+    keepAliveServer.close();
     assert.match(keepAlive.text, /^: keep-alive\n\n(: keep-alive\n\n)*event: heartbeat\nid: 1\ndata:\n\n$/);
 
     const invalidNotification = await rawGet(`${base}/showcase/events/notifications?channel=invalid`, { "last-event-id": "7" });
@@ -414,14 +439,20 @@ try {
             connect(`ws://127.0.0.1:${upgradeServer.address().port}/`, { protocols }).catch(() => undefined);
         });
     });
-    const native = await connect(chatUrl, { headers: { Authorization: "Bearer future-user" } });
+    const native = await connectWithPings(chatUrl, { headers: { Authorization: "Bearer future-user" } });
     assert.equal(native.socket.protocol, "");
     assert.equal(chatProbe.clientVersion, undefined);
     native.socket.send(JSON.stringify({ type: "typing" }));
     await waitFor(() => native.received.length === 1);
     assert.equal(native.received[0], '{"type":"member_typing","data":{"nickname":"anonymous"}}');
-    // The server pings every 30 ms in this test; the client answers.
-    await waitFor(() => native.pings() >= 2);
+    // A client that answers each ping stays connected. It answers before it sends its next message, so the reply shows that
+    // the server has the answer.
+    for (const count of [1, 2, 3]) {
+        native.ping();
+        await waitFor(() => native.pings() === count);
+        native.socket.send(JSON.stringify({ type: "typing" }));
+        await waitFor(() => native.received.length === 1 + count);
+    }
     native.socket.close(1000);
     assert.equal((await native.closed).code, 1000);
     await waitFor(() => chatProbe.cancelled && chatProbe.finished);
@@ -484,7 +515,10 @@ try {
     const dropped = await connect(chatUrl, authorized);
     dropped.socket.terminate();
     await waitFor(() => chatProbe.cancelled && chatProbe.finished);
-    const silent = await connect(chatUrl, { ...authorized, autoPong: false });
+    const silent = await connectWithPings(chatUrl, { ...authorized, autoPong: false });
+    silent.ping();
+    await waitFor(() => silent.pings() === 1);
+    silent.ping();
     assert.equal((await silent.closed).code, 1006);
     await waitFor(() => chatProbe.cancelled && chatProbe.finished);
 
