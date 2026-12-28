@@ -8,10 +8,12 @@ import com.example.wire.LocalTimeSerializer
 import com.example.wire.LocalizedData
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
+import com.example.wire.wire.bodies.models.ClosedFigure
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.OpenFigure
 import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Tag
@@ -717,5 +719,33 @@ class WireBodiesController(
             )
         val serviceResponse = service.tag(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Tag>(), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/open-figure", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun openFigure(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesOpenFigureRequest(
+                body = GeneratedJson.decodeBody(serializer<OpenFigure>(), body, servletRequest),
+            )
+        val serviceResponse = service.openFigure(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<OpenFigure>(), validStatusCodes = setOf(200))
+    }
+
+    @PostMapping("/wire/bodies/closed-figure", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun closedFigure(
+        servletRequest: HttpServletRequest,
+        @RequestBody body: ByteArray,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            WireBodiesClosedFigureRequest(
+                body = GeneratedJson.decodeBody(serializer<ClosedFigure>(), body, servletRequest),
+            )
+        val serviceResponse = service.closedFigure(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<ClosedFigure>(), validStatusCodes = setOf(200))
     }
 }

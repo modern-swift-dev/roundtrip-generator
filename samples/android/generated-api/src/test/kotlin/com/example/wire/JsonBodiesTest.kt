@@ -10,12 +10,16 @@ import com.example.api.createRestClient
 import com.example.wire.wire.bodies.WireBodiesApiService
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
+import com.example.wire.wire.bodies.models.Circle
 import com.example.wire.wire.bodies.models.CircleSize
+import com.example.wire.wire.bodies.models.ClosedFigure
 import com.example.wire.wire.bodies.models.Label
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.OpenFigure
+import com.example.wire.wire.bodies.models.Square
 import com.example.wire.wire.bodies.models.Tag
 import com.example.wire.wire.bodies.models.Values
 import kotlinx.coroutines.runBlocking
@@ -139,6 +143,42 @@ class JsonBodiesTest {
     fun theIdOfADynamicObjectIsItsIdentifier() {
         val tags = listOf<Identifiable<String>>(Tag.Companion_("a", Label(1)), Tag.Garbage())
         assertEquals(listOf("a", "__garbage__"), tags.map { it.id })
+    }
+
+    @Test
+    fun aVariantNamedLikeATypeHoldsItsPayload() {
+        assertEchoes<OpenFigure>(
+            """{"value":{"radius":1.5},"kind":"circle"}""",
+            OpenFigure.Circle(Circle(1.5)),
+        ) { openFigure(it).value }
+        assertEchoes<OpenFigure>(
+            """{"value":{"side":2.5},"kind":"box"}""",
+            OpenFigure.Box(Square(2.5)),
+        ) { openFigure(it).value }
+        assertEchoes<OpenFigure>(
+            """{"value":[{"radius":1.5}],"kind":"square"}""",
+            OpenFigure.Square(listOf(Circle(1.5))),
+        ) { openFigure(it).value }
+        assertEchoes<OpenFigure>(
+            """{"value":"a","kind":"string"}""",
+            OpenFigure.String("a"),
+        ) { openFigure(it).value }
+        assertEchoes<ClosedFigure>(
+            """{"value":{"radius":1.5},"kind":"circle"}""",
+            ClosedFigure.Circle(Circle(1.5)),
+        ) { closedFigure(it).value }
+        assertEchoes<ClosedFigure>(
+            """{"value":{"side":2.5},"kind":"box"}""",
+            ClosedFigure.Box(Square(2.5)),
+        ) { closedFigure(it).value }
+        assertEchoes<ClosedFigure>(
+            """{"value":[{"radius":1.5}],"kind":"square"}""",
+            ClosedFigure.Square(listOf(Circle(1.5))),
+        ) { closedFigure(it).value }
+        assertEchoes<ClosedFigure>(
+            """{"value":"a","kind":"string"}""",
+            ClosedFigure.String("a"),
+        ) { closedFigure(it).value }
     }
 
     @Test

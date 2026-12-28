@@ -100,6 +100,29 @@ struct KotlinTypeNameTests {
     }
 
     @Test(arguments: KotlinTarget.allCases)
+    func `a variant named like a type holds its payload`(target: KotlinTarget) throws {
+        let circle = ApiTypeSchema.object(typeName: "Circle", properties: [.double("radius")])
+        let square = ApiTypeSchema.object(typeName: "Square", properties: [.double("side")])
+        let shape = ApiTypeSchema.dynamicObject(typeName: "Shape", objectTypes: [
+            ("Circle", "circle", circle.asRef),
+            ("Box", "box", square.asRef),
+            ("Square", "square", circle.asRef),
+            ("string", "string", .string())
+        ])
+        let model = try #require(target.files(package([], serviceReferences: [circle, square, shape]))["orders/lines/models/Shape.kt"])
+        #expect(model.contains("import com.example.api.orders.lines.models.Circle as ModelsCircle\n"))
+        let payloads = ["Circle": "ModelsCircle", "Box": "ModelsSquare", "Square": "ModelsCircle", "String": "KotlinString"]
+        for (variant, payload) in payloads {
+            #expect(model.contains("""
+                data class \(variant)(
+                    @SerialName("extras")
+                    val payload: \(payload),
+                ) : Shape()
+            """))
+        }
+    }
+
+    @Test(arguments: KotlinTarget.allCases)
     func `an inline type that several properties use is declared once`(target: KotlinTarget) throws {
         let color = ApiTypeSchema.stringEnum(typeName: "Color", values: [(name: "red", rawName: "red")])
         let theme = ApiTypeSchema.object(typeName: "Theme", properties: [.object("text", of: color), .object("accents", of: .array(color))])

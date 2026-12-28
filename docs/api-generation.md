@@ -736,7 +736,7 @@ Every `ApiError` a call throws is also published once on the client's shared `er
 
 ### Kotlin type names
 
-This applies to every Kotlin target. A model, event or message keeps the name the contract gives it, even when Kotlin, a library or another model has a type of that name. A file that needs both imports one of them under another name:
+This applies to every Kotlin target. A model, event, message or dynamic-object variant keeps the name the contract gives it, even when Kotlin, a library or another model has a type of that name. A file that needs both imports one of them under another name:
 
 ```kotlin
 import com.example.api.orders.shared.Item as SharedItem
@@ -1601,7 +1601,7 @@ In Kotlin, defaults now also compile for `.int` values and integer enum values o
 
 ### Kotlin targets accept common and repeated type names
 
-Models can now have names such as `List`, `Unit`, `Request` or `HttpStatus` in the Kotlin Multiplatform, Android and Spring Boot targets, models of different scopes can share a name, and events and messages can be named like the type of their data. See [Kotlin type names](#kotlin-type-names). Public names do not change. Generated files no longer import the types of a model's properties, and the Android mocks import models instead of writing their full names.
+Models can now have names such as `List`, `Unit`, `Request` or `HttpStatus` in the Kotlin Multiplatform, Android and Spring Boot targets, models of different scopes can share a name, and events and messages can be named like the type of their data. A dynamic-object variant can also have the name of its payload type. That used to compile, but every valid value was decoded as `Garbage`, or refused without `supportGarbage`. See [Kotlin type names](#kotlin-type-names). Public names do not change. Generated files no longer import the types of a model's properties, and the Android mocks import models instead of writing their full names.
 
 ### Every server reads parameters by the same rules
 

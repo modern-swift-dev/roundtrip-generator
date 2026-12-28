@@ -118,6 +118,25 @@ private extension ApiService {
             objectTypes: [("companion", "companion", label.asRef), ("serializer", "serializer", label.asRef)],
             extraProperties: [.string("id")],
         )
+        // Variants named like their payload, like that of another variant, and like a Kotlin type.
+        let round = ApiTypeSchema.object(typeName: "Circle", properties: [.double("radius")])
+        let square = ApiTypeSchema.object(typeName: "Square", properties: [.double("side")])
+        func figure(_ typeName: String, supportGarbage: Bool) -> ApiTypeSchema {
+            .dynamicObject(
+                typeName: typeName,
+                objectTypePropertyName: "kind",
+                objectDataPropertyName: "value",
+                objectTypes: [
+                    ("Circle", "circle", round.asRef),
+                    ("Box", "box", square.asRef),
+                    ("Square", "square", .array(round.asRef)),
+                    ("string", "string", .string())
+                ],
+                supportGarbage: supportGarbage,
+            )
+        }
+        let openFigure = figure("OpenFigure", supportGarbage: true)
+        let closedFigure = figure("ClosedFigure", supportGarbage: false)
         func echo(_ name: String, _ path: String, _ type: ApiTypeSchema) -> ApiOperation {
             .post(name: name, path: .relative("/wire/bodies/\(path)"), security: .unsecured, request: type, response: type, acceptableStatuses: [200])
         }
@@ -141,9 +160,11 @@ private extension ApiService {
                 echo("presence", "presence", presence.asRef),
                 echo("namedShape", "named-shape", namedShape.asRef),
                 echo("members", "members", members.asRef),
-                echo("tag", "tag", tag.asRef)
+                echo("tag", "tag", tag.asRef),
+                echo("openFigure", "open-figure", openFigure.asRef),
+                echo("closedFigure", "closed-figure", closedFigure.asRef)
             ],
-            references: [level, object, circle, shape, names, namedShape, binaries, payload, presence, members, label, tag],
+            references: [level, object, circle, shape, names, namedShape, binaries, payload, presence, members, label, tag, round, square, openFigure, closedFigure],
         )
     }()
 

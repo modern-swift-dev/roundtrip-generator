@@ -12,6 +12,7 @@ import com.example.wire.wire.bodies.BinaryMapOperation
 import com.example.wire.wire.bodies.BinaryNullableMapOperation
 import com.example.wire.wire.bodies.BinaryOperation
 import com.example.wire.wire.bodies.BinaryPayloadOperation
+import com.example.wire.wire.bodies.ClosedFigureOperation
 import com.example.wire.wire.bodies.IntListOperation
 import com.example.wire.wire.bodies.IntMapOperation
 import com.example.wire.wire.bodies.IntOperation
@@ -20,6 +21,7 @@ import com.example.wire.wire.bodies.LevelOperation
 import com.example.wire.wire.bodies.MembersOperation
 import com.example.wire.wire.bodies.NamedShapeOperation
 import com.example.wire.wire.bodies.NamesOperation
+import com.example.wire.wire.bodies.OpenFigureOperation
 import com.example.wire.wire.bodies.PresenceOperation
 import com.example.wire.wire.bodies.StringListOperation
 import com.example.wire.wire.bodies.StringOperation
@@ -32,13 +34,17 @@ import com.example.wire.wire.bodies.UuidOperation
 import com.example.wire.wire.bodies.WireBodiesApiService
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
+import com.example.wire.wire.bodies.models.Circle
 import com.example.wire.wire.bodies.models.CircleSize
+import com.example.wire.wire.bodies.models.ClosedFigure
 import com.example.wire.wire.bodies.models.Label
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.OpenFigure
 import com.example.wire.wire.bodies.models.Presence
+import com.example.wire.wire.bodies.models.Square
 import com.example.wire.wire.bodies.models.Tag
 import com.example.wire.wire.bodies.models.Values
 import io.ktor.client.HttpClient
@@ -144,6 +150,43 @@ class JsonBodiesTest {
         val tags = listOf<Identifiable<String>>(Tag.Companion_("a", Label(1)), Tag.Garbage())
         assertEquals(listOf("a", "__garbage__"), tags.map { it.id })
     }
+
+    @Test
+    fun aVariantNamedLikeATypeHoldsItsPayload() =
+        withClient {
+            assertEchoes<OpenFigure>(
+                """{"value":{"radius":1.5},"kind":"circle"}""",
+                OpenFigure.Circle(Circle(1.5)),
+            ) { openFigure(OpenFigureOperation.Request(it)).value }
+            assertEchoes<OpenFigure>(
+                """{"value":{"side":2.5},"kind":"box"}""",
+                OpenFigure.Box(Square(2.5)),
+            ) { openFigure(OpenFigureOperation.Request(it)).value }
+            assertEchoes<OpenFigure>(
+                """{"value":[{"radius":1.5}],"kind":"square"}""",
+                OpenFigure.Square(listOf(Circle(1.5))),
+            ) { openFigure(OpenFigureOperation.Request(it)).value }
+            assertEchoes<OpenFigure>(
+                """{"value":"a","kind":"string"}""",
+                OpenFigure.String("a"),
+            ) { openFigure(OpenFigureOperation.Request(it)).value }
+            assertEchoes<ClosedFigure>(
+                """{"value":{"radius":1.5},"kind":"circle"}""",
+                ClosedFigure.Circle(Circle(1.5)),
+            ) { closedFigure(ClosedFigureOperation.Request(it)).value }
+            assertEchoes<ClosedFigure>(
+                """{"value":{"side":2.5},"kind":"box"}""",
+                ClosedFigure.Box(Square(2.5)),
+            ) { closedFigure(ClosedFigureOperation.Request(it)).value }
+            assertEchoes<ClosedFigure>(
+                """{"value":[{"radius":1.5}],"kind":"square"}""",
+                ClosedFigure.Square(listOf(Circle(1.5))),
+            ) { closedFigure(ClosedFigureOperation.Request(it)).value }
+            assertEchoes<ClosedFigure>(
+                """{"value":"a","kind":"string"}""",
+                ClosedFigure.String("a"),
+            ) { closedFigure(ClosedFigureOperation.Request(it)).value }
+        }
 
     @Test
     fun binaryDataIsBase64Everywhere() =

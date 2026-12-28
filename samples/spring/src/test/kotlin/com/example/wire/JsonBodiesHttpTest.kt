@@ -3,6 +3,10 @@ package com.example.wire
 import com.example.wire.wire.bodies.WireBodiesController
 import com.example.wire.wire.bodies.WireBodiesService
 import com.example.wire.wire.bodies.models.Binaries
+import com.example.wire.wire.bodies.models.Circle
+import com.example.wire.wire.bodies.models.ClosedFigure
+import com.example.wire.wire.bodies.models.OpenFigure
+import com.example.wire.wire.bodies.models.Square
 import com.example.wire.wire.bodies.models.Tag
 import org.junit.jupiter.api.Assertions.assertArrayEquals
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -18,13 +22,13 @@ import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Import
+import kotlin.reflect.full.memberProperties
 import java.lang.reflect.InvocationHandler
 import java.lang.reflect.Proxy
 import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
-import kotlin.reflect.full.memberProperties
 
 @SpringBootTest(classes = [JsonBodiesHttpTest.App::class], webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class JsonBodiesHttpTest {
@@ -203,6 +207,27 @@ class JsonBodiesHttpTest {
         assertEchoes("tag", """{"id":"b","value":{"id":2},"kind":"serializer"}""")
         assertEquals("b", (received as Identifiable<*>).id)
         assertEquals("__garbage__", Tag.Garbage().id)
+    }
+
+    @Test
+    fun aVariantNamedLikeATypeHoldsItsPayload() {
+        val variants =
+            listOf(
+                Triple("""{"value":{"radius":1.5},"kind":"circle"}""", OpenFigure.Circle(Circle(1.5)), ClosedFigure.Circle(Circle(1.5))),
+                Triple("""{"value":{"side":2.5},"kind":"box"}""", OpenFigure.Box(Square(2.5)), ClosedFigure.Box(Square(2.5))),
+                Triple(
+                    """{"value":[{"radius":1.5}],"kind":"square"}""",
+                    OpenFigure.Square(listOf(Circle(1.5))),
+                    ClosedFigure.Square(listOf(Circle(1.5))),
+                ),
+                Triple("""{"value":"a","kind":"string"}""", OpenFigure.String("a"), ClosedFigure.String("a")),
+            )
+        for ((json, open, closed) in variants) {
+            assertEchoes("open-figure", json)
+            assertEquals(open, received)
+            assertEchoes("closed-figure", json)
+            assertEquals(closed, received)
+        }
     }
 
     @Test

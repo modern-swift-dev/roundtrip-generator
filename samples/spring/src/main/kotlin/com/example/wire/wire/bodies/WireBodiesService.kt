@@ -5,10 +5,12 @@ import com.example.wire.GeneratedResponse
 import com.example.wire.LocalizedData
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
+import com.example.wire.wire.bodies.models.ClosedFigure
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.OpenFigure
 import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Tag
@@ -117,6 +119,10 @@ interface WireBodiesService {
     suspend fun members(request: WireBodiesMembersRequest): GeneratedResponse<Members>
 
     suspend fun tag(request: WireBodiesTagRequest): GeneratedResponse<Tag>
+
+    suspend fun openFigure(request: WireBodiesOpenFigureRequest): GeneratedResponse<OpenFigure>
+
+    suspend fun closedFigure(request: WireBodiesClosedFigureRequest): GeneratedResponse<ClosedFigure>
 }
 
 @Fallback
@@ -264,5 +270,11 @@ class NotImplementedWireBodiesService : WireBodiesService {
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun tag(request: WireBodiesTagRequest): GeneratedResponse<Tag> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun openFigure(request: WireBodiesOpenFigureRequest): GeneratedResponse<OpenFigure> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun closedFigure(request: WireBodiesClosedFigureRequest): GeneratedResponse<ClosedFigure> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 }

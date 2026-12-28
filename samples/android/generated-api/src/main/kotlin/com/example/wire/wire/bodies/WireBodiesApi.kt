@@ -16,10 +16,12 @@ import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
+import com.example.wire.wire.bodies.models.ClosedFigure
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.Members
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names
+import com.example.wire.wire.bodies.models.OpenFigure
 import com.example.wire.wire.bodies.models.Presence
 import com.example.wire.wire.bodies.models.Shape
 import com.example.wire.wire.bodies.models.Tag
@@ -224,6 +226,14 @@ interface WireBodiesApi {
     suspend fun tag(
         body: Tag,
     ): ApiOperationResult<Tag>
+
+    suspend fun openFigure(
+        body: OpenFigure,
+    ): ApiOperationResult<OpenFigure>
+
+    suspend fun closedFigure(
+        body: ClosedFigure,
+    ): ApiOperationResult<ClosedFigure>
 }
 
 
@@ -754,6 +764,28 @@ class WireBodiesApiService(
         return client.execute(
             request = request,
             responseType = ApiResponseType<Tag>(typeName = "Tag", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun openFigure(
+        body: OpenFigure,
+    ): ApiOperationResult<OpenFigure> {
+        val request = OpenFigureOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<OpenFigure>(typeName = "OpenFigure", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun closedFigure(
+        body: ClosedFigure,
+    ): ApiOperationResult<ClosedFigure> {
+        val request = ClosedFigureOperation.Request(body = body)
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<ClosedFigure>(typeName = "ClosedFigure", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
