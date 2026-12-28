@@ -64,7 +64,7 @@ struct TypeScriptOperationFileEmitter {
             export class \(module.tsApiModuleTypeName) {
             \(fields.prepad())
 
-                constructor(client: ApiClient) {
+                constructor(\(module.definitions.isEmpty ? "_" : "")client: ApiClient) {
             \(assignments.prepad(2))
                 }
             }
@@ -77,7 +77,7 @@ struct TypeScriptOperationFileEmitter {
         export class ApiModules {
         \(moduleFields.prepad())
 
-            constructor(client: ApiClient) {
+            constructor(\(package.modules.isEmpty ? "_" : "")client: ApiClient) {
         \(moduleAssignments.prepad(2))
             }
         }
