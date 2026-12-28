@@ -105,11 +105,11 @@ export interface MetaInfoApi {
 }
 
 export class MetaInfoApiService implements MetaInfoApi {
-    constructor(private readonly client: ApiClient) {}
+    constructor(private readonly _client: ApiClient) {}
 
     async get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>> {
 
-        return this.client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta, signal);
+        return this._client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta, signal);
     }
 }
 
@@ -119,16 +119,16 @@ export interface CatalogProductsApi {
 }
 
 export class CatalogProductsApiService implements CatalogProductsApi {
-    constructor(private readonly client: ApiClient) {}
+    constructor(private readonly _client: ApiClient) {}
 
     async listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>> {
 
-        return this.client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory), signal);
+        return this._client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory), signal);
     }
 
     async get_(request: CatalogProductsGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Product>> {
 
-        return this.client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct, signal);
+        return this._client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct, signal);
     }
 }
 

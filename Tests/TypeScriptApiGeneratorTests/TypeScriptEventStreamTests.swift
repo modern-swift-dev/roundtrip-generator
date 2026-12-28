@@ -46,7 +46,7 @@ struct TypeScriptEventStreamTests {
             "watch(request: LiveFeedWatchRequest, signal?: AbortSignal): Promise<AsyncIterable<LiveFeedWatchEvent>>;"
         ))
         #expect(operations.contains(
-            "return this.client.executeEventStream(buildLiveFeedWatchRequest(request), [200], decodeLiveFeedWatchEvent, signal);"
+            "return this._client.executeEventStream(buildLiveFeedWatchRequest(request), [200], decodeLiveFeedWatchEvent, signal);"
         ))
         #expect(operations.contains(#"accept: "text/event-stream""#))
     }

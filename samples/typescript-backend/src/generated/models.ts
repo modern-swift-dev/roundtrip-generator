@@ -52,11 +52,11 @@ export const ProfileWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeProfile(value: unknown): Profile {
-    return decodeValidatedProfile(ProfileWireSchema().parse(value));
+    return decodeValidated_Profile(ProfileWireSchema().parse(value));
 }
 
 /** Decodes a value that `ProfileWireSchema` has already parsed. */
-export function decodeValidatedProfile(value: unknown): Profile {
+export function decodeValidated_Profile(value: unknown): Profile {
     const object = value as Record<string, unknown>;
     return {
         id: object["id"] as string,
@@ -67,11 +67,11 @@ export function decodeValidatedProfile(value: unknown): Profile {
 }
 
 export function encodeProfile(value: Profile): unknown {
-    return ProfileWireSchema().parse(encodeUnvalidatedProfile(value));
+    return ProfileWireSchema().parse(encodeUnvalidated_Profile(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ProfileWireSchema`. */
-export function encodeUnvalidatedProfile(value: Profile): Record<string, unknown> {
+export function encodeUnvalidated_Profile(value: Profile): Record<string, unknown> {
     return {
         "id": value.id,
         "first_name": value.firstName,
@@ -91,11 +91,11 @@ export const ProfilePatchWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeProfilePatch(value: unknown): ProfilePatch {
-    return decodeValidatedProfilePatch(ProfilePatchWireSchema().parse(value));
+    return decodeValidated_ProfilePatch(ProfilePatchWireSchema().parse(value));
 }
 
 /** Decodes a value that `ProfilePatchWireSchema` has already parsed. */
-export function decodeValidatedProfilePatch(value: unknown): ProfilePatch {
+export function decodeValidated_ProfilePatch(value: unknown): ProfilePatch {
     const object = value as Record<string, unknown>;
     return {
         firstName: (object["first_name"] === undefined ? undefined : (() => { const patchValue = object["first_name"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
@@ -104,11 +104,11 @@ export function decodeValidatedProfilePatch(value: unknown): ProfilePatch {
 }
 
 export function encodeProfilePatch(value: ProfilePatch): unknown {
-    return ProfilePatchWireSchema().parse(encodeUnvalidatedProfilePatch(value));
+    return ProfilePatchWireSchema().parse(encodeUnvalidated_ProfilePatch(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ProfilePatchWireSchema`. */
-export function encodeUnvalidatedProfilePatch(value: ProfilePatch): Record<string, unknown> {
+export function encodeUnvalidated_ProfilePatch(value: ProfilePatch): Record<string, unknown> {
     return {
         "first_name": (value.firstName === undefined || String(value.firstName.state) === "unmodified" ? undefined : (value.firstName.state === "unmodified" ? undefined : value.firstName.value == null ? null : value.firstName.value)),
         "biography": (value.biography === undefined || String(value.biography.state) === "unmodified" ? undefined : (value.biography.state === "unmodified" ? undefined : value.biography.value == null ? null : value.biography.value)),
@@ -126,11 +126,11 @@ export const PhotoReceiptWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodePhotoReceipt(value: unknown): PhotoReceipt {
-    return decodeValidatedPhotoReceipt(PhotoReceiptWireSchema().parse(value));
+    return decodeValidated_PhotoReceipt(PhotoReceiptWireSchema().parse(value));
 }
 
 /** Decodes a value that `PhotoReceiptWireSchema` has already parsed. */
-export function decodeValidatedPhotoReceipt(value: unknown): PhotoReceipt {
+export function decodeValidated_PhotoReceipt(value: unknown): PhotoReceipt {
     const object = value as Record<string, unknown>;
     return {
         profileId: object["profile_id"] as string,
@@ -139,11 +139,11 @@ export function decodeValidatedPhotoReceipt(value: unknown): PhotoReceipt {
 }
 
 export function encodePhotoReceipt(value: PhotoReceipt): unknown {
-    return PhotoReceiptWireSchema().parse(encodeUnvalidatedPhotoReceipt(value));
+    return PhotoReceiptWireSchema().parse(encodeUnvalidated_PhotoReceipt(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `PhotoReceiptWireSchema`. */
-export function encodeUnvalidatedPhotoReceipt(value: PhotoReceipt): Record<string, unknown> {
+export function encodeUnvalidated_PhotoReceipt(value: PhotoReceipt): Record<string, unknown> {
     return {
         "profile_id": value.profileId,
         "byte_count": value.byteCount,
@@ -161,27 +161,27 @@ export const LedgerBatchWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeLedgerBatch(value: unknown): LedgerBatch {
-    return decodeValidatedLedgerBatch(LedgerBatchWireSchema().parse(value));
+    return decodeValidated_LedgerBatch(LedgerBatchWireSchema().parse(value));
 }
 
 /** Decodes a value that `LedgerBatchWireSchema` has already parsed. */
-export function decodeValidatedLedgerBatch(value: unknown): LedgerBatch {
+export function decodeValidated_LedgerBatch(value: unknown): LedgerBatch {
     const object = value as Record<string, unknown>;
     return {
-        entries: (object["entries"] as unknown[]).map((item) => decodeValidatedLedgerEntry(item)),
+        entries: (object["entries"] as unknown[]).map((item) => decodeValidated_LedgerEntry(item)),
         totals: Object.fromEntries(Object.entries(object["totals"] as Record<string, unknown>).map(([key, item]) => [key, item as bigint])) as Record<string, bigint>,
     };
 }
 
 export function encodeLedgerBatch(value: LedgerBatch): unknown {
-    return LedgerBatchWireSchema().parse(encodeUnvalidatedLedgerBatch(value));
+    return LedgerBatchWireSchema().parse(encodeUnvalidated_LedgerBatch(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `LedgerBatchWireSchema`. */
-export function encodeUnvalidatedLedgerBatch(value: LedgerBatch): Record<string, unknown> {
+export function encodeUnvalidated_LedgerBatch(value: LedgerBatch): Record<string, unknown> {
     return {
-        "entries": value.entries.map((item) => encodeUnvalidatedLedgerEntry(item)),
-        "totals": Object.fromEntries(dictionaryEntries(value.totals).map(([key, item]) => [key, (item as bigint)])),
+        "entries": value.entries.map((item) => encodeUnvalidated_LedgerEntry(item)),
+        "totals": Object.fromEntries(dictionaryEntries(value.totals).map(([key, item]) => [key, item])),
     };
 }
 
@@ -200,11 +200,11 @@ export const LedgerEntryWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeLedgerEntry(value: unknown): LedgerEntry {
-    return decodeValidatedLedgerEntry(LedgerEntryWireSchema().parse(value));
+    return decodeValidated_LedgerEntry(LedgerEntryWireSchema().parse(value));
 }
 
 /** Decodes a value that `LedgerEntryWireSchema` has already parsed. */
-export function decodeValidatedLedgerEntry(value: unknown): LedgerEntry {
+export function decodeValidated_LedgerEntry(value: unknown): LedgerEntry {
     const object = value as Record<string, unknown>;
     return {
         entryName: object["entry_name"] as string,
@@ -215,11 +215,11 @@ export function decodeValidatedLedgerEntry(value: unknown): LedgerEntry {
 }
 
 export function encodeLedgerEntry(value: LedgerEntry): unknown {
-    return LedgerEntryWireSchema().parse(encodeUnvalidatedLedgerEntry(value));
+    return LedgerEntryWireSchema().parse(encodeUnvalidated_LedgerEntry(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `LedgerEntryWireSchema`. */
-export function encodeUnvalidatedLedgerEntry(value: LedgerEntry): Record<string, unknown> {
+export function encodeUnvalidated_LedgerEntry(value: LedgerEntry): Record<string, unknown> {
     return {
         "entry_name": value.entryName,
         "amount": value.amount,
@@ -239,11 +239,11 @@ export const ReportRequestWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeReportRequest(value: unknown): ReportRequest {
-    return decodeValidatedReportRequest(ReportRequestWireSchema().parse(value));
+    return decodeValidated_ReportRequest(ReportRequestWireSchema().parse(value));
 }
 
 /** Decodes a value that `ReportRequestWireSchema` has already parsed. */
-export function decodeValidatedReportRequest(value: unknown): ReportRequest {
+export function decodeValidated_ReportRequest(value: unknown): ReportRequest {
     const object = value as Record<string, unknown>;
     return {
         query: object["query"] as string,
@@ -252,11 +252,11 @@ export function decodeValidatedReportRequest(value: unknown): ReportRequest {
 }
 
 export function encodeReportRequest(value: ReportRequest): unknown {
-    return ReportRequestWireSchema().parse(encodeUnvalidatedReportRequest(value));
+    return ReportRequestWireSchema().parse(encodeUnvalidated_ReportRequest(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ReportRequestWireSchema`. */
-export function encodeUnvalidatedReportRequest(value: ReportRequest): Record<string, unknown> {
+export function encodeUnvalidated_ReportRequest(value: ReportRequest): Record<string, unknown> {
     return {
         "query": value.query,
         "row_limit": (value.rowLimit == null ? value.rowLimit : value.rowLimit),
@@ -272,11 +272,11 @@ export const ReportProgressWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeReportProgress(value: unknown): ReportProgress {
-    return decodeValidatedReportProgress(ReportProgressWireSchema().parse(value));
+    return decodeValidated_ReportProgress(ReportProgressWireSchema().parse(value));
 }
 
 /** Decodes a value that `ReportProgressWireSchema` has already parsed. */
-export function decodeValidatedReportProgress(value: unknown): ReportProgress {
+export function decodeValidated_ReportProgress(value: unknown): ReportProgress {
     const object = value as Record<string, unknown>;
     return {
         percent: object["percent"] as number,
@@ -284,11 +284,11 @@ export function decodeValidatedReportProgress(value: unknown): ReportProgress {
 }
 
 export function encodeReportProgress(value: ReportProgress): unknown {
-    return ReportProgressWireSchema().parse(encodeUnvalidatedReportProgress(value));
+    return ReportProgressWireSchema().parse(encodeUnvalidated_ReportProgress(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ReportProgressWireSchema`. */
-export function encodeUnvalidatedReportProgress(value: ReportProgress): Record<string, unknown> {
+export function encodeUnvalidated_ReportProgress(value: ReportProgress): Record<string, unknown> {
     return {
         "percent": value.percent,
     };
@@ -305,11 +305,11 @@ export const ReportRowWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeReportRow(value: unknown): ReportRow {
-    return decodeValidatedReportRow(ReportRowWireSchema().parse(value));
+    return decodeValidated_ReportRow(ReportRowWireSchema().parse(value));
 }
 
 /** Decodes a value that `ReportRowWireSchema` has already parsed. */
-export function decodeValidatedReportRow(value: unknown): ReportRow {
+export function decodeValidated_ReportRow(value: unknown): ReportRow {
     const object = value as Record<string, unknown>;
     return {
         index: object["index"] as bigint,
@@ -318,11 +318,11 @@ export function decodeValidatedReportRow(value: unknown): ReportRow {
 }
 
 export function encodeReportRow(value: ReportRow): unknown {
-    return ReportRowWireSchema().parse(encodeUnvalidatedReportRow(value));
+    return ReportRowWireSchema().parse(encodeUnvalidated_ReportRow(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ReportRowWireSchema`. */
-export function encodeUnvalidatedReportRow(value: ReportRow): Record<string, unknown> {
+export function encodeUnvalidated_ReportRow(value: ReportRow): Record<string, unknown> {
     return {
         "index": value.index,
         "value": value.value,
@@ -340,11 +340,11 @@ export const ReportSummaryWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeReportSummary(value: unknown): ReportSummary {
-    return decodeValidatedReportSummary(ReportSummaryWireSchema().parse(value));
+    return decodeValidated_ReportSummary(ReportSummaryWireSchema().parse(value));
 }
 
 /** Decodes a value that `ReportSummaryWireSchema` has already parsed. */
-export function decodeValidatedReportSummary(value: unknown): ReportSummary {
+export function decodeValidated_ReportSummary(value: unknown): ReportSummary {
     const object = value as Record<string, unknown>;
     return {
         rowCount: object["row_count"] as bigint,
@@ -353,11 +353,11 @@ export function decodeValidatedReportSummary(value: unknown): ReportSummary {
 }
 
 export function encodeReportSummary(value: ReportSummary): unknown {
-    return ReportSummaryWireSchema().parse(encodeUnvalidatedReportSummary(value));
+    return ReportSummaryWireSchema().parse(encodeUnvalidated_ReportSummary(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ReportSummaryWireSchema`. */
-export function encodeUnvalidatedReportSummary(value: ReportSummary): Record<string, unknown> {
+export function encodeUnvalidated_ReportSummary(value: ReportSummary): Record<string, unknown> {
     return {
         "row_count": value.rowCount,
         "completed_at": serializeDate(value.completedAt),
@@ -375,11 +375,11 @@ export const ReportFailureWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeReportFailure(value: unknown): ReportFailure {
-    return decodeValidatedReportFailure(ReportFailureWireSchema().parse(value));
+    return decodeValidated_ReportFailure(ReportFailureWireSchema().parse(value));
 }
 
 /** Decodes a value that `ReportFailureWireSchema` has already parsed. */
-export function decodeValidatedReportFailure(value: unknown): ReportFailure {
+export function decodeValidated_ReportFailure(value: unknown): ReportFailure {
     const object = value as Record<string, unknown>;
     return {
         code: object["code"] as string,
@@ -388,11 +388,11 @@ export function decodeValidatedReportFailure(value: unknown): ReportFailure {
 }
 
 export function encodeReportFailure(value: ReportFailure): unknown {
-    return ReportFailureWireSchema().parse(encodeUnvalidatedReportFailure(value));
+    return ReportFailureWireSchema().parse(encodeUnvalidated_ReportFailure(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ReportFailureWireSchema`. */
-export function encodeUnvalidatedReportFailure(value: ReportFailure): Record<string, unknown> {
+export function encodeUnvalidated_ReportFailure(value: ReportFailure): Record<string, unknown> {
     return {
         "code": value.code,
         "message": value.message,
@@ -454,13 +454,13 @@ export function encodeNotificationEnvelope(value: NotificationEnvelope): unknown
         output["channel"] = value.objectType;
         output["visibility"] = value.visibility;
         if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
-        output["payload"] = EmailNotificationWireSchema().parse(encodeUnvalidatedEmailNotification(value.payload));
+        output["payload"] = EmailNotificationWireSchema().parse(encodeUnvalidated_EmailNotification(value.payload));
         return NotificationEnvelopeWireSchema().parse(output);
     case "push":
         output["channel"] = value.objectType;
         output["visibility"] = value.visibility;
         if (value.sentAt !== undefined) { output["sent_at"] = value.sentAt === null ? null : serializeDate(value.sentAt); }
-        output["payload"] = PushNotificationWireSchema().parse(encodeUnvalidatedPushNotification(value.payload));
+        output["payload"] = PushNotificationWireSchema().parse(encodeUnvalidated_PushNotification(value.payload));
         return NotificationEnvelopeWireSchema().parse(output);
     }
 }
@@ -480,11 +480,11 @@ export const EmailNotificationWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeEmailNotification(value: unknown): EmailNotification {
-    return decodeValidatedEmailNotification(EmailNotificationWireSchema().parse(value));
+    return decodeValidated_EmailNotification(EmailNotificationWireSchema().parse(value));
 }
 
 /** Decodes a value that `EmailNotificationWireSchema` has already parsed. */
-export function decodeValidatedEmailNotification(value: unknown): EmailNotification {
+export function decodeValidated_EmailNotification(value: unknown): EmailNotification {
     const object = value as Record<string, unknown>;
     return {
         id: object["id"] as string,
@@ -495,11 +495,11 @@ export function decodeValidatedEmailNotification(value: unknown): EmailNotificat
 }
 
 export function encodeEmailNotification(value: EmailNotification): unknown {
-    return EmailNotificationWireSchema().parse(encodeUnvalidatedEmailNotification(value));
+    return EmailNotificationWireSchema().parse(encodeUnvalidated_EmailNotification(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `EmailNotificationWireSchema`. */
-export function encodeUnvalidatedEmailNotification(value: EmailNotification): Record<string, unknown> {
+export function encodeUnvalidated_EmailNotification(value: EmailNotification): Record<string, unknown> {
     return {
         "id": value.id,
         "subject": value.subject,
@@ -523,11 +523,11 @@ export const PushNotificationWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodePushNotification(value: unknown): PushNotification {
-    return decodeValidatedPushNotification(PushNotificationWireSchema().parse(value));
+    return decodeValidated_PushNotification(PushNotificationWireSchema().parse(value));
 }
 
 /** Decodes a value that `PushNotificationWireSchema` has already parsed. */
-export function decodeValidatedPushNotification(value: unknown): PushNotification {
+export function decodeValidated_PushNotification(value: unknown): PushNotification {
     const object = value as Record<string, unknown>;
     return {
         id: object["id"] as string,
@@ -538,16 +538,16 @@ export function decodeValidatedPushNotification(value: unknown): PushNotificatio
 }
 
 export function encodePushNotification(value: PushNotification): unknown {
-    return PushNotificationWireSchema().parse(encodeUnvalidatedPushNotification(value));
+    return PushNotificationWireSchema().parse(encodeUnvalidated_PushNotification(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `PushNotificationWireSchema`. */
-export function encodeUnvalidatedPushNotification(value: PushNotification): Record<string, unknown> {
+export function encodeUnvalidated_PushNotification(value: PushNotification): Record<string, unknown> {
     return {
         "id": value.id,
         "title": value.title,
         "body": value.body,
-        "custom_data": Object.fromEntries(dictionaryEntries(value.customData).map(([key, item]) => [key, (item == null ? item : (item as string))])),
+        "custom_data": Object.fromEntries(dictionaryEntries(value.customData).map(([key, item]) => [key, (item == null ? item : item)])),
     };
 }
 
@@ -574,11 +574,11 @@ export const ChatDraftWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeChatDraft(value: unknown): ChatDraft {
-    return decodeValidatedChatDraft(ChatDraftWireSchema().parse(value));
+    return decodeValidated_ChatDraft(ChatDraftWireSchema().parse(value));
 }
 
 /** Decodes a value that `ChatDraftWireSchema` has already parsed. */
-export function decodeValidatedChatDraft(value: unknown): ChatDraft {
+export function decodeValidated_ChatDraft(value: unknown): ChatDraft {
     const object = value as Record<string, unknown>;
     return {
         requestId: object["request_id"] as string,
@@ -587,11 +587,11 @@ export function decodeValidatedChatDraft(value: unknown): ChatDraft {
 }
 
 export function encodeChatDraft(value: ChatDraft): unknown {
-    return ChatDraftWireSchema().parse(encodeUnvalidatedChatDraft(value));
+    return ChatDraftWireSchema().parse(encodeUnvalidated_ChatDraft(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ChatDraftWireSchema`. */
-export function encodeUnvalidatedChatDraft(value: ChatDraft): Record<string, unknown> {
+export function encodeUnvalidated_ChatDraft(value: ChatDraft): Record<string, unknown> {
     return {
         "request_id": value.requestId,
         "text": value.text,
@@ -609,11 +609,11 @@ export const ChatReceiptWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeChatReceipt(value: unknown): ChatReceipt {
-    return decodeValidatedChatReceipt(ChatReceiptWireSchema().parse(value));
+    return decodeValidated_ChatReceipt(ChatReceiptWireSchema().parse(value));
 }
 
 /** Decodes a value that `ChatReceiptWireSchema` has already parsed. */
-export function decodeValidatedChatReceipt(value: unknown): ChatReceipt {
+export function decodeValidated_ChatReceipt(value: unknown): ChatReceipt {
     const object = value as Record<string, unknown>;
     return {
         requestId: object["request_id"] as string,
@@ -622,11 +622,11 @@ export function decodeValidatedChatReceipt(value: unknown): ChatReceipt {
 }
 
 export function encodeChatReceipt(value: ChatReceipt): unknown {
-    return ChatReceiptWireSchema().parse(encodeUnvalidatedChatReceipt(value));
+    return ChatReceiptWireSchema().parse(encodeUnvalidated_ChatReceipt(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ChatReceiptWireSchema`. */
-export function encodeUnvalidatedChatReceipt(value: ChatReceipt): Record<string, unknown> {
+export function encodeUnvalidated_ChatReceipt(value: ChatReceipt): Record<string, unknown> {
     return {
         "request_id": value.requestId,
         "message_id": value.messageId,
@@ -644,11 +644,11 @@ export const ChatRejectionWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeChatRejection(value: unknown): ChatRejection {
-    return decodeValidatedChatRejection(ChatRejectionWireSchema().parse(value));
+    return decodeValidated_ChatRejection(ChatRejectionWireSchema().parse(value));
 }
 
 /** Decodes a value that `ChatRejectionWireSchema` has already parsed. */
-export function decodeValidatedChatRejection(value: unknown): ChatRejection {
+export function decodeValidated_ChatRejection(value: unknown): ChatRejection {
     const object = value as Record<string, unknown>;
     return {
         requestId: object["request_id"] as string,
@@ -657,11 +657,11 @@ export function decodeValidatedChatRejection(value: unknown): ChatRejection {
 }
 
 export function encodeChatRejection(value: ChatRejection): unknown {
-    return ChatRejectionWireSchema().parse(encodeUnvalidatedChatRejection(value));
+    return ChatRejectionWireSchema().parse(encodeUnvalidated_ChatRejection(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ChatRejectionWireSchema`. */
-export function encodeUnvalidatedChatRejection(value: ChatRejection): Record<string, unknown> {
+export function encodeUnvalidated_ChatRejection(value: ChatRejection): Record<string, unknown> {
     return {
         "request_id": value.requestId,
         "reason": value.reason,
@@ -683,11 +683,11 @@ export const ChatMessageWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeChatMessage(value: unknown): ChatMessage {
-    return decodeValidatedChatMessage(ChatMessageWireSchema().parse(value));
+    return decodeValidated_ChatMessage(ChatMessageWireSchema().parse(value));
 }
 
 /** Decodes a value that `ChatMessageWireSchema` has already parsed. */
-export function decodeValidatedChatMessage(value: unknown): ChatMessage {
+export function decodeValidated_ChatMessage(value: unknown): ChatMessage {
     const object = value as Record<string, unknown>;
     return {
         messageId: object["message_id"] as string,
@@ -698,11 +698,11 @@ export function decodeValidatedChatMessage(value: unknown): ChatMessage {
 }
 
 export function encodeChatMessage(value: ChatMessage): unknown {
-    return ChatMessageWireSchema().parse(encodeUnvalidatedChatMessage(value));
+    return ChatMessageWireSchema().parse(encodeUnvalidated_ChatMessage(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ChatMessageWireSchema`. */
-export function encodeUnvalidatedChatMessage(value: ChatMessage): Record<string, unknown> {
+export function encodeUnvalidated_ChatMessage(value: ChatMessage): Record<string, unknown> {
     return {
         "message_id": value.messageId,
         "author": value.author,
@@ -720,11 +720,11 @@ export const ChatMemberWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeChatMember(value: unknown): ChatMember {
-    return decodeValidatedChatMember(ChatMemberWireSchema().parse(value));
+    return decodeValidated_ChatMember(ChatMemberWireSchema().parse(value));
 }
 
 /** Decodes a value that `ChatMemberWireSchema` has already parsed. */
-export function decodeValidatedChatMember(value: unknown): ChatMember {
+export function decodeValidated_ChatMember(value: unknown): ChatMember {
     const object = value as Record<string, unknown>;
     return {
         nickname: object["nickname"] as string,
@@ -732,11 +732,11 @@ export function decodeValidatedChatMember(value: unknown): ChatMember {
 }
 
 export function encodeChatMember(value: ChatMember): unknown {
-    return ChatMemberWireSchema().parse(encodeUnvalidatedChatMember(value));
+    return ChatMemberWireSchema().parse(encodeUnvalidated_ChatMember(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ChatMemberWireSchema`. */
-export function encodeUnvalidatedChatMember(value: ChatMember): Record<string, unknown> {
+export function encodeUnvalidated_ChatMember(value: ChatMember): Record<string, unknown> {
     return {
         "nickname": value.nickname,
     };
@@ -751,11 +751,11 @@ export const DateEchoWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeDateEcho(value: unknown): DateEcho {
-    return decodeValidatedDateEcho(DateEchoWireSchema().parse(value));
+    return decodeValidated_DateEcho(DateEchoWireSchema().parse(value));
 }
 
 /** Decodes a value that `DateEchoWireSchema` has already parsed. */
-export function decodeValidatedDateEcho(value: unknown): DateEcho {
+export function decodeValidated_DateEcho(value: unknown): DateEcho {
     const object = value as Record<string, unknown>;
     return {
         dates: (object["dates"] as unknown[]).map((item) => new Date(item as string)),
@@ -763,11 +763,11 @@ export function decodeValidatedDateEcho(value: unknown): DateEcho {
 }
 
 export function encodeDateEcho(value: DateEcho): unknown {
-    return DateEchoWireSchema().parse(encodeUnvalidatedDateEcho(value));
+    return DateEchoWireSchema().parse(encodeUnvalidated_DateEcho(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `DateEchoWireSchema`. */
-export function encodeUnvalidatedDateEcho(value: DateEcho): Record<string, unknown> {
+export function encodeUnvalidated_DateEcho(value: DateEcho): Record<string, unknown> {
     return {
         "dates": value.dates.map((item) => serializeDate(item)),
     };
@@ -820,11 +820,11 @@ export const ValueEchoWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeValueEcho(value: unknown): ValueEcho {
-    return decodeValidatedValueEcho(ValueEchoWireSchema().parse(value));
+    return decodeValidated_ValueEcho(ValueEchoWireSchema().parse(value));
 }
 
 /** Decodes a value that `ValueEchoWireSchema` has already parsed. */
-export function decodeValidatedValueEcho(value: unknown): ValueEcho {
+export function decodeValidated_ValueEcho(value: unknown): ValueEcho {
     const object = value as Record<string, unknown>;
     return {
         pathNumbers: (object["path_numbers"] as unknown[]).map((item) => item as bigint),
@@ -851,11 +851,11 @@ export function decodeValidatedValueEcho(value: unknown): ValueEcho {
 }
 
 export function encodeValueEcho(value: ValueEcho): unknown {
-    return ValueEchoWireSchema().parse(encodeUnvalidatedValueEcho(value));
+    return ValueEchoWireSchema().parse(encodeUnvalidated_ValueEcho(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `ValueEchoWireSchema`. */
-export function encodeUnvalidatedValueEcho(value: ValueEcho): Record<string, unknown> {
+export function encodeUnvalidated_ValueEcho(value: ValueEcho): Record<string, unknown> {
     return {
         "path_numbers": value.pathNumbers.map((item) => item),
         "count": value.count,
@@ -891,11 +891,11 @@ export const TimeEchoWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeTimeEcho(value: unknown): TimeEcho {
-    return decodeValidatedTimeEcho(TimeEchoWireSchema().parse(value));
+    return decodeValidated_TimeEcho(TimeEchoWireSchema().parse(value));
 }
 
 /** Decodes a value that `TimeEchoWireSchema` has already parsed. */
-export function decodeValidatedTimeEcho(value: unknown): TimeEcho {
+export function decodeValidated_TimeEcho(value: unknown): TimeEcho {
     const object = value as Record<string, unknown>;
     return {
         days: (object["days"] as unknown[]).map((item) => item as string),
@@ -904,11 +904,11 @@ export function decodeValidatedTimeEcho(value: unknown): TimeEcho {
 }
 
 export function encodeTimeEcho(value: TimeEcho): unknown {
-    return TimeEchoWireSchema().parse(encodeUnvalidatedTimeEcho(value));
+    return TimeEchoWireSchema().parse(encodeUnvalidated_TimeEcho(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `TimeEchoWireSchema`. */
-export function encodeUnvalidatedTimeEcho(value: TimeEcho): Record<string, unknown> {
+export function encodeUnvalidated_TimeEcho(value: TimeEcho): Record<string, unknown> {
     return {
         "days": value.days.map((item) => item),
         "times": value.times.map((item) => item),
@@ -926,11 +926,11 @@ export const RouteEchoWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeRouteEcho(value: unknown): RouteEcho {
-    return decodeValidatedRouteEcho(RouteEchoWireSchema().parse(value));
+    return decodeValidated_RouteEcho(RouteEchoWireSchema().parse(value));
 }
 
 /** Decodes a value that `RouteEchoWireSchema` has already parsed. */
-export function decodeValidatedRouteEcho(value: unknown): RouteEcho {
+export function decodeValidated_RouteEcho(value: unknown): RouteEcho {
     const object = value as Record<string, unknown>;
     return {
         operation: object["operation"] as string,
@@ -939,11 +939,11 @@ export function decodeValidatedRouteEcho(value: unknown): RouteEcho {
 }
 
 export function encodeRouteEcho(value: RouteEcho): unknown {
-    return RouteEchoWireSchema().parse(encodeUnvalidatedRouteEcho(value));
+    return RouteEchoWireSchema().parse(encodeUnvalidated_RouteEcho(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `RouteEchoWireSchema`. */
-export function encodeUnvalidatedRouteEcho(value: RouteEcho): Record<string, unknown> {
+export function encodeUnvalidated_RouteEcho(value: RouteEcho): Record<string, unknown> {
     return {
         "operation": value.operation,
         "values": value.values.map((item) => item),
@@ -963,11 +963,11 @@ export const UploadReceiptWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeUploadReceipt(value: unknown): UploadReceipt {
-    return decodeValidatedUploadReceipt(UploadReceiptWireSchema().parse(value));
+    return decodeValidated_UploadReceipt(UploadReceiptWireSchema().parse(value));
 }
 
 /** Decodes a value that `UploadReceiptWireSchema` has already parsed. */
-export function decodeValidatedUploadReceipt(value: unknown): UploadReceipt {
+export function decodeValidated_UploadReceipt(value: unknown): UploadReceipt {
     const object = value as Record<string, unknown>;
     return {
         uploadId: object["upload_id"] as string,
@@ -977,11 +977,11 @@ export function decodeValidatedUploadReceipt(value: unknown): UploadReceipt {
 }
 
 export function encodeUploadReceipt(value: UploadReceipt): unknown {
-    return UploadReceiptWireSchema().parse(encodeUnvalidatedUploadReceipt(value));
+    return UploadReceiptWireSchema().parse(encodeUnvalidated_UploadReceipt(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `UploadReceiptWireSchema`. */
-export function encodeUnvalidatedUploadReceipt(value: UploadReceipt): Record<string, unknown> {
+export function encodeUnvalidated_UploadReceipt(value: UploadReceipt): Record<string, unknown> {
     return {
         "upload_id": value.uploadId,
         "bytes": value.bytes,
@@ -1012,11 +1012,11 @@ export const DeleteReceiptRequestWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeDeleteReceiptRequest(value: unknown): DeleteReceiptRequest {
-    return decodeValidatedDeleteReceiptRequest(DeleteReceiptRequestWireSchema().parse(value));
+    return decodeValidated_DeleteReceiptRequest(DeleteReceiptRequestWireSchema().parse(value));
 }
 
 /** Decodes a value that `DeleteReceiptRequestWireSchema` has already parsed. */
-export function decodeValidatedDeleteReceiptRequest(value: unknown): DeleteReceiptRequest {
+export function decodeValidated_DeleteReceiptRequest(value: unknown): DeleteReceiptRequest {
     const object = value as Record<string, unknown>;
     return {
         uploadIds: (object["upload_ids"] as unknown[]).map((item) => item as string),
@@ -1025,11 +1025,11 @@ export function decodeValidatedDeleteReceiptRequest(value: unknown): DeleteRecei
 }
 
 export function encodeDeleteReceiptRequest(value: DeleteReceiptRequest): unknown {
-    return DeleteReceiptRequestWireSchema().parse(encodeUnvalidatedDeleteReceiptRequest(value));
+    return DeleteReceiptRequestWireSchema().parse(encodeUnvalidated_DeleteReceiptRequest(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `DeleteReceiptRequestWireSchema`. */
-export function encodeUnvalidatedDeleteReceiptRequest(value: DeleteReceiptRequest): Record<string, unknown> {
+export function encodeUnvalidated_DeleteReceiptRequest(value: DeleteReceiptRequest): Record<string, unknown> {
     return {
         "upload_ids": value.uploadIds.map((item) => item),
         "reason": (value.reason == null ? value.reason : value.reason),
@@ -1059,11 +1059,11 @@ export const UserWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeUser(value: unknown): User {
-    return decodeValidatedUser(UserWireSchema().parse(value));
+    return decodeValidated_User(UserWireSchema().parse(value));
 }
 
 /** Decodes a value that `UserWireSchema` has already parsed. */
-export function decodeValidatedUser(value: unknown): User {
+export function decodeValidated_User(value: unknown): User {
     const object = value as Record<string, unknown>;
     return {
         firstName: object["first_name"] as string,
@@ -1078,11 +1078,11 @@ export function decodeValidatedUser(value: unknown): User {
 }
 
 export function encodeUser(value: User): unknown {
-    return UserWireSchema().parse(encodeUnvalidatedUser(value));
+    return UserWireSchema().parse(encodeUnvalidated_User(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `UserWireSchema`. */
-export function encodeUnvalidatedUser(value: User): Record<string, unknown> {
+export function encodeUnvalidated_User(value: User): Record<string, unknown> {
     return {
         "first_name": value.firstName,
         "last_name": value.lastName,
@@ -1124,11 +1124,11 @@ export const IdentifiedUserWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeIdentifiedUser(value: unknown): IdentifiedUser {
-    return decodeValidatedIdentifiedUser(IdentifiedUserWireSchema().parse(value));
+    return decodeValidated_IdentifiedUser(IdentifiedUserWireSchema().parse(value));
 }
 
 /** Decodes a value that `IdentifiedUserWireSchema` has already parsed. */
-export function decodeValidatedIdentifiedUser(value: unknown): IdentifiedUser {
+export function decodeValidated_IdentifiedUser(value: unknown): IdentifiedUser {
     const object = value as Record<string, unknown>;
     return {
         id: object["id"] as bigint,
@@ -1146,11 +1146,11 @@ export function decodeValidatedIdentifiedUser(value: unknown): IdentifiedUser {
 }
 
 export function encodeIdentifiedUser(value: IdentifiedUser): unknown {
-    return IdentifiedUserWireSchema().parse(encodeUnvalidatedIdentifiedUser(value));
+    return IdentifiedUserWireSchema().parse(encodeUnvalidated_IdentifiedUser(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `IdentifiedUserWireSchema`. */
-export function encodeUnvalidatedIdentifiedUser(value: IdentifiedUser): Record<string, unknown> {
+export function encodeUnvalidated_IdentifiedUser(value: IdentifiedUser): Record<string, unknown> {
     return {
         "id": value.id,
         "first_name": value.firstName,
@@ -1175,11 +1175,11 @@ export const IdUserWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodeIdUser(value: unknown): IdUser {
-    return decodeValidatedIdUser(IdUserWireSchema().parse(value));
+    return decodeValidated_IdUser(IdUserWireSchema().parse(value));
 }
 
 /** Decodes a value that `IdUserWireSchema` has already parsed. */
-export function decodeValidatedIdUser(value: unknown): IdUser {
+export function decodeValidated_IdUser(value: unknown): IdUser {
     const object = value as Record<string, unknown>;
     return {
         id: object["id"] as bigint,
@@ -1187,11 +1187,11 @@ export function decodeValidatedIdUser(value: unknown): IdUser {
 }
 
 export function encodeIdUser(value: IdUser): unknown {
-    return IdUserWireSchema().parse(encodeUnvalidatedIdUser(value));
+    return IdUserWireSchema().parse(encodeUnvalidated_IdUser(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `IdUserWireSchema`. */
-export function encodeUnvalidatedIdUser(value: IdUser): Record<string, unknown> {
+export function encodeUnvalidated_IdUser(value: IdUser): Record<string, unknown> {
     return {
         "id": value.id,
     };
@@ -1220,11 +1220,11 @@ export const PatchedUserWireSchema = lazySchema(() => z.object({
 }));
 
 export function decodePatchedUser(value: unknown): PatchedUser {
-    return decodeValidatedPatchedUser(PatchedUserWireSchema().parse(value));
+    return decodeValidated_PatchedUser(PatchedUserWireSchema().parse(value));
 }
 
 /** Decodes a value that `PatchedUserWireSchema` has already parsed. */
-export function decodeValidatedPatchedUser(value: unknown): PatchedUser {
+export function decodeValidated_PatchedUser(value: unknown): PatchedUser {
     const object = value as Record<string, unknown>;
     return {
         firstName: (object["first_name"] === undefined ? undefined : (() => { const patchValue = object["first_name"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
@@ -1239,11 +1239,11 @@ export function decodeValidatedPatchedUser(value: unknown): PatchedUser {
 }
 
 export function encodePatchedUser(value: PatchedUser): unknown {
-    return PatchedUserWireSchema().parse(encodeUnvalidatedPatchedUser(value));
+    return PatchedUserWireSchema().parse(encodeUnvalidated_PatchedUser(value));
 }
 
 /** Encodes without validating; the caller must parse the result with a schema containing `PatchedUserWireSchema`. */
-export function encodeUnvalidatedPatchedUser(value: PatchedUser): Record<string, unknown> {
+export function encodeUnvalidated_PatchedUser(value: PatchedUser): Record<string, unknown> {
     return {
         "first_name": (value.firstName === undefined || String(value.firstName.state) === "unmodified" ? undefined : (value.firstName.state === "unmodified" ? undefined : value.firstName.value == null ? null : value.firstName.value)),
         "last_name": (value.lastName === undefined || String(value.lastName.state) === "unmodified" ? undefined : (value.lastName.state === "unmodified" ? undefined : value.lastName.value == null ? null : value.lastName.value)),

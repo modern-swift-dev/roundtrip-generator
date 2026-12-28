@@ -41,8 +41,6 @@ extension EdgeCase {
             ],
             references: [decoder, serializer, list, map, request],
         ),
-        // The Express server does not qualify the names it uses yet.
-        targets: .all(except: .express),
         kotlinFeatures: [.koinModule, .mocks],
     )
 }

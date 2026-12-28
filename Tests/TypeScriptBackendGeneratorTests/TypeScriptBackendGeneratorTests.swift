@@ -74,7 +74,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("validateGeneratedResponseStatus(output.status, [200, 409])"))
         #expect(routes.contains("if (output.status === 409)"))
         #expect(routes.contains("response.status(output.status).type(\"application/json\").send(responseBody);"))
-        #expect(routes.contains("Success | Failure"))
+        #expect(routes.contains("Models.Success | Models.Failure"))
     }
 
     @Test func `generated backend registers only supplied handlers`() throws {
@@ -359,7 +359,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("includeTags?: string[];"))
         #expect(routes.contains("pageSize?: number;"))
         #expect(!routes.contains("raw_pageSize === undefined ? 50"))
-        #expect(routes.contains("body: Payload;"))
+        #expect(routes.contains("body: Models.Payload;"))
         #expect(routes.contains("readRequestParameter(request, \"header\", \"X-Trace\")"))
         #expect(routes.contains("parseParameterBigInt"))
         #expect(routes.contains("decodeState"))
@@ -582,7 +582,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(models.components(separatedBy: "export interface Address").count == 2)
     }
 
-    @Test func `generated backend imports codecs for root collections`() throws {
+    @Test func `generated backend reaches the codecs of root collections`() throws {
         let address = ApiTypeSchema.object(
             typeName: "Address",
             properties: [.string("street_name", propertyName: "streetName")],
@@ -600,13 +600,13 @@ struct TypeScriptBackendGeneratorTests {
         let files = try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles()
         let routes = try #require(files.first { $0.relativePath == "src/generated/routes.ts" }?.contents)
 
-        #expect(routes.contains("decodeAddress"))
-        #expect(routes.contains("encodeUnvalidatedAddress,"))
-        #expect(routes.contains("encodeUnvalidatedAddress((item as Address))"))
-        #expect(routes.contains("type Address"))
+        #expect(routes.contains(#"import * as Models from "./models.js";"#))
+        #expect(routes.contains("Models.decodeAddress(item)"))
+        #expect(routes.contains("Models.encodeUnvalidated_Address(item)"))
+        #expect(routes.contains("Record<string, Models.Address>"))
     }
 
-    @Test func `generated backend imports codecs for root generic bodies`() throws {
+    @Test func `generated backend reaches the codecs of root generic bodies`() throws {
         let address = ApiTypeSchema.object(
             typeName: "Address",
             properties: [.string("street_name", propertyName: "streetName")],
@@ -633,13 +633,11 @@ struct TypeScriptBackendGeneratorTests {
                 .generatedFiles().first { $0.relativePath == "src/generated/routes.ts" }?.contents,
         )
 
-        #expect(pagedRoutes.contains("\n    PagedResultsWireSchema,"))
-        #expect(pagedRoutes.contains("\n    AddressWireSchema,"))
-        #expect(pagedRoutes.contains("\n    encodeUnvalidatedAddress,"))
-        #expect(pagedRoutes.contains("\n    type PagedResults\n"))
-        #expect(pagedRoutes.contains("\n    type Address,"))
-        #expect(patchRoutes.contains("\n    AddressWireSchema,"))
-        #expect(patchRoutes.contains("\n    decodeValidatedAddress,"))
+        #expect(pagedRoutes.contains("Models.PagedResultsWireSchema(Models.AddressWireSchema())"))
+        #expect(pagedRoutes.contains("Models.encodeUnvalidated_Address(item)"))
+        #expect(pagedRoutes.contains("Models.PagedResults<Models.Address>"))
+        #expect(patchRoutes.contains("Models.AddressWireSchema().nullable()"))
+        #expect(patchRoutes.contains("Models.decodeValidated_Address(patchValue)"))
     }
 
     @Test func `generated backend rejects normalized type name collisions`() {
@@ -1000,28 +998,28 @@ struct TypeScriptBackendGeneratorTests {
         let routes = try #require(files.first { $0.relativePath == "src/generated/routes.ts" }?.contents)
 
         // Decoders trust what the enclosing wire schema already parsed.
-        #expect(models.contains("return decodeValidatedProfile(ProfileWireSchema().parse(value));"))
+        #expect(models.contains("return decodeValidated_Profile(ProfileWireSchema().parse(value));"))
         #expect(models.contains(#"createdAt: new Date(object["created_at"] as string),"#))
         #expect(models.contains(#"photo: decodeValidBase64(object["photo"] as string),"#))
         #expect(models.contains(#"website: new URL(object["website"] as string),"#))
         #expect(models.contains(#"state: object["state"] as State,"#))
-        #expect(models.contains(#"addresses: (object["addresses"] as unknown[]).map((item) => decodeValidatedAddress(item)),"#))
-        #expect(models.contains("patchValue == null ? null : decodeValidatedAddress(patchValue)"))
-        #expect(models.contains("pagedResultsObject.results.map((item) => decodeValidatedAddress(item))"))
+        #expect(models.contains(#"addresses: (object["addresses"] as unknown[]).map((item) => decodeValidated_Address(item)),"#))
+        #expect(models.contains("patchValue == null ? null : decodeValidated_Address(patchValue)"))
+        #expect(models.contains("pagedResultsObject.results.map((item) => decodeValidated_Address(item))"))
         // A dynamic object's wire schema leaves its payload unvalidated, so it still parses itself.
         #expect(models.contains(#"event: decodeEvent(object["event"]),"#))
 
         // Encoders leave validation to the outermost wire schema.
-        #expect(models.contains("return ProfileWireSchema().parse(encodeUnvalidatedProfile(value));"))
+        #expect(models.contains("return ProfileWireSchema().parse(encodeUnvalidated_Profile(value));"))
         #expect(models.contains(#""state": value.state,"#))
-        #expect(models.contains(#""addresses": value.addresses.map((item) => encodeUnvalidatedAddress(item)),"#))
-        #expect(models.contains("encodeUnvalidatedAddress(value.home.value)"))
-        #expect(models.contains("{ results: value.history.results.map((item) => encodeUnvalidatedAddress(item)), next: value.history.next, count: value.history.count }"))
+        #expect(models.contains(#""addresses": value.addresses.map((item) => encodeUnvalidated_Address(item)),"#))
+        #expect(models.contains("encodeUnvalidated_Address(value.home.value)"))
+        #expect(models.contains("{ results: value.history.results.map((item) => encodeUnvalidated_Address(item)), next: value.history.next, count: value.history.count }"))
         #expect(!models.contains(".parse({ results:"))
         #expect(models.contains(#""event": encodeEvent(value.event),"#))
-        #expect(models.contains(#"output["payload"] = MessagePayloadWireSchema().parse(encodeUnvalidatedMessagePayload(value.payload));"#))
+        #expect(models.contains(#"output["payload"] = MessagePayloadWireSchema().parse(encodeUnvalidated_MessagePayload(value.payload));"#))
         #expect(models.contains(#"output["state"] = value.state;"#))
-        #expect(routes.contains(".parse(publicOutput.map((item) => encodeUnvalidatedProfile(item)))"))
+        #expect(routes.contains(".parse(publicOutput.map((item) => Models.encodeUnvalidated_Profile(item)))"))
     }
 
     /// Returns each line that builds a Zod schema outside a top-level `lazySchema` declaration, i.e. at request time.

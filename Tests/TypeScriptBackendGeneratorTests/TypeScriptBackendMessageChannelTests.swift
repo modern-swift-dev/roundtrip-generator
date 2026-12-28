@@ -45,13 +45,13 @@ struct TypeScriptBackendMessageChannelTests {
 
         #expect(routes.contains("""
         export type LiveRoomsChatClientMessage =
-            | { type: "say"; data: Draft }
+            | { type: "say"; data: Models.Draft }
             | { type: "typing" };
         """))
         #expect(routes.contains("""
         export type LiveRoomsChatServerMessage =
-            | { type: "accepted"; data: Draft }
-            | { type: "memberTyping"; data: Draft }
+            | { type: "accepted"; data: Models.Draft }
+            | { type: "memberTyping"; data: Models.Draft }
             | { type: "roomClosing" };
         """))
     }
@@ -66,7 +66,7 @@ struct TypeScriptBackendMessageChannelTests {
         export function decodeLiveRoomsChatClientMessage(message: GeneratedChannelMessageEnvelope): LiveRoomsChatClientMessage | undefined {
             switch (message.type) {
                 case "say_hello":
-                    return { type: "sayHello", data: decodeDraft(message.data) };
+                    return { type: "sayHello", data: Models.decodeDraft(message.data) };
                 case "sent_at":
                     return { type: "sentAt", data: parseDate(message.data) };
                 default:
@@ -83,11 +83,11 @@ struct TypeScriptBackendMessageChannelTests {
         export const LiveRoomsChatServerMessageWireSchema = lazySchema(() => z.discriminatedUnion("type", [
             z.object({
                 type: z.literal("accepted"),
-                data: DraftWireSchema(),
+                data: Models.DraftWireSchema(),
             }),
             z.object({
                 type: z.literal("member_typing"),
-                data: DraftWireSchema(),
+                data: Models.DraftWireSchema(),
             }),
             z.object({
                 type: z.literal("room_closing"),
@@ -98,9 +98,9 @@ struct TypeScriptBackendMessageChannelTests {
         export function encodeLiveRoomsChatServerMessage(value: LiveRoomsChatServerMessage): z.output<ReturnType<typeof LiveRoomsChatServerMessageWireSchema>> {
             switch (value.type) {
                 case "accepted":
-                    return LiveRoomsChatServerMessageWireSchema().parse({ type: "accepted", data: encodeUnvalidatedDraft(value.data) });
+                    return LiveRoomsChatServerMessageWireSchema().parse({ type: "accepted", data: Models.encodeUnvalidated_Draft(value.data) });
                 case "memberTyping":
-                    return LiveRoomsChatServerMessageWireSchema().parse({ type: "member_typing", data: encodeUnvalidatedDraft(value.data) });
+                    return LiveRoomsChatServerMessageWireSchema().parse({ type: "member_typing", data: Models.encodeUnvalidated_Draft(value.data) });
                 case "roomClosing":
                     return LiveRoomsChatServerMessageWireSchema().parse({ type: "room_closing" });
                 default:

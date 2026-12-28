@@ -57,10 +57,16 @@ public enum TypeScriptBackendGeneratorError: Error, LocalizedError, Equatable {
 }
 
 extension String {
+    /// The string as the name of a property. A name that the contract escaped, because it is a keyword in Swift, is kept.
     var backendPropertyName: String {
-        camelized
+        unescapedSwiftKeyword ?? camelized
             .backendIdentifierWithValidLeadingCharacter
             .backendIdentifier
+    }
+
+    /// The string as the name of an extra property of a dynamic object, whose variants have members of their own.
+    var backendExtraPropertyName: String {
+        ["objectType", "payload"].contains(backendPropertyName) ? "\(backendPropertyName)_" : backendPropertyName
     }
 
     var backendTypeName: String {
@@ -70,7 +76,7 @@ extension String {
     }
 
     var backendStringLiteral: String {
-        debugDescription
+        javaScriptStringLiteral
     }
 
     var isValidBackendPackageName: Bool {

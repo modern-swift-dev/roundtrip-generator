@@ -53,7 +53,14 @@ public struct TypeScriptBackendApiPackageGenerator {
     public func generatedFiles() throws -> [TypeScriptBackendGeneratedTextFile] {
         try validate()
         let types = generatedDataTypes()
-        let models = TypeScriptBackendModelEmitter(dataTypes: types)
+        let runtime = TypeScriptBackendRuntimeEmitter(includesMessageChannels: hasMessageChannels).source()
+        let models = TypeScriptBackendModelEmitter(dataTypes: types).source()
+        let routes = TypeScriptBackendRoutesEmitter(package: package, models: .init(dataTypes: types, destination: .routes)).source()
+        if types.contains(where: { $0.backendDeclaredTypeName?.backendTypeName == "PagedResults" }), (models + routes).contains("PagedResults<") {
+            throw TypeScriptBackendGeneratorError.invalidPackage(
+                reason: "the contract declares a model named PagedResults and also has paged results; rename the model",
+            )
+        }
         let sourceRoot = options.sourceDirectory
         var files: [TypeScriptBackendGeneratedTextFile] = []
         if options.layout == .standaloneProject {
@@ -65,10 +72,10 @@ public struct TypeScriptBackendApiPackageGenerator {
             ]
         }
         files += [
-            .init(relativePath: "\(sourceRoot)/runtime.ts", contents: TypeScriptBackendRuntimeEmitter(includesMessageChannels: hasMessageChannels).source()),
-            .init(relativePath: "\(sourceRoot)/models.ts", contents: models.source()),
-            .init(relativePath: "\(sourceRoot)/routes.ts", contents: TypeScriptBackendRoutesEmitter(package: package, models: models).source()),
-            .init(relativePath: "\(sourceRoot)/index.ts", contents: generatedIndex())
+            .init(relativePath: "\(sourceRoot)/runtime.ts", contents: runtime),
+            .init(relativePath: "\(sourceRoot)/models.ts", contents: models),
+            .init(relativePath: "\(sourceRoot)/routes.ts", contents: routes),
+            .init(relativePath: "\(sourceRoot)/index.ts", contents: generatedIndex(models: models, others: [runtime, routes]))
         ]
         try validateGeneratedFilePaths(files)
         return files
@@ -118,11 +125,33 @@ public struct TypeScriptBackendApiPackageGenerator {
                 throw TypeScriptBackendGeneratorError.invalidPackage(reason: "operation \(operation.name) has duplicate response statuses")
             }
         }
+        try validateHandlerNames()
         try validateGeneratedTypeNames(generatedDataTypes())
         for case let .object(typeName, properties, _, _, _, _) in generatedDataTypes() {
             let names = properties.map(\.propertyName.backendPropertyName)
             guard Set(names).count == names.count else {
                 throw TypeScriptBackendGeneratorError.invalidPackage(reason: "model \(typeName) has duplicate property names")
+            }
+        }
+    }
+
+    /// Refuses two operations whose module, service and operation names join to the same name, which names their handlers and types.
+    private func validateHandlerNames() throws {
+        var paths: [String: String] = [:]
+        for module in package.modules {
+            for definition in module.definitions {
+                for operation in definition.operations {
+                    guard case .relative = operation.path else {
+                        continue
+                    }
+                    let path = "\(module.name).\(definition.name).\(operation.name)"
+                    let name = "\(module.name.backendTypeName)\(definition.name.backendTypeName)\(operation.name.backendTypeName)".backendPropertyName
+                    if let other = paths.updateValue(path, forKey: name) {
+                        throw TypeScriptBackendGeneratorError.invalidPackage(
+                            reason: "operations \(other) and \(path) have the same handler name \(name); rename one of them",
+                        )
+                    }
+                }
             }
         }
     }
@@ -294,13 +323,17 @@ public struct TypeScriptBackendApiPackageGenerator {
         """
     }
 
-    private func generatedIndex() -> String {
-        """
+    private func generatedIndex(models: String, others: [String]) -> String {
+        // Two star exports of one name are ambiguous. A name of a model that another file also exports is exported by name,
+        // which takes precedence, so it is the model's.
+        let sharedNames = models.exportedTypeScriptNames.intersection(others.flatMap(\.exportedTypeScriptNames)).sorted()
+        let modelOverrides = sharedNames.isEmpty ? "" : "\nexport { \(sharedNames.joined(separator: ", ")) } from \"./models.js\";"
+        return """
         // Generated code. Do not edit.
 
         export * from "./runtime.js";
         export * from "./models.js";
-        export * from "./routes.js";
+        export * from "./routes.js";\(modelOverrides)
         """
     }
 

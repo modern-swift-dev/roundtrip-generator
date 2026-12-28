@@ -11,8 +11,6 @@ extension EdgeCase {
                 }
             }
         },
-        // The code of this target does not compile with this name yet.
-        targets: .all(except: .express),
         refusals: [.swift: "would declare the type WorkItemsApi.CreateOperation.Request twice"],
     )
 }

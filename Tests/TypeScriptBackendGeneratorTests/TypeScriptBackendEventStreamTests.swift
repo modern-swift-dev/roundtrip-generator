@@ -38,8 +38,8 @@ struct TypeScriptBackendEventStreamTests {
 
         #expect(routes.contains("""
         export type LiveFeedWatchEvent<Binding = {}> =
-            | { type: "toolCall"; data: GeneratedEventDataValue<Binding, "toolCall", Delta> }
-            | { type: "rowReady"; data: GeneratedEventDataValue<Binding, "rowReady", Delta> }
+            | { type: "toolCall"; data: GeneratedEventDataValue<Binding, "toolCall", Models.Delta> }
+            | { type: "rowReady"; data: GeneratedEventDataValue<Binding, "rowReady", Models.Delta> }
             | { type: "heartbeat" };
         """))
     }
@@ -55,7 +55,7 @@ struct TypeScriptBackendEventStreamTests {
         export const LiveFeedWatchEventWireSchema = lazySchema(() => z.discriminatedUnion("type", [
             z.object({
                 type: z.literal("toolCall"),
-                data: DeltaWireSchema(),
+                data: Models.DeltaWireSchema(),
             }),
             z.object({
                 type: z.literal("sentAt"),
@@ -70,7 +70,7 @@ struct TypeScriptBackendEventStreamTests {
         export function encodeLiveFeedWatchEvent(value: LiveFeedWatchEvent): z.output<ReturnType<typeof LiveFeedWatchEventWireSchema>> {
             switch (value.type) {
                 case "toolCall":
-                    return LiveFeedWatchEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedDelta(value.data) });
+                    return LiveFeedWatchEventWireSchema().parse({ type: value.type, data: Models.encodeUnvalidated_Delta(value.data) });
                 case "sentAt":
                     return LiveFeedWatchEventWireSchema().parse({ type: value.type, data: serializeDate(value.data) });
                 case "heartbeat":
@@ -129,7 +129,7 @@ struct TypeScriptBackendEventStreamTests {
             ApiStreamEvent("heartbeat")
         ])))
 
-        #expect(routes.contains("    liveFeedWatch?: GeneratedEventStreamBinding<{ external: unknown; toolCall: Delta }>;"))
+        #expect(routes.contains("    liveFeedWatch?: GeneratedEventStreamBinding<{ external: unknown; toolCall: Models.Delta }>;"))
         #expect(routes.contains(#"if (!bindings?.liveFeedWatch?.events?.["external"]) { throw new Error("Missing schema binding for liveFeedWatch event external"); }"#))
         #expect(!routes.contains(#"bindings?.liveFeedWatch?.events?.["toolCall"]) { throw"#))
         #expect(routes.contains("GeneratedHandlerOutput<{}, AsyncIterable<LiveFeedWatchEvent<Bindings[\"liveFeedWatch\"]>>>"))

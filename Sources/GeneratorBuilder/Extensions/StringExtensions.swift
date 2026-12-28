@@ -99,6 +99,12 @@ public extension String {
         return self
     }
 
+    /// The keyword that ``swiftIdentifier`` wrapped in backticks, or `nil` for any other string.
+    var unescapedSwiftKeyword: String? {
+        let keyword = trimmingCharacters(in: CharacterSet(charactersIn: "`"))
+        return Self.swiftKeywords.contains(keyword) && keyword.swiftIdentifier == self ? keyword : nil
+    }
+
     private var swiftIdentifierWithValidLeadingCharacter: String {
         if first?.isNumber == true {
             return "_\(self)"
@@ -126,5 +132,39 @@ public extension String {
     /// The string as a quoted and escaped Swift string literal.
     var swiftStringLiteral: String {
         debugDescription
+    }
+
+    /// The string as a quoted and escaped JavaScript string literal, which is also valid JSON.
+    var javaScriptStringLiteral: String {
+        let escaped = unicodeScalars.map { scalar in
+            switch scalar {
+                case "\"": "\\\""
+                case "\\": "\\\\"
+                case "\n": "\\n"
+                case "\r": "\\r"
+                case "\t": "\\t"
+                // Controls, and the separators that end a line in JavaScript.
+                case "\u{0}" ... "\u{1F}",
+                     "\u{7F}" ... "\u{9F}",
+                     "\u{2028}",
+                     "\u{2029}":
+                    "\\u" + String(scalar.value + 0x10000, radix: 16).dropFirst()
+                default: String(scalar)
+            }
+        }
+        return "\"\(escaped.joined())\""
+    }
+
+    /// The string, which names a type built into TypeScript or its platform, as code refers to it in a file that declares `names`.
+    func builtInType(hiddenBy names: Set<String>) -> String {
+        names.contains(self) ? "globalThis.\(self)" : self
+    }
+
+    /// The names that this TypeScript source declares with a top-level `export`.
+    var exportedTypeScriptNames: Set<String> {
+        let declaration = /^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/
+        return Set(split(separator: "\n").compactMap { line in
+            line.firstMatch(of: declaration).map { String($0.1) }
+        })
     }
 }

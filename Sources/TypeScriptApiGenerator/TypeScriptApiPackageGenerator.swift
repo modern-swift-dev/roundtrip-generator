@@ -99,8 +99,8 @@ public struct TypeScriptApiPackageGenerator {
         }
         // A model can be named like a runtime export (a `Url` model's `decodeUrl`). Two star exports of one name
         // are ambiguous, so the model's export is named explicitly, which takes precedence.
-        let sharedNames = Self.exportedNames(in: models)
-            .intersection(Self.exportedNames(in: TypeScriptRuntimeEmitter().source()))
+        let sharedNames = models.exportedTypeScriptNames
+            .intersection(TypeScriptRuntimeEmitter().source().exportedTypeScriptNames)
             .sorted()
         let modelOverrides = sharedNames.isEmpty ? "" : "\nexport { \(sharedNames.joined(separator: ", ")) } from \"./models.js\";"
         return """
@@ -115,7 +115,7 @@ public struct TypeScriptApiPackageGenerator {
     /// The index re-exports every source with `export *`, which leaves a name two of them export ambiguous.
     /// Only a model may share a name with a runtime export: the index exports the model's explicitly.
     private func validateIndexExports(_ sources: [(name: String, source: String)]) throws {
-        let exports = sources.map { (name: $0.name, names: Self.exportedNames(in: $0.source)) }
+        let exports = sources.map { (name: $0.name, names: $0.source.exportedTypeScriptNames) }
         for (index, first) in exports.enumerated() {
             for second in exports[(index + 1)...] where !(first.name == "runtime.ts" && second.name == "models.ts") {
                 let shared = first.names.intersection(second.names)
@@ -124,14 +124,6 @@ public struct TypeScriptApiPackageGenerator {
                 }
             }
         }
-    }
-
-    /// The names a generated TypeScript source declares with a top-level `export`.
-    static func exportedNames(in source: String) -> Set<String> {
-        let declaration = /^export\s+(?:declare\s+)?(?:async\s+)?(?:function\*?|const|let|class|interface|type|enum)\s+([A-Za-z_$][\w$]*)/
-        return Set(source.split(separator: "\n").compactMap { line in
-            line.firstMatch(of: declaration).map { String($0.1) }
-        })
     }
 
     private func rootIndex() -> String {

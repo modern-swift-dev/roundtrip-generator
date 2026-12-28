@@ -959,6 +959,8 @@ Mapped scalar fields use `Date` for ISO-8601 instants, `URL` for valid URL strin
 
 Nested DTO references, arrays, and string-keyed dictionaries are converted recursively between Swift property names and their wire names. Shared references are emitted once and reused across the package, module, and service declarations. Optional properties preserve the distinction between a missing value and `null`; nullable dictionary entries preserve their declared keys and values. Object fields that are not declared in the DTO are stripped recursively at the boundary, while dictionary entries remain data owned by the dictionary. A dictionary accepts only a JSON object, never an array, string or number.
 
+A model can have any name, also one that `routes.ts` or `runtime.ts` exports, such as `AdminUsersCreateInput` or `StreamMessage`. `index.ts` then exports the model, and the type of the operation or the runtime is available from its own file. Two names are refused: a model named `PagedResults` in a contract that also has paged results, and two operations whose module, service and operation names join to the same handler name, such as `groupsList` of a `User` service and `list` of a `UserGroups` service.
+
 Declared string and integer enums are validated at both HTTP boundaries using their wire values. String enum case identifiers may differ from those values; integer enum values are exact `bigint` values wherever they occur, in parameters as well as in bodies, so compare them with literals such as `1n`. Swift enum garbage tolerance is a client-side concern and does not enable unknown-value fallbacks in the generated backend. An enum property with a Swift initializer remains required unless the API property itself is optional.
 
 Dynamic-object DTOs use the declared discriminator and variant raw values to select a type-safe payload. The primary payload key is preferred and the configured alternate key is accepted on input; responses always use the primary key. Embedded (`__self__`) payloads are decoded from the envelope and emitted alongside the discriminator. Unknown variants and malformed payloads fail validation, even when the Swift schema enables garbage tolerance; declared extra properties and dictionary contents remain available while undeclared fields are stripped.
@@ -982,7 +984,7 @@ const handlers: GeneratedHandlers<typeof bindings> = {
 registerGeneratedRoutes(app, handlers, bindings);
 ```
 
-`GeneratedHandlers<typeof bindings>` infers the transformed handler input and return types from the schemas. Generated DTO projection still strips undeclared fields, preserves mapped names, and validates the final response. External references and generic references are emitted as `unknown` placeholders and require the relevant operation binding; missing input or output bindings fail at route registration with an actionable error. Application code can compose generic factories such as `pagedResultsSchema(itemSchema)` inside those bindings, keeping custom schemas and transformations outside generated file ownership.
+`GeneratedHandlers<typeof bindings>` infers the transformed handler input and return types from the schemas. Generated DTO projection still strips undeclared fields, preserves mapped names, and validates the final response. External references, also as the type of an enum parameter, and generic references are emitted as `unknown` placeholders and require the relevant operation binding; missing input or output bindings fail at route registration with an actionable error. Application code can compose generic factories such as `pagedResultsSchema(itemSchema)` inside those bindings, keeping custom schemas and transformations outside generated file ownership.
 
 When an external or generic operation has a known application value shape, use the optional type parameters on `GeneratedOperationBinding<HandlerInput, HandlerOutput, WireOutput>` to make the binding contract compile-time checked. The input schema's transformed output must match `HandlerInput`, and the output schema's input and transformed output must match `HandlerOutput` and `WireOutput`; this also preserves nested generic arguments such as `PagedResults<string>`. The unparameterized form remains available for operations whose application shape is intentionally open, while runtime parsing is still required for every external or generic payload.
 
@@ -1194,6 +1196,8 @@ await queryClient.invalidateQueries({ queryKey: ["account", accountId] });
 Every operation takes an `AbortSignal` as its optional second argument. Aborting it cancels the request, and the promise rejects with the signal's reason. The query helpers pass TanStack Query's signal, so it cancels the request of a query nobody observes any more. Mutations have no signal.
 
 The package entry point re-exports every generated file, so each exported name must be unique across them. A model may share a name with a runtime export, such as a `Url` model's `decodeUrl`, and the entry point exports the model's. Any other shared name fails generation with `ambiguousExports`, for example a model named `AdminUsersGetRequest` next to the `get` operation of the `Users` service in the `Admin` module. Rename the model, or the module, service or operation. Generation also refuses two services or operations whose joined names are the same, such as `groupsList` of a `User` service and `list` of a `UserGroups` service.
+
+Models can have the names of built-in types, such as `Date`, `URL` or `Record`: `Models.Date` is the model, and generated files write `globalThis.Date` where the model hides the built-in type. A property or parameter named like a Swift keyword, such as `class`, `default` or `in`, keeps that name. The variants of a dynamic object have the members `objectType` and `payload`, so an extra property with one of these names becomes `objectType_` or `payload_`. Express servers follow the same rules.
 
 Event-stream operations return `Promise<AsyncIterable<Event>>`, where `Event` is a discriminated union named like the operation's request type with `Event` in place of `Request` (for example `ShowcaseEventStreamsGenerateReportEvent`), such as `{ type: "rowReady"; data: Models.ReportRow } | { type: "heartbeat" }`. The `type` is the event's mapped name, and data is decoded with the generated model decoders. The promise resolves once success headers arrive, and a non-success status rejects it with `ApiError`. Pass an `AbortSignal` as the second argument; aborting it or leaving the `for await` loop early closes the connection. Undeclared event names are skipped, a declared event whose data fails to decode ends iteration with an error, and a dropped connection fails iteration.
 
@@ -1762,6 +1766,16 @@ Each generator used to check a contract with its own rules, and the TypeScript a
 - A request header now replaces a default one that differs only in case, also in the Kotlin Multiplatform client. Before, servers received both values, such as `default, explicit`, and a default `Content-Type` broke multipart uploads.
 - A query parameter is added to an absolute or runtime URL even when the URL has one with the same name. It used to replace that one, and to encode the whole query again.
 - A base URL with a double slash, such as `https://example.com//api`, no longer calls the host `api`.
+
+### TypeScript targets keep the names of the contract
+
+Models named like a built-in, Express or generated type, such as `Date`, `Record`, `Request` or `Promise`, now compile in the TypeScript client and in Express servers. Three generated names change:
+
+- A property or parameter named like a Swift keyword keeps its name: `class`, `default` or `in` instead of `Class`, `Default` or `In`. Names on the wire do not change.
+- An extra property of a dynamic object named `payload` or `objectType`, which did not compile, is `payload_` or `objectType_`.
+- `routes.ts` of an Express server imports the models as a namespace, and the codecs that only generated files call have an underscore, such as `decodeValidated_User` for `decodeValidatedUser`.
+
+The Express generator now refuses two operations with the same handler name, and names both. An enum parameter with an external type needs an `input` schema binding, like every other external type.
 
 ### TypeScript clients keep the base URL's path
 

@@ -44,15 +44,24 @@ struct TypeScriptTypeEmitter {
     let dataType: ApiTypeSchema
     let options: TypeScriptGeneratorOptions
     let declaredTypePrefix: String
+    /// The names of the types declared in the file the emitted code goes into, which hide built-in types of the same name.
+    let declaredTypeNames: Set<String>
 
     init(
         dataType: ApiTypeSchema,
         options: TypeScriptGeneratorOptions = .init(),
         declaredTypePrefix: String = "",
+        declaredTypeNames: Set<String> = [],
     ) {
         self.dataType = dataType
         self.options = options
         self.declaredTypePrefix = declaredTypePrefix
+        self.declaredTypeNames = declaredTypeNames
+    }
+
+    /// The emitter of a type inside this one.
+    private func nested(_ dataType: ApiTypeSchema) -> Self {
+        Self(dataType: dataType, options: options, declaredTypePrefix: declaredTypePrefix, declaredTypeNames: declaredTypeNames)
     }
 
     var declaration: String {
@@ -75,18 +84,18 @@ struct TypeScriptTypeEmitter {
                  .double:
                 return "number"
             case .date:
-                return "Date"
+                return "Date".builtInType(hiddenBy: declaredTypeNames)
             case .url:
-                return "URL"
+                return "URL".builtInType(hiddenBy: declaredTypeNames)
             case .bool:
                 return "boolean"
             case .binary:
-                return "ArrayBuffer"
+                return "ArrayBuffer".builtInType(hiddenBy: declaredTypeNames)
             case let .keyedByString(type, isOptional):
-                let valueType = Self(dataType: type, options: options, declaredTypePrefix: declaredTypePrefix).declaration
-                return isOptional ? "Record<string, \(valueType) | null>" : "Record<string, \(valueType)>"
+                let record = "Record".builtInType(hiddenBy: declaredTypeNames)
+                return "\(record)<string, \(nested(type).declaration)\(isOptional ? " | null" : "")>"
             case let .array(type):
-                return "\(Self(dataType: type, options: options, declaredTypePrefix: declaredTypePrefix).declaration)[]"
+                return "\(nested(type).declaration)[]"
             case let .stringEnum(typeName, _, _, _, _),
                  let .intEnum(typeName, _, _, _),
                  let .object(typeName, _, _, _, _, _),
@@ -97,7 +106,7 @@ struct TypeScriptTypeEmitter {
                 return "\(declaredTypePrefix)\(typeName.tsTypeName)"
             case let .reference(typeName, strict, _, _, referencedDataType):
                 if let referencedDataType {
-                    return Self(dataType: referencedDataType, options: options, declaredTypePrefix: declaredTypePrefix).declaration
+                    return nested(referencedDataType).declaration
                 }
                 if let mapping = options.mapping(for: typeName) {
                     return mapping.typeScriptType
@@ -105,7 +114,7 @@ struct TypeScriptTypeEmitter {
                 return strict ? "\(declaredTypePrefix)\(typeName.tsTypeName)" : typeName
             case let .genericReference(typeName, types):
                 let genericTypes = types
-                    .map { Self(dataType: $0, options: options, declaredTypePrefix: declaredTypePrefix).declaration }
+                    .map { nested($0).declaration }
                     .joined(separator: ", ")
                 let baseType = options.mapping(for: typeName)?.typeScriptType ?? typeName.tsTypeName
                 return "\(baseType)<\(genericTypes)>"
@@ -164,7 +173,7 @@ struct TypeScriptTypeEmitter {
             case let .reference(typeName, _, _, _, referencedDataType):
                 if options.mapping(for: typeName) == nil {
                     defaultValue = referencedDataType.flatMap {
-                        Self(dataType: $0, options: options, declaredTypePrefix: declaredTypePrefix).defaultValue(required: required)
+                        nested($0).defaultValue(required: required)
                     }
                 }
             default:
@@ -331,11 +340,17 @@ extension String {
     ]
 
     var tsStringLiteral: String {
-        debugDescription
+        javaScriptStringLiteral
     }
 
+    /// The string as the name of a property or method. A name that the contract escaped, because it is a keyword in Swift, is kept.
     var tsPropertyName: String {
-        camelized.tsIdentifierWithValidLeadingCharacter.tsIdentifier
+        unescapedSwiftKeyword ?? camelized.tsIdentifierWithValidLeadingCharacter.tsIdentifier
+    }
+
+    /// The string as the name of an extra property of a dynamic object, whose variants have members of their own.
+    var tsExtraPropertyName: String {
+        ["objectType", "payload"].contains(tsPropertyName) ? "\(tsPropertyName)_" : tsPropertyName
     }
 
     var tsTypeName: String {

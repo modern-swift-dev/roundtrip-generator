@@ -237,7 +237,8 @@ struct TypeScriptBackendOperationEmitter {
     }
 
     var requiresInputSchemaBinding: Bool {
-        operation.request.dataType?.containsBackendCustomizableType == true
+        ([operation.request.dataType] + operation.backendParameters.map(\.dataType.backendDataType))
+            .contains { $0?.containsBackendCustomizableType == true }
     }
 
     var requiresOutputSchemaBinding: Bool {
@@ -741,14 +742,19 @@ struct TypeScriptBackendOperationEmitter {
                 return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => \(item))"
             case let .stringEnumValue(type, _):
                 let parsed = "parseParameterText(\(value), \(name.backendStringLiteral), \(requiredLiteral))"
-                return required ? "decode\(enumTypeName(type))(\(parsed))" : "(() => { const value = \(parsed); return value === undefined ? undefined : decode\(enumTypeName(type))(value); })()"
+                return required
+                    ? models.decodeExpression(for: type, value: parsed, schemas: schemas)
+                    : "(() => { const value = \(parsed); return value === undefined ? undefined : \(models.decodeExpression(for: type, value: "value", schemas: schemas)); })()"
             case let .stringEnumArray(type, _):
-                return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => decode\(enumTypeName(type))(item))"
+                return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => \(models.decodeExpression(for: type, value: "item", schemas: schemas)))"
             case let .intEnumValue(type, _):
                 let parsed = "parseParameterBigInt(\(value), \(name.backendStringLiteral), \(requiredLiteral))"
-                return required ? "decode\(enumTypeName(type))(\(parsed))" : "(() => { const value = \(parsed); return value === undefined ? undefined : decode\(enumTypeName(type))(value); })()"
+                return required
+                    ? models.decodeExpression(for: type, value: parsed, schemas: schemas)
+                    : "(() => { const value = \(parsed); return value === undefined ? undefined : \(models.decodeExpression(for: type, value: "value", schemas: schemas)); })()"
             case let .intEnumArray(type, _):
-                return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => decode\(enumTypeName(type))(parseParameterBigInt(item, \(name.backendStringLiteral), true)))"
+                let item = models.decodeExpression(for: type, value: "parseParameterBigInt(item, \(name.backendStringLiteral), true)", schemas: schemas)
+                return "parseParameterArray(\(value), \(name.backendStringLiteral), \(requiredLiteral))?.map((item) => \(item))"
         }
     }
 
@@ -832,15 +838,6 @@ struct TypeScriptBackendOperationEmitter {
 
     private func parameterVariableName(_ parameter: ApiParameter) -> String {
         parameter.propertyName.backendPropertyName
-    }
-
-    private func enumTypeName(_ type: ApiTypeSchema) -> String {
-        switch type {
-            case let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _): typeName.backendTypeName
-            case let .reference(_, _, _, _, resolved): resolved.map(enumTypeName) ?? type.backendDeclaredTypeName?.backendTypeName ?? "UnknownEnum"
-            default: type.backendDeclaredTypeName?.backendTypeName ?? "UnknownEnum"
-        }
     }
 
     private func bigIntLiteral(for dataType: ApiParameter.DataType, minimum: Bool) -> String {
@@ -1042,16 +1039,6 @@ struct TypeScriptBackendRoutesEmitter {
             .sorted { $1.pathSpecificity.lexicographicallyPrecedes($0.pathSpecificity) }
             .map { $0.registrationSource() }
             .joined(separator: "\n")
-        let importedDataTypes: [ApiTypeSchema] = operations.flatMap { operation in
-            [operation.operation.request.dataType]
-                .compactMap(\.self)
-                + operation.operation.response.dataTypes
-                + operation.operation.publicErrors.compactMap(\.response.dataType)
-                + operation.operation.backendParameters.compactMap(\.dataType.backendDataType)
-        }
-        let importedSymbols = importedDataTypes.flatMap { codecImports(for: $0) ?? [] }
-            .uniqued()
-            .sorted()
         let publicErrorBodies = operations.flatMap { $0.operation.publicErrors.map(\.response) }.map { response -> String in
             switch response {
                 case let .json(type): type.map { models.typeDeclaration(for: $0) } ?? "undefined"
@@ -1092,14 +1079,7 @@ struct TypeScriptBackendRoutesEmitter {
         let registrationPreamble = bodyLimits + keepAliveResolution + messageChannelServerCreation + checks + "\napp.use(generatedPathNormalizer);\n"
         let generatedContent = [handlers, fields, registrationPreamble, routes, publicErrorBodyType, schemaDeclarations, messageChannelOption]
             .joined(separator: "\n")
-        let imports = importedSymbols
-            .filter { symbol in
-                if symbol.hasPrefix("type ") {
-                    return generatedContent.contains(symbol.replacingOccurrences(of: "type ", with: ""))
-                }
-                return generatedContent.contains("\(symbol)(")
-            }
-            .joined(separator: ",\n    ")
+        let modelsImport = generatedContent.contains(models.destination.modelPrefix) ? "\nimport * as Models from \"./models.js\";" : ""
         let runtimeImports = [
             "base64ToUint8Array", "decodeValidBase64", "isValidBase64", "isValidCalendarDate", "isValidISODate",
             "isValidLocalTime", "isValidURL", "isValidUUID", "lazySchema", "parseParameterArray",
@@ -1127,10 +1107,7 @@ struct TypeScriptBackendRoutesEmitter {
         import {
             \(runtimeImports)
         } from "./runtime.js";
-        import { GeneratedValidationError, type GeneratedResponse\(runtimeTypeImports) } from "./runtime.js";
-        import {
-            \(imports)
-        } from "./models.js";
+        import { GeneratedValidationError, type GeneratedResponse\(runtimeTypeImports) } from "./runtime.js";\(modelsImport)
         \(schemaDeclarations.isEmpty ? "" : "\n" + schemaDeclarations + "\n")
         export type GeneratedOperationId = \(operationIdType);
 
@@ -1325,40 +1302,6 @@ struct TypeScriptBackendRoutesEmitter {
         \((registrationPreamble + routes).prepad())
         }
         """
-    }
-
-    private func codecImports(for dataType: ApiTypeSchema) -> [String]? {
-        switch dataType {
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(codecImports(for:)) ?? []
-            case let .object(typeName, _, _, _, _, _):
-                [
-                    "decode\(typeName.backendTypeName)",
-                    "decodeValidated\(typeName.backendTypeName)",
-                    "encode\(typeName.backendTypeName)",
-                    "encodeUnvalidated\(typeName.backendTypeName)",
-                    "\(typeName.backendTypeName)WireSchema",
-                    "type \(typeName.backendTypeName)"
-                ]
-            case let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _),
-                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                [
-                    "decode\(typeName.backendTypeName)",
-                    "encode\(typeName.backendTypeName)",
-                    "\(typeName.backendTypeName)WireSchema",
-                    "type \(typeName.backendTypeName)"
-                ]
-            case let .array(type),
-                 let .keyedByString(type, _):
-                codecImports(for: type)
-            case let .genericReference(typeName, types) where typeName == "PagedResults":
-                ["PagedResultsWireSchema", "type PagedResults"] + types.flatMap { codecImports(for: $0) ?? [] }
-            case let .genericReference(typeName, types) where typeName == "PatchableValue":
-                types.flatMap { codecImports(for: $0) ?? [] }
-            default:
-                nil
-        }
     }
 }
 

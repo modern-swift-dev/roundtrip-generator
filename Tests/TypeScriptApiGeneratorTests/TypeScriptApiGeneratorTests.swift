@@ -90,7 +90,7 @@ import Testing
         #expect(output.contains("export class AdminApiModule"))
         #expect(output.contains("export class ApiModules"))
         #expect(output.contains("export class ApiClient"))
-        #expect(output.contains("this.client.execute(buildAdminUsersGetRequest(adaptedRequest), [200], ModelCodecs.decodeUser, signal)"))
+        #expect(output.contains("this._client.execute(buildAdminUsersGetRequest(adaptedRequest), [200], ModelCodecs.decodeUser, signal)"))
     }
 
     @Test func `omittable model fields exclude null and preserve omission`() throws {

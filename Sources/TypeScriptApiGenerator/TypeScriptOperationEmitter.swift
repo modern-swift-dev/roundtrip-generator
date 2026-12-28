@@ -368,7 +368,7 @@ struct TypeScriptApiServiceEmitter {
         }
 
         export class \(definition.tsApiServiceTypeName(moduleName: module.name)) implements \(definition.tsApiTypeName(moduleName: module.name)) {
-            constructor(private readonly client: ApiClient) {}
+            constructor(private readonly _client: ApiClient) {}
 
         \(implementations.prepad())
         }
@@ -499,9 +499,9 @@ struct TypeScriptApiServiceEmitter {
             case .unsecured:
                 ""
             case .optional:
-                "const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.apiKey() || undefined };"
+                "const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.apiKey() || undefined };"
             case .secured:
-                "const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.requireApiKey() };"
+                "const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };"
         }
     }
 
@@ -511,21 +511,21 @@ struct TypeScriptApiServiceEmitter {
         switch operation.response {
             case let .json(type):
                 guard let type else {
-                    return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses), undefined, signal)"
+                    return "this._client.execute(\(builderName)(\(requestVariable)), \(statuses), undefined, signal)"
                 }
                 let decoder = responseDecoder(for: type)
-                return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
+                return "this._client.execute(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
             case .binary:
-                return "this.client.executeBinary(\(builderName)(\(requestVariable)), \(statuses), signal)"
+                return "this._client.executeBinary(\(builderName)(\(requestVariable)), \(statuses), signal)"
             case .none:
-                return "this.client.execute(\(builderName)(\(requestVariable)), \(statuses), undefined, signal)"
+                return "this._client.execute(\(builderName)(\(requestVariable)), \(statuses), undefined, signal)"
             case let .eventStream(stream):
                 let decoder = stream.resumable
                     ? "(serverSentEvent) => decodeStreamMessage(serverSentEvent, \(emitter.eventDecoderName))"
                     : emitter.eventDecoderName
-                return "this.client.executeEventStream(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
+                return "this._client.executeEventStream(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
             case .messageChannel:
-                return "this.client.openMessageChannel(\(builderName)(\(requestVariable)), \(emitter.clientMessageEncoderName), \(emitter.serverMessageDecoderName), signal)"
+                return "this._client.openMessageChannel(\(builderName)(\(requestVariable)), \(emitter.clientMessageEncoderName), \(emitter.serverMessageDecoderName), signal)"
         }
     }
 

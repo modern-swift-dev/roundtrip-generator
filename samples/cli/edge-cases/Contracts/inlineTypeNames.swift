@@ -31,7 +31,5 @@ extension EdgeCase {
                 }
             }
         },
-        // The generated TypeScript does not compile with models that hide built-in types yet.
-        targets: .all(except: .typescript, .express),
     )
 }

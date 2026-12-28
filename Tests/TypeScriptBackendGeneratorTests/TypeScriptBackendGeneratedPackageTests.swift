@@ -3504,6 +3504,66 @@ extension TypeScriptBackendGeneratedPackageTests {
         """)
     }
 
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `generated package keeps the names of the contract and patches inside lists`() throws {
+        let date = ApiTypeSchema.object("Date") {
+            ApiModelProperty.date("class")
+            ApiModelProperty(rawName: "names", propertyName: "names", dataType: .array(.string().asPatchable))
+        }
+        let envelope = ApiTypeSchema.dynamicObject(
+            typeName: "Envelope",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "data",
+            objectTypes: [(objectTypeName: "date", objectTypeRawName: "date", objectType: date.asRef)],
+            extraProperties: [.string("payload")],
+        )
+        let status = ApiTypeSchema.reference(typeName: "ExternalStatus")
+        let package = ApiPackage(name: "Names", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "Api", definitions: [ApiService(name: "All", operations: [
+                .post(name: "echo", path: .relative("/echo"), security: .unsecured, request: envelope.asRef, response: envelope.asRef, acceptableStatuses: [200]),
+                .get(
+                    name: "list",
+                    path: .relative("/list/{default}"),
+                    security: .unsecured,
+                    parameters: [.path("default", .stringEnumValue(type: status)), .query("in", .intEnumArray(type: status)).optional],
+                    response: .string(),
+                )
+            ], references: [date, envelope])])
+        ])
+        try runRuntimeTest(package: package, script: """
+        import assert from "node:assert/strict";
+        import express from "express";
+        import { z } from "zod";
+        import { registerGeneratedRoutes } from "./dist/generated/index.js";
+
+        const seen = [];
+        const app = express();
+        registerGeneratedRoutes(app, {
+            apiAllEcho: (input) => { seen.push(input); return input; },
+            apiAllList: (input) => { seen.push(input); return "ok"; }
+        }, { apiAllList: { input: z.object({ default: z.enum(["open"]), in: z.array(z.bigint()).optional() }) } });
+        app.use((_error, _request, response, _next) => response.status(400).end());
+        const server = app.listen(0);
+        await new Promise((resolve) => server.once("listening", resolve));
+        const base = `http://127.0.0.1:${server.address().port}`;
+        try {
+            const wire = { kind: "date", payload: "extra", data: { class: "2026-01-02T03:04:05.000Z", names: ["a", null] } };
+            const echoed = await fetch(`${base}/echo`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(wire) });
+            assert.deepEqual(await echoed.json(), wire);
+            assert.deepEqual(seen.pop(), {
+                objectType: "date",
+                payload: { class: new Date("2026-01-02T03:04:05.000Z"), names: [{ state: "modified", value: "a" }, { state: "modified", value: null }] },
+                payload_: "extra"
+            });
+            assert.equal((await fetch(`${base}/list/open?in=1,2`)).status, 200);
+            assert.deepEqual(seen.pop(), { default: "open", in: [1n, 2n] });
+            assert.equal((await fetch(`${base}/list/closed`)).status, 400);
+        } finally {
+            server.close();
+        }
+        """)
+    }
+
     /// Generates `package`, compiles it and runs `script` as a Node module next to it.
     /// `sources` are extra files to compile, by path.
     private func runRuntimeTest(package: ApiPackage, sources: [String: String] = [:], script: String) throws {

@@ -88,7 +88,7 @@ struct TypeScriptMessageChannelTests {
             "chat(request: LiveRoomsChatRequest, signal?: AbortSignal): Promise<MessageChannel<LiveRoomsChatClientMessage, LiveRoomsChatServerMessage>>;"
         ))
         #expect(operations.contains(
-            "return this.client.openMessageChannel(buildLiveRoomsChatRequest(adaptedRequest), encodeLiveRoomsChatClientMessage, decodeLiveRoomsChatServerMessage, signal);"
+            "return this._client.openMessageChannel(buildLiveRoomsChatRequest(adaptedRequest), encodeLiveRoomsChatClientMessage, decodeLiveRoomsChatServerMessage, signal);"
         ))
     }
 

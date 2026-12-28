@@ -32,80 +32,10 @@ import {
     takeGeneratedUpgrade
 } from "./runtime.js";
 import { GeneratedValidationError, type GeneratedResponse, type GeneratedBodyLimits, type GeneratedEventFrame, type StreamMessage, type GeneratedChannelMessageEnvelope, type GeneratedMessageChannelOptions } from "./runtime.js";
-import {
-    ChatMemberWireSchema,
-    ChatMessageWireSchema,
-    ChatReceiptWireSchema,
-    ChatRejectionWireSchema,
-    IdentifiedUserWireSchema,
-    NotificationEnvelopeWireSchema,
-    PagedResultsWireSchema,
-    ReportFailureWireSchema,
-    ReportProgressWireSchema,
-    ReportRowWireSchema,
-    ReportSummaryWireSchema,
-    UserWireSchema,
-    decodeChatDraft,
-    decodeDeleteReceiptRequest,
-    decodeLedgerBatch,
-    decodePatchedUser,
-    decodeProfilePatch,
-    decodeReportRequest,
-    decodeSampleVisibility,
-    decodeTimeEcho,
-    decodeUser,
-    encodeDateEcho,
-    encodeIdUser,
-    encodeIdentifiedUser,
-    encodeLedgerBatch,
-    encodeNotificationEnvelope,
-    encodePhotoReceipt,
-    encodeProfile,
-    encodeProfilePatch,
-    encodeRouteEcho,
-    encodeTimeEcho,
-    encodeUnvalidatedChatMember,
-    encodeUnvalidatedChatMessage,
-    encodeUnvalidatedChatReceipt,
-    encodeUnvalidatedChatRejection,
-    encodeUnvalidatedIdentifiedUser,
-    encodeUnvalidatedReportFailure,
-    encodeUnvalidatedReportProgress,
-    encodeUnvalidatedReportRow,
-    encodeUnvalidatedReportSummary,
-    encodeUploadReceipt,
-    encodeValueEcho,
-    type ChatDraft,
-    type ChatMember,
-    type ChatMessage,
-    type ChatReceipt,
-    type ChatRejection,
-    type DateEcho,
-    type DeleteReceiptRequest,
-    type IdUser,
-    type IdentifiedUser,
-    type LedgerBatch,
-    type NotificationEnvelope,
-    type PagedResults,
-    type PatchedUser,
-    type PhotoReceipt,
-    type Profile,
-    type ProfilePatch,
-    type ReportFailure,
-    type ReportProgress,
-    type ReportRequest,
-    type ReportRow,
-    type ReportSummary,
-    type RouteEcho,
-    type SampleVisibility,
-    type TimeEcho,
-    type UploadReceipt,
-    type User,
-    type ValueEcho
-} from "./models.js";
+import * as Models from "./models.js";
 
 const generatedSchema1 = lazySchema(() => z.array(z.string()));
-const generatedSchema2 = lazySchema(() => PagedResultsWireSchema(IdentifiedUserWireSchema()));
+const generatedSchema2 = lazySchema(() => Models.PagedResultsWireSchema(Models.IdentifiedUserWireSchema()));
 
 export type GeneratedOperationId =
     | "Future.Profiles.GetProfile"
@@ -304,34 +234,34 @@ function generatedRequestContext<Context>(request: Request): Context {
 }
 
 export interface GeneratedSchemaBindings {
-    futureProfilesGetProfile?: GeneratedOperationBinding<unknown, unknown, Profile>;
-    futureProfilesPatchProfile?: GeneratedOperationBinding<unknown, unknown, ProfilePatch>;
-    futureProfilesUploadProfilePhoto?: GeneratedOperationBinding<unknown, unknown, PhotoReceipt>;
-    futureProfilesProcessLedger?: GeneratedOperationBinding<unknown, unknown, LedgerBatch>;
+    futureProfilesGetProfile?: GeneratedOperationBinding<unknown, unknown, Models.Profile>;
+    futureProfilesPatchProfile?: GeneratedOperationBinding<unknown, unknown, Models.ProfilePatch>;
+    futureProfilesUploadProfilePhoto?: GeneratedOperationBinding<unknown, unknown, Models.PhotoReceipt>;
+    futureProfilesProcessLedger?: GeneratedOperationBinding<unknown, unknown, Models.LedgerBatch>;
     futureProfilesRawReceipts?: GeneratedOperationBinding<unknown, unknown, unknown>;
-    showcaseEventStreamsWatchNotifications?: GeneratedEventStreamBinding<{ notification: NotificationEnvelope }>;
-    showcaseEventStreamsGenerateReport?: GeneratedEventStreamBinding<{ progress: ReportProgress; rowReady: ReportRow; completed: ReportSummary; failed: ReportFailure }>;
+    showcaseEventStreamsWatchNotifications?: GeneratedEventStreamBinding<{ notification: Models.NotificationEnvelope }>;
+    showcaseEventStreamsGenerateReport?: GeneratedEventStreamBinding<{ progress: Models.ReportProgress; rowReady: Models.ReportRow; completed: Models.ReportSummary; failed: Models.ReportFailure }>;
     showcaseWebSocketsChat?: GeneratedMessageChannelBinding;
-    showcaseParametersEchoDates?: GeneratedOperationBinding<unknown, unknown, DateEcho>;
-    showcaseParametersEchoValues?: GeneratedOperationBinding<unknown, unknown, ValueEcho>;
-    showcaseParametersEchoTimes?: GeneratedOperationBinding<unknown, unknown, TimeEcho>;
+    showcaseParametersEchoDates?: GeneratedOperationBinding<unknown, unknown, Models.DateEcho>;
+    showcaseParametersEchoValues?: GeneratedOperationBinding<unknown, unknown, Models.ValueEcho>;
+    showcaseParametersEchoTimes?: GeneratedOperationBinding<unknown, unknown, Models.TimeEcho>;
     showcaseParametersEchoNames?: GeneratedEventStreamBinding<{ names: string[] }>;
     showcaseParametersEchoParts?: GeneratedOperationBinding<unknown, unknown, string[]>;
-    showcaseRoutesGetUser?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
-    showcaseRoutesDeleteUser?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
-    showcaseRoutesListPosts?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
-    showcaseRoutesGetPost?: GeneratedOperationBinding<unknown, unknown, RouteEcho>;
-    showcaseTransportUploadMultipart?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
-    showcaseTransportUploadFile?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
+    showcaseRoutesGetUser?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcaseRoutesDeleteUser?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcaseRoutesListPosts?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcaseRoutesGetPost?: GeneratedOperationBinding<unknown, unknown, Models.RouteEcho>;
+    showcaseTransportUploadMultipart?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
+    showcaseTransportUploadFile?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
     showcaseTransportUploadBinary?: GeneratedOperationBinding<unknown, unknown, unknown>;
-    showcaseTransportUploadImage?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
-    showcaseTransportDeleteWithBody?: GeneratedOperationBinding<unknown, unknown, UploadReceipt>;
-    adminUserCreate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
-    adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, IdUser>;
-    adminUserPatch?: GeneratedOperationBinding<unknown, unknown, IdUser>;
+    showcaseTransportUploadImage?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
+    showcaseTransportDeleteWithBody?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
+    adminUserCreate?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
+    adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
+    adminUserPatch?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
     adminUserDelete?: GeneratedOperationBinding<unknown, unknown, unknown>;
-    adminUserList?: GeneratedOperationBinding<unknown, unknown, PagedResults<IdentifiedUser>>;
-    adminUserGet?: GeneratedOperationBinding<unknown, unknown, IdentifiedUser>;
+    adminUserList?: GeneratedOperationBinding<unknown, unknown, Models.PagedResults<Models.IdentifiedUser>>;
+    adminUserGet?: GeneratedOperationBinding<unknown, unknown, Models.IdentifiedUser>;
 }
 
 export type GeneratedHandlerInput<Binding, Default> = Binding extends { input?: infer Schema }
@@ -362,29 +292,29 @@ export interface FutureProfilesGetProfileInput {
     apiKey: string;
 }
 
-export type FutureProfilesGetProfileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesGetProfile"], FutureProfilesGetProfileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesGetProfile"], Profile>;
+export type FutureProfilesGetProfileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesGetProfile"], FutureProfilesGetProfileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesGetProfile"], Models.Profile>;
 export interface FutureProfilesPatchProfileInput {
     profileId: string;
     idempotencyKey: string;
     apiKey: string;
-    body: ProfilePatch;
+    body: Models.ProfilePatch;
 }
 
-export type FutureProfilesPatchProfileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesPatchProfile"], FutureProfilesPatchProfileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesPatchProfile"], ProfilePatch>;
+export type FutureProfilesPatchProfileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesPatchProfile"], FutureProfilesPatchProfileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesPatchProfile"], Models.ProfilePatch>;
 export interface FutureProfilesUploadProfilePhotoInput<Multipart extends GeneratedMultipartAdapters = {}> {
     profileId: string;
     apiKey: string;
     body: GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart["futureProfilesUploadProfilePhoto"]>, "file" | "metadata">;
 }
 
-export type FutureProfilesUploadProfilePhotoHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesUploadProfilePhoto"], FutureProfilesUploadProfilePhotoInput<Multipart>>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesUploadProfilePhoto"], PhotoReceipt>;
+export type FutureProfilesUploadProfilePhotoHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesUploadProfilePhoto"], FutureProfilesUploadProfilePhotoInput<Multipart>>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesUploadProfilePhoto"], Models.PhotoReceipt>;
 export interface FutureProfilesProcessLedgerInput {
     profileId: string;
     apiKey: string;
-    body: LedgerBatch;
+    body: Models.LedgerBatch;
 }
 
-export type FutureProfilesProcessLedgerHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesProcessLedger"], FutureProfilesProcessLedgerInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesProcessLedger"], LedgerBatch>;
+export type FutureProfilesProcessLedgerHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesProcessLedger"], FutureProfilesProcessLedgerInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["futureProfilesProcessLedger"], Models.LedgerBatch>;
 
 
 export type FutureProfilesRawReceiptsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureProfilesRawReceipts"], Uint8Array>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["futureProfilesRawReceipts"], Uint8Array>;
@@ -393,13 +323,13 @@ export interface ShowcaseEventStreamsWatchNotificationsInput {
     lastEventId?: string;
 }
 export type ShowcaseEventStreamsWatchNotificationsEvent<Binding = {}> =
-    | { type: "notification"; data: GeneratedEventDataValue<Binding, "notification", NotificationEnvelope> }
+    | { type: "notification"; data: GeneratedEventDataValue<Binding, "notification", Models.NotificationEnvelope> }
     | { type: "heartbeat" };
 
 export const ShowcaseEventStreamsWatchNotificationsEventWireSchema = lazySchema(() => z.discriminatedUnion("type", [
     z.object({
         type: z.literal("notification"),
-        data: NotificationEnvelopeWireSchema(),
+        data: Models.NotificationEnvelopeWireSchema(),
     }),
     z.object({
         type: z.literal("heartbeat"),
@@ -409,7 +339,7 @@ export const ShowcaseEventStreamsWatchNotificationsEventWireSchema = lazySchema(
 export function encodeShowcaseEventStreamsWatchNotificationsEvent(value: ShowcaseEventStreamsWatchNotificationsEvent): z.output<ReturnType<typeof ShowcaseEventStreamsWatchNotificationsEventWireSchema>> {
     switch (value.type) {
         case "notification":
-            return ShowcaseEventStreamsWatchNotificationsEventWireSchema().parse({ type: value.type, data: encodeNotificationEnvelope(value.data) });
+            return ShowcaseEventStreamsWatchNotificationsEventWireSchema().parse({ type: value.type, data: Models.encodeNotificationEnvelope(value.data) });
         case "heartbeat":
             return ShowcaseEventStreamsWatchNotificationsEventWireSchema().parse({ type: value.type });
         default:
@@ -433,43 +363,43 @@ function encodeStreamMessage_showcaseEventStreamsWatchNotifications<Event>(messa
 export type ShowcaseEventStreamsWatchNotificationsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseEventStreamsWatchNotifications"], ShowcaseEventStreamsWatchNotificationsInput>, context: GeneratedHandlerContext<Integration, "unsecured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent<Bindings["showcaseEventStreamsWatchNotifications"]>>>>;
 export interface ShowcaseEventStreamsGenerateReportInput {
     apiKey: string;
-    body: ReportRequest;
+    body: Models.ReportRequest;
 }
 export type ShowcaseEventStreamsGenerateReportEvent<Binding = {}> =
-    | { type: "progress"; data: GeneratedEventDataValue<Binding, "progress", ReportProgress> }
-    | { type: "rowReady"; data: GeneratedEventDataValue<Binding, "rowReady", ReportRow> }
-    | { type: "completed"; data: GeneratedEventDataValue<Binding, "completed", ReportSummary> }
-    | { type: "failed"; data: GeneratedEventDataValue<Binding, "failed", ReportFailure> };
+    | { type: "progress"; data: GeneratedEventDataValue<Binding, "progress", Models.ReportProgress> }
+    | { type: "rowReady"; data: GeneratedEventDataValue<Binding, "rowReady", Models.ReportRow> }
+    | { type: "completed"; data: GeneratedEventDataValue<Binding, "completed", Models.ReportSummary> }
+    | { type: "failed"; data: GeneratedEventDataValue<Binding, "failed", Models.ReportFailure> };
 
 export const ShowcaseEventStreamsGenerateReportEventWireSchema = lazySchema(() => z.discriminatedUnion("type", [
     z.object({
         type: z.literal("progress"),
-        data: ReportProgressWireSchema(),
+        data: Models.ReportProgressWireSchema(),
     }),
     z.object({
         type: z.literal("rowReady"),
-        data: ReportRowWireSchema(),
+        data: Models.ReportRowWireSchema(),
     }),
     z.object({
         type: z.literal("completed"),
-        data: ReportSummaryWireSchema(),
+        data: Models.ReportSummaryWireSchema(),
     }),
     z.object({
         type: z.literal("failed"),
-        data: ReportFailureWireSchema(),
+        data: Models.ReportFailureWireSchema(),
     })
 ]));
 
 export function encodeShowcaseEventStreamsGenerateReportEvent(value: ShowcaseEventStreamsGenerateReportEvent): z.output<ReturnType<typeof ShowcaseEventStreamsGenerateReportEventWireSchema>> {
     switch (value.type) {
         case "progress":
-            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportProgress(value.data) });
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: Models.encodeUnvalidated_ReportProgress(value.data) });
         case "rowReady":
-            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportRow(value.data) });
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: Models.encodeUnvalidated_ReportRow(value.data) });
         case "completed":
-            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportSummary(value.data) });
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: Models.encodeUnvalidated_ReportSummary(value.data) });
         case "failed":
-            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: encodeUnvalidatedReportFailure(value.data) });
+            return ShowcaseEventStreamsGenerateReportEventWireSchema().parse({ type: value.type, data: Models.encodeUnvalidated_ReportFailure(value.data) });
         default:
             return ShowcaseEventStreamsGenerateReportEventWireSchema().parse(value);
     }
@@ -492,21 +422,21 @@ export interface ShowcaseWebSocketsChatInput {
     apiKey: string;
 }
 export type ShowcaseWebSocketsChatClientMessage =
-    | { type: "say"; data: ChatDraft }
+    | { type: "say"; data: Models.ChatDraft }
     | { type: "typing" };
 
 export type ShowcaseWebSocketsChatServerMessage =
-    | { type: "accepted"; data: ChatReceipt }
-    | { type: "rejected"; data: ChatRejection }
-    | { type: "message"; data: ChatMessage }
-    | { type: "memberTyping"; data: ChatMember }
+    | { type: "accepted"; data: Models.ChatReceipt }
+    | { type: "rejected"; data: Models.ChatRejection }
+    | { type: "message"; data: Models.ChatMessage }
+    | { type: "memberTyping"; data: Models.ChatMember }
     | { type: "roomClosing" };
 
 /** Decodes a client message by its wire name. Returns `undefined` for an undeclared type and throws on undecodable data. */
 export function decodeShowcaseWebSocketsChatClientMessage(message: GeneratedChannelMessageEnvelope): ShowcaseWebSocketsChatClientMessage | undefined {
     switch (message.type) {
         case "say":
-            return { type: "say", data: decodeChatDraft(message.data) };
+            return { type: "say", data: Models.decodeChatDraft(message.data) };
         case "typing":
             return { type: "typing" };
         default:
@@ -517,19 +447,19 @@ export function decodeShowcaseWebSocketsChatClientMessage(message: GeneratedChan
 export const ShowcaseWebSocketsChatServerMessageWireSchema = lazySchema(() => z.discriminatedUnion("type", [
     z.object({
         type: z.literal("accepted"),
-        data: ChatReceiptWireSchema(),
+        data: Models.ChatReceiptWireSchema(),
     }),
     z.object({
         type: z.literal("rejected"),
-        data: ChatRejectionWireSchema(),
+        data: Models.ChatRejectionWireSchema(),
     }),
     z.object({
         type: z.literal("message"),
-        data: ChatMessageWireSchema(),
+        data: Models.ChatMessageWireSchema(),
     }),
     z.object({
         type: z.literal("member_typing"),
-        data: ChatMemberWireSchema(),
+        data: Models.ChatMemberWireSchema(),
     }),
     z.object({
         type: z.literal("room_closing"),
@@ -539,13 +469,13 @@ export const ShowcaseWebSocketsChatServerMessageWireSchema = lazySchema(() => z.
 export function encodeShowcaseWebSocketsChatServerMessage(value: ShowcaseWebSocketsChatServerMessage): z.output<ReturnType<typeof ShowcaseWebSocketsChatServerMessageWireSchema>> {
     switch (value.type) {
         case "accepted":
-            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "accepted", data: encodeUnvalidatedChatReceipt(value.data) });
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "accepted", data: Models.encodeUnvalidated_ChatReceipt(value.data) });
         case "rejected":
-            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "rejected", data: encodeUnvalidatedChatRejection(value.data) });
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "rejected", data: Models.encodeUnvalidated_ChatRejection(value.data) });
         case "message":
-            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "message", data: encodeUnvalidatedChatMessage(value.data) });
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "message", data: Models.encodeUnvalidated_ChatMessage(value.data) });
         case "memberTyping":
-            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "member_typing", data: encodeUnvalidatedChatMember(value.data) });
+            return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "member_typing", data: Models.encodeUnvalidated_ChatMember(value.data) });
         case "roomClosing":
             return ShowcaseWebSocketsChatServerMessageWireSchema().parse({ type: "room_closing" });
         default:
@@ -564,7 +494,7 @@ export interface ShowcaseParametersEchoDatesInput {
     cookieInstant?: Date;
 }
 
-export type ShowcaseParametersEchoDatesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoDates"], ShowcaseParametersEchoDatesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoDates"], DateEcho>;
+export type ShowcaseParametersEchoDatesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoDates"], ShowcaseParametersEchoDatesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoDates"], Models.DateEcho>;
 export interface ShowcaseParametersEchoValuesInput {
     pathNumbers: bigint[];
     count: number;
@@ -573,7 +503,7 @@ export interface ShowcaseParametersEchoValuesInput {
     wide?: bigint;
     whole?: bigint;
     flag?: boolean;
-    visibility?: SampleVisibility;
+    visibility?: Models.SampleVisibility;
     text?: string;
     filterName?: string;
     numbers?: bigint[];
@@ -588,16 +518,16 @@ export interface ShowcaseParametersEchoValuesInput {
     cookieNumbers?: bigint[];
 }
 
-export type ShowcaseParametersEchoValuesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoValues"], ShowcaseParametersEchoValuesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoValues"], ValueEcho>;
+export type ShowcaseParametersEchoValuesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoValues"], ShowcaseParametersEchoValuesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoValues"], Models.ValueEcho>;
 export interface ShowcaseParametersEchoTimesInput {
     pathTime: string;
     queryTime: string;
     headerTime: string;
     cookieTime?: string;
-    body: TimeEcho;
+    body: Models.TimeEcho;
 }
 
-export type ShowcaseParametersEchoTimesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+export type ShowcaseParametersEchoTimesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoTimes"], ShowcaseParametersEchoTimesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoTimes"], Models.TimeEcho>;
 export interface ShowcaseParametersEchoNamesInput {
     service: string;
     values: string[];
@@ -645,36 +575,36 @@ export interface ShowcaseRoutesGetUserInput {
     id: string;
 }
 
-export type ShowcaseRoutesGetUserHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesGetUser"], ShowcaseRoutesGetUserInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesGetUser"], RouteEcho>;
+export type ShowcaseRoutesGetUserHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesGetUser"], ShowcaseRoutesGetUserInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesGetUser"], Models.RouteEcho>;
 export interface ShowcaseRoutesDeleteUserInput {
     userId: string;
 }
 
-export type ShowcaseRoutesDeleteUserHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesDeleteUser"], ShowcaseRoutesDeleteUserInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesDeleteUser"], RouteEcho>;
+export type ShowcaseRoutesDeleteUserHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesDeleteUser"], ShowcaseRoutesDeleteUserInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesDeleteUser"], Models.RouteEcho>;
 export interface ShowcaseRoutesListPostsInput {
     userId: string;
 }
 
-export type ShowcaseRoutesListPostsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesListPosts"], ShowcaseRoutesListPostsInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesListPosts"], RouteEcho>;
+export type ShowcaseRoutesListPostsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesListPosts"], ShowcaseRoutesListPostsInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesListPosts"], Models.RouteEcho>;
 export interface ShowcaseRoutesGetPostInput {
     owner: string;
     id: string;
 }
 
-export type ShowcaseRoutesGetPostHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesGetPost"], ShowcaseRoutesGetPostInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesGetPost"], RouteEcho>;
+export type ShowcaseRoutesGetPostHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseRoutesGetPost"], ShowcaseRoutesGetPostInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseRoutesGetPost"], Models.RouteEcho>;
 export interface ShowcaseTransportUploadMultipartInput<Multipart extends GeneratedMultipartAdapters = {}> {
     compress?: boolean;
     apiKey: string;
     body: GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>, "file" | "metadata">;
 }
 
-export type ShowcaseTransportUploadMultipartHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadMultipart"], ShowcaseTransportUploadMultipartInput<Multipart>>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadMultipart"], UploadReceipt>;
+export type ShowcaseTransportUploadMultipartHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadMultipart"], ShowcaseTransportUploadMultipartInput<Multipart>>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadMultipart"], Models.UploadReceipt>;
 export interface ShowcaseTransportUploadFileInput {
     apiKey: string;
     body: Uint8Array;
 }
 
-export type ShowcaseTransportUploadFileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadFile"], ShowcaseTransportUploadFileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadFile"], UploadReceipt>;
+export type ShowcaseTransportUploadFileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadFile"], ShowcaseTransportUploadFileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadFile"], Models.UploadReceipt>;
 export interface ShowcaseTransportUploadBinaryInput {
     contentMd5?: string;
     apiKey: string;
@@ -687,28 +617,28 @@ export interface ShowcaseTransportUploadImageInput {
     body: Uint8Array;
 }
 
-export type ShowcaseTransportUploadImageHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadImage"], ShowcaseTransportUploadImageInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadImage"], UploadReceipt>;
+export type ShowcaseTransportUploadImageHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadImage"], ShowcaseTransportUploadImageInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadImage"], Models.UploadReceipt>;
 export interface ShowcaseTransportDeleteWithBodyInput {
     apiKey: string;
-    body: DeleteReceiptRequest;
+    body: Models.DeleteReceiptRequest;
 }
 
-export type ShowcaseTransportDeleteWithBodyHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportDeleteWithBody"], ShowcaseTransportDeleteWithBodyInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportDeleteWithBody"], UploadReceipt>;
+export type ShowcaseTransportDeleteWithBodyHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportDeleteWithBody"], ShowcaseTransportDeleteWithBodyInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportDeleteWithBody"], Models.UploadReceipt>;
 
 
-export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], IdUser>;
+export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], Models.User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], Models.IdUser>;
 export interface AdminUserUpdateInput {
     userId: bigint;
-    body: User;
+    body: Models.User;
 }
 
-export type AdminUserUpdateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserUpdate"], AdminUserUpdateInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserUpdate"], IdUser>;
+export type AdminUserUpdateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserUpdate"], AdminUserUpdateInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserUpdate"], Models.IdUser>;
 export interface AdminUserPatchInput {
     userId: bigint;
-    body: PatchedUser;
+    body: Models.PatchedUser;
 }
 
-export type AdminUserPatchHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserPatch"], AdminUserPatchInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserPatch"], IdUser>;
+export type AdminUserPatchHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserPatch"], AdminUserPatchInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserPatch"], Models.IdUser>;
 export interface AdminUserDeleteInput {
     userId: bigint;
 }
@@ -718,12 +648,12 @@ export interface AdminUserListInput {
     text?: string;
 }
 
-export type AdminUserListHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserList"], AdminUserListInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserList"], PagedResults<IdentifiedUser>>;
+export type AdminUserListHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserList"], AdminUserListInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserList"], Models.PagedResults<Models.IdentifiedUser>>;
 export interface AdminUserGetInput {
     userId: bigint;
 }
 
-export type AdminUserGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserGet"], AdminUserGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserGet"], IdentifiedUser>;
+export type AdminUserGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserGet"], AdminUserGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserGet"], Models.IdentifiedUser>;
 
 export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
     futureProfilesGetProfile?: FutureProfilesGetProfileHandler<Bindings, Integration>;
@@ -900,14 +830,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseRoutesGetPost(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesGetPost"], RouteEcho>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesGetPost"], Models.RouteEcho>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseRoutesGetPost?.output ? bindings.showcaseRoutesGetPost.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesGetPost"], RouteEcho>;
+                                                        publicOutput = (bindings?.showcaseRoutesGetPost?.output ? bindings.showcaseRoutesGetPost.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesGetPost"], Models.RouteEcho>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.GetPost", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const body = Models.encodeRouteEcho(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -989,14 +919,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseRoutesListPosts(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesListPosts"], RouteEcho>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesListPosts"], Models.RouteEcho>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseRoutesListPosts?.output ? bindings.showcaseRoutesListPosts.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesListPosts"], RouteEcho>;
+                                                        publicOutput = (bindings?.showcaseRoutesListPosts?.output ? bindings.showcaseRoutesListPosts.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesListPosts"], Models.RouteEcho>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.ListPosts", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const body = Models.encodeRouteEcho(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -1099,14 +1029,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseParametersEchoDates(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoDates"], DateEcho>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoDates"], Models.DateEcho>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseParametersEchoDates?.output ? bindings.showcaseParametersEchoDates.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoDates"], DateEcho>;
+                                                        publicOutput = (bindings?.showcaseParametersEchoDates?.output ? bindings.showcaseParametersEchoDates.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoDates"], Models.DateEcho>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoDates", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeDateEcho(publicOutput);
+                                                    const body = Models.encodeDateEcho(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -1177,7 +1107,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const raw_flag = readRequestParameter(request, "query", "flag");
                                     const parsed_flag = parseParameterBoolean(raw_flag, "flag", false);
                                     const raw_visibility = readRequestParameter(request, "query", "visibility");
-                                    const parsed_visibility = (() => { const value = parseParameterText(raw_visibility, "visibility", false); return value === undefined ? undefined : decodeSampleVisibility(value); })();
+                                    const parsed_visibility = (() => { const value = parseParameterText(raw_visibility, "visibility", false); return value === undefined ? undefined : Models.decodeSampleVisibility(value); })();
                                     const raw_text = readRequestParameter(request, "query", "text");
                                     const parsed_text = parseParameterString(raw_text, "text", false);
                                     const raw_filterName = readRequestParameter(request, "query", "filter[name]");
@@ -1245,14 +1175,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseParametersEchoValues(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoValues"], ValueEcho>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoValues"], Models.ValueEcho>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseParametersEchoValues?.output ? bindings.showcaseParametersEchoValues.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoValues"], ValueEcho>;
+                                                        publicOutput = (bindings?.showcaseParametersEchoValues?.output ? bindings.showcaseParametersEchoValues.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoValues"], Models.ValueEcho>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoValues", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeValueEcho(publicOutput);
+                                                    const body = Models.encodeValueEcho(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -1316,7 +1246,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const parsed_headerTime = parseParameterTime(raw_headerTime, "X-Time", true);
                                     const raw_cookieTime = readRequestParameter(request, "cookie", "cookie_time");
                                     const parsed_cookieTime = parseParameterTime(raw_cookieTime, "cookie_time", false);
-                                    const body = decodeTimeEcho(parseJsonBody(request.body));
+                                    const body = Models.decodeTimeEcho(parseJsonBody(request.body));
                                     decodedInput = {
                                         pathTime: parsed_pathTime,
                                         queryTime: parsed_queryTime,
@@ -1344,14 +1274,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseParametersEchoTimes(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseParametersEchoTimes"], Models.TimeEcho>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseParametersEchoTimes?.output ? bindings.showcaseParametersEchoTimes.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoTimes"], TimeEcho>;
+                                                        publicOutput = (bindings?.showcaseParametersEchoTimes?.output ? bindings.showcaseParametersEchoTimes.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseParametersEchoTimes"], Models.TimeEcho>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Parameters.EchoTimes", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeTimeEcho(publicOutput);
+                                                    const body = Models.encodeTimeEcho(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -1543,14 +1473,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseRoutesGetUser(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesGetUser"], RouteEcho>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesGetUser"], Models.RouteEcho>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseRoutesGetUser?.output ? bindings.showcaseRoutesGetUser.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesGetUser"], RouteEcho>;
+                                                        publicOutput = (bindings?.showcaseRoutesGetUser?.output ? bindings.showcaseRoutesGetUser.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesGetUser"], Models.RouteEcho>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.GetUser", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const body = Models.encodeRouteEcho(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -1632,14 +1562,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_showcaseRoutesDeleteUser(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesDeleteUser"], RouteEcho>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseRoutesDeleteUser"], Models.RouteEcho>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseRoutesDeleteUser?.output ? bindings.showcaseRoutesDeleteUser.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesDeleteUser"], RouteEcho>;
+                                                        publicOutput = (bindings?.showcaseRoutesDeleteUser?.output ? bindings.showcaseRoutesDeleteUser.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseRoutesDeleteUser"], Models.RouteEcho>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Routes.DeleteUser", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeRouteEcho(publicOutput);
+                                                    const body = Models.encodeRouteEcho(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -1807,7 +1737,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             try {
                                         const raw_apiKey = readRequestParameter(request, "header", "Authorization");
                                     const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
-                                    const body = decodeReportRequest(parseJsonBody(request.body));
+                                    const body = Models.decodeReportRequest(parseJsonBody(request.body));
                                     decodedInput = {
                                         apiKey: parsed_apiKey,
                                         body,
@@ -2034,14 +1964,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200, 201]);
                                                         if (sendPublicError_showcaseTransportUploadMultipart(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadMultipart"], UploadReceipt>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadMultipart"], Models.UploadReceipt>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseTransportUploadMultipart?.output ? bindings.showcaseTransportUploadMultipart.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadMultipart"], UploadReceipt>;
+                                                        publicOutput = (bindings?.showcaseTransportUploadMultipart?.output ? bindings.showcaseTransportUploadMultipart.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadMultipart"], Models.UploadReceipt>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadMultipart", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const body = Models.encodeUploadReceipt(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -2127,14 +2057,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200, 201]);
                                                         if (sendPublicError_showcaseTransportUploadFile(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadFile"], UploadReceipt>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadFile"], Models.UploadReceipt>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseTransportUploadFile?.output ? bindings.showcaseTransportUploadFile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadFile"], UploadReceipt>;
+                                                        publicOutput = (bindings?.showcaseTransportUploadFile?.output ? bindings.showcaseTransportUploadFile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadFile"], Models.UploadReceipt>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadFile", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const body = Models.encodeUploadReceipt(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -2311,14 +2241,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200, 201]);
                                                         if (sendPublicError_showcaseTransportUploadImage(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadImage"], UploadReceipt>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportUploadImage"], Models.UploadReceipt>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseTransportUploadImage?.output ? bindings.showcaseTransportUploadImage.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadImage"], UploadReceipt>;
+                                                        publicOutput = (bindings?.showcaseTransportUploadImage?.output ? bindings.showcaseTransportUploadImage.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportUploadImage"], Models.UploadReceipt>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.UploadImage", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const body = Models.encodeUploadReceipt(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -2543,7 +2473,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             try {
                                         const raw_apiKey = readRequestParameter(request, "header", "Authorization");
                                     const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
-                                    const body = decodeDeleteReceiptRequest(parseJsonBody(request.body));
+                                    const body = Models.decodeDeleteReceiptRequest(parseJsonBody(request.body));
                                     decodedInput = {
                                         apiKey: parsed_apiKey,
                                         body,
@@ -2568,14 +2498,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200, 202]);
                                                         if (sendPublicError_showcaseTransportDeleteWithBody(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportDeleteWithBody"], UploadReceipt>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseTransportDeleteWithBody"], Models.UploadReceipt>;
                                                     try {
-                                                        publicOutput = (bindings?.showcaseTransportDeleteWithBody?.output ? bindings.showcaseTransportDeleteWithBody.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportDeleteWithBody"], UploadReceipt>;
+                                                        publicOutput = (bindings?.showcaseTransportDeleteWithBody?.output ? bindings.showcaseTransportDeleteWithBody.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseTransportDeleteWithBody"], Models.UploadReceipt>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Transport.DeleteWithBody", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeUploadReceipt(publicOutput);
+                                                    const body = Models.encodeUploadReceipt(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -2676,14 +2606,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 201);
                                     validateGeneratedResponseStatus(output.status, [201]);
                                                         if (sendPublicError_futureProfilesUploadProfilePhoto(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesUploadProfilePhoto"], PhotoReceipt>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesUploadProfilePhoto"], Models.PhotoReceipt>;
                                                     try {
-                                                        publicOutput = (bindings?.futureProfilesUploadProfilePhoto?.output ? bindings.futureProfilesUploadProfilePhoto.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesUploadProfilePhoto"], PhotoReceipt>;
+                                                        publicOutput = (bindings?.futureProfilesUploadProfilePhoto?.output ? bindings.futureProfilesUploadProfilePhoto.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesUploadProfilePhoto"], Models.PhotoReceipt>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Future.Profiles.UploadProfilePhoto", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodePhotoReceipt(publicOutput);
+                                                    const body = Models.encodePhotoReceipt(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -2743,7 +2673,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const parsed_profileId = parseParameterString(raw_profileId, "profile_id", true);
                                     const raw_apiKey = readRequestParameter(request, "header", "Authorization");
                                     const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
-                                    const body = decodeLedgerBatch(parseJsonBody(request.body));
+                                    const body = Models.decodeLedgerBatch(parseJsonBody(request.body));
                                     decodedInput = {
                                         profileId: parsed_profileId,
                                         apiKey: parsed_apiKey,
@@ -2769,14 +2699,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_futureProfilesProcessLedger(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesProcessLedger"], LedgerBatch>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesProcessLedger"], Models.LedgerBatch>;
                                                     try {
-                                                        publicOutput = (bindings?.futureProfilesProcessLedger?.output ? bindings.futureProfilesProcessLedger.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesProcessLedger"], LedgerBatch>;
+                                                        publicOutput = (bindings?.futureProfilesProcessLedger?.output ? bindings.futureProfilesProcessLedger.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesProcessLedger"], Models.LedgerBatch>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Future.Profiles.ProcessLedger", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeLedgerBatch(publicOutput);
+                                                    const body = Models.encodeLedgerBatch(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -2864,14 +2794,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_futureProfilesGetProfile(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesGetProfile"], Profile>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesGetProfile"], Models.Profile>;
                                                     try {
-                                                        publicOutput = (bindings?.futureProfilesGetProfile?.output ? bindings.futureProfilesGetProfile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesGetProfile"], Profile>;
+                                                        publicOutput = (bindings?.futureProfilesGetProfile?.output ? bindings.futureProfilesGetProfile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesGetProfile"], Models.Profile>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Future.Profiles.GetProfile", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeProfile(publicOutput);
+                                                    const body = Models.encodeProfile(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -2933,7 +2863,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const parsed_idempotencyKey = parseParameterString(raw_idempotencyKey, "Idempotency-Key", true);
                                     const raw_apiKey = readRequestParameter(request, "header", "Authorization");
                                     const parsed_apiKey = parseParameterString(raw_apiKey, "Authorization", true);
-                                    const body = decodeProfilePatch(parseJsonBody(request.body));
+                                    const body = Models.decodeProfilePatch(parseJsonBody(request.body));
                                     decodedInput = {
                                         profileId: parsed_profileId,
                                         idempotencyKey: parsed_idempotencyKey,
@@ -2960,14 +2890,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_futureProfilesPatchProfile(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesPatchProfile"], ProfilePatch>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["futureProfilesPatchProfile"], Models.ProfilePatch>;
                                                     try {
-                                                        publicOutput = (bindings?.futureProfilesPatchProfile?.output ? bindings.futureProfilesPatchProfile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesPatchProfile"], ProfilePatch>;
+                                                        publicOutput = (bindings?.futureProfilesPatchProfile?.output ? bindings.futureProfilesPatchProfile.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["futureProfilesPatchProfile"], Models.ProfilePatch>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Future.Profiles.PatchProfile", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeProfilePatch(publicOutput);
+                                                    const body = Models.encodeProfilePatch(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -3025,7 +2955,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             try {
                                         const raw_userId = readRequestParameter(request, "path", "user_id");
                                     const parsed_userId = parseParameterBigInt(raw_userId, "user_id", true, -9223372036854775808n, 9223372036854775807n);
-                                    const body = decodeUser(parseJsonBody(request.body));
+                                    const body = Models.decodeUser(parseJsonBody(request.body));
                                     decodedInput = {
                                         userId: parsed_userId,
                                         body,
@@ -3050,14 +2980,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_adminUserUpdate(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserUpdate"], IdUser>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserUpdate"], Models.IdUser>;
                                                     try {
-                                                        publicOutput = (bindings?.adminUserUpdate?.output ? bindings.adminUserUpdate.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserUpdate"], IdUser>;
+                                                        publicOutput = (bindings?.adminUserUpdate?.output ? bindings.adminUserUpdate.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserUpdate"], Models.IdUser>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Update", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeIdUser(publicOutput);
+                                                    const body = Models.encodeIdUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -3115,7 +3045,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             try {
                                         const raw_userId = readRequestParameter(request, "path", "user_id");
                                     const parsed_userId = parseParameterBigInt(raw_userId, "user_id", true, -9223372036854775808n, 9223372036854775807n);
-                                    const body = decodePatchedUser(parseJsonBody(request.body));
+                                    const body = Models.decodePatchedUser(parseJsonBody(request.body));
                                     decodedInput = {
                                         userId: parsed_userId,
                                         body,
@@ -3140,14 +3070,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_adminUserPatch(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserPatch"], IdUser>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserPatch"], Models.IdUser>;
                                                     try {
-                                                        publicOutput = (bindings?.adminUserPatch?.output ? bindings.adminUserPatch.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserPatch"], IdUser>;
+                                                        publicOutput = (bindings?.adminUserPatch?.output ? bindings.adminUserPatch.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserPatch"], Models.IdUser>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Patch", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeIdUser(publicOutput);
+                                                    const body = Models.encodeIdUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -3308,14 +3238,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_adminUserGet(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserGet"], IdentifiedUser>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserGet"], Models.IdentifiedUser>;
                                                     try {
-                                                        publicOutput = (bindings?.adminUserGet?.output ? bindings.adminUserGet.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserGet"], IdentifiedUser>;
+                                                        publicOutput = (bindings?.adminUserGet?.output ? bindings.adminUserGet.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserGet"], Models.IdentifiedUser>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Get", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeIdentifiedUser(publicOutput);
+                                                    const body = Models.encodeIdentifiedUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -3369,17 +3299,17 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
 
                         app.post("/user", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminUserCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
 
-                            let decodedInput: User;
+                            let decodedInput: Models.User;
                             try {
-                                        decodedInput = decodeUser(parseJsonBody(request.body));
+                                        decodedInput = Models.decodeUser(parseJsonBody(request.body));
                             } catch (error) {
                                 next(new GeneratedValidationError("Admin.User.Create", "input", error));
                                 return;
                             }
 
-                            let input: GeneratedHandlerInput<Bindings["adminUserCreate"], User>;
+                            let input: GeneratedHandlerInput<Bindings["adminUserCreate"], Models.User>;
                             try {
-                                input = (bindings?.adminUserCreate?.input ? bindings.adminUserCreate.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserCreate"], User>;
+                                input = (bindings?.adminUserCreate?.input ? bindings.adminUserCreate.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminUserCreate"], Models.User>;
                             } catch (error) {
                                 next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Create", "input", error) : generatedThrownError(error));
                                 return;
@@ -3392,14 +3322,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200, 201]);
                                                         if (sendPublicError_adminUserCreate(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserCreate"], IdUser>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserCreate"], Models.IdUser>;
                                                     try {
-                                                        publicOutput = (bindings?.adminUserCreate?.output ? bindings.adminUserCreate.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserCreate"], IdUser>;
+                                                        publicOutput = (bindings?.adminUserCreate?.output ? bindings.adminUserCreate.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserCreate"], Models.IdUser>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.Create", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = encodeIdUser(publicOutput);
+                                                    const body = Models.encodeIdUser(publicOutput);
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);
@@ -3481,14 +3411,14 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                     const output = normalizeGeneratedResponse(handlerOutput, 200);
                                     validateGeneratedResponseStatus(output.status, [200]);
                                                         if (sendPublicError_adminUserList(output, response)) { return; }
-                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserList"], PagedResults<IdentifiedUser>>;
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminUserList"], Models.PagedResults<Models.IdentifiedUser>>;
                                                     try {
-                                                        publicOutput = (bindings?.adminUserList?.output ? bindings.adminUserList.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserList"], PagedResults<IdentifiedUser>>;
+                                                        publicOutput = (bindings?.adminUserList?.output ? bindings.adminUserList.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminUserList"], Models.PagedResults<Models.IdentifiedUser>>;
                                                     } catch (error) {
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.List", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = generatedSchema2().parse({ results: publicOutput.results.map((item) => encodeUnvalidatedIdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
+                                                    const body = generatedSchema2().parse({ results: publicOutput.results.map((item) => Models.encodeUnvalidated_IdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);

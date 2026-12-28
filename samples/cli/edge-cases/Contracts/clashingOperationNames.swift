@@ -14,10 +14,9 @@ extension EdgeCase {
                 }
             }
         },
-        // Express generates code with these names that does not compile yet.
-        targets: .all(except: .express),
         refusals: [
             .typescript: "Operations Admin.User.GroupsList and Admin.UserGroups.List generate the same TypeScript names",
+            .express: "operations Admin.User.GroupsList and Admin.UserGroups.List have the same handler name adminUserGroupsList",
             .vapor: "Duplicate generated Swift Vapor file paths"
         ],
     )

@@ -18,6 +18,13 @@ struct TypeScriptModelEmitter {
             }
         }
 
+        var typePrefix: String {
+            switch self {
+                case .models: ""
+                case .operations: "Models."
+            }
+        }
+
         var runtimePrefix: String {
             switch self {
                 case .models: "runtime."
@@ -31,6 +38,7 @@ struct TypeScriptModelEmitter {
     let destination: Destination
     /// The declared types that get a strict structural check: event data and dynamic objects.
     let checkedTypeIDs: Set<UUID>
+    private let declaredTypeNames: Set<String>
 
     init(
         dataTypes: [ApiTypeSchema],
@@ -42,6 +50,20 @@ struct TypeScriptModelEmitter {
         self.options = options
         self.destination = destination
         self.checkedTypeIDs = checkedTypeIDs
+        declaredTypeNames = Set(dataTypes.compactMap { $0.typeName?.tsTypeName })
+    }
+
+    private var recordType: String {
+        "\("Record".builtInType(hiddenBy: declaredTypeNames))<string, unknown>"
+    }
+
+    private func typeDeclaration(for dataType: ApiTypeSchema) -> String {
+        TypeScriptTypeEmitter(
+            dataType: dataType,
+            options: options,
+            declaredTypePrefix: destination.typePrefix,
+            declaredTypeNames: declaredTypeNames,
+        ).declaration
     }
 
     func source() -> String {
@@ -99,10 +121,10 @@ struct TypeScriptModelEmitter {
 
     private func objectDeclaration(typeName: String, properties: [ApiModelProperty]) -> String {
         let name = typeName.tsTypeName
-        let fields = properties.map(propertyDeclaration).joined(separator: "\n")
+        let fields = properties.map { propertyDeclaration(for: $0, name: $0.propertyName.tsPropertyName) }.joined(separator: "\n")
         let nullChecks = decodedNullChecks(for: properties)
-        let decodes = properties.map(propertyDecode).joined(separator: "\n")
-        let encodes = properties.map(propertyEncode).joined(separator: "\n")
+        let decodes = properties.map { propertyDecode(for: $0, name: $0.propertyName.tsPropertyName) }.joined(separator: "\n")
+        let encodes = properties.map { propertyEncode(for: $0, name: $0.propertyName.tsPropertyName) }.joined(separator: "\n")
 
         return """
         export interface \(name) {
@@ -110,7 +132,7 @@ struct TypeScriptModelEmitter {
         }
 
         export function decode\(name)(value: unknown): \(name) {
-            const object = (value ?? {}) as Record<string, unknown>;
+            const object = (value ?? {}) as \(recordType);
         \(nullChecks.prepad())
             return {
         \(decodes.prepad(2))
@@ -118,7 +140,7 @@ struct TypeScriptModelEmitter {
         }
 
         export function encode\(name)(value: \(name)): unknown {
-            const output: Record<string, unknown> = {};
+            const output: \(recordType) = {};
         \(encodes.prepad())
             return output;
         }
@@ -188,9 +210,9 @@ struct TypeScriptModelEmitter {
         extraProperties: [ApiModelProperty],
     ) -> String {
         let name = typeName.tsTypeName
-        let extraFields = extraProperties.map(propertyDeclaration).joined(separator: "\n")
+        let extraFields = extraProperties.map { propertyDeclaration(for: $0, name: $0.propertyName.tsExtraPropertyName) }.joined(separator: "\n")
         let cases = objectTypes.map { objectType -> String in
-            let payloadType = TypeScriptTypeEmitter(dataType: objectType.objectType, options: options).declaration
+            let payloadType = typeDeclaration(for: objectType.objectType)
             let extra = extraFields.isEmpty ? "" : "\n\(extraFields)"
             return "{ objectType: \("\(objectType.objectTypeRawName)".tsStringLiteral); payload: \(payloadType);\(extra) }"
         } + (supportGarbage ? ["{ objectType: \"__garbage__\"; rawValue: unknown }"] : [])
@@ -198,7 +220,7 @@ struct TypeScriptModelEmitter {
 
         let decoderCases = objectTypes.map { objectType in
             let nullChecks = decodedNullChecks(for: extraProperties)
-            let extraDecodes = extraProperties.map(propertyDecode).joined(separator: "\n")
+            let extraDecodes = extraProperties.map { propertyDecode(for: $0, name: $0.propertyName.tsExtraPropertyName) }.joined(separator: "\n")
             let payloadSource = objectDataPropertyName == "__self__"
                 ? "value"
                 : "(object[\(objectDataPropertyName.tsStringLiteral)] ?? object[\(alternateObjectDataPropertyName.tsStringLiteral)])"
@@ -226,7 +248,7 @@ struct TypeScriptModelEmitter {
             : "throw new Error(`Unknown \(name) discriminator: ${String(objectType)}`);"
 
         let encoderCases = objectTypes.map { objectType in
-            let extraEncodes = extraProperties.map(propertyEncode).joined(separator: "\n")
+            let extraEncodes = extraProperties.map { propertyEncode(for: $0, name: $0.propertyName.tsExtraPropertyName) }.joined(separator: "\n")
             let payloadEncode = encodeExpression(for: objectType.objectType, value: "value.payload")
             let payloadLine = objectDataPropertyName == "__self__"
                 ? "Object.assign(output, \(payloadEncode));"
@@ -247,7 +269,7 @@ struct TypeScriptModelEmitter {
 
         export function decode\(name)(value: unknown): \(name) {
         \(check.prepad())
-            const object = (value ?? {}) as Record<string, unknown>;
+            const object = (value ?? {}) as \(recordType);
             const objectType = object[\(objectTypePropertyName.tsStringLiteral)];
             switch (objectType) {
         \(decoderCases.prepad())
@@ -260,7 +282,7 @@ struct TypeScriptModelEmitter {
             if (value.objectType === "__garbage__") {
                 return value.rawValue;
             }
-            const output: Record<string, unknown> = {};
+            const output: \(recordType) = {};
             switch (value.objectType) {
         \(encoderCases.prepad())
             }
@@ -398,11 +420,11 @@ struct TypeScriptModelEmitter {
         }
     }
 
-    private func propertyDeclaration(for property: ApiModelProperty) -> String {
-        let type = TypeScriptTypeEmitter(dataType: property.dataType, options: options).declaration
+    private func propertyDeclaration(for property: ApiModelProperty, name: String) -> String {
+        let type = typeDeclaration(for: property.dataType)
         let optional = property.required ? "" : "?"
         let nullable = property.presence == .optionalNullable ? " | null" : ""
-        return "\(property.propertyName.tsPropertyName)\(optional): \(type)\(nullable);"
+        return "\(name)\(optional): \(type)\(nullable);"
     }
 
     /// Refuses a wire `null` for the optional properties that do not take one. A patched field does: it deletes the value.
@@ -414,19 +436,19 @@ struct TypeScriptModelEmitter {
     }
 
     /// The field of the decoded object literal.
-    private func propertyDecode(for property: ApiModelProperty) -> String {
+    private func propertyDecode(for property: ApiModelProperty, name: String) -> String {
         let value = "object[\(property.rawName.tsStringLiteral)]"
         let isPatched = patchedType(of: property.dataType) != nil
         let decoded = decodeExpression(for: property.dataType, value: value, optional: property.presence == .optionalNullable && !isPatched)
         let expression = property.presence == .optionalNonNullable && !isPatched
             ? "\(value) === undefined ? undefined : \(decoded)"
             : decoded
-        return "\(property.propertyName.tsPropertyName): \(expression),"
+        return "\(name): \(expression),"
     }
 
     /// The statement that writes the property to the `output` object, unless it is absent or an unmodified patched field.
-    private func propertyEncode(for property: ApiModelProperty) -> String {
-        let prop = "value.\(property.propertyName.tsPropertyName)"
+    private func propertyEncode(for property: ApiModelProperty, name: String) -> String {
+        let prop = "value.\(name)"
         let isPatched = patchedType(of: property.dataType) != nil
         if property.required, !isPatched {
             return "output[\(property.rawName.tsStringLiteral)] = \(encodeExpression(for: property.dataType, value: prop));"
@@ -492,7 +514,7 @@ struct TypeScriptModelEmitter {
                 expression = "\(destination.runtimePrefix)decodeArrayBuffer(\(value))"
             case let .keyedByString(type, isOptional):
                 let item = decodeExpression(for: type, value: "item", optional: isOptional)
-                expression = "Object.fromEntries(Object.entries((\(value) ?? {}) as Record<string, unknown>).map(([key, item]) => [key, \(item)]))"
+                expression = "Object.fromEntries(Object.entries((\(value) ?? {}) as \(recordType)).map(([key, item]) => [key, \(item)]))"
             case let .array(type):
                 let item = decodeExpression(for: type, value: "item")
                 expression = "((\(value) ?? []) as unknown[]).map((item) => \(item))"
@@ -501,7 +523,7 @@ struct TypeScriptModelEmitter {
                  let .object(typeName, _, _, _, _, _),
                  let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
                 if options.mapping(for: typeName) != nil {
-                    expression = "\(value) as \(TypeScriptTypeEmitter(dataType: dataType, options: options).declaration)"
+                    expression = "\(value) as \(typeDeclaration(for: dataType))"
                 } else {
                     expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
                 }
@@ -509,7 +531,7 @@ struct TypeScriptModelEmitter {
                 if let referencedDataType {
                     expression = decodeExpression(for: referencedDataType, value: value)
                 } else if options.mapping(for: typeName) != nil {
-                    expression = "\(value) as \(TypeScriptTypeEmitter(dataType: dataType, options: options).declaration)"
+                    expression = "\(value) as \(typeDeclaration(for: dataType))"
                 } else {
                     expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
                 }
@@ -521,7 +543,7 @@ struct TypeScriptModelEmitter {
                     let item = decodeExpression(for: patchedType, value: "item")
                     expression = "\(destination.runtimePrefix)decodePatchableValue(\(value), (item) => \(item))"
                 } else {
-                    expression = "\(value) as \(TypeScriptTypeEmitter(dataType: dataType, options: options).declaration)"
+                    expression = "\(value) as \(typeDeclaration(for: dataType))"
                 }
         }
 
