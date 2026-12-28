@@ -70,7 +70,7 @@ struct TypeScriptMessageChannelTests {
         function decodeLiveRoomsChatServerMessage(message: ChannelMessageEnvelope): LiveRoomsChatServerMessage | undefined {
             switch (message.type) {
                 case "member_typing":
-                    return { type: "memberTyping", data: (ModelCodecs.decodeDraft)(checkChannelMessageData(message, ModelCodecs.checkDraft)) };
+                    return { type: "memberTyping", data: ModelCodecs.decodeDraft(checkChannelMessageData(message, ModelCodecs.checkDraft)) };
                 case "room_closing":
                     return { type: "roomClosing" };
                 default:

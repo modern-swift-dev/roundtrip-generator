@@ -1224,6 +1224,8 @@ Every operation takes an `AbortSignal` as its optional second argument. Aborting
 
 The package entry point re-exports every generated file, so each exported name must be unique across them. A model may share a name with a runtime export, such as a `Url` model's `decodeUrl`, and the entry point exports the model's. Any other shared name fails generation with `ambiguousExports`, for example a model named `AdminUsersGetRequest` next to the `get` operation of the `Users` service in the `Admin` module. Rename the model, or the module, service or operation. Generation also refuses two services or operations whose joined names are the same, such as `groupsList` of a `User` service and `list` of a `UserGroups` service.
 
+Requests, responses, events and channel messages can have any type of the contract, also a single value, or a list or map of values. Dates are `Date`, URLs are `URL` and binary data in JSON is an `ArrayBuffer`, wherever they are, also in `PagedResults` and `LocalizedData`.
+
 Models can have the names of built-in types, such as `Date`, `URL` or `Record`: `Models.Date` is the model, and generated files write `globalThis.Date` where the model hides the built-in type. A property or parameter named like a Swift keyword, such as `class`, `default` or `in`, keeps that name. The variants of a dynamic object have the members `objectType` and `payload`, so an extra property with one of these names becomes `objectType_` or `payload_`. Express servers follow the same rules.
 
 Event-stream operations return `Promise<AsyncIterable<Event>>`, where `Event` is a discriminated union named like the operation's request type with `Event` in place of `Request` (for example `ShowcaseEventStreamsGenerateReportEvent`), such as `{ type: "rowReady"; data: Models.ReportRow } | { type: "heartbeat" }`. The `type` is the event's mapped name, and data is decoded with the generated model decoders. The promise resolves once success headers arrive, and a non-success status rejects it with `ApiError`. Pass an `AbortSignal` as the second argument; aborting it or leaving the `for await` loop early closes the connection. Undeclared event names are skipped, a declared event whose data fails to decode ends iteration with an error, and a dropped connection fails iteration.
@@ -1800,6 +1802,10 @@ Each generator used to check a contract with its own rules, and the TypeScript a
 - A request header now replaces a default one that differs only in case, also in the Kotlin Multiplatform client. Before, servers received both values, such as `default, explicit`, and a default `Content-Type` broke multipart uploads.
 - A query parameter is added to an absolute or runtime URL even when the URL has one with the same name. It used to replace that one, and to encode the whole query again.
 - A base URL with a double slash, such as `https://example.com//api`, no longer calls the host `api`.
+
+### TypeScript clients convert every value of a body
+
+A response, event or server message that is a date, a URL or binary data now has the type its declaration says; it used to be the string on the wire. The models inside `LocalizedData`, and those inside a `PagedResults` that you send, now use their mapped property names, such as `zipCode` for `zip_code`. If your code converts these values itself, remove that. Bodies that are single values, or lists or maps of them, and dynamic objects without garbage now compile.
 
 ### TypeScript targets keep the names of the contract
 

@@ -39,7 +39,7 @@ struct TypeScriptEventStreamTests {
             | { type: "heartbeat" };
         """))
         #expect(operations.contains(#"case "text_delta":"#))
-        #expect(operations.contains(#"return { type: "textDelta", data: (ModelCodecs.decodeDelta)(parseEventData(serverSentEvent, ModelCodecs.checkDelta)) };"#))
+        #expect(operations.contains(#"return { type: "textDelta", data: ModelCodecs.decodeDelta(parseEventData(serverSentEvent, ModelCodecs.checkDelta)) };"#))
         #expect(operations.contains(#"case "heartbeat":"#))
         #expect(operations.contains(#"return { type: "heartbeat" };"#))
         #expect(operations.contains(
@@ -108,7 +108,7 @@ struct TypeScriptEventStreamTests {
         #expect(models.contains("export function checkDelta("))
         #expect(!models.contains("export function checkOther("))
         #expect(operations.contains(
-            #"(parseEventData(serverSentEvent, checkJsonArray(checkJsonString))) };"#
+            #"data: ((parseEventData(serverSentEvent, checkJsonArray(checkJsonString)) ?? []) as unknown[]).map((item) => String(item)) };"#
         ))
     }
 

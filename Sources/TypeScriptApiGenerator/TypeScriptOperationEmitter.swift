@@ -26,51 +26,20 @@ struct TypeScriptOperationFileEmitter {
         .joined(separator: "\n\n")
         let modules = package.generateApiModules ? apiModulesSource() : ""
 
+        let content = [requests, builders, services, modules].joined(separator: "\n\n")
+        let identifiers = Set(content.matches(of: /[A-Za-z_$][\w$]*/).map { String($0.output) })
+        let runtimeImports = TypeScriptRuntimeEmitter().source().exportedTypeScriptNames.intersection(identifiers).sorted().joined(separator: ",\n    ")
+
         return """
         // Generated code. Do not edit.
 
         import {
-            ApiClient,
-            ApiOperationResult,
-            ApiRequest,
-            ApiResponse,
-            ChannelMessageEnvelope,
-            DateInterval,
-            LocalizedData,
-            MessageChannel,
-            MultipartBody,
-            PagedResults,
-            PatchableValue,
-            ServerSentEvent,
-            StreamMessage,
-            appendQueryParameter,
-            checkChannelMessageData,
-            checkJsonAny,
-            checkJsonArray,
-            checkJsonBoolean,
-            checkJsonMap,
-            checkJsonNullable,
-            checkJsonNumber,
-            checkJsonPagedResults,
-            checkJsonString,
-            decodePagedResults,
-            decodeStreamMessage,
-            encodeFormValue,
-            encodePatchableValue,
-            encodePathValue,
-            makeCookieHeader,
-            parseEventData
+            \(runtimeImports)
         } from \(options.runtimeModule.tsStringLiteral);
         import type * as Models from "./models.js";
         import * as ModelCodecs from "./models.js";
 
-        \(requests)
-
-        \(builders)
-
-        \(services)
-
-        \(modules)
+        \(content)
         """
     }
 
@@ -391,9 +360,9 @@ struct TypeScriptApiServiceEmitter {
         let cases = stream.events.map { event in
             let type = event.propertyName.tsPropertyName.tsStringLiteral
             let value = event.dataType.map { dataType in
-                let decoder = responseDecoder(for: dataType)
-                let check = TypeScriptModelEmitter(dataTypes: [], options: options, destination: .operations).checkExpression(for: dataType)
-                return "{ type: \(type), data: (\(decoder))(parseEventData(serverSentEvent, \(check))) }"
+                let models = TypeScriptModelEmitter(dataTypes: [], options: options, destination: .operations)
+                let check = models.checkExpression(for: dataType)
+                return "{ type: \(type), data: \(models.decodeExpression(for: dataType, value: "parseEventData(serverSentEvent, \(check))")) }"
             } ?? "{ type: \(type) }"
             return """
             case \(event.rawName.tsStringLiteral):
@@ -440,7 +409,7 @@ struct TypeScriptApiServiceEmitter {
         let decoderCases = channel.serverMessages.map { message in
             let type = message.propertyName.tsPropertyName.tsStringLiteral
             let data = message.dataType.map { dataType in
-                ", data: (\(responseDecoder(for: dataType)))(checkChannelMessageData(message, \(models.checkExpression(for: dataType))))"
+                ", data: \(models.decodeExpression(for: dataType, value: "checkChannelMessageData(message, \(models.checkExpression(for: dataType)))"))"
             } ?? ""
             return """
             case \(message.rawName.tsStringLiteral):
@@ -513,7 +482,7 @@ struct TypeScriptApiServiceEmitter {
                 guard let type else {
                     return "this._client.execute(\(builderName)(\(requestVariable)), \(statuses), undefined, signal)"
                 }
-                let decoder = responseDecoder(for: type)
+                let decoder = "(value) => \(TypeScriptModelEmitter(dataTypes: [], options: options, destination: .operations).decodeExpression(for: type, value: "value"))"
                 return "this._client.execute(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
             case .binary:
                 return "this._client.executeBinary(\(builderName)(\(requestVariable)), \(statuses), signal)"
@@ -526,36 +495,6 @@ struct TypeScriptApiServiceEmitter {
                 return "this._client.executeEventStream(\(builderName)(\(requestVariable)), \(statuses), \(decoder), signal)"
             case .messageChannel:
                 return "this._client.openMessageChannel(\(builderName)(\(requestVariable)), \(emitter.clientMessageEncoderName), \(emitter.serverMessageDecoderName), signal)"
-        }
-    }
-
-    private func responseDecoder(for dataType: ApiTypeSchema) -> String {
-        switch dataType {
-            case let .genericReference(typeName, types) where typeName == "PagedResults" && types.count == 1:
-                let itemDecoder = responseDecoder(for: types[0])
-                return "(value) => decodePagedResults(value, \(itemDecoder))"
-            case let .array(type):
-                let itemDecoder = responseDecoder(for: type)
-                return "(value) => ((value ?? []) as unknown[]).map(\(itemDecoder))"
-            case let .keyedByString(type, isOptional):
-                let itemDecoder = responseDecoder(for: type)
-                let itemExpression = isOptional ? "(item == null ? null : \(itemDecoder)(item))" : "\(itemDecoder)(item)"
-                return "(value) => Object.fromEntries(Object.entries((value ?? {}) as Record<string, unknown>).map(([key, item]) => [key, \(itemExpression)]))"
-            case let .reference(typeName, _, _, _, referencedDataType):
-                if let referencedDataType {
-                    return responseDecoder(for: referencedDataType)
-                }
-                if options.mapping(for: typeName) != nil {
-                    return "(value) => value as \(TypeScriptTypeEmitter(dataType: dataType, options: options, declaredTypePrefix: "Models.").declaration)"
-                }
-                return "ModelCodecs.decode\(typeName.tsTypeName)"
-            case let .object(typeName, _, _, _, _, _),
-                 let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _),
-                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
-                return "ModelCodecs.decode\(typeName.tsTypeName)"
-            default:
-                return "(value) => value as \(TypeScriptTypeEmitter(dataType: dataType, options: options, declaredTypePrefix: "Models.").declaration)"
         }
     }
 

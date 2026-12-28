@@ -53,14 +53,14 @@ export function decodeLocalizedNamedObject(value: unknown): LocalizedNamedObject
 
     return {
         id: Number(object["id"]),
-        name: object["name"] as LocalizedData<string>,
+        name: runtime.decodeLocalizedData(object["name"], (item) => String(item)),
     };
 }
 
 export function encodeLocalizedNamedObject(value: LocalizedNamedObject): unknown {
     const output: Record<string, unknown> = {};
     output["id"] = runtime.encodeJsonValue(value.id);
-    output["name"] = runtime.encodeJsonValue(value.name);
+    output["name"] = runtime.encodeLocalizedData(value.name, (item) => runtime.encodeJsonValue(item));
     return output;
 }
 

@@ -6,28 +6,18 @@ import {
     ApiRequest,
     ApiResponse,
     ChannelMessageEnvelope,
-    DateInterval,
-    LocalizedData,
     MessageChannel,
     MultipartBody,
     PagedResults,
-    PatchableValue,
     ServerSentEvent,
     StreamMessage,
     appendQueryParameter,
     checkChannelMessageData,
-    checkJsonAny,
     checkJsonArray,
-    checkJsonBoolean,
-    checkJsonMap,
-    checkJsonNullable,
-    checkJsonNumber,
-    checkJsonPagedResults,
     checkJsonString,
     decodePagedResults,
     decodeStreamMessage,
     encodeFormValue,
-    encodePatchableValue,
     encodePathValue,
     makeCookieHeader,
     parseEventData
@@ -1789,17 +1779,17 @@ export class AdminUserApiService implements AdminUserApi {
 
     async create(request: AdminUserCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>> {
 
-        return this._client.execute(buildAdminUserCreateRequest(request), [200, 201], ModelCodecs.decodeIdUser, signal);
+        return this._client.execute(buildAdminUserCreateRequest(request), [200, 201], (value) => ModelCodecs.decodeIdUser(value), signal);
     }
 
     async update(request: AdminUserUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>> {
 
-        return this._client.execute(buildAdminUserUpdateRequest(request), [200], ModelCodecs.decodeIdUser, signal);
+        return this._client.execute(buildAdminUserUpdateRequest(request), [200], (value) => ModelCodecs.decodeIdUser(value), signal);
     }
 
     async patch(request: AdminUserPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>> {
 
-        return this._client.execute(buildAdminUserPatchRequest(request), [200], ModelCodecs.decodeIdUser, signal);
+        return this._client.execute(buildAdminUserPatchRequest(request), [200], (value) => ModelCodecs.decodeIdUser(value), signal);
     }
 
     async delete_(request: AdminUserDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
@@ -1809,12 +1799,12 @@ export class AdminUserApiService implements AdminUserApi {
 
     async list(request: AdminUserListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedUser>>> {
 
-        return this._client.execute(buildAdminUserListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedUser), signal);
+        return this._client.execute(buildAdminUserListRequest(request), [200], (value) => decodePagedResults(value, (item) => ModelCodecs.decodeIdentifiedUser(item)), signal);
     }
 
     async get_(request: AdminUserGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedUser>> {
 
-        return this._client.execute(buildAdminUserGetRequest(request), [200], ModelCodecs.decodeIdentifiedUser, signal);
+        return this._client.execute(buildAdminUserGetRequest(request), [200], (value) => ModelCodecs.decodeIdentifiedUser(value), signal);
     }
 }
 
@@ -1832,17 +1822,17 @@ export class AdminRoleApiService implements AdminRoleApi {
 
     async create(request: AdminRoleCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>> {
 
-        return this._client.execute(buildAdminRoleCreateRequest(request), [200, 201], ModelCodecs.decodeIdRole, signal);
+        return this._client.execute(buildAdminRoleCreateRequest(request), [200, 201], (value) => ModelCodecs.decodeIdRole(value), signal);
     }
 
     async update(request: AdminRoleUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>> {
 
-        return this._client.execute(buildAdminRoleUpdateRequest(request), [200], ModelCodecs.decodeIdRole, signal);
+        return this._client.execute(buildAdminRoleUpdateRequest(request), [200], (value) => ModelCodecs.decodeIdRole(value), signal);
     }
 
     async patch(request: AdminRolePatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>> {
 
-        return this._client.execute(buildAdminRolePatchRequest(request), [200], ModelCodecs.decodeIdRole, signal);
+        return this._client.execute(buildAdminRolePatchRequest(request), [200], (value) => ModelCodecs.decodeIdRole(value), signal);
     }
 
     async delete_(request: AdminRoleDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
@@ -1852,12 +1842,12 @@ export class AdminRoleApiService implements AdminRoleApi {
 
     async list(request: AdminRoleListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedRole>>> {
 
-        return this._client.execute(buildAdminRoleListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedRole), signal);
+        return this._client.execute(buildAdminRoleListRequest(request), [200], (value) => decodePagedResults(value, (item) => ModelCodecs.decodeIdentifiedRole(item)), signal);
     }
 
     async get_(request: AdminRoleGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedRole>> {
 
-        return this._client.execute(buildAdminRoleGetRequest(request), [200], ModelCodecs.decodeIdentifiedRole, signal);
+        return this._client.execute(buildAdminRoleGetRequest(request), [200], (value) => ModelCodecs.decodeIdentifiedRole(value), signal);
     }
 }
 
@@ -1875,17 +1865,17 @@ export class AdminGroupApiService implements AdminGroupApi {
 
     async create(request: AdminGroupCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>> {
 
-        return this._client.execute(buildAdminGroupCreateRequest(request), [200, 201], ModelCodecs.decodeIdGroup, signal);
+        return this._client.execute(buildAdminGroupCreateRequest(request), [200, 201], (value) => ModelCodecs.decodeIdGroup(value), signal);
     }
 
     async update(request: AdminGroupUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>> {
 
-        return this._client.execute(buildAdminGroupUpdateRequest(request), [200], ModelCodecs.decodeIdGroup, signal);
+        return this._client.execute(buildAdminGroupUpdateRequest(request), [200], (value) => ModelCodecs.decodeIdGroup(value), signal);
     }
 
     async patch(request: AdminGroupPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>> {
 
-        return this._client.execute(buildAdminGroupPatchRequest(request), [200], ModelCodecs.decodeIdGroup, signal);
+        return this._client.execute(buildAdminGroupPatchRequest(request), [200], (value) => ModelCodecs.decodeIdGroup(value), signal);
     }
 
     async delete_(request: AdminGroupDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
@@ -1895,12 +1885,12 @@ export class AdminGroupApiService implements AdminGroupApi {
 
     async list(request: AdminGroupListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedGroup>>> {
 
-        return this._client.execute(buildAdminGroupListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedGroup), signal);
+        return this._client.execute(buildAdminGroupListRequest(request), [200], (value) => decodePagedResults(value, (item) => ModelCodecs.decodeIdentifiedGroup(item)), signal);
     }
 
     async get_(request: AdminGroupGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedGroup>> {
 
-        return this._client.execute(buildAdminGroupGetRequest(request), [200], ModelCodecs.decodeIdentifiedGroup, signal);
+        return this._client.execute(buildAdminGroupGetRequest(request), [200], (value) => ModelCodecs.decodeIdentifiedGroup(value), signal);
     }
 }
 
@@ -1915,17 +1905,17 @@ export class AdminConsentApiService implements AdminConsentApi {
 
     async create(request: AdminConsentCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdConsent>> {
 
-        return this._client.execute(buildAdminConsentCreateRequest(request), [200, 201], ModelCodecs.decodeIdConsent, signal);
+        return this._client.execute(buildAdminConsentCreateRequest(request), [200, 201], (value) => ModelCodecs.decodeIdConsent(value), signal);
     }
 
     async patch(request: AdminConsentPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdConsent>> {
 
-        return this._client.execute(buildAdminConsentPatchRequest(request), [200], ModelCodecs.decodeIdConsent, signal);
+        return this._client.execute(buildAdminConsentPatchRequest(request), [200], (value) => ModelCodecs.decodeIdConsent(value), signal);
     }
 
     async get_(request: AdminConsentGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedConsent>> {
 
-        return this._client.execute(buildAdminConsentGetRequest(request), [200], ModelCodecs.decodeIdentifiedConsent, signal);
+        return this._client.execute(buildAdminConsentGetRequest(request), [200], (value) => ModelCodecs.decodeIdentifiedConsent(value), signal);
     }
 }
 
@@ -1943,17 +1933,17 @@ export class LocationStructureApiService implements LocationStructureApi {
 
     async create(request: LocationStructureCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>> {
 
-        return this._client.execute(buildLocationStructureCreateRequest(request), [200, 201], ModelCodecs.decodeIdStructure, signal);
+        return this._client.execute(buildLocationStructureCreateRequest(request), [200, 201], (value) => ModelCodecs.decodeIdStructure(value), signal);
     }
 
     async update(request: LocationStructureUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>> {
 
-        return this._client.execute(buildLocationStructureUpdateRequest(request), [200], ModelCodecs.decodeIdStructure, signal);
+        return this._client.execute(buildLocationStructureUpdateRequest(request), [200], (value) => ModelCodecs.decodeIdStructure(value), signal);
     }
 
     async patch(request: LocationStructurePatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>> {
 
-        return this._client.execute(buildLocationStructurePatchRequest(request), [200], ModelCodecs.decodeIdStructure, signal);
+        return this._client.execute(buildLocationStructurePatchRequest(request), [200], (value) => ModelCodecs.decodeIdStructure(value), signal);
     }
 
     async delete_(request: LocationStructureDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
@@ -1963,12 +1953,12 @@ export class LocationStructureApiService implements LocationStructureApi {
 
     async list(request: LocationStructureListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedStructure>>> {
 
-        return this._client.execute(buildLocationStructureListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedStructure), signal);
+        return this._client.execute(buildLocationStructureListRequest(request), [200], (value) => decodePagedResults(value, (item) => ModelCodecs.decodeIdentifiedStructure(item)), signal);
     }
 
     async get_(request: LocationStructureGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedStructure>> {
 
-        return this._client.execute(buildLocationStructureGetRequest(request), [200], ModelCodecs.decodeIdentifiedStructure, signal);
+        return this._client.execute(buildLocationStructureGetRequest(request), [200], (value) => ModelCodecs.decodeIdentifiedStructure(value), signal);
     }
 }
 
@@ -1983,17 +1973,17 @@ export class ShowcaseSampleModelsApiService implements ShowcaseSampleModelsApi {
 
     async getMatrix(request: ShowcaseSampleModelsGetMatrixRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.PrimitiveMatrix>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.apiKey() || undefined };
-        return this._client.execute(buildShowcaseSampleModelsGetMatrixRequest(adaptedRequest), [200], ModelCodecs.decodePrimitiveMatrix, signal);
+        return this._client.execute(buildShowcaseSampleModelsGetMatrixRequest(adaptedRequest), [200], (value) => ModelCodecs.decodePrimitiveMatrix(value), signal);
     }
 
     async createNotification(request: ShowcaseSampleModelsCreateNotificationRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.NotificationEnvelope>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
-        return this._client.execute(buildShowcaseSampleModelsCreateNotificationRequest(adaptedRequest), [200, 201, 202], ModelCodecs.decodeNotificationEnvelope, signal);
+        return this._client.execute(buildShowcaseSampleModelsCreateNotificationRequest(adaptedRequest), [200, 201, 202], (value) => ModelCodecs.decodeNotificationEnvelope(value), signal);
     }
 
     async followRuntimeUrl(request: ShowcaseSampleModelsFollowRuntimeUrlRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.PrimitiveMatrix>>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.apiKey() || undefined };
-        return this._client.execute(buildShowcaseSampleModelsFollowRuntimeUrlRequest(adaptedRequest), [200, 404], (value) => decodePagedResults(value, ModelCodecs.decodePrimitiveMatrix), signal);
+        return this._client.execute(buildShowcaseSampleModelsFollowRuntimeUrlRequest(adaptedRequest), [200, 404], (value) => decodePagedResults(value, (item) => ModelCodecs.decodePrimitiveMatrix(item)), signal);
     }
 }
 
@@ -2010,12 +2000,12 @@ export class ShowcaseTransportApiService implements ShowcaseTransportApi {
 
     async uploadMultipart(request: ShowcaseTransportUploadMultipartRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
-        return this._client.execute(buildShowcaseTransportUploadMultipartRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt, signal);
+        return this._client.execute(buildShowcaseTransportUploadMultipartRequest(adaptedRequest), [200, 201], (value) => ModelCodecs.decodeUploadReceipt(value), signal);
     }
 
     async uploadFile(request: ShowcaseTransportUploadFileRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
-        return this._client.execute(buildShowcaseTransportUploadFileRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt, signal);
+        return this._client.execute(buildShowcaseTransportUploadFileRequest(adaptedRequest), [200, 201], (value) => ModelCodecs.decodeUploadReceipt(value), signal);
     }
 
     async uploadBinary(request: ShowcaseTransportUploadBinaryRequest, signal?: AbortSignal): Promise<ApiOperationResult<ArrayBuffer>> {
@@ -2025,12 +2015,12 @@ export class ShowcaseTransportApiService implements ShowcaseTransportApi {
 
     async uploadImage(request: ShowcaseTransportUploadImageRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
-        return this._client.execute(buildShowcaseTransportUploadImageRequest(adaptedRequest), [200, 201], ModelCodecs.decodeUploadReceipt, signal);
+        return this._client.execute(buildShowcaseTransportUploadImageRequest(adaptedRequest), [200, 201], (value) => ModelCodecs.decodeUploadReceipt(value), signal);
     }
 
     async deleteWithBody(request: ShowcaseTransportDeleteWithBodyRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
-        return this._client.execute(buildShowcaseTransportDeleteWithBodyRequest(adaptedRequest), [200, 202], ModelCodecs.decodeUploadReceipt, signal);
+        return this._client.execute(buildShowcaseTransportDeleteWithBodyRequest(adaptedRequest), [200, 202], (value) => ModelCodecs.decodeUploadReceipt(value), signal);
     }
 }
 
@@ -2041,7 +2031,7 @@ export type ShowcaseEventStreamsWatchNotificationsEvent =
 function decodeShowcaseEventStreamsWatchNotificationsEvent(serverSentEvent: ServerSentEvent): ShowcaseEventStreamsWatchNotificationsEvent | undefined {
     switch (serverSentEvent.event) {
         case "notification":
-            return { type: "notification", data: (ModelCodecs.decodeNotificationEnvelope)(parseEventData(serverSentEvent, ModelCodecs.checkNotificationEnvelope)) };
+            return { type: "notification", data: ModelCodecs.decodeNotificationEnvelope(parseEventData(serverSentEvent, ModelCodecs.checkNotificationEnvelope)) };
         case "heartbeat":
             return { type: "heartbeat" };
         default:
@@ -2058,13 +2048,13 @@ export type ShowcaseEventStreamsGenerateReportEvent =
 function decodeShowcaseEventStreamsGenerateReportEvent(serverSentEvent: ServerSentEvent): ShowcaseEventStreamsGenerateReportEvent | undefined {
     switch (serverSentEvent.event) {
         case "progress":
-            return { type: "progress", data: (ModelCodecs.decodeReportProgress)(parseEventData(serverSentEvent, ModelCodecs.checkReportProgress)) };
+            return { type: "progress", data: ModelCodecs.decodeReportProgress(parseEventData(serverSentEvent, ModelCodecs.checkReportProgress)) };
         case "row_ready":
-            return { type: "rowReady", data: (ModelCodecs.decodeReportRow)(parseEventData(serverSentEvent, ModelCodecs.checkReportRow)) };
+            return { type: "rowReady", data: ModelCodecs.decodeReportRow(parseEventData(serverSentEvent, ModelCodecs.checkReportRow)) };
         case "completed":
-            return { type: "completed", data: (ModelCodecs.decodeReportSummary)(parseEventData(serverSentEvent, ModelCodecs.checkReportSummary)) };
+            return { type: "completed", data: ModelCodecs.decodeReportSummary(parseEventData(serverSentEvent, ModelCodecs.checkReportSummary)) };
         case "failed":
-            return { type: "failed", data: (ModelCodecs.decodeReportFailure)(parseEventData(serverSentEvent, ModelCodecs.checkReportFailure)) };
+            return { type: "failed", data: ModelCodecs.decodeReportFailure(parseEventData(serverSentEvent, ModelCodecs.checkReportFailure)) };
         default:
             return undefined;
     }
@@ -2114,13 +2104,13 @@ function encodeShowcaseWebSocketsChatClientMessage(message: ShowcaseWebSocketsCh
 function decodeShowcaseWebSocketsChatServerMessage(message: ChannelMessageEnvelope): ShowcaseWebSocketsChatServerMessage | undefined {
     switch (message.type) {
         case "accepted":
-            return { type: "accepted", data: (ModelCodecs.decodeChatReceipt)(checkChannelMessageData(message, ModelCodecs.checkChatReceipt)) };
+            return { type: "accepted", data: ModelCodecs.decodeChatReceipt(checkChannelMessageData(message, ModelCodecs.checkChatReceipt)) };
         case "rejected":
-            return { type: "rejected", data: (ModelCodecs.decodeChatRejection)(checkChannelMessageData(message, ModelCodecs.checkChatRejection)) };
+            return { type: "rejected", data: ModelCodecs.decodeChatRejection(checkChannelMessageData(message, ModelCodecs.checkChatRejection)) };
         case "message":
-            return { type: "message", data: (ModelCodecs.decodeChatMessage)(checkChannelMessageData(message, ModelCodecs.checkChatMessage)) };
+            return { type: "message", data: ModelCodecs.decodeChatMessage(checkChannelMessageData(message, ModelCodecs.checkChatMessage)) };
         case "member_typing":
-            return { type: "memberTyping", data: (ModelCodecs.decodeChatMember)(checkChannelMessageData(message, ModelCodecs.checkChatMember)) };
+            return { type: "memberTyping", data: ModelCodecs.decodeChatMember(checkChannelMessageData(message, ModelCodecs.checkChatMember)) };
         case "room_closing":
             return { type: "roomClosing" };
         default:
@@ -2147,7 +2137,7 @@ export type ShowcaseParametersEchoNamesEvent =
 function decodeShowcaseParametersEchoNamesEvent(serverSentEvent: ServerSentEvent): ShowcaseParametersEchoNamesEvent | undefined {
     switch (serverSentEvent.event) {
         case "names":
-            return { type: "names", data: ((value) => ((value ?? []) as unknown[]).map((value) => value as string))(parseEventData(serverSentEvent, checkJsonArray(checkJsonString))) };
+            return { type: "names", data: ((parseEventData(serverSentEvent, checkJsonArray(checkJsonString)) ?? []) as unknown[]).map((item) => String(item)) };
         default:
             return undefined;
     }
@@ -2166,17 +2156,17 @@ export class ShowcaseParametersApiService implements ShowcaseParametersApi {
 
     async echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>> {
 
-        return this._client.execute(buildShowcaseParametersEchoDatesRequest(request), [200], ModelCodecs.decodeDateEcho, signal);
+        return this._client.execute(buildShowcaseParametersEchoDatesRequest(request), [200], (value) => ModelCodecs.decodeDateEcho(value), signal);
     }
 
     async echoValues(request: ShowcaseParametersEchoValuesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ValueEcho>> {
 
-        return this._client.execute(buildShowcaseParametersEchoValuesRequest(request), [200], ModelCodecs.decodeValueEcho, signal);
+        return this._client.execute(buildShowcaseParametersEchoValuesRequest(request), [200], (value) => ModelCodecs.decodeValueEcho(value), signal);
     }
 
     async echoTimes(request: ShowcaseParametersEchoTimesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.TimeEcho>> {
 
-        return this._client.execute(buildShowcaseParametersEchoTimesRequest(request), [200], ModelCodecs.decodeTimeEcho, signal);
+        return this._client.execute(buildShowcaseParametersEchoTimesRequest(request), [200], (value) => ModelCodecs.decodeTimeEcho(value), signal);
     }
 
     async echoNames(request: ShowcaseParametersEchoNamesRequest, signal?: AbortSignal): Promise<AsyncIterable<ShowcaseParametersEchoNamesEvent>> {
@@ -2186,7 +2176,7 @@ export class ShowcaseParametersApiService implements ShowcaseParametersApi {
 
     async echoParts(request: ShowcaseParametersEchoPartsRequest, signal?: AbortSignal): Promise<ApiOperationResult<string[]>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
-        return this._client.execute(buildShowcaseParametersEchoPartsRequest(adaptedRequest), [200], (value) => ((value ?? []) as unknown[]).map((value) => value as string), signal);
+        return this._client.execute(buildShowcaseParametersEchoPartsRequest(adaptedRequest), [200], (value) => ((value ?? []) as unknown[]).map((item) => String(item)), signal);
     }
 }
 
@@ -2202,22 +2192,22 @@ export class ShowcaseRoutesApiService implements ShowcaseRoutesApi {
 
     async getUser(request: ShowcaseRoutesGetUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
-        return this._client.execute(buildShowcaseRoutesGetUserRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+        return this._client.execute(buildShowcaseRoutesGetUserRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
     }
 
     async deleteUser(request: ShowcaseRoutesDeleteUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
-        return this._client.execute(buildShowcaseRoutesDeleteUserRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+        return this._client.execute(buildShowcaseRoutesDeleteUserRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
     }
 
     async listPosts(request: ShowcaseRoutesListPostsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
-        return this._client.execute(buildShowcaseRoutesListPostsRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+        return this._client.execute(buildShowcaseRoutesListPostsRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
     }
 
     async getPost(request: ShowcaseRoutesGetPostRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
-        return this._client.execute(buildShowcaseRoutesGetPostRequest(request), [200], ModelCodecs.decodeRouteEcho, signal);
+        return this._client.execute(buildShowcaseRoutesGetPostRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
     }
 }
 
@@ -2230,7 +2220,7 @@ export class MetaInfoApiService implements MetaInfoApi {
 
     async get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>> {
 
-        return this._client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta, signal);
+        return this._client.execute(buildMetaInfoGetRequest(request), [200], (value) => ModelCodecs.decodeApiMeta(value), signal);
     }
 }
 
@@ -2244,12 +2234,12 @@ export class CatalogProductsApiService implements CatalogProductsApi {
 
     async listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>> {
 
-        return this._client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory), signal);
+        return this._client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map((item) => ModelCodecs.decodeProductCategory(item)), signal);
     }
 
     async get_(request: CatalogProductsGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Product>> {
 
-        return this._client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct, signal);
+        return this._client.execute(buildCatalogProductsGetRequest(request), [200], (value) => ModelCodecs.decodeProduct(value), signal);
     }
 }
 
@@ -2267,12 +2257,12 @@ export class TenantProjectApiService implements TenantProjectApi {
 
     async create(request: TenantProjectCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdProject>> {
 
-        return this._client.execute(buildTenantProjectCreateRequest(request), [200, 201], ModelCodecs.decodeIdProject, signal);
+        return this._client.execute(buildTenantProjectCreateRequest(request), [200, 201], (value) => ModelCodecs.decodeIdProject(value), signal);
     }
 
     async update(request: TenantProjectUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdProject>> {
 
-        return this._client.execute(buildTenantProjectUpdateRequest(request), [200], ModelCodecs.decodeIdProject, signal);
+        return this._client.execute(buildTenantProjectUpdateRequest(request), [200], (value) => ModelCodecs.decodeIdProject(value), signal);
     }
 
     async delete_(request: TenantProjectDeleteRequest, signal?: AbortSignal): Promise<ApiResponse> {
@@ -2282,17 +2272,17 @@ export class TenantProjectApiService implements TenantProjectApi {
 
     async list(request: TenantProjectListRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedProject[]>> {
 
-        return this._client.execute(buildTenantProjectListRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeIdentifiedProject), signal);
+        return this._client.execute(buildTenantProjectListRequest(request), [200], (value) => ((value ?? []) as unknown[]).map((item) => ModelCodecs.decodeIdentifiedProject(item)), signal);
     }
 
     async get_(request: TenantProjectGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedProject>> {
 
-        return this._client.execute(buildTenantProjectGetRequest(request), [200], ModelCodecs.decodeIdentifiedProject, signal);
+        return this._client.execute(buildTenantProjectGetRequest(request), [200], (value) => ModelCodecs.decodeIdentifiedProject(value), signal);
     }
 
     async archive(request: TenantProjectArchiveRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdObject>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
-        return this._client.execute(buildTenantProjectArchiveRequest(adaptedRequest), [200, 202], ModelCodecs.decodeIdObject, signal);
+        return this._client.execute(buildTenantProjectArchiveRequest(adaptedRequest), [200, 202], (value) => ModelCodecs.decodeIdObject(value), signal);
     }
 }
 
@@ -2309,27 +2299,27 @@ export class TenantProjectTaskApiService implements TenantProjectTaskApi {
 
     async create(request: TenantProjectTaskCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdTask>> {
 
-        return this._client.execute(buildTenantProjectTaskCreateRequest(request), [200, 201], ModelCodecs.decodeIdTask, signal);
+        return this._client.execute(buildTenantProjectTaskCreateRequest(request), [200, 201], (value) => ModelCodecs.decodeIdTask(value), signal);
     }
 
     async patch(request: TenantProjectTaskPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdTask>> {
 
-        return this._client.execute(buildTenantProjectTaskPatchRequest(request), [200], ModelCodecs.decodeIdTask, signal);
+        return this._client.execute(buildTenantProjectTaskPatchRequest(request), [200], (value) => ModelCodecs.decodeIdTask(value), signal);
     }
 
     async list(request: TenantProjectTaskListRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.IdentifiedTask>>> {
 
-        return this._client.execute(buildTenantProjectTaskListRequest(request), [200], (value) => decodePagedResults(value, ModelCodecs.decodeIdentifiedTask), signal);
+        return this._client.execute(buildTenantProjectTaskListRequest(request), [200], (value) => decodePagedResults(value, (item) => ModelCodecs.decodeIdentifiedTask(item)), signal);
     }
 
     async get_(request: TenantProjectTaskGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedTask>> {
 
-        return this._client.execute(buildTenantProjectTaskGetRequest(request), [200], ModelCodecs.decodeIdentifiedTask, signal);
+        return this._client.execute(buildTenantProjectTaskGetRequest(request), [200], (value) => ModelCodecs.decodeIdentifiedTask(value), signal);
     }
 
     async complete(request: TenantProjectTaskCompleteRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdObject>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.apiKey() || undefined };
-        return this._client.execute(buildTenantProjectTaskCompleteRequest(adaptedRequest), [200], ModelCodecs.decodeIdObject, signal);
+        return this._client.execute(buildTenantProjectTaskCompleteRequest(adaptedRequest), [200], (value) => ModelCodecs.decodeIdObject(value), signal);
     }
 }
 

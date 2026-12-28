@@ -498,6 +498,19 @@ struct TypeScriptRuntimeEmitter {
             };
         }
 
+        export function encodePagedResults<T>(page: PagedResults<T>, encoder: JsonEncoder<T>): unknown {
+            return { results: page.results.map((item) => encoder(item)), next: page.next, count: page.count };
+        }
+
+        export function decodeLocalizedData<T>(value: unknown, decoder: JsonDecoder<T>): LocalizedData<T> {
+            const object = value as { values?: Record<string, unknown> };
+            return { values: Object.fromEntries(Object.entries(object.values ?? {}).map(([language, item]) => [language, decoder(item)])) };
+        }
+
+        export function encodeLocalizedData<T>(data: LocalizedData<T>, encoder: JsonEncoder<T>): unknown {
+            return { values: Object.fromEntries(Object.entries(data.values).map(([language, item]) => [language, encoder(item)])) };
+        }
+
         export function decodePatchableValue<T>(value: unknown, decoder: JsonDecoder<T>): PatchableValue<T> {
             if (value === undefined) {
                 return { state: "unmodified" };
@@ -603,6 +616,12 @@ struct TypeScriptRuntimeEmitter {
                     next: checkJsonNullable(checkJsonString),
                     count: checkJsonNullable(checkJsonNumber)
                 });
+            };
+        }
+
+        export function checkJsonLocalizedData(item: JsonCheck): JsonCheck {
+            return (value, path) => {
+                checkJsonObject(value, path, { values: checkJsonMap(item) });
             };
         }
 

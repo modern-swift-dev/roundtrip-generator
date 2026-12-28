@@ -90,7 +90,7 @@ import Testing
         #expect(output.contains("export class AdminApiModule"))
         #expect(output.contains("export class ApiModules"))
         #expect(output.contains("export class ApiClient"))
-        #expect(output.contains("this._client.execute(buildAdminUsersGetRequest(adaptedRequest), [200], ModelCodecs.decodeUser, signal)"))
+        #expect(output.contains("this._client.execute(buildAdminUsersGetRequest(adaptedRequest), [200], (value) => ModelCodecs.decodeUser(value), signal)"))
     }
 
     @Test func `omittable model fields exclude null and preserve omission`() throws {
@@ -358,8 +358,8 @@ import Testing
         .generatedFiles()
         let operations = try #require(files.first { $0.relativePath == "src/generated/operations.ts" }?.contents)
 
-        #expect(operations.contains("((value ?? []) as unknown[]).map(ModelCodecs.decodePayload)"))
-        #expect(operations.contains("(item == null ? null : ModelCodecs.decodePayload(item))"))
+        #expect(operations.contains("((value ?? []) as unknown[]).map((item) => ModelCodecs.decodePayload(item))"))
+        #expect(operations.contains("[key, item == null ? null : ModelCodecs.decodePayload(item)]"))
     }
 
     @Test func `mapped type imports are emitted`() throws {

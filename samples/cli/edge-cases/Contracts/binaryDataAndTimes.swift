@@ -44,7 +44,5 @@ extension EdgeCase {
                 }
             }
         },
-        // The TypeScript client does not compile whole bodies that are maps of plain values yet.
-        targets: .all(except: .typescript),
     )
 }

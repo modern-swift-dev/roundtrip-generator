@@ -263,6 +263,14 @@ struct TypeScriptModelEmitter {
         }
         .joined(separator: "\n")
 
+        let garbageEncode = supportGarbage
+            ? """
+            if (value.objectType === "__garbage__") {
+                return value.rawValue;
+            }
+            """
+            : ""
+
         return """
         export type \(name) =
             | \(typeUnion);
@@ -279,9 +287,7 @@ struct TypeScriptModelEmitter {
         }
 
         export function encode\(name)(value: \(name)): unknown {
-            if (value.objectType === "__garbage__") {
-                return value.rawValue;
-            }
+        \(garbageEncode.prepad())
             const output: \(recordType) = {};
             switch (value.objectType) {
         \(encoderCases.prepad())
@@ -408,15 +414,15 @@ struct TypeScriptModelEmitter {
                     return checkExpression(for: referencedDataType)
                 }
                 return options.mapping(for: typeName) == nil ? "\(destination.codecPrefix)check\(typeName.tsTypeName)" : "\(destination.runtimePrefix)checkJsonAny"
-            case let .genericReference(typeName, types):
+            case .genericReference:
                 if let patchedType = patchedType(of: dataType) {
                     return "\(destination.runtimePrefix)checkJsonNullable(\(checkExpression(for: patchedType)))"
                 }
-                guard typeName == "PagedResults", let first = types.first else {
+                guard let generic = runtimeGeneric(dataType) else {
                     // Other generic types are not decoded either.
                     return "\(destination.runtimePrefix)checkJsonAny"
                 }
-                return "\(destination.runtimePrefix)checkJsonPagedResults(\(checkExpression(for: first)))"
+                return "\(destination.runtimePrefix)checkJson\(generic.typeName)(\(checkExpression(for: generic.itemType)))"
         }
     }
 
@@ -479,6 +485,15 @@ struct TypeScriptModelEmitter {
         }
     }
 
+    /// A generic type of the runtime, whose values the codecs convert, or `nil` when an option maps it to another type.
+    private func runtimeGeneric(_ dataType: ApiTypeSchema) -> (typeName: String, itemType: ApiTypeSchema)? {
+        guard case let .genericReference(typeName, types) = dataType, let itemType = types.first,
+              ["PagedResults", "LocalizedData"].contains(typeName), options.mapping(for: typeName)?.typeScriptType == typeName else {
+            return nil
+        }
+        return (typeName, itemType)
+    }
+
     private func nullCheck(for property: ApiModelProperty, value: String) -> String {
         let message = "\(property.rawName) cannot be null".tsStringLiteral
         return "if (\(value) === null) throw new TypeError(\(message));"
@@ -535,10 +550,10 @@ struct TypeScriptModelEmitter {
                 } else {
                     expression = "\(destination.codecPrefix)decode\(typeName.tsTypeName)(\(value))"
                 }
-            case let .genericReference(typeName, types):
-                if typeName == "PagedResults", let first = types.first {
-                    let item = decodeExpression(for: first, value: "item")
-                    expression = "\(destination.runtimePrefix)decodePagedResults(\(value), (item) => \(item))"
+            case .genericReference:
+                if let generic = runtimeGeneric(dataType) {
+                    let item = decodeExpression(for: generic.itemType, value: "item")
+                    expression = "\(destination.runtimePrefix)decode\(generic.typeName)(\(value), (item) => \(item))"
                 } else if let patchedType = patchedType(of: dataType) {
                     let item = decodeExpression(for: patchedType, value: "item")
                     expression = "\(destination.runtimePrefix)decodePatchableValue(\(value), (item) => \(item))"
@@ -579,6 +594,10 @@ struct TypeScriptModelEmitter {
                 }
                 return "\(destination.codecPrefix)encode\(typeName.tsTypeName)(\(value))"
             case .genericReference:
+                if let generic = runtimeGeneric(dataType) {
+                    let item = encodeExpression(for: generic.itemType, value: "item")
+                    return "\(destination.runtimePrefix)encode\(generic.typeName)(\(value), (item) => \(item))"
+                }
                 guard let patchedType = patchedType(of: dataType) else {
                     return "\(destination.runtimePrefix)encodeJsonValue(\(value))"
                 }

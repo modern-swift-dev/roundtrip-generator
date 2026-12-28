@@ -48,7 +48,5 @@ extension EdgeCase {
                 }
             }
         },
-        // The TypeScript client does not compile dynamic objects without a garbage value yet.
-        targets: .all(except: .typescript),
     )
 }

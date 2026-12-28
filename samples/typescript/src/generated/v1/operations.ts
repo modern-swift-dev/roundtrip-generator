@@ -4,33 +4,8 @@ import {
     ApiClient,
     ApiOperationResult,
     ApiRequest,
-    ApiResponse,
-    ChannelMessageEnvelope,
-    DateInterval,
-    LocalizedData,
-    MessageChannel,
-    MultipartBody,
-    PagedResults,
-    PatchableValue,
-    ServerSentEvent,
-    StreamMessage,
-    appendQueryParameter,
-    checkChannelMessageData,
-    checkJsonAny,
-    checkJsonArray,
-    checkJsonBoolean,
-    checkJsonMap,
-    checkJsonNullable,
-    checkJsonNumber,
-    checkJsonPagedResults,
-    checkJsonString,
-    decodePagedResults,
-    decodeStreamMessage,
     encodeFormValue,
-    encodePatchableValue,
-    encodePathValue,
-    makeCookieHeader,
-    parseEventData
+    encodePathValue
 } from "../runtime.js";
 import type * as Models from "./models.js";
 import * as ModelCodecs from "./models.js";
@@ -109,7 +84,7 @@ export class MetaInfoApiService implements MetaInfoApi {
 
     async get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>> {
 
-        return this._client.execute(buildMetaInfoGetRequest(request), [200], ModelCodecs.decodeApiMeta, signal);
+        return this._client.execute(buildMetaInfoGetRequest(request), [200], (value) => ModelCodecs.decodeApiMeta(value), signal);
     }
 }
 
@@ -123,12 +98,12 @@ export class CatalogProductsApiService implements CatalogProductsApi {
 
     async listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>> {
 
-        return this._client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map(ModelCodecs.decodeProductCategory), signal);
+        return this._client.execute(buildCatalogProductsListCategoriesRequest(request), [200], (value) => ((value ?? []) as unknown[]).map((item) => ModelCodecs.decodeProductCategory(item)), signal);
     }
 
     async get_(request: CatalogProductsGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Product>> {
 
-        return this._client.execute(buildCatalogProductsGetRequest(request), [200], ModelCodecs.decodeProduct, signal);
+        return this._client.execute(buildCatalogProductsGetRequest(request), [200], (value) => ModelCodecs.decodeProduct(value), signal);
     }
 }
 

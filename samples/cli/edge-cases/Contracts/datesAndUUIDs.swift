@@ -36,7 +36,5 @@ extension EdgeCase {
                 }
             }
         },
-        // The TypeScript client does not compile whole bodies of dates, or of maps of plain values, yet.
-        targets: .all(except: .typescript),
     )
 }
