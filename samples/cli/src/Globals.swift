@@ -16,7 +16,8 @@ extension ApiPackage {
                 ApiRestResourceGroup(name: "Admin", resources: [
                     .user,
                     .role,
-                    .group
+                    .group,
+                    .consent
                 ])
                 .module(),
 
@@ -188,7 +189,7 @@ extension ApiPackage {
                 ]),
                 ApiModule(name: "Showcase", definitions: [.eventStreams, .webSockets, .parameters, .routes, .transport]),
                 // The client sample patches a user of this backend.
-                ApiRestResourceGroup(name: "Admin", resources: [.user]).module()
+                ApiRestResourceGroup(name: "Admin", resources: [.user, .consent]).module()
             ],
         )
     }()
@@ -1016,6 +1017,19 @@ extension ApiRestResource {
         subOperations: [],
     )
 
+    /// A resource that is not identified by an `id`. A patch cannot withdraw it, nor set the nickname to `null`.
+    static let consent = ApiRestResource(
+        dataType: .object(typeName: "Consent", properties: [
+            .string("email"),
+            .boolLiteral("accepted", value: true),
+            .string("nickname").omittable,
+            .string("comment").optional
+        ], protocols: ["Hashable"]),
+        identifierProperty: .string("consent_key", propertyName: "consentKey"),
+        identifierPathParamType: .string(),
+        operationTypes: [.create, .patch, .retrieve],
+    )
+
     static let project = ApiRestResource(
         name: "Project",
         dataType: .object(typeName: "Project", properties: [
@@ -1248,15 +1262,9 @@ private extension ApiTypeSchema {
 
 private extension ApiModelProperty {
     var linuxPortableVaporSample: ApiModelProperty {
-        ApiModelProperty(
-            rawName: rawName,
-            propertyName: propertyName,
-            dataType: dataType.linuxPortableVaporSample,
-            required: required,
-            equatable: equatable,
-            hashable: hashable,
-            publishedAsField: publishedAsField,
-        )
+        var property = self
+        property.dataType = dataType.linuxPortableVaporSample
+        return property
     }
 }
 

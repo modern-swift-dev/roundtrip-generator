@@ -1255,3 +1255,167 @@ export function encodeUnvalidated_PatchedUser(value: PatchedUser): Record<string
         "picture": (value.picture === undefined || String(value.picture.state) === "unmodified" ? undefined : (value.picture.state === "unmodified" ? undefined : value.picture.value == null ? null : serializeURL(value.picture.value))),
     };
 }
+
+export interface Consent {
+    email: string;
+    accepted: boolean;
+    nickname?: string;
+    comment?: string | null;
+}
+
+export const ConsentWireSchema = lazySchema(() => z.object({
+    "email": z.string(),
+    "accepted": z.literal(true),
+    "nickname": z.string().optional(),
+    "comment": z.string().nullable().optional(),
+}));
+
+export function decodeConsent(value: unknown): Consent {
+    return decodeValidated_Consent(ConsentWireSchema().parse(value));
+}
+
+/** Decodes a value that `ConsentWireSchema` has already parsed. */
+export function decodeValidated_Consent(value: unknown): Consent {
+    const object = value as Record<string, unknown>;
+    return {
+        email: object["email"] as string,
+        accepted: object["accepted"] as boolean,
+        nickname: (object["nickname"] === undefined ? undefined : object["nickname"] as string),
+        comment: (object["comment"] == null ? object["comment"] : object["comment"] as string),
+    };
+}
+
+export function encodeConsent(value: Consent): unknown {
+    return ConsentWireSchema().parse(encodeUnvalidated_Consent(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `ConsentWireSchema`. */
+export function encodeUnvalidated_Consent(value: Consent): Record<string, unknown> {
+    return {
+        "email": value.email,
+        "accepted": value.accepted,
+        "nickname": (value.nickname === undefined ? undefined : value.nickname),
+        "comment": (value.comment == null ? value.comment : value.comment),
+    };
+}
+
+export interface IdentifiedConsent {
+    consentKey: string;
+    email: string;
+    accepted: boolean;
+    nickname?: string;
+    comment?: string | null;
+}
+
+export const IdentifiedConsentWireSchema = lazySchema(() => z.object({
+    "consent_key": z.string(),
+    "email": z.string(),
+    "accepted": z.literal(true),
+    "nickname": z.string().optional(),
+    "comment": z.string().nullable().optional(),
+}));
+
+export function decodeIdentifiedConsent(value: unknown): IdentifiedConsent {
+    return decodeValidated_IdentifiedConsent(IdentifiedConsentWireSchema().parse(value));
+}
+
+/** Decodes a value that `IdentifiedConsentWireSchema` has already parsed. */
+export function decodeValidated_IdentifiedConsent(value: unknown): IdentifiedConsent {
+    const object = value as Record<string, unknown>;
+    return {
+        consentKey: object["consent_key"] as string,
+        email: object["email"] as string,
+        accepted: object["accepted"] as boolean,
+        nickname: (object["nickname"] === undefined ? undefined : object["nickname"] as string),
+        comment: (object["comment"] == null ? object["comment"] : object["comment"] as string),
+    };
+}
+
+export function encodeIdentifiedConsent(value: IdentifiedConsent): unknown {
+    return IdentifiedConsentWireSchema().parse(encodeUnvalidated_IdentifiedConsent(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `IdentifiedConsentWireSchema`. */
+export function encodeUnvalidated_IdentifiedConsent(value: IdentifiedConsent): Record<string, unknown> {
+    return {
+        "consent_key": value.consentKey,
+        "email": value.email,
+        "accepted": value.accepted,
+        "nickname": (value.nickname === undefined ? undefined : value.nickname),
+        "comment": (value.comment == null ? value.comment : value.comment),
+    };
+}
+
+export interface IdConsent {
+    consentKey: string;
+}
+
+export const IdConsentWireSchema = lazySchema(() => z.object({
+    "consent_key": z.string(),
+}));
+
+export function decodeIdConsent(value: unknown): IdConsent {
+    return decodeValidated_IdConsent(IdConsentWireSchema().parse(value));
+}
+
+/** Decodes a value that `IdConsentWireSchema` has already parsed. */
+export function decodeValidated_IdConsent(value: unknown): IdConsent {
+    const object = value as Record<string, unknown>;
+    return {
+        consentKey: object["consent_key"] as string,
+    };
+}
+
+export function encodeIdConsent(value: IdConsent): unknown {
+    return IdConsentWireSchema().parse(encodeUnvalidated_IdConsent(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `IdConsentWireSchema`. */
+export function encodeUnvalidated_IdConsent(value: IdConsent): Record<string, unknown> {
+    return {
+        "consent_key": value.consentKey,
+    };
+}
+
+export interface PatchedConsent {
+    email?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    accepted?: { state: "unmodified" } | { state: "modified"; value: boolean | null };
+    nickname?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    comment?: { state: "unmodified" } | { state: "modified"; value: string | null };
+}
+
+export const PatchedConsentWireSchema = lazySchema(() => z.object({
+    "email": z.string().nullable().optional(),
+    "accepted": z.literal(true).optional(),
+    "nickname": z.string().optional(),
+    "comment": z.string().nullable().optional(),
+}));
+
+export function decodePatchedConsent(value: unknown): PatchedConsent {
+    return decodeValidated_PatchedConsent(PatchedConsentWireSchema().parse(value));
+}
+
+/** Decodes a value that `PatchedConsentWireSchema` has already parsed. */
+export function decodeValidated_PatchedConsent(value: unknown): PatchedConsent {
+    const object = value as Record<string, unknown>;
+    return {
+        email: (object["email"] === undefined ? undefined : (() => { const patchValue = object["email"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+        accepted: (object["accepted"] === undefined ? undefined : (() => { const patchValue = object["accepted"]; return { state: "modified", value: patchValue == null ? null : patchValue as boolean }; })()),
+        nickname: (object["nickname"] === undefined ? undefined : (() => { const patchValue = object["nickname"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+        comment: (object["comment"] === undefined ? undefined : (() => { const patchValue = object["comment"]; return { state: "modified", value: patchValue == null ? null : patchValue as string }; })()),
+    };
+}
+
+export function encodePatchedConsent(value: PatchedConsent): unknown {
+    return PatchedConsentWireSchema().parse(encodeUnvalidated_PatchedConsent(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `PatchedConsentWireSchema`. */
+export function encodeUnvalidated_PatchedConsent(value: PatchedConsent): Record<string, unknown> {
+    return {
+        "email": (value.email === undefined || String(value.email.state) === "unmodified" ? undefined : (value.email.state === "unmodified" ? undefined : value.email.value == null ? null : value.email.value)),
+        "accepted": (value.accepted === undefined || String(value.accepted.state) === "unmodified" ? undefined : (value.accepted.state === "unmodified" ? undefined : value.accepted.value == null ? null : value.accepted.value)),
+        "nickname": (value.nickname === undefined || String(value.nickname.state) === "unmodified" ? undefined : (value.nickname.state === "unmodified" ? undefined : value.nickname.value == null ? null : value.nickname.value)),
+        "comment": (value.comment === undefined || String(value.comment.state) === "unmodified" ? undefined : (value.comment.state === "unmodified" ? undefined : value.comment.value == null ? null : value.comment.value)),
+    };
+}

@@ -454,6 +454,8 @@ await api.adminModule.projectApi.patch({
 });
 ```
 
+Servers and OpenAPI refuse a patch that breaks the rules of a property: a `boolLiteral` only takes its fixed value, and an `.omittable` property is never `null`. The value of any other property may be `null`, also of a required one, and the handler decides what that means.
+
 For paged list operations, the generated response is `PagedResults<IdentifiedResource>`. For non-paged lists, the response is `[IdentifiedResource]`.
 
 The Swift and Kotlin clients also generate a next-page call for each operation that returns `PagedResults`. They resolve the page's `next` value against the base URL, so `/v1/project?page=2` and `project?page=2` both work. They send the operation's headers and cookies, `Authorization` included, and the default headers only when `next` stays on the scheme, host and port of the base URL.
@@ -472,7 +474,17 @@ let users = ApiRestResource(
 )
 ```
 
-The typed identifier configures both the model property and path parameter representation. UUID identifiers use UUID model properties and string path parameters. `metadataProperties` defaults to empty. `.readOnly` selects get and list; `.crud` retains the conventional six operations. For explicit list behavior, use `.list(pagination: .array)` or `.list(pagination: .pagedResults)`. To generate selected operations only, list them, such as `operationTypes: [.create, .retrieve]`. Path overrides also apply when nesting resources; model names and generated type names stay independent of URL paths.
+The typed identifier configures both the model property and path parameter representation, and generated code calls the property `id`. To give it another name, pass `identifierProperty: .int64("project_id", propertyName: "projectId")` and its `identifierPathParamType` instead. The Swift client and Vapor models are then `Identifiable` by that property, unless the model has an `id` of its own. The Kotlin models implement `Identifiable` only by a property called `id`. UUID identifiers use UUID model properties and string path parameters. `metadataProperties` defaults to empty. `.readOnly` selects get and list; `.crud` retains the conventional six operations. For explicit list behavior, use `.list(pagination: .array)` or `.list(pagination: .pagedResults)`. To generate selected operations only, list them, such as `operationTypes: [.create, .retrieve]`. Path overrides also apply when nesting resources; model names and generated type names stay independent of URL paths.
+
+A resource can use a model that is registered elsewhere, such as in the `references` of the group or the package: pass `dataType: project.asRef`, and the resource only declares its identified, patched and `Id…` types.
+
+The model of a resource can also be a dynamic object. Its identified form is another dynamic object with the same variants, whose extra properties start with the identifier and end with the metadata properties. For a `Shape` with the type in `kind` and the payload in `size`, `GET /shape/1` returns:
+
+```json
+{ "id": 1, "kind": "circle", "size": { "radius": 2.5 } }
+```
+
+A dynamic object has no patched form: `PATCH` takes a whole one, like `POST` and `PUT`.
 
 ## Generate Multiple Targets from One Model
 

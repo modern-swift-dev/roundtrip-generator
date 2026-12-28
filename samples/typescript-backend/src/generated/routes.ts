@@ -65,7 +65,10 @@ export type GeneratedOperationId =
     | "Admin.User.Patch"
     | "Admin.User.Delete"
     | "Admin.User.List"
-    | "Admin.User.Get";
+    | "Admin.User.Get"
+    | "Admin.Consent.Create"
+    | "Admin.Consent.Patch"
+    | "Admin.Consent.Get";
 
 export type GeneratedSchemaBinding<Output = unknown, Input = unknown> = z.ZodType<Output, Input>;
 
@@ -262,6 +265,9 @@ export interface GeneratedSchemaBindings {
     adminUserDelete?: GeneratedOperationBinding<unknown, unknown, unknown>;
     adminUserList?: GeneratedOperationBinding<unknown, unknown, Models.PagedResults<Models.IdentifiedUser>>;
     adminUserGet?: GeneratedOperationBinding<unknown, unknown, Models.IdentifiedUser>;
+    adminConsentCreate?: GeneratedOperationBinding<unknown, unknown, Models.IdConsent>;
+    adminConsentPatch?: GeneratedOperationBinding<unknown, unknown, Models.IdConsent>;
+    adminConsentGet?: GeneratedOperationBinding<unknown, unknown, Models.IdentifiedConsent>;
 }
 
 export type GeneratedHandlerInput<Binding, Default> = Binding extends { input?: infer Schema }
@@ -655,6 +661,20 @@ export interface AdminUserGetInput {
 
 export type AdminUserGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserGet"], AdminUserGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserGet"], Models.IdentifiedUser>;
 
+
+export type AdminConsentCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminConsentCreate"], Models.Consent>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminConsentCreate"], Models.IdConsent>;
+export interface AdminConsentPatchInput {
+    consentId: string;
+    body: Models.PatchedConsent;
+}
+
+export type AdminConsentPatchHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminConsentPatch"], AdminConsentPatchInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminConsentPatch"], Models.IdConsent>;
+export interface AdminConsentGetInput {
+    consentId: string;
+}
+
+export type AdminConsentGetHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminConsentGet"], AdminConsentGetInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminConsentGet"], Models.IdentifiedConsent>;
+
 export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
     futureProfilesGetProfile?: FutureProfilesGetProfileHandler<Bindings, Integration>;
     futureProfilesPatchProfile?: FutureProfilesPatchProfileHandler<Bindings, Integration>;
@@ -684,6 +704,9 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     adminUserDelete?: AdminUserDeleteHandler<Bindings, Integration>;
     adminUserList?: AdminUserListHandler<Bindings, Integration>;
     adminUserGet?: AdminUserGetHandler<Bindings, Integration>;
+    adminConsentCreate?: AdminConsentCreateHandler<Bindings, Integration>;
+    adminConsentPatch?: AdminConsentPatchHandler<Bindings, Integration>;
+    adminConsentGet?: AdminConsentGetHandler<Bindings, Integration>;
 }
 
 export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
@@ -790,6 +813,9 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     if (!bindings?.adminUserList?.output) { throw new Error("Missing schema binding for adminUserList output"); }
     }
     const handler_adminUserGet = handlers.adminUserGet;
+    const handler_adminConsentCreate = handlers.adminConsentCreate;
+    const handler_adminConsentPatch = handlers.adminConsentPatch;
+    const handler_adminConsentGet = handlers.adminConsentGet;
     app.use(generatedPathNormalizer);
     if (handler_showcaseRoutesGetPost) {
                     const sendPublicError_showcaseRoutesGetPost = (output: GeneratedResponse<unknown>, response: Response): boolean => {
@@ -3291,6 +3317,185 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_adminConsentPatch) {
+                    const sendPublicError_adminConsentPatch = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.patch("/consent/:consent_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentPatch ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: AdminConsentPatchInput;
+                            try {
+                                        const raw_consentId = readRequestParameter(request, "path", "consent_id");
+                                    const parsed_consentId = parseParameterString(raw_consentId, "consent_id", true);
+                                    const body = Models.decodePatchedConsent(parseJsonBody(request.body));
+                                    decodedInput = {
+                                        consentId: parsed_consentId,
+                                        body,
+                                    } as AdminConsentPatchInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.Consent.Patch", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminConsentPatch"], AdminConsentPatchInput>;
+                            try {
+                                input = (bindings?.adminConsentPatch?.input ? bindings.adminConsentPatch.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminConsentPatch"], AdminConsentPatchInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.Consent.Patch", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminConsentPatch(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_adminConsentPatch(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminConsentPatch"], Models.IdConsent>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminConsentPatch?.output ? bindings.adminConsentPatch.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminConsentPatch"], Models.IdConsent>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.Consent.Patch", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeIdConsent(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.Consent.Patch", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_adminConsentPatch(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.Consent.Patch", "output", failure));
+                        }
+                    });
+    }
+    if (handler_adminConsentGet) {
+                    const sendPublicError_adminConsentGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.get("/consent/:consent_id", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentGet ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured)]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: AdminConsentGetInput;
+                            try {
+                                        const raw_consentId = readRequestParameter(request, "path", "consent_id");
+                                    const parsed_consentId = parseParameterString(raw_consentId, "consent_id", true);
+
+                                    decodedInput = {
+                                        consentId: parsed_consentId,
+                                    } as AdminConsentGetInput;
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.Consent.Get", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminConsentGet"], AdminConsentGetInput>;
+                            try {
+                                input = (bindings?.adminConsentGet?.input ? bindings.adminConsentGet.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminConsentGet"], AdminConsentGetInput>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.Consent.Get", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminConsentGet(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_adminConsentGet(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminConsentGet"], Models.IdentifiedConsent>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminConsentGet?.output ? bindings.adminConsentGet.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminConsentGet"], Models.IdentifiedConsent>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.Consent.Get", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeIdentifiedConsent(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.Consent.Get", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_adminConsentGet(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.Consent.Get", "output", failure));
+                        }
+                    });
+    }
     if (handler_adminUserCreate) {
                     const sendPublicError_adminUserCreate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
 
@@ -3461,6 +3666,90 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Admin.User.List", "output", failure));
+                        }
+                    });
+    }
+    if (handler_adminConsentCreate) {
+                    const sendPublicError_adminConsentCreate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        app.post("/consent", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.adminConsentCreate ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: Models.Consent;
+                            try {
+                                        decodedInput = Models.decodeConsent(parseJsonBody(request.body));
+                            } catch (error) {
+                                next(new GeneratedValidationError("Admin.Consent.Create", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["adminConsentCreate"], Models.Consent>;
+                            try {
+                                input = (bindings?.adminConsentCreate?.input ? bindings.adminConsentCreate.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["adminConsentCreate"], Models.Consent>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.Consent.Create", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_adminConsentCreate(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200, 201]);
+                                                        if (sendPublicError_adminConsentCreate(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["adminConsentCreate"], Models.IdConsent>;
+                                                    try {
+                                                        publicOutput = (bindings?.adminConsentCreate?.output ? bindings.adminConsentCreate.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["adminConsentCreate"], Models.IdConsent>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.Consent.Create", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeIdConsent(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Admin.Consent.Create", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_adminConsentCreate(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Admin.Consent.Create", "output", failure));
                         }
                     });
     }

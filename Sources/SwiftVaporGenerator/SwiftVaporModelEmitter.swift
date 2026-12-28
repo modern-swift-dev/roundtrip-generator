@@ -114,6 +114,9 @@ struct SwiftVaporModelEmitter {
                 try InitializerDeclSyntax("public init(\(raw: initParameters))") {
                     CodeBlockItemListSyntax(stringLiteral: assignments)
                 }
+                if let identifier = fields.swiftIdentifier(protocols: protocols) {
+                    try VariableDeclSyntax("public var id: \(raw: swiftTypeDeclaration(for: identifier)) { self.\(raw: identifier.propertyName) }")
+                }
                 if fields.contains(where: { $0.rawName != $0.propertyName }) || hasPatchableFields {
                     try EnumDeclSyntax("public enum CodingKeys: String, CodingKey") {
                         for property in fields {
@@ -687,7 +690,12 @@ struct SwiftVaporModelEmitter {
     private func decodeLine(_ property: ApiModelProperty) -> String {
         let type = registry.swiftTypeReference(for: property.dataType)
         if property.dataType.isSwiftVaporPatchableValue {
-            return "self.\(property.propertyName) = try container.decodePatchable(\(type).self, forKey: .\(property.propertyName))"
+            let fixedValue = switch property.constraint {
+                case let .booleanLiteral(value): ", fixedValue: \(value)"
+                case nil: ""
+            }
+            let nullability = property.patchAcceptsNull ? "" : ", acceptsNull: false"
+            return "self.\(property.propertyName) = try container.decodePatchable(\(type).self, forKey: .\(property.propertyName)\(fixedValue)\(nullability))"
         }
         if property.required {
             return "self.\(property.propertyName) = try container.decode(\(type).self, forKey: .\(property.propertyName))"

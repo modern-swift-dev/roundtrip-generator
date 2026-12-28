@@ -5,6 +5,7 @@ public struct GeneratedApiServices: Sendable {
     public let adminUserService: any AdminUserService
     public let adminRoleService: any AdminRoleService
     public let adminGroupService: any AdminGroupService
+    public let adminConsentService: any AdminConsentService
     public let locationStructureService: any LocationStructureService
     public let showcaseSampleModelsService: any ShowcaseSampleModelsService
     public let showcaseTransportService: any ShowcaseTransportService
@@ -17,10 +18,11 @@ public struct GeneratedApiServices: Sendable {
     public let tenantProjectTaskService: any TenantProjectTaskService
     public let v1CatalogProductsService: any V1CatalogProductsService
     public let v2CatalogProductsService: any V2CatalogProductsService
-    public init(adminUserService: any AdminUserService, adminRoleService: any AdminRoleService, adminGroupService: any AdminGroupService, locationStructureService: any LocationStructureService, showcaseSampleModelsService: any ShowcaseSampleModelsService, showcaseTransportService: any ShowcaseTransportService, showcaseEventStreamsService: any ShowcaseEventStreamsService, showcaseWebSocketsService: any ShowcaseWebSocketsService, showcaseParametersService: any ShowcaseParametersService, showcaseRoutesService: any ShowcaseRoutesService, metaInfoService: any MetaInfoService, tenantProjectService: any TenantProjectService, tenantProjectTaskService: any TenantProjectTaskService, v1CatalogProductsService: any V1CatalogProductsService, v2CatalogProductsService: any V2CatalogProductsService) {
+    public init(adminUserService: any AdminUserService, adminRoleService: any AdminRoleService, adminGroupService: any AdminGroupService, adminConsentService: any AdminConsentService, locationStructureService: any LocationStructureService, showcaseSampleModelsService: any ShowcaseSampleModelsService, showcaseTransportService: any ShowcaseTransportService, showcaseEventStreamsService: any ShowcaseEventStreamsService, showcaseWebSocketsService: any ShowcaseWebSocketsService, showcaseParametersService: any ShowcaseParametersService, showcaseRoutesService: any ShowcaseRoutesService, metaInfoService: any MetaInfoService, tenantProjectService: any TenantProjectService, tenantProjectTaskService: any TenantProjectTaskService, v1CatalogProductsService: any V1CatalogProductsService, v2CatalogProductsService: any V2CatalogProductsService) {
         self.adminUserService = adminUserService
         self.adminRoleService = adminRoleService
         self.adminGroupService = adminGroupService
+        self.adminConsentService = adminConsentService
         self.locationStructureService = locationStructureService
         self.showcaseSampleModelsService = showcaseSampleModelsService
         self.showcaseTransportService = showcaseTransportService
@@ -39,6 +41,7 @@ public struct GeneratedApiServices: Sendable {
             adminUserService: NotImplementedAdminUserService(),
             adminRoleService: NotImplementedAdminRoleService(),
             adminGroupService: NotImplementedAdminGroupService(),
+            adminConsentService: NotImplementedAdminConsentService(),
             locationStructureService: NotImplementedLocationStructureService(),
             showcaseSampleModelsService: NotImplementedShowcaseSampleModelsService(),
             showcaseTransportService: NotImplementedShowcaseTransportService(),
@@ -78,6 +81,10 @@ public func routes(
     ).register(routes: routes)
     try AdminGroupController(
         service: services.adminGroupService,
+        security: security
+    ).register(routes: routes)
+    try AdminConsentController(
+        service: services.adminConsentService,
         security: security
     ).register(routes: routes)
     try LocationStructureController(

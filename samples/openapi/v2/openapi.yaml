@@ -58,6 +58,82 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Product"
+  "/consent":
+    post:
+      operationId: "AdminConsentCreate"
+      summary: "Create"
+      tags:
+        - "Admin.Consent"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Consent"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdConsent"
+        "201":
+          description: "Created"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdConsent"
+  "/consent/{consent_id}":
+    get:
+      operationId: "AdminConsentGet"
+      summary: "Get"
+      tags:
+        - "Admin.Consent"
+      security:
+        - {}
+      parameters:
+        -
+          name: "consent_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdentifiedConsent"
+    patch:
+      operationId: "AdminConsentPatch"
+      summary: "Patch"
+      tags:
+        - "Admin.Consent"
+      security:
+        - {}
+      parameters:
+        -
+          name: "consent_id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PatchedConsent"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/IdConsent"
   "/group":
     post:
       operationId: "AdminGroupCreate"
@@ -2467,6 +2543,80 @@ components:
               type: "null"
     PagedResultsIdentifiedGroup:
       type: "object"
+    Consent:
+      type: "object"
+      properties:
+        email:
+          type: "string"
+        accepted:
+          type: "boolean"
+          default: true
+          enum:
+            - true
+        nickname:
+          type: "string"
+        comment:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+      required:
+        - "email"
+        - "accepted"
+    IdentifiedConsent:
+      type: "object"
+      properties:
+        consent_key:
+          type: "string"
+        email:
+          type: "string"
+        accepted:
+          type: "boolean"
+          default: true
+          enum:
+            - true
+        nickname:
+          type: "string"
+        comment:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+      required:
+        - "consent_key"
+        - "email"
+        - "accepted"
+    IdConsent:
+      type: "object"
+      properties:
+        consent_key:
+          type: "string"
+      required:
+        - "consent_key"
+    PatchedConsent:
+      type: "object"
+      properties:
+        email:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        accepted:
+          type: "boolean"
+          default: true
+          enum:
+            - true
+        nickname:
+          type: "string"
+        comment:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
     Structure:
       type: "object"
       properties:

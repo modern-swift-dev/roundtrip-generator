@@ -12,6 +12,8 @@ public struct AdminApiModule: Sendable {
     public let roleAsyncApi: any AdminRoleApiAsyncAwaitProtocol
     /// AdminGroupApiAsyncAwaitProtocol
     public let groupAsyncApi: any AdminGroupApiAsyncAwaitProtocol
+    /// AdminConsentApiAsyncAwaitProtocol
+    public let consentAsyncApi: any AdminConsentApiAsyncAwaitProtocol
     /// Initializer
     public init(client: any RestClientProtocol) {
         let userImpl = AdminUserApi(client: client)
@@ -20,15 +22,19 @@ public struct AdminApiModule: Sendable {
         roleAsyncApi = roleImpl
         let groupImpl = AdminGroupApi(client: client)
         groupAsyncApi = groupImpl
+        let consentImpl = AdminConsentApi(client: client)
+        consentAsyncApi = consentImpl
     }
     /// Initializer
     public init(
         userAsyncApi: any AdminUserApiAsyncAwaitProtocol,
         roleAsyncApi: any AdminRoleApiAsyncAwaitProtocol,
-        groupAsyncApi: any AdminGroupApiAsyncAwaitProtocol
+        groupAsyncApi: any AdminGroupApiAsyncAwaitProtocol,
+        consentAsyncApi: any AdminConsentApiAsyncAwaitProtocol
     ) {
         self.userAsyncApi = userAsyncApi
         self.roleAsyncApi = roleAsyncApi
         self.groupAsyncApi = groupAsyncApi
+        self.consentAsyncApi = consentAsyncApi
     }
 }

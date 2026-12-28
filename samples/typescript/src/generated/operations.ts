@@ -113,6 +113,19 @@ export interface AdminGroupGetRequest {
     groupId: number;
 }
 
+export interface AdminConsentCreateRequest {
+    body: Models.Consent;
+}
+
+export interface AdminConsentPatchRequest {
+    consentId: string;
+    body: Models.PatchedConsent;
+}
+
+export interface AdminConsentGetRequest {
+    consentId: string;
+}
+
 export interface LocationStructureCreateRequest {
     body: Models.Structure;
 }
@@ -706,6 +719,64 @@ export function buildAdminGroupGetRequest(request: AdminGroupGetRequest): ApiReq
     requestPath = requestPath.replace(
         "{group_id}",
         encodePathValue(encodeFormValue(request.groupId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildAdminConsentCreateRequest(request: AdminConsentCreateRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/consent" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = ModelCodecs.encodeConsent(request.body);
+    return {
+        method: "POST",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: "application/json",
+        accept: "application/json"
+    };
+}
+
+export function buildAdminConsentPatchRequest(request: AdminConsentPatchRequest): ApiRequest {
+    let requestPath = "/consent/{consent_id}";
+    requestPath = requestPath.replace(
+        "{consent_id}",
+        encodePathValue(encodeFormValue(request.consentId))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = ModelCodecs.encodePatchedConsent(request.body);
+    return {
+        method: "PATCH",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: "application/json",
+        accept: "application/json"
+    };
+}
+
+export function buildAdminConsentGetRequest(request: AdminConsentGetRequest): ApiRequest {
+    let requestPath = "/consent/{consent_id}";
+    requestPath = requestPath.replace(
+        "{consent_id}",
+        encodePathValue(encodeFormValue(request.consentId))
     );
     const path = { kind: "relative" as const, path: requestPath };
     const queryParameters: Record<string, string> = {};
@@ -1833,6 +1904,31 @@ export class AdminGroupApiService implements AdminGroupApi {
     }
 }
 
+export interface AdminConsentApi {
+    create(request: AdminConsentCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdConsent>>;
+    patch(request: AdminConsentPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdConsent>>;
+    get_(request: AdminConsentGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedConsent>>;
+}
+
+export class AdminConsentApiService implements AdminConsentApi {
+    constructor(private readonly _client: ApiClient) {}
+
+    async create(request: AdminConsentCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdConsent>> {
+
+        return this._client.execute(buildAdminConsentCreateRequest(request), [200, 201], ModelCodecs.decodeIdConsent, signal);
+    }
+
+    async patch(request: AdminConsentPatchRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdConsent>> {
+
+        return this._client.execute(buildAdminConsentPatchRequest(request), [200], ModelCodecs.decodeIdConsent, signal);
+    }
+
+    async get_(request: AdminConsentGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdentifiedConsent>> {
+
+        return this._client.execute(buildAdminConsentGetRequest(request), [200], ModelCodecs.decodeIdentifiedConsent, signal);
+    }
+}
+
 export interface LocationStructureApi {
     create(request: LocationStructureCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>>;
     update(request: LocationStructureUpdateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>>;
@@ -2241,11 +2337,13 @@ export class AdminApiModule {
     userApi: AdminUserApi;
     roleApi: AdminRoleApi;
     groupApi: AdminGroupApi;
+    consentApi: AdminConsentApi;
 
     constructor(client: ApiClient) {
         this.userApi = new AdminUserApiService(client);
         this.roleApi = new AdminRoleApiService(client);
         this.groupApi = new AdminGroupApiService(client);
+        this.consentApi = new AdminConsentApiService(client);
     }
 }
 

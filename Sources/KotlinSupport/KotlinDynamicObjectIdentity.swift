@@ -34,8 +34,8 @@ package enum KotlinDynamicObjectIdentity {
 private extension ApiTypeSchema {
     var isKotlinIdentifiable: Bool {
         switch self {
-            case let .object(_, _, protocols, _, _, _):
-                protocols.contains("Identifiable")
+            case let .object(_, properties, protocols, _, _, _):
+                protocols.contains("Identifiable") && properties.contains { $0.propertyName.kotlinPropertyName == "id" }
             case let .reference(_, _, _, _, dataType):
                 dataType?.isKotlinIdentifiable ?? false
             case .stringEnum,

@@ -129,6 +129,23 @@ import Testing
         #expect(!yaml.contains("required:"))
     }
 
+    @Test func `patches document the rules of their properties`() throws {
+        let resource = ApiRestResource(dataType: .object("Consent") {
+            ApiModelProperty.string("nickname").omittable
+            ApiModelProperty.boolLiteral("accepted", value: true)
+            ApiModelProperty.boolLiteral("declined", value: false, required: false)
+        })
+
+        let yaml = try yaml(references: [resource.patchableDatatype])
+
+        #expect(yaml.contains("nickname:\n          type: \"string\"\n        accepted:"))
+        #expect(yaml.contains("accepted:\n          type: \"boolean\"\n          default: true\n          enum:\n            - true\n        declined:"))
+        #expect(yaml
+            .contains(
+                "declined:\n          anyOf:\n            -\n              type: \"boolean\"\n              default: false\n              enum:\n                - false\n            -\n              type: \"null\""
+            ))
+    }
+
     @Test(arguments: [
         ApiTypeSchema.int(5), .int8(5), .int16(5), .int32(5), .int64(5), .uint(5), .uint8(5), .uint16(5), .uint32(5), .uint64(5)
     ]) func `integer defaults are numbers`(dataType: ApiTypeSchema) throws {

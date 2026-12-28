@@ -526,6 +526,23 @@ try {
         const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method });
         assert.deepEqual(await response.json(), expected);
     }
+
+    // A patch only takes the values that the contract allows.
+    for (const [body, status] of [
+        [{ accepted: true, nickname: "Ada", comment: null }, 200],
+        [{ email: null }, 200],
+        [{}, 200],
+        [{ accepted: false }, 400],
+        [{ accepted: null }, 400],
+        [{ nickname: null }, 400]
+    ]) {
+        const response = await fetch(`http://127.0.0.1:${server.address().port}/consent/key`, {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify(body)
+        });
+        assert.equal(response.status, status, JSON.stringify(body));
+    }
 } finally {
     server.closeAllConnections();
     await new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

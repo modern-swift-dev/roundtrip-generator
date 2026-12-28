@@ -16,6 +16,9 @@ import com.example.api.PagedResults
 import com.example.api.ShowcaseApiModule
 import com.example.api.StreamMessage
 import com.example.api.TenantApiModule
+import com.example.api.admin.consent.AdminConsentApi
+import com.example.api.admin.consent.models.IdConsent
+import com.example.api.admin.consent.models.IdentifiedConsent
 import com.example.api.admin.group.AdminGroupApi
 import com.example.api.admin.group.models.IdGroup
 import com.example.api.admin.group.models.IdentifiedGroup
@@ -362,6 +365,50 @@ class AdminGroupApiMock : AdminGroupApi {
         listHandler = { error("No mock handler for list") }
         getNextPageForListOperationCalls.clear()
         getNextPageForListOperationHandler = { _, _ -> error("No mock handler for getNextPage") }
+        getCalls.clear()
+        getHandler = { error("No mock handler for `get`") }
+    }
+}
+
+class AdminConsentApiMock : AdminConsentApi {
+    val createCalls = mutableListOf<com.example.api.admin.consent.CreateOperation.Request>()
+
+    var createHandler: suspend (com.example.api.admin.consent.CreateOperation.Request) -> ApiOperationResult<IdConsent> = {
+        error("No mock handler for create")
+    }
+
+    override suspend fun create(request: com.example.api.admin.consent.CreateOperation.Request): ApiOperationResult<IdConsent> {
+        createCalls += request
+        return createHandler(request)
+    }
+
+    val patchCalls = mutableListOf<com.example.api.admin.consent.PatchOperation.Request>()
+
+    var patchHandler: suspend (com.example.api.admin.consent.PatchOperation.Request) -> ApiOperationResult<IdConsent> = {
+        error("No mock handler for patch")
+    }
+
+    override suspend fun patch(request: com.example.api.admin.consent.PatchOperation.Request): ApiOperationResult<IdConsent> {
+        patchCalls += request
+        return patchHandler(request)
+    }
+
+    val getCalls = mutableListOf<com.example.api.admin.consent.GetOperation.Request>()
+
+    var getHandler: suspend (com.example.api.admin.consent.GetOperation.Request) -> ApiOperationResult<IdentifiedConsent> = {
+        error("No mock handler for `get`")
+    }
+
+    override suspend fun `get`(request: com.example.api.admin.consent.GetOperation.Request): ApiOperationResult<IdentifiedConsent> {
+        getCalls += request
+        return getHandler(request)
+    }
+
+    fun resetMock() {
+        createCalls.clear()
+        createHandler = { error("No mock handler for create") }
+        patchCalls.clear()
+        patchHandler = { error("No mock handler for patch") }
         getCalls.clear()
         getHandler = { error("No mock handler for `get`") }
     }
@@ -1035,6 +1082,7 @@ class ApiModulesMocks {
     lateinit var adminUserApi: AdminUserApiMock
     lateinit var adminRoleApi: AdminRoleApiMock
     lateinit var adminGroupApi: AdminGroupApiMock
+    lateinit var adminConsentApi: AdminConsentApiMock
     lateinit var locationStructureApi: LocationStructureApiMock
     lateinit var showcaseSampleModelsApi: ShowcaseSampleModelsApiMock
     lateinit var showcaseTransportApi: ShowcaseTransportApiMock
@@ -1058,6 +1106,7 @@ class ApiModulesMocks {
         adminUserApi = AdminUserApiMock()
         adminRoleApi = AdminRoleApiMock()
         adminGroupApi = AdminGroupApiMock()
+        adminConsentApi = AdminConsentApiMock()
         locationStructureApi = LocationStructureApiMock()
         showcaseSampleModelsApi = ShowcaseSampleModelsApiMock()
         showcaseTransportApi = ShowcaseTransportApiMock()
@@ -1069,7 +1118,7 @@ class ApiModulesMocks {
         catalogProductsApi = CatalogProductsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
-        adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi)
+        adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi, consentApi = adminConsentApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
         showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi, routesApi = showcaseRoutesApi)
         metaModule = MetaApiModule(infoApi = metaInfoApi)
@@ -1082,6 +1131,7 @@ class ApiModulesMocks {
         adminUserApi.resetMock()
         adminRoleApi.resetMock()
         adminGroupApi.resetMock()
+        adminConsentApi.resetMock()
         locationStructureApi.resetMock()
         showcaseSampleModelsApi.resetMock()
         showcaseTransportApi.resetMock()

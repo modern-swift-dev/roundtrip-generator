@@ -931,7 +931,7 @@ import Testing
         #expect(runtime.contents.contains("func decodePatchable<Value: Codable>"))
         #expect(runtime.contents.contains("guard contains(key) else"))
         #expect(runtime.contents.contains("return .unmodified"))
-        #expect(runtime.contents.contains("if try decodeNil(forKey: key)"))
+        #expect(runtime.contents.contains("if acceptsNull, try decodeNil(forKey: key)"))
         #expect(runtime.contents.contains("return .null"))
         #expect(runtime.contents.contains("func encodePatchable<Value: Codable>"))
 

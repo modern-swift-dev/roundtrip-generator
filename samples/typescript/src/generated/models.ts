@@ -455,6 +455,127 @@ export function encodePatchedGroup(value: PatchedGroup): unknown {
     return output;
 }
 
+export interface Consent {
+    email: string;
+    accepted: boolean;
+    nickname?: string;
+    comment?: string | null;
+}
+
+export function decodeConsent(value: unknown): Consent {
+    const object = (value ?? {}) as Record<string, unknown>;
+    if (object["nickname"] === null) throw new TypeError("nickname cannot be null");
+    return {
+        email: String(object["email"]),
+        accepted: Boolean(object["accepted"]),
+        nickname: object["nickname"] === undefined ? undefined : String(object["nickname"]),
+        comment: object["comment"] == null ? null : String(object["comment"]),
+    };
+}
+
+export function encodeConsent(value: Consent): unknown {
+    const output: Record<string, unknown> = {};
+    output["email"] = runtime.encodeJsonValue(value.email);
+    output["accepted"] = runtime.encodeJsonValue(value.accepted);
+    if (value.nickname !== undefined) {
+        if (value.nickname === null) throw new TypeError("nickname cannot be null");
+        output["nickname"] = runtime.encodeJsonValue(value.nickname);
+    }
+    if (value.comment !== undefined) {
+        output["comment"] = value.comment === null ? null : runtime.encodeJsonValue(value.comment);
+    }
+    return output;
+}
+
+export interface IdentifiedConsent {
+    consentKey: string;
+    email: string;
+    accepted: boolean;
+    nickname?: string;
+    comment?: string | null;
+}
+
+export function decodeIdentifiedConsent(value: unknown): IdentifiedConsent {
+    const object = (value ?? {}) as Record<string, unknown>;
+    if (object["nickname"] === null) throw new TypeError("nickname cannot be null");
+    return {
+        consentKey: String(object["consent_key"]),
+        email: String(object["email"]),
+        accepted: Boolean(object["accepted"]),
+        nickname: object["nickname"] === undefined ? undefined : String(object["nickname"]),
+        comment: object["comment"] == null ? null : String(object["comment"]),
+    };
+}
+
+export function encodeIdentifiedConsent(value: IdentifiedConsent): unknown {
+    const output: Record<string, unknown> = {};
+    output["consent_key"] = runtime.encodeJsonValue(value.consentKey);
+    output["email"] = runtime.encodeJsonValue(value.email);
+    output["accepted"] = runtime.encodeJsonValue(value.accepted);
+    if (value.nickname !== undefined) {
+        if (value.nickname === null) throw new TypeError("nickname cannot be null");
+        output["nickname"] = runtime.encodeJsonValue(value.nickname);
+    }
+    if (value.comment !== undefined) {
+        output["comment"] = value.comment === null ? null : runtime.encodeJsonValue(value.comment);
+    }
+    return output;
+}
+
+export interface IdConsent {
+    consentKey: string;
+}
+
+export function decodeIdConsent(value: unknown): IdConsent {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        consentKey: String(object["consent_key"]),
+    };
+}
+
+export function encodeIdConsent(value: IdConsent): unknown {
+    const output: Record<string, unknown> = {};
+    output["consent_key"] = runtime.encodeJsonValue(value.consentKey);
+    return output;
+}
+
+export interface PatchedConsent {
+    email: PatchableValue<string>;
+    accepted: PatchableValue<boolean>;
+    nickname?: PatchableValue<string>;
+    comment?: PatchableValue<string> | null;
+}
+
+export function decodePatchedConsent(value: unknown): PatchedConsent {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        email: runtime.decodePatchableValue(object["email"], (item) => String(item)),
+        accepted: runtime.decodePatchableValue(object["accepted"], (item) => Boolean(item)),
+        nickname: runtime.decodePatchableValue(object["nickname"], (item) => String(item)),
+        comment: runtime.decodePatchableValue(object["comment"], (item) => String(item)),
+    };
+}
+
+export function encodePatchedConsent(value: PatchedConsent): unknown {
+    const output: Record<string, unknown> = {};
+    if (value.email !== undefined && value.email?.state !== "unmodified") {
+        output["email"] = runtime.encodePatchableValue(value.email, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.accepted !== undefined && value.accepted?.state !== "unmodified") {
+        output["accepted"] = runtime.encodePatchableValue(value.accepted, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.nickname !== undefined && value.nickname?.state !== "unmodified") {
+        if (value.nickname === null) throw new TypeError("nickname cannot be null");
+        output["nickname"] = runtime.encodePatchableValue(value.nickname, (item) => runtime.encodeJsonValue(item));
+    }
+    if (value.comment !== undefined && value.comment?.state !== "unmodified") {
+        output["comment"] = value.comment === null ? null : runtime.encodePatchableValue(value.comment, (item) => runtime.encodeJsonValue(item));
+    }
+    return output;
+}
+
 export interface Structure {
     name: string;
     type_: StructureType;

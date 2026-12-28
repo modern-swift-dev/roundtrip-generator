@@ -452,12 +452,14 @@ struct TypeScriptBackendModelEmitter {
     }
 
     private func schemaExpression(for property: ApiModelProperty) -> String {
-        switch property.constraint {
+        let patchedType = property.dataType.backendPatchableValueType
+        let schema = switch property.constraint {
             case let .booleanLiteral(value):
                 "z.literal(\(value))"
             case nil:
-                schemaExpression(for: property.dataType)
+                schemaExpression(for: patchedType ?? property.dataType)
         }
+        return patchedType != nil && property.patchAcceptsNull ? "\(schema).nullable()" : schema
     }
 
     /// A schema expression that is cheap to evaluate per call: named types are already shared, everything else goes through `schemas`.

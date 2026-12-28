@@ -3,7 +3,8 @@ import GeneratorBuilder
 
 /// A validation rule on the wire value of an ``ApiModelProperty``.
 public enum ApiModelPropertyConstraint: Sendable {
-    /// The value on the wire must equal this Boolean. The OpenAPI and TypeScript backend targets apply it.
+    /// The value on the wire must equal this Boolean. The OpenAPI and TypeScript backend targets apply it, and
+    /// in patches the other servers do too.
     case booleanLiteral(Bool)
 }
 
@@ -53,6 +54,18 @@ public struct ApiModelProperty: Sendable {
 
     /// Optional wire-level validation that does not alter the generated client property type.
     public var constraint: ApiModelPropertyConstraint?
+
+    /// Whether the property identifies a resource, whatever its name is.
+    package var isIdentifier: Bool = false
+
+    /// Whether a patch may set the value to `null`. An omittable property never is, nor is a required one with a fixed value.
+    package var patchAcceptsNull: Bool {
+        switch presence {
+            case .required: constraint == nil
+            case .optionalNullable: true
+            case .optionalNonNullable: false
+        }
+    }
 
     /// Creates a property. Both names are used as given.
     ///

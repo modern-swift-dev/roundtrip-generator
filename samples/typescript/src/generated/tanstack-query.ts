@@ -2,6 +2,10 @@
 
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type {
+    AdminConsentApi,
+    AdminConsentCreateRequest,
+    AdminConsentGetRequest,
+    AdminConsentPatchRequest,
     AdminGroupApi,
     AdminGroupCreateRequest,
     AdminGroupDeleteRequest,
@@ -216,6 +220,31 @@ export function adminGroupGetKey(request: AdminGroupGetRequest, keyPrefix: reado
 export function adminGroupGetQueryOptions(api: AdminGroupApi, request: AdminGroupGetRequest, keyPrefix: readonly unknown[] = []) {
     return queryOptions({
         queryKey: adminGroupGetKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.get_(request, signal)
+    });
+}
+
+export function adminConsentCreateMutationOptions(api: AdminConsentApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "AdminConsentApi", "create"] as const,
+        mutationFn: (request: AdminConsentCreateRequest) => api.create(request)
+    });
+}
+
+export function adminConsentPatchMutationOptions(api: AdminConsentApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "AdminConsentApi", "patch"] as const,
+        mutationFn: (request: AdminConsentPatchRequest) => api.patch(request)
+    });
+}
+
+export function adminConsentGetKey(request: AdminConsentGetRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "AdminConsentApi", "get_", request] as const;
+}
+
+export function adminConsentGetQueryOptions(api: AdminConsentApi, request: AdminConsentGetRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: adminConsentGetKey(request, keyPrefix),
         queryFn: ({ signal }) => api.get_(request, signal)
     });
 }

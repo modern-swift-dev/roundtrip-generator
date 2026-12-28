@@ -73,6 +73,49 @@ struct ApiRestResourceDXTests {
         #expect(list.parameters.map(\.rawName) == ["limit"])
     }
 
+    @Test func `patches keep the rules of the properties`() {
+        let resource = ApiRestResource(dataType: .object("Consent") {
+            ApiModelProperty.string("nickname").omittable
+            ApiModelProperty.boolLiteral("accepted", value: true)
+        })
+        guard case let .object(_, properties, _, _, _, _) = resource.patchableDatatype else {
+            Issue.record("Expected patched object")
+            return
+        }
+        #expect(properties.map(\.presence) == [.optionalNonNullable, .required])
+        #expect(properties.map(\.dataType) == [ApiTypeSchema.string().asPatchable, ApiTypeSchema.bool(true).asPatchable])
+        guard case .booleanLiteral(true) = properties[1].constraint else {
+            Issue.record("Expected the fixed value")
+            return
+        }
+    }
+
+    @Test func `a referenced model is not declared again`() {
+        let resource = ApiRestResource(dataType: user.asRef)
+        #expect(resource.generateDefinitions()[0].referencedTypes.map(\.typeName) == ["IdentifiedUser", "IdUser", "PatchedUser"])
+    }
+
+    @Test func `a dynamic object is identified by an extra property and patched whole`() {
+        let shape = ApiTypeSchema.dynamicObject(
+            typeName: "Shape",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "size",
+            objectTypes: [(objectTypeName: "user", objectTypeRawName: "user", objectType: user.asRef)],
+            extraProperties: [.string("name")],
+        )
+        let resource = ApiRestResource(dataType: shape, metadataProperties: [.date("created_at")])
+        guard case let .dynamicObject(typeName, objectType, objectData, _, objectTypes, _, _, _, extraProperties) = resource.identifiedDataType else {
+            Issue.record("Expected dynamic object")
+            return
+        }
+        #expect(typeName == "IdentifiedShape")
+        #expect([objectType, objectData] == ["kind", "size"])
+        #expect(objectTypes.map(\.objectTypeRawName) == ["user"])
+        #expect(extraProperties.map(\.rawName) == ["id", "name", "created_at"])
+        #expect(resource.patchableDatatype == shape)
+        #expect(resource.generateDefinitions()[0].referencedTypes.map(\.typeName) == ["Shape", "IdentifiedShape", "IdShape"])
+    }
+
     @Test func `nested paths and custom operations honor identifier overrides`() {
         let child = ApiRestResource(dataType: .object("Photo") {}, identifier: .string(pathParameterName: "photo_key"), operationTypes: .readOnly, path: "/profile/photos/")
         let parent = ApiRestResource(

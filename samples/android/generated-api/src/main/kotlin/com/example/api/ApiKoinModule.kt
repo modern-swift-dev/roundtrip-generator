@@ -1,6 +1,8 @@
 // Generated code. Do not edit. Generator: KotlinAndroidApiGenerator.
 package com.example.api
 
+import com.example.api.admin.consent.AdminConsentApi
+import com.example.api.admin.consent.AdminConsentApiService
 import com.example.api.admin.group.AdminGroupApi
 import com.example.api.admin.group.AdminGroupApiService
 import com.example.api.admin.role.AdminRoleApi
@@ -72,6 +74,9 @@ fun apiKoinModule(
         single<AdminGroupApi> {
             AdminGroupApiService(client = get())
         }
+        single<AdminConsentApi> {
+            AdminConsentApiService(client = get())
+        }
         single<LocationStructureApi> {
             LocationStructureApiService(client = get())
         }
@@ -105,7 +110,7 @@ fun apiKoinModule(
         single<TenantProjectTaskApi> {
             TenantProjectTaskApiService(client = get())
         }
-        single { AdminApiModule(userApi = get(), roleApi = get(), groupApi = get()) }
+        single { AdminApiModule(userApi = get(), roleApi = get(), groupApi = get(), consentApi = get()) }
         single { LocationApiModule(structureApi = get()) }
         single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get(), webSocketsApi = get(), parametersApi = get(), routesApi = get()) }
         single { MetaApiModule(infoApi = get()) }

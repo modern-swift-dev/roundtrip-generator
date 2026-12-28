@@ -69,6 +69,14 @@ extension ApiTypeSchema {
         }
     }
 
+    var isSwiftPatchableValue: Bool {
+        if case .genericReference("PatchableValue", _) = self {
+            true
+        } else {
+            false
+        }
+    }
+
     package var isSwiftSendable: Bool {
         swiftClassModelName == nil
     }

@@ -526,7 +526,7 @@ struct KotlinSpringBootModelEmitter {
                     properties: modelProperties,
                     annotations: (usesEncodeDefault ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable"],
                     interfaces: interfaces,
-                    nestedDeclarations: nestedDeclarations + Self.patchableDeclarations(properties: fields),
+                    nestedDeclarations: Self.patchChecks(properties: fields) + nestedDeclarations + Self.patchableDeclarations(properties: fields),
                     isDataClass: isValueType,
                 )
                 .toString()
@@ -945,6 +945,35 @@ struct KotlinSpringBootModelEmitter {
             default:
                 "payload.id"
         }
+    }
+
+    /// Refuses, also while decoding a request, the patched values that the contract does not allow.
+    private static func patchChecks(properties: [ApiModelProperty]) -> [String] {
+        let checks = properties.filter(\.dataType.isKotlinSpringBootPatchableValue).flatMap { property in
+            let name = property.propertyName.kotlinSpringBootPropertyName
+            func refusal(_ reason: String) -> String {
+                "\(property.rawName) \(reason)".kotlinSpringBootStringLiteral
+            }
+            let nullCheck = property.patchAcceptsNull ? nil : "require(\(name) != PatchableValue.Modified(null)) { \(refusal("cannot be null")) }"
+            let valueCheck = switch property.constraint {
+                case let .booleanLiteral(value): "require(\(name) != PatchableValue.Modified(\(!value))) { \(refusal("must be \(value)")) }"
+                case nil: String?.none
+            }
+            return [nullCheck, valueCheck].compactMap(\.self)
+        }
+        guard !checks.isEmpty else {
+            return []
+        }
+        return [
+            Block {
+                "init {"
+                Indentation {
+                    checks.joined(separator: "\n")
+                }
+                "}"
+            }
+            .toString()
+        ]
     }
 
     private static func patchableDeclarations(properties: [ApiModelProperty]) -> [String] {

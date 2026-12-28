@@ -18,6 +18,8 @@ class SwiftClass: BodyNode {
     var innerTypes: [DeclSyntax] = []
     var isValueType: Bool = true
     var includeSendable: Bool = true
+    /// The property that answers `id`, when the type is `Identifiable` by another one.
+    var identifier: SwiftProperty?
 
     var patchableProperties: [SwiftProperty] {
         properties.filter(\.isPatchableValue)
@@ -33,12 +35,14 @@ class SwiftClass: BodyNode {
         innerTypes: [DeclSyntax] = [],
         isValueType: Bool = true,
         includeSendable: Bool = true,
+        identifier: SwiftProperty? = nil,
     ) {
         self.extensionName = extensionName
         self.visibility = visibility
         self.name = name
         self.isValueType = isValueType
         self.includeSendable = includeSendable
+        self.identifier = identifier
         self.protocols = []
         self.classAnnotations = classAnnotations
         self.properties = properties
@@ -119,6 +123,10 @@ class SwiftClass: BodyNode {
 
         if !properties.isEmpty {
             members += properties.map(\.declaration)
+        }
+
+        if let identifier {
+            members.append(DeclSyntax(identifierDeclaration(identifier)))
         }
 
         members.append(initDefinition.declaration)
@@ -237,6 +245,16 @@ class SwiftClass: BodyNode {
                     ),
                 )
             ]
+        }
+    }
+
+    private func identifierDeclaration(_ identifier: SwiftProperty) -> VariableDeclSyntax {
+        SwiftGeneratedSyntax.parse("class identifier member") {
+            try VariableDeclSyntax(
+                """
+                \(raw: visibility.rawValue) var id: \(raw: identifier.dataType)\(raw: identifier.effectiveNullable ? "?" : "") { self.\(raw: identifier.name) }
+                """,
+            )
         }
     }
 

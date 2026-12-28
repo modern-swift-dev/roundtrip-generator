@@ -65,10 +65,10 @@ public struct ApiRestResource: Sendable {
     /// The resource type name.
     public let typeName: String
 
-    /// The request data type used for create and update operations.
+    /// The request data type used for create and update operations. A reference is not declared again.
     public let dataType: ApiTypeSchema
 
-    /// The `id` property
+    /// The property that identifies a resource. Swift models are `Identifiable` by it, whatever its name is.
     public let identifierProperty: ApiModelProperty
 
     /// The data type used by generated id path parameters.
@@ -77,10 +77,12 @@ public struct ApiRestResource: Sendable {
     /// The response data type for operations returning only the identifier.
     public let referenceDataType: ApiTypeSchema
 
-    /// The response data type for persisted resources.
+    /// The response data type for persisted resources: the model with the identifier and the metadata properties. A
+    /// dynamic object gets them as extra properties, next to its type.
     public let identifiedDataType: ApiTypeSchema
 
     /// The request data type used for patch operations. It uses the enums and objects ``dataType`` declares inline.
+    /// A dynamic object has no patched form and is sent whole.
     public let patchableDatatype: ApiTypeSchema
 
     /// The sub-resources (if any)
@@ -139,35 +141,45 @@ public struct ApiRestResource: Sendable {
             identifierProperty
         ])
 
-        if case let .object(_, properties, protocols, imports, isValueType, _) = dataType {
-            identifiedDataType = .object(
-                typeName: "Identified\(typeName)",
-                properties: [identifierProperty] + properties + metadataProperties,
-                protocols: protocols + ["Identifiable"],
-                imports: imports,
-                isValueType: isValueType,
-            )
+        var identifier = identifierProperty
+        identifier.isIdentifier = true
 
-            patchableDatatype = .object(
-                typeName: "Patched\(typeName)",
-                properties: properties.map { prop in
-                    ApiModelProperty(
-                        rawName: prop.rawName,
-                        propertyName: prop.propertyName,
-                        dataType: prop.dataType.asRef.asPatchable,
-                        required: prop.required,
-                        equatable: prop.equatable,
-                        hashable: prop.hashable,
-                        publishedAsField: prop.publishedAsField,
-                    )
-                },
-                protocols: protocols,
-                imports: imports,
-                isValueType: isValueType,
-            )
-        } else {
-            identifiedDataType = dataType
-            patchableDatatype = dataType
+        switch dataType.referencedDeclaration {
+            case let .object(_, properties, protocols, imports, isValueType, _):
+                identifiedDataType = .object(
+                    typeName: "Identified\(typeName)",
+                    properties: [identifier] + properties + metadataProperties,
+                    protocols: protocols.filter { $0 != "Identifiable" } + ["Identifiable"],
+                    imports: imports,
+                    isValueType: isValueType,
+                )
+
+                patchableDatatype = .object(
+                    typeName: "Patched\(typeName)",
+                    properties: properties.map { property in
+                        var patched = property
+                        patched.dataType = property.dataType.asRef.asPatchable
+                        return patched
+                    },
+                    protocols: protocols,
+                    imports: imports,
+                    isValueType: isValueType,
+                )
+            case let .dynamicObject(_, objectType, objectData, alternateObjectData, objectTypes, supportGarbage, imports, _, extraProperties):
+                identifiedDataType = .dynamicObject(
+                    typeName: "Identified\(typeName)",
+                    objectTypePropertyName: objectType,
+                    objectDataPropertyName: objectData,
+                    alternateObjectDataPropertyName: alternateObjectData,
+                    objectTypes: objectTypes,
+                    supportGarbage: supportGarbage,
+                    imports: imports,
+                    extraProperties: [identifier] + extraProperties + metadataProperties,
+                )
+                patchableDatatype = dataType
+            default:
+                identifiedDataType = dataType
+                patchableDatatype = dataType
         }
 
         self.subResources = subResources
@@ -182,6 +194,18 @@ public struct ApiRestResource: Sendable {
             } else {
                 false
             }
+        }
+    }
+
+    /// The data types of the resource that its service declares, each once.
+    private var declaredDataTypes: [ApiTypeSchema] {
+        var declared: Set<UUID> = []
+        let types = [dataType, identifiedDataType, referenceDataType] + (hasPatchOperation ? [patchableDatatype] : [])
+        return types.filter { type in
+            guard let uuid = type.uuid else {
+                return !type.isReference
+            }
+            return declared.insert(uuid).inserted
         }
     }
 
@@ -320,8 +344,8 @@ public struct ApiRestResource: Sendable {
     /// Returns a service for this resource, followed by those of its sub-resources, depth first.
     ///
     /// A sub-resource's service is named after its parents and itself, and its paths sit under the parent's
-    /// identifier. Each service registers the resource's data types, its ``references`` and its parents'
-    /// references. The patch data type is only registered with a ``Operation/patch`` operation.
+    /// identifier. Each service registers the resource's data types that are not references, its ``references`` and its
+    /// parents' references. The patch data type is only registered with a ``Operation/patch`` operation.
     ///
     /// - Parameters:
     ///   - parentTypeName: The prefix of the service name.
@@ -337,11 +361,7 @@ public struct ApiRestResource: Sendable {
         let definition: ApiService = .init(
             name: "\(parentTypeName)\(typeName)".capitalCased,
             operations: operations,
-            references: [
-                dataType,
-                identifiedDataType,
-                referenceDataType
-            ] + (hasPatchOperation ? [patchableDatatype] : []) + references + parentReferences,
+            references: declaredDataTypes + references + parentReferences,
         )
         definitions.append(definition)
 
@@ -376,12 +396,11 @@ private extension ApiOperationPath {
 }
 
 private extension ApiTypeSchema {
-    var canModifyObjectProperties: Bool {
-        switch self {
-            case .object:
-                true
-            default:
-                false
+    /// The declaration behind a reference, or the type itself.
+    var referencedDeclaration: ApiTypeSchema {
+        guard case let .reference(_, _, _, _, declaration?) = self else {
+            return self
         }
+        return declaration.referencedDeclaration
     }
 }

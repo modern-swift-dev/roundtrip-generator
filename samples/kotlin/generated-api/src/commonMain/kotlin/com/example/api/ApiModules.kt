@@ -1,6 +1,8 @@
 // Generated code. Do not edit. Generator: KotlinApiGenerator.
 package com.example.api
 
+import com.example.api.admin.consent.AdminConsentApi
+import com.example.api.admin.consent.AdminConsentApiService
 import com.example.api.admin.group.AdminGroupApi
 import com.example.api.admin.group.AdminGroupApiService
 import com.example.api.admin.role.AdminRoleApi
@@ -37,11 +39,13 @@ data class AdminApiModule(
     val userApi: AdminUserApi,
     val roleApi: AdminRoleApi,
     val groupApi: AdminGroupApi,
+    val consentApi: AdminConsentApi,
 ) {
     constructor(client: RestClient) : this(
         userApi = AdminUserApiService(client = client),
         roleApi = AdminRoleApiService(client = client),
         groupApi = AdminGroupApiService(client = client),
+        consentApi = AdminConsentApiService(client = client),
     )
 }
 

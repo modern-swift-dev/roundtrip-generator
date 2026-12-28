@@ -1289,15 +1289,28 @@ extension PatchableValue: Hashable where Value: Hashable {
 public extension KeyedDecodingContainer {
     func decodePatchable<Value: Codable>(
         _: PatchableValue<Value>.Type,
-        forKey key: Key
+        forKey key: Key,
+        acceptsNull: Bool = true
     ) throws -> PatchableValue<Value> {
         guard contains(key) else {
             return .unmodified
         }
-        if try decodeNil(forKey: key) {
+        if acceptsNull, try decodeNil(forKey: key) {
             return .null
         }
         return .value(try decode(Value.self, forKey: key))
+    }
+    func decodePatchable(
+        _ type: PatchableValue<Bool>.Type,
+        forKey key: Key,
+        fixedValue: Bool,
+        acceptsNull: Bool = true
+    ) throws -> PatchableValue<Bool> {
+        let patch = try decodePatchable(type, forKey: key, acceptsNull: acceptsNull)
+        if case let .value(value) = patch, value != fixedValue {
+            throw DecodingError.dataCorruptedError(forKey: key, in: self, debugDescription: "Expected \(fixedValue)")
+        }
+        return patch
     }
 }
 

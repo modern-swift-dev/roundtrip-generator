@@ -320,6 +320,7 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
         userPatchProbe.body = input.body;
         return { id: input.userId };
     },
+    adminConsentPatch: async (input) => ({ consentKey: input.consentId }),
     showcaseTransportUploadFile: async (input) => {
         uploadProbe.body = input.body;
         return { uploadId: "550e8400-e29b-41d4-a716-446655440000", bytes: BigInt(input.body.length), state: "stored" };

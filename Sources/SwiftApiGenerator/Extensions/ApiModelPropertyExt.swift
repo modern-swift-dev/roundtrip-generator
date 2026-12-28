@@ -20,10 +20,20 @@ extension ApiModelProperty {
 
     /// The swift code for inclusing in an initializer signature
     func getDefaultValue() -> String? {
-        if presence == .optionalNonNullable {
+        if presence == .optionalNonNullable, !dataType.isSwiftPatchableValue {
             return "nil"
         }
         return ApiTypeSchemaGenerator(dataType: dataType).getDefaultValue(required: required)
+    }
+}
+
+package extension [ApiModelProperty] {
+    /// The property that answers `id` in a model that is `Identifiable` by a property with another name.
+    func swiftIdentifier(protocols: [String]) -> ApiModelProperty? {
+        guard protocols.contains("Identifiable"), !contains(where: { $0.propertyName == "id" }) else {
+            return nil
+        }
+        return first(where: \.isIdentifier)
     }
 }
 

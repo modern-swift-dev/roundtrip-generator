@@ -700,12 +700,15 @@ public struct OpenApiYamlPackageGenerator {
             } else {
                 nil
             }
-            let isPatchable = property.dataType.openApiPatchableValueType != nil
+            // An omitted property of a patch leaves the value alone, and an explicit null clears it.
+            let patchedType = property.dataType.openApiPatchableValueType
+            let acceptsNull = patchedType == nil ? property.presence == .optionalNullable : property.patchAcceptsNull
+            let dataType = patchedType ?? property.dataType
             yaml.map(OpenApiYamlWriter.quotedKey(property.rawName)) {
-                if property.presence == .optionalNullable, !isPatchable {
-                    renderNullableSchema(property.dataType, enumeration: enumeration, &yaml, context: &context)
+                if acceptsNull {
+                    renderNullableSchema(dataType, enumeration: enumeration, &yaml, context: &context)
                 } else {
-                    renderSchema(property.dataType, &yaml, context: &context)
+                    renderSchema(dataType, &yaml, context: &context)
                     if let enumeration {
                         yaml.list("enum", scalars: enumeration)
                     }

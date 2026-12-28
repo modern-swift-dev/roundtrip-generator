@@ -155,6 +155,7 @@ struct ApiTypeSchemaGenerator {
                     innerTypes: innerTypes,
                     isValueType: isValueType,
                     includeSendable: dataType.isSwiftSendable,
+                    identifier: publishedProperties.swiftIdentifier(protocols: protocols)?.swiftProperty,
                 ).declaration
             case let .dynamicObject(typeName, objectTypePropertyName, objectDataPropertyName, alternateObjectDataPropertyName, objectTypes, garbage, _, _, extraProperties):
                 let swiftTypeName = SwiftTypeMark.mark(typeName.swiftTypeName, uuid: dataType.uuid)
@@ -275,8 +276,7 @@ struct ApiTypeSchemaGenerator {
 
     /// Return the default value for the current type name.
     func getDefaultValue(required: Bool) -> String? {
-        if case let .genericReference(typeName, _) = dataType,
-           typeName == "PatchableValue" {
+        if dataType.isSwiftPatchableValue {
             return ".unmodified"
         }
 
