@@ -1396,6 +1396,19 @@ npm run --prefix generated/typescript build
 
 Then consume the generated package by workspace link, package manager workspace, or published package.
 
+## Redirects to Another Origin
+
+These generated clients follow redirects by the rules of their HTTP library, and never carry your app's credentials to another origin. The origin is the scheme, host and port of a URL, so another port is another origin.
+
+- A redirect on the same origin sends the request again with all its headers.
+- A redirect to another origin drops the headers of the operation, the default headers, `Authorization` and `Cookie`. Only `Accept`, `Accept-Language`, `Accept-Encoding`, `Content-Type`, `Content-Length`, `Content-Encoding`, `Content-Language` and `User-Agent` stay, next to the headers that the HTTP library writes itself, such as `Host`. The dropped headers stay dropped for the rest of the chain, even when it returns to the first origin.
+- The method and body follow the rules of the HTTP library. A `307` to another origin, for example, sends the body there.
+
+The rule covers calls, uploads, event streams, and message channels where the library follows a redirect of their handshake. If the other server needs credentials, call it through an operation with a `.runtime` path.
+
+- **Swift**: roundtrip-swift applies the rule since version 3.0.0.
+- **Android**: the `followRedirects` and `followSslRedirects` settings of your `OkHttpClient` apply. Headers that your interceptors add are dropped too. Your cookie jar, authenticator and network interceptors still see every request and decide for themselves what the new host gets. Message channels follow redirects by the same rule.
+
 ## Vapor Server Integration
 
 Use `SwiftVaporApiPackageGenerator` when the generated output owns a Vapor project or generated Vapor files inside one.
@@ -1769,6 +1782,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Clients keep credentials on the origin of a request
+
+When a redirect leads to [another origin](#redirects-to-another-origin), the Swift and Android clients now drop every header of the app, `Cookie` included, except those for content negotiation and the body. Redirects on the same origin do not change. Regenerate each client, also the one whose runtime other clients use. If an endpoint of your API redirects to a server that needs one of these headers, call that server through an operation with a `.runtime` path.
 
 ### Types with one name in servers
 

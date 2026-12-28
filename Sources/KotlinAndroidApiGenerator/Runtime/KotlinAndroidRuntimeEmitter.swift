@@ -11,6 +11,7 @@ struct KotlinAndroidRuntimeEmitter {
                 "java.io.File",
                 "java.io.IOException",
                 "java.io.InputStream",
+                "java.net.ProtocolException",
                 "java.util.concurrent.TimeUnit",
                 "kotlinx.coroutines.CancellationException",
                 "kotlinx.coroutines.CompletableDeferred",
@@ -32,6 +33,7 @@ struct KotlinAndroidRuntimeEmitter {
                 "okhttp3.OkHttpClient",
                 "okhttp3.HttpUrl",
                 "okhttp3.HttpUrl.Companion.toHttpUrlOrNull",
+                "okhttp3.Interceptor",
                 "okhttp3.MediaType.Companion.toMediaType",
                 "okhttp3.RequestBody",
                 "okhttp3.RequestBody.Companion.toRequestBody",
@@ -708,7 +710,7 @@ struct KotlinAndroidRuntimeEmitter {
             )
 
         class RetrofitRestClient(
-            private val httpClient: OkHttpClient,
+            httpClient: OkHttpClient,
             private val baseUrlProvider: BaseUrlProvider,
             private val apiKeyProvider: ApiKeyProvider = ApiKeyProvider { null },
             bodyCodec: BodyCodec? = null,
@@ -735,10 +737,17 @@ struct KotlinAndroidRuntimeEmitter {
             // wire name as the class discriminator.
             private val channelMessageJson = Json(json) { classDiscriminator = "type" }
 
+            // The app's client, with redirects that leave the app's headers behind when they change the origin.
+            private val redirectHttpClient =
+                httpClient.newBuilder()
+                    .followRedirects(false)
+                    .addInterceptor(RedirectInterceptor(httpClient.followRedirects, httpClient.followSslRedirects))
+                    .build()
+
             // A stream read fails after eventStreamIdleTimeout without bytes; keep-alive comments reset it.
             // Duration.INFINITE disables the timeout.
             private val streamHttpClient =
-                httpClient.newBuilder()
+                redirectHttpClient.newBuilder()
                     .readTimeout(
                         if (eventStreamIdleTimeout.isInfinite()) 0 else eventStreamIdleTimeout.inWholeMilliseconds,
                         TimeUnit.MILLISECONDS,
@@ -747,7 +756,7 @@ struct KotlinAndroidRuntimeEmitter {
                     .build()
             private val transport = Retrofit.Builder()
                 .baseUrl("https://localhost/")
-                .client(httpClient)
+                .client(redirectHttpClient)
                 .build()
                 .create(RetrofitTransport::class.java)
 
@@ -885,7 +894,7 @@ struct KotlinAndroidRuntimeEmitter {
                     )
                 // OkHttp lifts the read and call timeouts once the handshake succeeds, so an open channel has no idle timeout.
                 val webSocket =
-                    httpClient.newWebSocket(
+                    redirectHttpClient.newWebSocket(
                         okhttp3.Request.Builder()
                             .url(prepared.url)
                             .headers(prepared.headers.toHeaders())
@@ -1029,9 +1038,6 @@ struct KotlinAndroidRuntimeEmitter {
 
             private suspend fun baseUrl(): HttpUrl = resolveUrl(ApiRequestPath.Relative(""))
 
-            private fun HttpUrl.hasOriginOf(other: HttpUrl): Boolean =
-                scheme == other.scheme && host == other.host && port == other.port
-
             private fun applyBody(request: ApiRequest, uploads: UploadStreams): RequestBody {
                 val contentType = (request.contentType ?: "application/octet-stream").toMediaType()
                 return when (val body = request.body) {
@@ -1051,6 +1057,74 @@ struct KotlinAndroidRuntimeEmitter {
             private fun jsonBody(request: ApiRequest): RequestBody =
                 json.encodeToString(request.bodyType ?: throw ApiError.RequestEncodingFailed, request.body)
                     .toRequestBody((request.contentType ?: "application/json").toMediaType())
+        }
+
+        private fun HttpUrl.hasOriginOf(other: HttpUrl): Boolean =
+            scheme == other.scheme && host == other.host && port == other.port
+
+        /**
+         * Follows redirects by OkHttp's rules, which send the app's headers to any origin, except `Authorization`. This
+         * interceptor drops all of them when a redirect changes the origin, so no credentials go to another server. The
+         * following hops do not have them either. It is not a network interceptor, because WebSockets skip those.
+         */
+        private class RedirectInterceptor(
+            private val followRedirects: Boolean,
+            private val followSslRedirects: Boolean,
+        ) : Interceptor {
+            override fun intercept(chain: Interceptor.Chain): okhttp3.Response {
+                var response = chain.proceed(chain.request())
+                var redirects = 0
+                while (true) {
+                    val redirected = redirectedRequest(response) ?: return response
+                    response.close()
+                    if (++redirects > MAX_REDIRECTS) throw ProtocolException("Too many redirects: $redirects")
+                    response = chain.proceed(redirected)
+                }
+            }
+
+            /** The request that follows [response], or `null` when it is the final response. */
+            private fun redirectedRequest(response: okhttp3.Response): okhttp3.Request? {
+                if (!followRedirects || response.code !in REDIRECT_STATUS_CODES) return null
+                val request = response.request
+                val url = response.header("Location")?.let { request.url.resolve(it) } ?: return null
+                if (url.scheme != request.url.scheme && !followSslRedirects) return null
+
+                val redirected = request.newBuilder().url(url)
+                val becomesGet = request.method !in setOf("GET", "HEAD") && response.code !in setOf(307, 308)
+                if (becomesGet) {
+                    redirected.method("GET", null)
+                    listOf("Content-Type", "Content-Length", "Transfer-Encoding").forEach { redirected.removeHeader(it) }
+                } else if (request.body?.isOneShot() == true) {
+                    return null
+                }
+                if (!url.hasOriginOf(request.url)) {
+                    request.headers.names().filter { it.lowercase() !in CROSS_ORIGIN_HEADERS }.forEach { redirected.removeHeader(it) }
+                }
+                return redirected.build()
+            }
+
+            private companion object {
+                const val MAX_REDIRECTS = 20
+                val REDIRECT_STATUS_CODES = setOf(300, 301, 302, 303, 307, 308)
+
+                /** Content negotiation, the description of the body, and what OkHttp adds to a WebSocket handshake. */
+                val CROSS_ORIGIN_HEADERS =
+                    setOf(
+                        "accept",
+                        "accept-language",
+                        "accept-encoding",
+                        "content-type",
+                        "content-length",
+                        "content-encoding",
+                        "content-language",
+                        "user-agent",
+                        "connection",
+                        "upgrade",
+                        "sec-websocket-extensions",
+                        "sec-websocket-key",
+                        "sec-websocket-version",
+                    )
+            }
         }
 
         private class OkHttpMessageChannel<C : Any, S : Any>(

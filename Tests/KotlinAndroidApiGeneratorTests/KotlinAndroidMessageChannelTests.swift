@@ -156,7 +156,7 @@ struct KotlinAndroidMessageChannelTests {
         """))
         #expect(runtime.occurrences(of: "maxChannelMessageSize: Int = 1_048_576,") == 2)
         #expect(runtime.occurrences(of: "channelMessageBufferSize: Int = 64,") == 2)
-        #expect(runtime.contains("httpClient.newWebSocket("))
+        #expect(runtime.contains("redirectHttpClient.newWebSocket("))
         #expect(runtime.contains("import okhttp3.WebSocketListener\n"))
     }
 
