@@ -314,6 +314,9 @@ public struct KotlinSpringBootApiPackageGenerator {
            !visitedTypeIDs.insert(uuid).inserted {
             return
         }
+        if let typeName = dataType.kotlinCompanionTypeName {
+            throw KotlinSpringBootGeneratorError.invalidPackage(reason: "has a model named \(typeName), the name of the companion object of Kotlin classes; rename it")
+        }
 
         switch dataType {
             case let .object(typeName, properties, _, _, _, _):
@@ -346,8 +349,8 @@ public struct KotlinSpringBootApiPackageGenerator {
                 try validateUnique(typeNames, reason: "dynamic object \(typeName) has duplicate subtype names")
                 let inlineTypes = dataType.kotlinNestedTypes { declaredTypePackagesByID[$0] != nil || options.mapping(for: $1) != nil }
                 try validateUnique(
-                    typeNames + inlineTypes.compactMap(\.typeName?.kotlinSpringBootTypeName),
-                    reason: "dynamic object \(typeName) has inline types with the name of a variant or of each other",
+                    typeNames + ["Serializer"] + inlineTypes.compactMap(\.typeName?.kotlinSpringBootTypeName),
+                    reason: "dynamic object \(typeName) has inline types with the name of a variant, of its serializer or of each other",
                 )
                 let extraFields = extraProperties
                 let payloadFields = ["payload"] + extraProperties.map(\.propertyName.kotlinSpringBootPropertyName)

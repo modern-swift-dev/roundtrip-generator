@@ -39,6 +39,20 @@ package extension ApiTypeSchema {
         }
     }
 
+    /// The name of a type that generated classes would confuse with their companion object: inside a class, `Companion`
+    /// always means that one.
+    var kotlinCompanionTypeName: String? {
+        switch self {
+            case let .object(typeName, _, _, _, _, _),
+                 let .stringEnum(typeName, _, _, _, _),
+                 let .intEnum(typeName, _, _, _),
+                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
+                typeName.kotlinTypeName == "Companion" ? typeName : nil
+            default:
+                nil
+        }
+    }
+
     /// Whether the value is binary data or holds some in lists, maps and generic types. A model that holds binary data
     /// does not count: it compares its own properties.
     var holdsKotlinBinary: Bool {

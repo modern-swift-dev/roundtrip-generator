@@ -6,7 +6,7 @@ private let shape = ApiTypeSchema.dynamicObject(
     objectTypes: [(objectTypeName: "Circle", objectTypeRawName: "circle", objectType: .object("Circle") { ApiModelProperty.int32("radius") })],
 )
 
-private let kotlinError = "dynamic object Shape has inline types with the name of a variant or of each other: [\"Circle\"]"
+private let kotlinError = "dynamic object Shape has inline types with the name of a variant, of its serializer or of each other: [\"Circle\"]"
 
 extension EdgeCase {
     /// A dynamic object whose variant has the name of its inline payload. The Kotlin targets nest both in the dynamic object.

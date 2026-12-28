@@ -908,6 +908,7 @@ The runtime and the models in `ApiPackage(references:)` share the base package, 
 Some names change or are refused, in every Kotlin target:
 
 - Generated types have members named `Companion` and `Serializer`, so an enum value, dynamic-object variant, event or message with one of these names becomes `Companion_` or `Serializer_`. Its wire value does not change.
+- A model or inline type cannot be named `Companion`, and an inline type of a dynamic object cannot be named `Serializer`. Generation fails and names the type.
 - An integer enum value without a name is called `_1`, or `Minus1` when it is negative.
 - An object can use one inline type in several properties, as long as they share the same `ApiTypeSchema` value. Two different inline types of an object cannot have the same name.
 - An `id` in the `extraProperties` of a dynamic object is the object's identifier when its payloads are `Identifiable`. Without it, the identifier is made of the variant's and the payload's. A dynamic object that supports garbage is not `Identifiable` when its `id` is required and not a string, because an unknown object may not have one.
