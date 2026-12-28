@@ -85,20 +85,33 @@ extension TypeScriptBackendRuntimeEmitter {
             readonly release: () => void;
         }
 
-        const generatedUpgrades = new WeakMap<IncomingMessage, GeneratedUpgrade>();
+        // Shared symbols, so that generated backends with a runtime of their own can serve channels on one server.
+        const generatedUpgrade: unique symbol = Symbol.for("roundtrip.generated-upgrade");
+        const generatedUpgradeApp: unique symbol = Symbol.for("roundtrip.generated-upgrade-app");
+        type GeneratedUpgradeRequest = IncomingMessage & { [generatedUpgrade]?: GeneratedUpgrade };
+
         const generatedHeaderSubprotocolPrefix = "roundtrip.header.";
         /** Headers that browsers and proxies set and servers trust, which a page must not choose through a subprotocol entry. */
         const generatedReservedSubprotocolHeaders: ReadonlySet<string> = new Set([\#(reservedHeaders)]);
         const generatedReservedSubprotocolHeaderPrefixes: readonly string[] = [\#(reservedPrefixes)];
 
         /**
-         * Serves the generated message channels of `app` on `server`. Call it once, after `listen()`.
+         * Serves the generated message channels of `app` on `server`. Call it once, after `listen()`, also when `app` has the
+         * routes of several generated backends. It refuses a second app.
          *
          * Each `upgrade` request goes through `app` with a response bound to its socket, so the routes' middleware
          * run as for any request. A generated channel route completes the upgrade; any other response is written
          * to the socket, which then closes. A request that offers another upgrade, such as `h2c`, stays an ordinary request.
          */
         export function attachGeneratedWebSockets(server: Server, app: (request: IncomingMessage, response: ServerResponse) => void): void {
+            const attached: Server & { [generatedUpgradeApp]?: unknown } = server;
+            if (attached[generatedUpgradeApp] === app) {
+                return;
+            }
+            if (attached[generatedUpgradeApp] !== undefined) {
+                throw new Error("The server already serves the message channels of another app; attach one app that has the routes of both");
+            }
+            attached[generatedUpgradeApp] = app;
             // Node 22.21 and 24.9 or later ask the server which requests are upgrades. Older versions treat every offer as one.
             if ("shouldUpgradeCallback" in server) {
                 server.shouldUpgradeCallback = offersWebSocket;
@@ -114,7 +127,7 @@ extension TypeScriptBackendRuntimeEmitter {
                 response.shouldKeepAlive = false;
                 response.assignSocket(socket as Socket);
                 response.once("finish", () => socket.end());
-                generatedUpgrades.set(request, { request, socket, head, response, release: destroyWhenClientLeaves(socket) });
+                (request as GeneratedUpgradeRequest)[generatedUpgrade] = { request, socket, head, response, release: destroyWhenClientLeaves(socket) };
                 app(request, response);
             });
         }
@@ -157,13 +170,13 @@ extension TypeScriptBackendRuntimeEmitter {
 
         /** Whether `request` is the handshake of a message channel, which `attachGeneratedWebSockets` received. */
         export function isGeneratedHandshake(request: IncomingMessage): boolean {
-            return request.method === "GET" && generatedUpgrades.has(request);
+            return request.method === "GET" && generatedUpgrade in request;
         }
 
         /** The WebSocket upgrade of `request`, if `attachGeneratedWebSockets` received it. Each upgrade is taken once. */
-        export function takeGeneratedUpgrade(request: IncomingMessage): GeneratedUpgrade | undefined {
-            const upgrade = generatedUpgrades.get(request);
-            generatedUpgrades.delete(request);
+        export function takeGeneratedUpgrade(request: GeneratedUpgradeRequest): GeneratedUpgrade | undefined {
+            const upgrade = request[generatedUpgrade];
+            delete request[generatedUpgrade];
             return upgrade;
         }
 

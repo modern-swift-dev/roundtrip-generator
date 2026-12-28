@@ -3332,6 +3332,48 @@ extension TypeScriptBackendGeneratedPackageTests {
     }
 
     @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
+    func `two generated packages serve their channels on one server`() throws {
+        let package = { (name: String) in
+            ApiPackage(name: name, targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+                ApiModule(name: "Api", definitions: [ApiService(name: "Live", operations: [
+                    channel("watch", "/\(name)", security: .unsecured)
+                ])])
+            ])
+        }
+        let second = try TypeScriptBackendApiPackageGenerator(package: package("second"), options: .existingProject(sourceDirectory: "src/second")).generatedFiles()
+        let sources = Dictionary(uniqueKeysWithValues: second.map { ($0.relativePath, $0.contents) })
+        try runRuntimeTest(package: package("first"), sources: sources, script: channelClient + #"""
+
+        import assert from "node:assert/strict";
+        import express from "express";
+        import * as first from "./dist/generated/index.js";
+        import * as second from "./dist/second/index.js";
+
+        const channel = (name) => async () => (async function* () { yield { type: "name", data: name }; })();
+        for (const attached of [[first, second], [first], [second], [second, first], [first, first]]) {
+            const app = express();
+            first.registerGeneratedRoutes(app, { apiLiveWatch: channel("first") });
+            second.registerGeneratedRoutes(app, { apiLiveWatch: channel("second") });
+            const server = app.listen(0, "127.0.0.1");
+            await new Promise((resolve) => server.once("listening", resolve));
+            attached.forEach((backend) => backend.attachGeneratedWebSockets(server, app));
+            try {
+                for (const name of ["first", "second", "first"]) {
+                    assert.deepEqual(await ask(server.address().port, `/${name}`, { handshake: true }), [101, name]);
+                }
+                // One server hands its handshakes to one app.
+                for (const backend of [first, second]) {
+                    assert.throws(() => backend.attachGeneratedWebSockets(server, express()), /already serves the message channels of another app/);
+                }
+            } finally {
+                server.closeAllConnections();
+                await new Promise((resolve) => server.close(resolve));
+            }
+        }
+        """#)
+    }
+
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["ROUNDTRIP_BACKEND_RUNTIME_TEST"] != nil))
     func `generated package cancels message channels whose client left before the upgrade`() throws {
         let package = ApiPackage(name: "Leaving", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
             ApiModule(name: "Live", definitions: [ApiService(name: "Rooms", operations: [
@@ -3868,7 +3910,9 @@ extension TypeScriptBackendGeneratedPackageTests {
             try file.write(to: root)
         }
         for (path, source) in sources {
-            try source.write(to: root.appendingPathComponent(path), atomically: true, encoding: .utf8)
+            let url = root.appendingPathComponent(path)
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try source.write(to: url, atomically: true, encoding: .utf8)
         }
         try script.write(to: root.appendingPathComponent("test.mjs"), atomically: true, encoding: .utf8)
         try run(["install", "--ignore-scripts", "--package-lock=false"], in: root)
