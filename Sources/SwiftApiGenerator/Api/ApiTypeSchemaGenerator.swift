@@ -213,12 +213,16 @@ struct ApiTypeSchemaGenerator {
                         )
 
                         if objectDataPropertyName != "__self__" {
-                            Self.dynamicObjectDecodeCustomTypeDeclaration(context: swiftTypeName, extraProperties: extraProperties)
+                            Self.dynamicObjectDecodeCustomTypeDeclaration(
+                                context: swiftTypeName,
+                                hasAlternateObjectData: alternateObjectDataPropertyName != objectDataPropertyName,
+                                extraProperties: extraProperties,
+                            )
                             Self.dynamicObjectCodingKeysDeclaration(
                                 context: swiftTypeName,
                                 objectTypePropertyName: objectTypePropertyName,
                                 objectDataPropertyName: objectDataPropertyName,
-                                alternateObjectDataPropertyName: alternateObjectDataPropertyName,
+                                alternateObjectDataPropertyName: alternateObjectDataPropertyName == objectDataPropertyName ? nil : alternateObjectDataPropertyName,
                                 extraProperties: extraProperties,
                             )
                         } else {
@@ -463,20 +467,25 @@ struct ApiTypeSchemaGenerator {
         }
     }
 
-    private static func dynamicObjectDecodeCustomTypeDeclaration(context: String, extraProperties: [ApiModelProperty]) -> FunctionDeclSyntax {
+    private static func dynamicObjectDecodeCustomTypeDeclaration(
+        context: String,
+        hasAlternateObjectData: Bool,
+        extraProperties: [ApiModelProperty],
+    ) -> FunctionDeclSyntax {
         let keys = SwiftDynamicObjectKeys(extraPropertyNames: extraProperties.map(\.propertyName))
+        let decodes = ([keys.objectData] + (hasAlternateObjectData ? [keys.alternateObjectData] : [])).map { key in
+            """
+            if let value = try container.decodeIfPresent(T.self, forKey: .\(key)) {
+                    return value
+                }
+            """
+        }.joined(separator: "\n\n    ")
         return SwiftGeneratedSyntax.parse("data type \(context) decode custom type") {
             try FunctionDeclSyntax(
                 """
                 /// Utility method that allows to decode from `\(raw: keys.objectData)`
                 private static func decodeCustomType<T: Decodable>(_ container: KeyedDecodingContainer<CodingKeys>) throws -> T {
-                    if let value = try container.decodeIfPresent(T.self, forKey: .\(raw: keys.objectData)) {
-                        return value
-                    }
-
-                    if let value = try container.decodeIfPresent(T.self, forKey: .\(raw: keys.alternateObjectData)) {
-                        return value
-                    }
+                    \(raw: decodes)
 
                     throw DecodingError.dataCorrupted(
                         DecodingError.Context(codingPath: container.codingPath, debugDescription: "Missing object data")

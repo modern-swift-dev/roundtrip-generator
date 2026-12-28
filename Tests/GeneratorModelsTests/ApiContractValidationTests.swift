@@ -79,7 +79,11 @@ struct ApiContractValidationTests {
         ),
         (
             reading([200, 202]).withSuccessResponse(status: 202, response: .none, requiredHeaders: [""]),
-            "requires a response header without a name for status 202",
+            "requires response header \"\" for status 202, which is not a valid HTTP header name",
+        ),
+        (
+            reading([200, 202]).withSuccessResponse(status: 202, response: .none, requiredHeaders: ["Retry After"]),
+            "requires response header \"Retry After\" for status 202, which is not a valid HTTP header name",
         )
     ])
     func `response statuses that cannot work are rejected`(operation: ApiOperation, reason: String) {
@@ -270,6 +274,77 @@ struct ApiContractValidationTests {
         }
         #expect(throws: ApiValidationError.failed("Operation Upload limits the number of file multipart parts, which it does not repeat")) {
             try package(upload(["file"]).withMaxMultipartParts(["file": 2])).validateContract()
+        }
+        #expect(throws: ApiValidationError.failed("Operation Upload configures multipart part metdata, which it does not declare")) {
+            try package(upload(["file", "metadata"]).withTextMultipartParts(["metdata"])).validateContract()
+        }
+        for limit in [0, -1] {
+            #expect(throws: ApiValidationError.failed("Operation Upload limits the number of file multipart parts to \(limit), which allows none")) {
+                try package(upload(["file"]).withRepeatedMultipartParts(["file"]).withMaxMultipartParts(["file": limit])).validateContract()
+            }
+        }
+    }
+
+    @Test(arguments: ["X Trace:Id", "X-Trace ", "X-Trâce", "X-Trace\r\nX-Other", ""])
+    func `a header name that HTTP does not allow is rejected`(name: String) {
+        #expect(throws: ApiValidationError.failed("Operation Get has header parameter \"\(name)\", which is not a valid HTTP header name")) {
+            try package(.get(name: "get", path: .relative("/item"), parameters: [.header(name, .string(), propertyName: "trace")])).validateContract()
+        }
+    }
+
+    @Test func `every character that HTTP allows in a header name is valid`() throws {
+        try package(
+            .get(name: "get", path: .relative("/item"), parameters: [.header("azAZ09!#$%&'*+-.^_`|~", .string(), propertyName: "trace")]),
+        ).validateContract()
+    }
+
+    @Test func `only a boolean property can have a fixed boolean value`() throws {
+        func property(_ dataType: ApiTypeSchema) -> ApiModelProperty {
+            ApiModelProperty(rawName: "accepted", propertyName: "accepted", dataType: dataType, constraint: .booleanLiteral(true))
+        }
+        let mismatches: [(ApiTypeSchema, String)] = [
+            (.object(typeName: "Terms", properties: [property(.string())]), "Model Terms"),
+            (.object(typeName: "Terms", properties: [property(.array(.bool()))]), "Model Terms"),
+            (
+                .dynamicObject(typeName: "Drawing", objectTypes: [("name", "name", .string())], extraProperties: [property(.string())]),
+                "Dynamic object Drawing",
+            )
+        ]
+        for (dataType, subject) in mismatches {
+            #expect(throws: ApiValidationError.failed("\(subject) fixes property accepted to a boolean, but it is not one")) {
+                try package(references: [dataType]).validateContract()
+            }
+        }
+        // A patch model keeps the fixed value of a property.
+        let patched = ApiModelProperty(rawName: "patched", propertyName: "patched", dataType: ApiTypeSchema.bool().asPatchable, constraint: .booleanLiteral(true))
+        let terms = ApiTypeSchema.object(typeName: "Terms", properties: [.boolLiteral("accepted", value: true), patched])
+        try package(references: [terms]).validateContract()
+    }
+
+    @Test(arguments: [("extra", "extra"), ("data", "data"), ("data", "extra")])
+    func `a dynamic object can have one name for its data`(dataName: String, alternateName: String) throws {
+        let note = ApiTypeSchema.dynamicObject(
+            typeName: "Note",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: dataName,
+            alternateObjectDataPropertyName: alternateName,
+            objectTypes: [("text", "text", .string())],
+        )
+        try package(references: [note]).validateContract()
+    }
+
+    @Test(arguments: [("extra", "extra"), ("data", "extra")])
+    func `another property of a dynamic object cannot have the name of its data`(dataName: String, alternateName: String) {
+        let note = ApiTypeSchema.dynamicObject(
+            typeName: "Note",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: dataName,
+            alternateObjectDataPropertyName: alternateName,
+            objectTypes: [("text", "text", .string())],
+            extraProperties: [.string("extra")],
+        )
+        #expect(throws: ApiValidationError.failed("Dynamic object Note declares JSON property extra more than once")) {
+            try package(references: [note]).validateContract()
         }
     }
 }

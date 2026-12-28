@@ -199,12 +199,13 @@ extension ApiTypeSchema {
         }
     }
 
+    /// The name of the first type in this one that the generated code cannot validate, because only the application knows it.
     var backendExternalTypeName: String? {
         switch self {
             case let .reference(typeName, _, _, _, dataType):
                 dataType == nil ? typeName : dataType?.backendExternalTypeName
             case let .genericReference(typeName, types):
-                typeName == "PatchableValue"
+                ["PatchableValue", "PagedResults"].contains(typeName)
                     ? types.lazy.compactMap(\.backendExternalTypeName).first
                     : typeName
             case let .array(type),

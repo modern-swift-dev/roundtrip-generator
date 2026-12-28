@@ -77,6 +77,13 @@ const bodies = {
             { radius: 2, color: "red" }
         ]
     },
+    "/showcase/notes": {
+        accepted: [{ extra: { kind: "text", extra: { text: "a" } }, same: { kind: "text", data: { text: "b" }, author: "c" } }],
+        refused: [
+            { extra: { kind: "text" }, same: { kind: "text", data: { text: "b" }, author: "c" } },
+            { extra: { kind: "text", extra: { text: "a" } }, same: { kind: "text", extra: { text: "b" }, author: "c" } }
+        ]
+    },
     "/bodies/matrix": {
         accepted: [matrix],
         refused: [

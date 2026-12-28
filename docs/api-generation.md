@@ -379,7 +379,9 @@ upload
     .withMaxMultipartParts(["file": 5])
 ```
 
-Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. The Kotlin clients throw `ApiError.MissingRequiredPart`, which names the missing part, and send a part's content type only when you give one. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename.
+Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. The Kotlin clients throw `ApiError.MissingRequiredPart`, which names the missing part, and send a part's content type only when you give one. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename. Every generator refuses options for a part that the operation does not declare, and a maximum below 1.
+
+Do not give a `GET` a request body: OkHttp, `URLSession` and `fetch` all refuse to send it. The Android generator refuses such an operation; the other generators accept it. Use another method, or query parameters.
 
 A `.file` request can have any media type. Clients send the type of the file, or `application/octet-stream` when they do not know it: a `Blob` or `File` has a type, `ApiFileContent` in Kotlin Multiplatform has a `contentType`, and the Swift and Android clients do not look for one. Every server accepts any type, and a request without one, except that Spring Boot answers `415` to files of type `application/x-www-form-urlencoded` or `multipart/*`, because Spring parses forms before a controller can read their bytes. The OpenAPI document declares `*/*`.
 
@@ -447,7 +449,7 @@ Every generator refuses statuses that contradict each other:
 - the same status twice among the acceptable and client-only statuses, or among the public errors
 - a status that is both acceptable and a public error
 - `withSuccessResponse` for a status that is not in `acceptableStatuses`, or twice for the same status
-- a required header that is repeated, also in another case, or has no name
+- a required header that is repeated, also in another case, or whose name HTTP does not allow
 
 Use `extraImports` on an operation when only that generated operation needs an import.
 
@@ -1123,7 +1125,7 @@ const handlers: GeneratedHandlers<typeof bindings> = {
 registerGeneratedRoutes(app, handlers, bindings);
 ```
 
-`GeneratedHandlers<typeof bindings>` infers the transformed handler input and return types from the schemas. Generated DTO projection still strips undeclared fields, preserves mapped names, and validates the final response. External references, also as the type of an enum parameter, and generic references are emitted as `unknown` placeholders and require the relevant operation binding; missing input or output bindings fail at route registration with an actionable error. Application code can compose generic factories such as `pagedResultsSchema(itemSchema)` inside those bindings, keeping custom schemas and transformations outside generated file ownership.
+`GeneratedHandlers<typeof bindings>` infers the transformed handler input and return types from the schemas. Generated DTO projection still strips undeclared fields, preserves mapped names, and validates the final response. External references, also as the type of an enum parameter, and generic references are emitted as `unknown` placeholders and require the relevant operation binding; missing input or output bindings fail at route registration with an actionable error. Public errors have no binding, so the generator refuses one whose data has such a type; `PagedResults` of a declared model is fine, because the server validates it. Application code can compose generic factories such as `pagedResultsSchema(itemSchema)` inside those bindings, keeping custom schemas and transformations outside generated file ownership.
 
 When an external or generic operation has a known application value shape, use the optional type parameters on `GeneratedOperationBinding<HandlerInput, HandlerOutput, WireOutput>` to make the binding contract compile-time checked. The input schema's transformed output must match `HandlerInput`, and the output schema's input and transformed output must match `HandlerOutput` and `WireOutput`; this also preserves nested generic arguments such as `PagedResults<string>`. The unparameterized form remains available for operations whose application shape is intentionally open, while runtime parsing is still required for every external or generic payload.
 
@@ -1828,6 +1830,22 @@ Only the Express generator used to check [success responses and public errors](#
 
 A success response with its own model now compiles in Express.
 
+### Contracts that could never work are refused
+
+These contracts used to generate code that failed on every call, or that ignored a part of the contract. Every generator now refuses them with an `ApiValidationError` that names the operation or the property:
+
+- A header name that HTTP does not allow, such as `X Trace:Id`.
+- A fixed boolean value (`ApiModelPropertyConstraint.booleanLiteral`) on a property that is not a boolean.
+- A part in `withTextMultipartParts` that the operation does not declare. OpenAPI documented the misspelled part as binary.
+- A maximum below 1 in `withMaxMultipartParts`.
+
+Two generators refuse a contract that only they cannot support:
+
+- Android refuses a `GET` with a request body, which OkHttp cannot send.
+- Express refuses a public error whose data has an external type, or a generic one other than `PagedResults`. The server sent such data without validating it, undeclared fields included. Declare the model in the contract.
+
+A dynamic object whose data property is named `extra`, or has the same name as its alternate, was refused by mistake. Every generator now accepts it.
+
 ### Dynamic objects keep unknown variants and refuse invalid known ones
 
 In the Swift client and Vapor, the `garbage` case of a dynamic object now has a value, `garbage(GeneratedJSONValue)`, with the full JSON of the unknown variant. It used to lose the discriminator and the payload, and encoded as `__garbage__`. This is a source change: `case .garbage:` still matches, but code that creates or compares a bare `.garbage` needs the value.
@@ -1978,7 +1996,7 @@ Parts declared with `withRepeatedMultipartParts` were only documented as arrays:
 
 ### Every generator validates the contract the same way
 
-Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters, operations or routes, paths that not every target can send or match, path placeholders without a parameter, statuses that are invalid or contradict each other, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
+Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters, operations or routes, paths that not every target can send or match, path placeholders without a parameter, header names that HTTP does not allow, statuses that are invalid or contradict each other, multipart options for a part that does not exist, a maximum number of parts below 1, or a fixed boolean value on a property that is not a boolean. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
 
 ### TypeScript clients accept client-only statuses and send the headers and URLs you give
 

@@ -1522,6 +1522,142 @@ export function encodeUnvalidated_DeleteReceiptRequest(value: DeleteReceiptReque
     };
 }
 
+export interface NoteText {
+    text: string;
+}
+
+export const NoteTextWireSchema = lazySchema(() => z.object({
+    "text": z.string(),
+}));
+
+export function decodeNoteText(value: unknown): NoteText {
+    return decodeValidated_NoteText(NoteTextWireSchema().parse(value));
+}
+
+/** Decodes a value that `NoteTextWireSchema` has already parsed. */
+export function decodeValidated_NoteText(value: unknown): NoteText {
+    const object = value as Record<string, unknown>;
+    return {
+        text: object["text"] as string,
+    };
+}
+
+export function encodeNoteText(value: NoteText): unknown {
+    return NoteTextWireSchema().parse(encodeUnvalidated_NoteText(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `NoteTextWireSchema`. */
+export function encodeUnvalidated_NoteText(value: NoteText): Record<string, unknown> {
+    return {
+        "text": value.text,
+    };
+}
+
+export type ExtraNote =
+    | { objectType: "text"; payload: NoteText; };
+
+export const ExtraNoteWireSchema = lazySchema(() => z.object({
+    "kind": z.literal("text"),
+    "extra": z.unknown().optional(),
+}));
+
+export function decodeExtraNote(value: unknown): ExtraNote {
+    const object = ExtraNoteWireSchema().parse(value) as Record<string, unknown>;
+    const objectType = object["kind"];
+    switch (objectType) {
+    case "text":
+        return {
+            objectType: "text",
+            payload: decodeNoteText((object["extra"] ?? object["extra"])),
+
+        };
+        default:
+            throw new Error(`Unknown ExtraNote discriminator: ${String(objectType)}`);
+    }
+}
+
+export function encodeExtraNote(value: ExtraNote): unknown {
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "text":
+        output["kind"] = value.objectType;
+
+        output["extra"] = NoteTextWireSchema().parse(encodeUnvalidated_NoteText(value.payload));
+        return ExtraNoteWireSchema().parse(output);
+    }
+}
+
+export type SameNote =
+    | { objectType: "text"; payload: NoteText;
+author: string; };
+
+export const SameNoteWireSchema = lazySchema(() => z.object({
+    "kind": z.literal("text"),
+    "data": z.unknown().optional(),
+    "author": z.string(),
+}));
+
+export function decodeSameNote(value: unknown): SameNote {
+    const object = SameNoteWireSchema().parse(value) as Record<string, unknown>;
+    const objectType = object["kind"];
+    switch (objectType) {
+    case "text":
+        return {
+            objectType: "text",
+            payload: decodeNoteText((object["data"] ?? object["data"])),
+            author: object["author"] as string,
+        };
+        default:
+            throw new Error(`Unknown SameNote discriminator: ${String(objectType)}`);
+    }
+}
+
+export function encodeSameNote(value: SameNote): unknown {
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "text":
+        output["kind"] = value.objectType;
+        output["author"] = value.author;
+        output["data"] = NoteTextWireSchema().parse(encodeUnvalidated_NoteText(value.payload));
+        return SameNoteWireSchema().parse(output);
+    }
+}
+
+export interface NotePair {
+    extra: ExtraNote;
+    same: SameNote;
+}
+
+export const NotePairWireSchema = lazySchema(() => z.object({
+    "extra": ExtraNoteWireSchema(),
+    "same": SameNoteWireSchema(),
+}));
+
+export function decodeNotePair(value: unknown): NotePair {
+    return decodeValidated_NotePair(NotePairWireSchema().parse(value));
+}
+
+/** Decodes a value that `NotePairWireSchema` has already parsed. */
+export function decodeValidated_NotePair(value: unknown): NotePair {
+    const object = value as Record<string, unknown>;
+    return {
+        extra: decodeExtraNote(object["extra"]),
+        same: decodeSameNote(object["same"]),
+    };
+}
+
+export function encodeNotePair(value: NotePair): unknown {
+    return NotePairWireSchema().parse(encodeUnvalidated_NotePair(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `NotePairWireSchema`. */
+export function encodeUnvalidated_NotePair(value: NotePair): Record<string, unknown> {
+    return {
+        "extra": encodeExtraNote(value.extra),
+        "same": encodeSameNote(value.same),
+    };
+}
+
 export interface User {
     firstName: string;
     lastName: string;

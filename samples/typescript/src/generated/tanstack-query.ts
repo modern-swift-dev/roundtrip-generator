@@ -39,6 +39,8 @@ import type {
     LocationStructureUpdateRequest,
     MetaInfoApi,
     MetaInfoGetRequest,
+    ShowcaseNotesApi,
+    ShowcaseNotesEchoNotesRequest,
     ShowcaseParametersApi,
     ShowcaseParametersEchoDatesRequest,
     ShowcaseParametersEchoPartsRequest,
@@ -654,6 +656,13 @@ export function showcasePartialPathsRangeQueryOptions(api: ShowcasePartialPathsA
     return queryOptions({
         queryKey: showcasePartialPathsRangeKey(request, keyPrefix),
         queryFn: ({ signal }) => api.range(request, signal)
+    });
+}
+
+export function showcaseNotesEchoNotesMutationOptions(api: ShowcaseNotesApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "ShowcaseNotesApi", "echoNotes"] as const,
+        mutationFn: (request: ShowcaseNotesEchoNotesRequest) => api.echoNotes(request)
     });
 }
 

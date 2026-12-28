@@ -230,6 +230,38 @@ struct TypeScriptBackendGeneratorTests {
         #expect(!routes.contains("validateGeneratedResponseStatus(output.status, [302, 200])"))
     }
 
+    private func readWithPublicError(_ body: ApiTypeSchema) -> ApiOperation {
+        .get(
+            name: "read",
+            path: .relative("/records"),
+            security: .unsecured,
+            publicErrors: [.init(status: 404, response: .none), .init(status: 409, response: .json(body))],
+        )
+    }
+
+    @Test func `a public error with an external type is refused`() {
+        let external = ApiTypeSchema.reference(typeName: "External", strict: false)
+        let bodies: [(ApiTypeSchema, String)] = [
+            (external, "External"),
+            (.object(typeName: "Failure", properties: [.init(rawName: "cause", propertyName: "cause", dataType: external)]), "External"),
+            (.genericReference(typeName: "PagedResults", genericTypes: [external]), "External"),
+            (.genericReference(typeName: "LocalizedData", genericTypes: [.string()]), "LocalizedData")
+        ]
+        for (body, typeName) in bodies {
+            #expect(throws: TypeScriptBackendGeneratorError.invalidPackage(
+                reason: "operation Read has public error 409 with the external type \(typeName), which the server cannot validate",
+            )) {
+                try TypeScriptBackendApiPackageGenerator(package: testPackage(operation: readWithPublicError(body))).generatedFiles()
+            }
+        }
+    }
+
+    @Test func `a public error can have pages of a declared model`() throws {
+        let failure = ApiTypeSchema.object(typeName: "Failure", properties: [.string("reason")])
+        let pages = ApiTypeSchema.genericReference(typeName: "PagedResults", genericTypes: [failure.asRef])
+        _ = try TypeScriptBackendApiPackageGenerator(package: testPackage(operation: readWithPublicError(pages), references: [failure])).generatedFiles()
+    }
+
     @Test func `generated backend exposes application owned multipart adapters`() throws {
         let receipt = ApiTypeSchema.object(typeName: "Receipt", properties: [.string("id")])
         let operation = ApiOperation.postMultipart(

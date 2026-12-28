@@ -241,6 +241,12 @@ public struct KotlinAndroidApiPackageGenerator {
         }
         for operation in allOperations() {
             try validate(operation: operation)
+            if operation.method == .get, operation.request.hasKotlinAndroidBody {
+                throw KotlinAndroidGeneratorError.invalidOperation(
+                    operationName: operation.name,
+                    reason: "sends a request body with GET, which OkHttp refuses; use another method",
+                )
+            }
             if case .json(nil) = operation.response {
                 throw KotlinAndroidGeneratorError.invalidOperation(
                     operationName: operation.name,

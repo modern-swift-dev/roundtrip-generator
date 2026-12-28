@@ -14,12 +14,13 @@ public struct GeneratedApiServices: Sendable {
     public let showcaseParametersService: any ShowcaseParametersService
     public let showcaseRoutesService: any ShowcaseRoutesService
     public let showcasePathsService: any ShowcasePathsService
+    public let showcaseNotesService: any ShowcaseNotesService
     public let metaInfoService: any MetaInfoService
     public let tenantProjectService: any TenantProjectService
     public let tenantProjectTaskService: any TenantProjectTaskService
     public let v1CatalogProductsService: any V1CatalogProductsService
     public let v2CatalogProductsService: any V2CatalogProductsService
-    public init(adminUserService: any AdminUserService, adminRoleService: any AdminRoleService, adminGroupService: any AdminGroupService, adminConsentService: any AdminConsentService, locationStructureService: any LocationStructureService, showcaseSampleModelsService: any ShowcaseSampleModelsService, showcaseTransportService: any ShowcaseTransportService, showcaseEventStreamsService: any ShowcaseEventStreamsService, showcaseWebSocketsService: any ShowcaseWebSocketsService, showcaseParametersService: any ShowcaseParametersService, showcaseRoutesService: any ShowcaseRoutesService, showcasePathsService: any ShowcasePathsService, metaInfoService: any MetaInfoService, tenantProjectService: any TenantProjectService, tenantProjectTaskService: any TenantProjectTaskService, v1CatalogProductsService: any V1CatalogProductsService, v2CatalogProductsService: any V2CatalogProductsService) {
+    public init(adminUserService: any AdminUserService, adminRoleService: any AdminRoleService, adminGroupService: any AdminGroupService, adminConsentService: any AdminConsentService, locationStructureService: any LocationStructureService, showcaseSampleModelsService: any ShowcaseSampleModelsService, showcaseTransportService: any ShowcaseTransportService, showcaseEventStreamsService: any ShowcaseEventStreamsService, showcaseWebSocketsService: any ShowcaseWebSocketsService, showcaseParametersService: any ShowcaseParametersService, showcaseRoutesService: any ShowcaseRoutesService, showcasePathsService: any ShowcasePathsService, showcaseNotesService: any ShowcaseNotesService, metaInfoService: any MetaInfoService, tenantProjectService: any TenantProjectService, tenantProjectTaskService: any TenantProjectTaskService, v1CatalogProductsService: any V1CatalogProductsService, v2CatalogProductsService: any V2CatalogProductsService) {
         self.adminUserService = adminUserService
         self.adminRoleService = adminRoleService
         self.adminGroupService = adminGroupService
@@ -32,6 +33,7 @@ public struct GeneratedApiServices: Sendable {
         self.showcaseParametersService = showcaseParametersService
         self.showcaseRoutesService = showcaseRoutesService
         self.showcasePathsService = showcasePathsService
+        self.showcaseNotesService = showcaseNotesService
         self.metaInfoService = metaInfoService
         self.tenantProjectService = tenantProjectService
         self.tenantProjectTaskService = tenantProjectTaskService
@@ -52,6 +54,7 @@ public struct GeneratedApiServices: Sendable {
             showcaseParametersService: NotImplementedShowcaseParametersService(),
             showcaseRoutesService: NotImplementedShowcaseRoutesService(),
             showcasePathsService: NotImplementedShowcasePathsService(),
+            showcaseNotesService: NotImplementedShowcaseNotesService(),
             metaInfoService: NotImplementedMetaInfoService(),
             tenantProjectService: NotImplementedTenantProjectService(),
             tenantProjectTaskService: NotImplementedTenantProjectTaskService(),
@@ -120,6 +123,10 @@ public func routes(
     ).register(routes: routes)
     try ShowcasePathsController(
         service: services.showcasePathsService,
+        security: security
+    ).register(routes: routes)
+    try ShowcaseNotesController(
+        service: services.showcaseNotesService,
         security: security
     ).register(routes: routes)
     try MetaInfoController(

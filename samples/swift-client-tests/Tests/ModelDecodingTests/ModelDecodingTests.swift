@@ -41,6 +41,21 @@ struct ModelDecodingTests {
         #expect(try String(bytes: encoder.encode(envelope), encoding: .utf8) == json)
     }
 
+    @Test func `a dynamic object can have one name for its data`() throws {
+        let json = #"{"extra":{"extra":{"text":"a"},"kind":"text"},"same":{"author":"c","data":{"text":"b"},"kind":"text"}}"#
+
+        let notes = try JSONDecoder().decode(ShowcaseNotesApi.NotePair.self, from: Data(json.utf8))
+
+        guard case let .text(extra) = notes.extra, case let .text(author, same) = notes.same else {
+            Issue.record("not texts: \(notes)")
+            return
+        }
+        #expect([extra.text, author, same.text] == ["a", "c", "b"])
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        #expect(try String(bytes: encoder.encode(notes), encoding: .utf8) == json)
+    }
+
     @Test(arguments: [
         #"{"channel":"email","visibility":"public","payload":{"id":"x"}}"#,
         #"{"channel":"email","visibility":"public"}"#,

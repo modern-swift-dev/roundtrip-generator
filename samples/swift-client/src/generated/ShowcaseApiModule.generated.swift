@@ -22,6 +22,8 @@ public struct ShowcaseApiModule: Sendable {
     public let pathsAsyncApi: any ShowcasePathsApiAsyncAwaitProtocol
     /// ShowcasePartialPathsApiAsyncAwaitProtocol
     public let partialPathsAsyncApi: any ShowcasePartialPathsApiAsyncAwaitProtocol
+    /// ShowcaseNotesApiAsyncAwaitProtocol
+    public let notesAsyncApi: any ShowcaseNotesApiAsyncAwaitProtocol
     /// Initializer
     public init(client: any RestClientProtocol) {
         let sampleModelsImpl = ShowcaseSampleModelsApi(client: client)
@@ -40,6 +42,8 @@ public struct ShowcaseApiModule: Sendable {
         pathsAsyncApi = pathsImpl
         let partialPathsImpl = ShowcasePartialPathsApi(client: client)
         partialPathsAsyncApi = partialPathsImpl
+        let notesImpl = ShowcaseNotesApi(client: client)
+        notesAsyncApi = notesImpl
     }
     /// Initializer
     public init(
@@ -50,7 +54,8 @@ public struct ShowcaseApiModule: Sendable {
         parametersAsyncApi: any ShowcaseParametersApiAsyncAwaitProtocol,
         routesAsyncApi: any ShowcaseRoutesApiAsyncAwaitProtocol,
         pathsAsyncApi: any ShowcasePathsApiAsyncAwaitProtocol,
-        partialPathsAsyncApi: any ShowcasePartialPathsApiAsyncAwaitProtocol
+        partialPathsAsyncApi: any ShowcasePartialPathsApiAsyncAwaitProtocol,
+        notesAsyncApi: any ShowcaseNotesApiAsyncAwaitProtocol
     ) {
         self.sampleModelsAsyncApi = sampleModelsAsyncApi
         self.transportAsyncApi = transportAsyncApi
@@ -60,5 +65,6 @@ public struct ShowcaseApiModule: Sendable {
         self.routesAsyncApi = routesAsyncApi
         self.pathsAsyncApi = pathsAsyncApi
         self.partialPathsAsyncApi = partialPathsAsyncApi
+        self.notesAsyncApi = notesAsyncApi
     }
 }

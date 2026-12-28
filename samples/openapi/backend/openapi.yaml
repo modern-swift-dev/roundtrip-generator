@@ -520,6 +520,27 @@ paths:
                     required:
                       - "event"
                       - "data"
+  "/showcase/notes":
+    post:
+      operationId: "ShowcaseNotesEchoNotes"
+      summary: "EchoNotes"
+      tags:
+        - "Showcase.Notes"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotePair"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotePair"
   "/showcase/parameters/dates/{path_day}/{path_instant}":
     get:
       operationId: "ShowcaseParametersEchoDates"
@@ -2658,6 +2679,65 @@ components:
               type: "null"
       required:
         - "upload_ids"
+    "NoteText":
+      type: "object"
+      properties:
+        "text":
+          type: "string"
+      required:
+        - "text"
+    "ExtraNote":
+      oneOf:
+        -
+          $ref: "#/components/schemas/ExtraNoteTextVariant"
+      discriminator:
+        propertyName: "kind"
+        mapping:
+          "text": "#/components/schemas/ExtraNoteTextVariant"
+      x-supports-unknown-values: true
+    "ExtraNoteTextVariant":
+      type: "object"
+      properties:
+        "kind":
+          type: "string"
+          const: "text"
+        "extra":
+          $ref: "#/components/schemas/NoteText"
+      required:
+        - "kind"
+        - "extra"
+    "SameNote":
+      oneOf:
+        -
+          $ref: "#/components/schemas/SameNoteTextVariant"
+      discriminator:
+        propertyName: "kind"
+        mapping:
+          "text": "#/components/schemas/SameNoteTextVariant"
+    "SameNoteTextVariant":
+      type: "object"
+      properties:
+        "kind":
+          type: "string"
+          const: "text"
+        "data":
+          $ref: "#/components/schemas/NoteText"
+        "author":
+          type: "string"
+      required:
+        - "kind"
+        - "data"
+        - "author"
+    "NotePair":
+      type: "object"
+      properties:
+        "extra":
+          $ref: "#/components/schemas/ExtraNote"
+        "same":
+          $ref: "#/components/schemas/SameNote"
+      required:
+        - "extra"
+        - "same"
     "ProductCategory":
       type: "object"
       properties:

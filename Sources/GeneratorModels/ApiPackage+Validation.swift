@@ -59,6 +59,18 @@ extension String {
     var namingKey: String {
         String(lowercased().filter { $0.isLetter || $0.isNumber })
     }
+
+    /// Whether the text is a `token` of RFC 9110, as header names must be.
+    var isHTTPHeaderName: Bool {
+        !isEmpty && unicodeScalars.allSatisfy { scalar in
+            switch scalar {
+                case "a" ... "z",
+                     "A" ... "Z",
+                     "0" ... "9": true
+                default: "!#$%&'*+-.^_`|~".unicodeScalars.contains(scalar)
+            }
+        }
+    }
 }
 
 // MARK: References
@@ -159,6 +171,7 @@ private struct ApiDataTypeValidator {
             case let .object(typeName, properties, _, _, _, _):
                 try requireUnique(properties.map(\.propertyName), "Model \(typeName) declares property")
                 try requireUnique(properties.map(\.rawName), "Model \(typeName) declares JSON property")
+                try requireBooleans(properties, "Model \(typeName)")
                 for property in properties {
                     try validate(property.dataType)
                 }
@@ -206,8 +219,12 @@ private struct ApiDataTypeValidator {
         try requireNoGarbage(objectTypes.map(\.objectTypeRawName), supportGarbage: supportGarbage, subject)
         try requireUnique(extraProperties.map(\.propertyName), "\(subject) declares extra property")
 
+        try requireBooleans(extraProperties, subject)
+
         let isSelfEncoded = dataProperty == "__self__"
-        let reservedNames = isSelfEncoded ? [typeProperty] : [typeProperty, dataProperty, alternateDataProperty]
+        // The data and its alternate can have one name, for example when the data has the alternate's default name.
+        let dataNames = dataProperty == alternateDataProperty ? [dataProperty] : [dataProperty, alternateDataProperty]
+        let reservedNames = isSelfEncoded ? [typeProperty] : [typeProperty] + dataNames
         let names = reservedNames + extraProperties.map(\.rawName)
         try requireUnique(names, "\(subject) declares JSON property")
 
@@ -234,6 +251,14 @@ private struct ApiDataTypeValidator {
         }
     }
 
+    private func requireBooleans(_ properties: [ApiModelProperty], _ subject: String) throws {
+        for property in properties {
+            if case .booleanLiteral = property.constraint, !property.dataType.isBoolean {
+                throw ApiValidationError.failed("\(subject) fixes property \(property.rawName) to a boolean, but it is not one")
+            }
+        }
+    }
+
     private func requireNoGarbage(_ rawNames: [String], supportGarbage: Bool, _ subject: String) throws {
         if supportGarbage, rawNames.contains(garbageRawName) {
             throw ApiValidationError.failed("\(subject) declares the reserved \(garbageRawName) value; pass supportGarbage: false to declare it")
@@ -242,6 +267,18 @@ private struct ApiDataTypeValidator {
 }
 
 private extension ApiTypeSchema {
+    /// Whether the type is a boolean, also in a patch model.
+    var isBoolean: Bool {
+        switch self {
+            case .bool:
+                true
+            case let .genericReference("PatchableValue", types):
+                types.allSatisfy(\.isBoolean)
+            default:
+                false
+        }
+    }
+
     /// The JSON property names of an object or a reference to one.
     var objectRawNames: [String] {
         switch self {
@@ -290,6 +327,9 @@ private extension ApiOperation {
         if parameters.contains(where: { $0.location == .cookie }),
            parameters.contains(where: { $0.location == .header && $0.rawName.caseInsensitiveCompare("Cookie") == .orderedSame }) {
             throw fail("cannot combine a Cookie header parameter with cookie parameters")
+        }
+        if let name = parameters.first(where: { $0.location == .header && !$0.rawName.isHTTPHeaderName })?.rawName {
+            throw fail("has header parameter \"\(name)\", which is not a valid HTTP header name")
         }
         for parameter in parameters {
             try validateEnum(of: parameter, catalog: catalog)
@@ -367,8 +407,8 @@ private extension ApiOperation {
             throw fail("overrides the response of status \(status) more than once")
         }
         for success in successResponses {
-            if success.requiredHeaders.contains(where: \.isEmpty) {
-                throw fail("requires a response header without a name for status \(success.status)")
+            if let header = success.requiredHeaders.first(where: { !$0.isHTTPHeaderName }) {
+                throw fail("requires response header \"\(header)\" for status \(success.status), which is not a valid HTTP header name")
             }
             if let header = success.requiredHeaders.firstDuplicate(by: { $0.lowercased() }) {
                 throw fail("requires response header \(header) of status \(success.status) more than once")
@@ -389,11 +429,14 @@ private extension ApiOperation {
         } else {
             parts = []
         }
-        if let name = repeatedMultipartParts.union(optionalMultipartParts).subtracting(parts).min() {
+        if let name = repeatedMultipartParts.union(optionalMultipartParts).union(textMultipartParts).subtracting(parts).min() {
             throw fail("configures multipart part \(name), which it does not declare")
         }
         if let name = Set(maxMultipartParts.keys).subtracting(repeatedMultipartParts).min() {
             throw fail("limits the number of \(name) multipart parts, which it does not repeat")
+        }
+        if let (name, limit) = maxMultipartParts.filter({ $0.value < 1 }).min(by: { $0.key < $1.key }) {
+            throw fail("limits the number of \(name) multipart parts to \(limit), which allows none")
         }
     }
 

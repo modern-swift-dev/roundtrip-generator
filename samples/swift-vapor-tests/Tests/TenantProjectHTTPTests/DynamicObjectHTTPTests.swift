@@ -26,6 +26,20 @@ import Vapor
         #expect(body.contains(#""channel":"email""#))
     }
 
+    @Test func `a dynamic object can have one name for its data`() async throws {
+        let json = #"{"extra":{"kind":"text","extra":{"text":"a"}},"same":{"kind":"text","data":{"text":"b"},"author":"c"}}"#
+        func register(on app: Application) throws {
+            try ShowcaseNotesController(service: EchoingNotesService(), security: AllowAllGeneratedSecurityMiddleware()).register(routes: app)
+        }
+        try await TestServer.run(register) { server in
+            let response = try await server.response(.POST, "/showcase/notes", headers: ["Content-Type": "application/json"], body: json)
+            #expect(response.status == .ok)
+            let sent = try JSONDecoder().decode(GeneratedJSONValue.self, from: Data(json.utf8))
+            let returned = try JSONDecoder().decode(GeneratedJSONValue.self, from: Data(response.body.utf8))
+            #expect(returned == sent)
+        }
+    }
+
     @Test(arguments: [
         #"{"channel":"email","visibility":"public","payload":{"id":"x"}}"#,
         #"{"channel":"email","visibility":"public"}"#,
@@ -78,6 +92,12 @@ private struct EchoingService: ShowcaseSampleModelsService {
     }
 
     func createNotification(_ request: ShowcaseSampleModelsCreateNotificationOperationRequest) async throws -> GeneratedResponse<ShowcaseNotificationEnvelope> {
+        GeneratedResponse(value: request.body)
+    }
+}
+
+private struct EchoingNotesService: ShowcaseNotesService {
+    func echoNotes(_ request: ShowcaseNotesEchoNotesOperationRequest) async throws -> GeneratedResponse<ShowcaseNotesNotePair> {
         GeneratedResponse(value: request.body)
     }
 }

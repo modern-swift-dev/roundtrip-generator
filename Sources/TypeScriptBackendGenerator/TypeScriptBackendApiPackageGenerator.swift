@@ -98,6 +98,14 @@ public struct TypeScriptBackendApiPackageGenerator {
                     reason: "operation \(operation.name) has a channel message whose data needs a schema binding, which message channels do not support",
                 )
             }
+            // They have no schema binding either, so nothing would validate such data.
+            for error in operation.publicErrors {
+                if let typeName = error.response.dataType?.backendExternalTypeName {
+                    throw TypeScriptBackendGeneratorError.invalidPackage(
+                        reason: "operation \(operation.name) has public error \(error.status) with the external type \(typeName), which the server cannot validate",
+                    )
+                }
+            }
         }
         try validateHandlerNames()
         for case let .object(typeName, properties, _, _, _, _) in generatedDataTypes() {

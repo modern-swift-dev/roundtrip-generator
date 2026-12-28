@@ -362,6 +362,10 @@ export interface ShowcasePartialPathsRangeRequest {
     high: string;
 }
 
+export interface ShowcaseNotesEchoNotesRequest {
+    body: Models.NotePair;
+}
+
 export interface MetaInfoGetRequest {
 
 }
@@ -1850,6 +1854,22 @@ export function buildShowcasePartialPathsRangeRequest(request: ShowcasePartialPa
     };
 }
 
+export function buildShowcaseNotesEchoNotesRequest(request: ShowcaseNotesEchoNotesRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/notes" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = ModelCodecs.encodeNotePair(request.body);
+    return {
+        method: "POST",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: "application/json",
+        accept: "application/json"
+    };
+}
+
 export function buildMetaInfoGetRequest(_request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -2787,6 +2807,23 @@ export class ShowcasePartialPathsApiService implements ShowcasePartialPathsApi {
     }
 }
 
+export interface ShowcaseNotesApi {
+    echoNotes(request: ShowcaseNotesEchoNotesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.NotePair>>;
+}
+
+export class ShowcaseNotesApiService implements ShowcaseNotesApi {
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
+
+    async echoNotes(request: ShowcaseNotesEchoNotesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.NotePair>> {
+
+        return this._client.execute(buildShowcaseNotesEchoNotesRequest(request), [200], (value) => ModelCodecs.decodeNotePair(value), signal);
+    }
+}
+
 export interface MetaInfoApi {
     get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
@@ -2946,6 +2983,7 @@ export class ShowcaseApiModule {
     routesApi: ShowcaseRoutesApi;
     pathsApi: ShowcasePathsApi;
     partialPathsApi: ShowcasePartialPathsApi;
+    notesApi: ShowcaseNotesApi;
 
     constructor(client: ApiClient) {
         this.sampleModelsApi = new ShowcaseSampleModelsApiService(client);
@@ -2956,6 +2994,7 @@ export class ShowcaseApiModule {
         this.routesApi = new ShowcaseRoutesApiService(client);
         this.pathsApi = new ShowcasePathsApiService(client);
         this.partialPathsApi = new ShowcasePartialPathsApiService(client);
+        this.notesApi = new ShowcaseNotesApiService(client);
     }
 }
 

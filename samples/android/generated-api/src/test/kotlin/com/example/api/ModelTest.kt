@@ -1,6 +1,10 @@
 package com.example.api
 
 import com.example.api.admin.user.models.PatchedUser
+import com.example.api.showcase.notes.models.ExtraNote
+import com.example.api.showcase.notes.models.NotePair
+import com.example.api.showcase.notes.models.NoteText
+import com.example.api.showcase.notes.models.SameNote
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
 import com.example.api.showcase.shared.NotificationEnvelope
@@ -50,6 +54,17 @@ class ModelTest {
             assertEquals("Plant 1", project.name)
             assertEquals(TenantStatus.Garbage, project.status)
         }
+
+    @Test
+    fun aDynamicObjectCanHaveOneNameForItsData() {
+        val extra = """{"kind":"text","extra":{"text":"a"}}"""
+        val same = """{"kind":"text","data":{"text":"b"},"author":"c"}"""
+        val body = """{"extra":$extra,"same":$same}"""
+        val notes = NotePair(ExtraNote.Text(NoteText("a")), SameNote.Text(author = "c", payload = NoteText("b")))
+
+        assertEquals(notes, Json.decodeFromString<NotePair>(body))
+        assertEquals(Json.parseToJsonElement(body), Json.parseToJsonElement(Json.encodeToString(notes)))
+    }
 
     @Test
     fun polymorphicAlternatePayloadAndUnknownValueRoundTrip() {

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { decodeNotificationEnvelope, decodePatchedProject, encodeNotificationEnvelope, encodePatchedProject } from "../dist/generated/models.js";
+import { decodeNotificationEnvelope, decodeNotePair, decodePatchedProject, encodeNotePair, encodeNotificationEnvelope, encodePatchedProject } from "../dist/generated/models.js";
 import { arrayBufferToBase64, base64ToArrayBuffer } from "../dist/generated/runtime.js";
 
 test("base64 encoding preserves padding and bytes across chunk boundaries", () => {
@@ -760,6 +760,13 @@ test("an unknown variant keeps its full JSON and encodes back unchanged", () => 
     const envelope = decodeNotificationEnvelope(structuredClone(json));
     assert.equal(envelope.objectType, "__garbage__");
     assert.deepEqual(encodeNotificationEnvelope(envelope), json);
+});
+
+test("a dynamic object can have one name for its data", () => {
+    const json = { extra: { kind: "text", extra: { text: "a" } }, same: { kind: "text", data: { text: "b" }, author: "c" } };
+    const notes = decodeNotePair(structuredClone(json));
+    assert.deepEqual([notes.extra.payload, notes.same.payload], [{ text: "a" }, { text: "b" }]);
+    assert.deepEqual(encodeNotePair(notes), json);
 });
 
 test("a malformed variant is a decoding error", () => {

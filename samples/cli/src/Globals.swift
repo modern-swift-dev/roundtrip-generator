@@ -223,7 +223,7 @@ extension ApiPackage {
                 ]),
                 ApiModule(
                     name: "Showcase",
-                    definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport],
+                    definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport, .notes],
                     references: ApiModule.showcase.references,
                 ),
                 .catalog,
@@ -345,7 +345,8 @@ extension ApiModule {
             .parameters,
             .routes,
             .paths,
-            .partialPaths
+            .partialPaths,
+            .notes
         ],
         references: [
             .predefined.sampleVisibility,
@@ -680,6 +681,40 @@ extension ApiService {
 }
 
 extension ApiService {
+    /// Dynamic objects with one name for their data: the default alternate name, and an explicit one.
+    static let notes: ApiService = {
+        let text = ApiTypeSchema.object(typeName: "NoteText", properties: [.string("text")])
+        let extra = ApiTypeSchema.dynamicObject(
+            typeName: "ExtraNote",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "extra",
+            objectTypes: [("text", "text", text.asRef)],
+        )
+        let same = ApiTypeSchema.dynamicObject(
+            typeName: "SameNote",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "data",
+            alternateObjectDataPropertyName: "data",
+            objectTypes: [("text", "text", text.asRef)],
+            supportGarbage: false,
+            extraProperties: [.string("author")],
+        )
+        let notes = ApiTypeSchema.object(
+            typeName: "NotePair",
+            properties: [
+                .init(rawName: "extra", propertyName: "extra", dataType: extra.asRef),
+                .init(rawName: "same", propertyName: "same", dataType: same.asRef)
+            ],
+        )
+        return ApiService(
+            name: "Notes",
+            operations: [
+                .post(name: "echoNotes", path: .relative("/showcase/notes"), security: .unsecured, request: notes.asRef, response: notes.asRef, acceptableStatuses: [200])
+            ],
+            references: [text, extra, same, notes],
+        )
+    }()
+
     /// Paths with every kind of text. `path-cases.json` lists the request that every client sends for each operation, and
     /// what every server answers.
     static let paths = ApiService(

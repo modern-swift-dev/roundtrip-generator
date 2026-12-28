@@ -93,6 +93,7 @@ export type GeneratedOperationId =
     | "Showcase.Transport.UploadBinary"
     | "Showcase.Transport.UploadImage"
     | "Showcase.Transport.DeleteWithBody"
+    | "Showcase.Notes.EchoNotes"
     | "Admin.User.Create"
     | "Admin.User.Update"
     | "Admin.User.Patch"
@@ -261,6 +262,7 @@ export interface GeneratedSchemaBindings {
     showcaseTransportUploadBinary?: GeneratedOperationBinding<unknown, unknown, unknown>;
     showcaseTransportUploadImage?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
     showcaseTransportDeleteWithBody?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
+    showcaseNotesEchoNotes?: GeneratedOperationBinding<unknown, unknown, Models.NotePair>;
     adminUserCreate?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
     adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
     adminUserPatch?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
@@ -722,6 +724,9 @@ export interface ShowcaseTransportDeleteWithBodyInput {
 export type ShowcaseTransportDeleteWithBodyHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportDeleteWithBody"], ShowcaseTransportDeleteWithBodyInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportDeleteWithBody"], Models.UploadReceipt>;
 
 
+export type ShowcaseNotesEchoNotesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>;
+
+
 export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], Models.User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], Models.IdUser>;
 export interface AdminUserUpdateInput {
     userId: bigint;
@@ -827,6 +832,7 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseTransportUploadBinary?: ShowcaseTransportUploadBinaryHandler<Bindings, Integration>;
     showcaseTransportUploadImage?: ShowcaseTransportUploadImageHandler<Bindings, Integration>;
     showcaseTransportDeleteWithBody?: ShowcaseTransportDeleteWithBodyHandler<Bindings, Integration>;
+    showcaseNotesEchoNotes?: ShowcaseNotesEchoNotesHandler<Bindings, Integration>;
     adminUserCreate?: AdminUserCreateHandler<Bindings, Integration>;
     adminUserUpdate?: AdminUserUpdateHandler<Bindings, Integration>;
     adminUserPatch?: AdminUserPatchHandler<Bindings, Integration>;
@@ -968,6 +974,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     if (handler_showcaseTransportDeleteWithBody) {
                     if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
     }
+    const handler_showcaseNotesEchoNotes = handlers.showcaseNotesEchoNotes;
     const handler_adminUserCreate = handlers.adminUserCreate;
     const handler_adminUserUpdate = handlers.adminUserUpdate;
     const handler_adminUserPatch = handlers.adminUserPatch;
@@ -5059,6 +5066,90 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                             }
                         } catch (failure) {
                             next(new GeneratedValidationError("Showcase.Transport.DeleteWithBody", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseNotesEchoNotes) {
+                    const sendPublicError_showcaseNotesEchoNotes = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.post("/showcase/notes", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseNotesEchoNotes ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: Models.NotePair;
+                            try {
+                                        decodedInput = Models.decodeNotePair(parseJsonBody(request.body));
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Notes.EchoNotes", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>;
+                            try {
+                                input = (bindings?.showcaseNotesEchoNotes?.input ? bindings.showcaseNotesEchoNotes.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Notes.EchoNotes", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseNotesEchoNotes(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseNotesEchoNotes(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseNotesEchoNotes?.output ? bindings.showcaseNotesEchoNotes.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Notes.EchoNotes", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeNotePair(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Notes.EchoNotes", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseNotesEchoNotes(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Notes.EchoNotes", "output", failure));
                         }
                     });
     }

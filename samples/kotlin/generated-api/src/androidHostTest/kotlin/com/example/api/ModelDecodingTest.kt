@@ -1,5 +1,9 @@
 package com.example.api
 
+import com.example.api.showcase.notes.models.ExtraNote
+import com.example.api.showcase.notes.models.NotePair
+import com.example.api.showcase.notes.models.NoteText
+import com.example.api.showcase.notes.models.SameNote
 import com.example.api.tenant.project.models.Project
 import com.example.api.tenant.shared.TenantStatus
 import kotlinx.serialization.json.Json
@@ -24,5 +28,16 @@ class ModelDecodingTest {
 
         assertEquals("Plant 1", project.name)
         assertEquals(TenantStatus.Garbage, project.status)
+    }
+
+    @Test
+    fun aDynamicObjectCanHaveOneNameForItsData() {
+        val extra = """{"kind":"text","extra":{"text":"a"}}"""
+        val same = """{"kind":"text","data":{"text":"b"},"author":"c"}"""
+        val json = """{"extra":$extra,"same":$same}"""
+        val notes = NotePair(ExtraNote.Text(NoteText("a")), SameNote.Text(author = "c", payload = NoteText("b")))
+
+        assertEquals(notes, Json.decodeFromString(NotePair.serializer(), json))
+        assertEquals(Json.parseToJsonElement(json), Json.encodeToJsonElement(NotePair.serializer(), notes))
     }
 }

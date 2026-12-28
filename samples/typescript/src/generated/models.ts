@@ -1464,6 +1464,149 @@ export function encodeRouteEcho(value: RouteEcho): unknown {
     return output;
 }
 
+export interface NoteText {
+    text: string;
+}
+
+export function decodeNoteText(value: unknown): NoteText {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        text: String(object["text"]),
+    };
+}
+
+export function encodeNoteText(value: NoteText): unknown {
+    const output: Record<string, unknown> = {};
+    output["text"] = runtime.encodeJsonValue(value.text);
+    return output;
+}
+
+export function checkNoteText(value: unknown, path: string): void {
+    runtime.checkJsonObject(value, path, {
+        "text": runtime.checkJsonString,
+    });
+}
+
+export type ExtraNote =
+    | { objectType: "text"; payload: NoteText; }
+    | { objectType: "__garbage__"; rawValue: unknown };
+
+export function decodeExtraNote(value: unknown): ExtraNote {
+    checkExtraNote(value, "ExtraNote");
+    const object = (value ?? {}) as Record<string, unknown>;
+    const objectType = object["kind"];
+    switch (objectType) {
+    case "text":
+
+        return {
+            objectType: "text",
+            payload: decodeNoteText((object["extra"] ?? object["extra"])),
+
+        };
+        default:
+            if (typeof objectType !== "string") {
+                throw new Error("ExtraNote has no text discriminator");
+            }
+            return { objectType: "__garbage__", rawValue: value };
+    }
+}
+
+export function encodeExtraNote(value: ExtraNote): unknown {
+    if (value.objectType === "__garbage__") {
+        return value.rawValue;
+    }
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "text":
+        output["kind"] = value.objectType;
+
+        output["extra"] = encodeNoteText(value.payload);
+        return output;
+    }
+}
+
+export function checkExtraNote(value: unknown, path: string): void {
+    const object = runtime.checkJsonObject(value, path, {});
+    switch (object["kind"]) {
+        case "text":
+            checkNoteText(object["extra"] ?? object["extra"], path + ".extra");
+            break;
+        default:
+            // Unknown discriminators are left to the decoder.
+            return;
+    }
+}
+
+export type SameNote =
+    | { objectType: "text"; payload: NoteText;
+author: string; };
+
+export function decodeSameNote(value: unknown): SameNote {
+    checkSameNote(value, "SameNote");
+    const object = (value ?? {}) as Record<string, unknown>;
+    const objectType = object["kind"];
+    switch (objectType) {
+    case "text":
+
+        return {
+            objectType: "text",
+            payload: decodeNoteText((object["data"] ?? object["data"])),
+            author: String(object["author"]),
+        };
+        default:
+            throw new Error(`Unknown SameNote discriminator: ${String(objectType)}`);
+    }
+}
+
+export function encodeSameNote(value: SameNote): unknown {
+
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "text":
+        output["kind"] = value.objectType;
+        output["author"] = runtime.encodeJsonValue(value.author);
+        output["data"] = encodeNoteText(value.payload);
+        return output;
+    }
+}
+
+export function checkSameNote(value: unknown, path: string): void {
+    const object = runtime.checkJsonObject(value, path, {});
+    switch (object["kind"]) {
+        case "text":
+            checkNoteText(object["data"] ?? object["data"], path + ".data");
+            break;
+        default:
+            // Unknown discriminators are left to the decoder.
+            return;
+    }
+    runtime.checkJsonObject(value, path, {
+        "author": runtime.checkJsonString,
+    });
+}
+
+export interface NotePair {
+    extra: ExtraNote;
+    same: SameNote;
+}
+
+export function decodeNotePair(value: unknown): NotePair {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        extra: decodeExtraNote(object["extra"]),
+        same: decodeSameNote(object["same"]),
+    };
+}
+
+export function encodeNotePair(value: NotePair): unknown {
+    const output: Record<string, unknown> = {};
+    output["extra"] = encodeExtraNote(value.extra);
+    output["same"] = encodeSameNote(value.same);
+    return output;
+}
+
 export interface ApiMeta {
     majors: number[];
 }
