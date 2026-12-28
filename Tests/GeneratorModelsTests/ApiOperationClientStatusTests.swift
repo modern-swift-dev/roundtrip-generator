@@ -44,4 +44,24 @@ struct ApiOperationClientStatusTests {
 
         #expect(copies.allSatisfy { $0.maxMultipartParts == ["files": 5] })
     }
+
+    @Test func `default statuses leave out those without a body for a typed response`() {
+        let typed: [ApiOperation] = [
+            .post(name: "a", path: .relative("/a"), request: nil, response: .string()),
+            .post(name: "b", path: .relative("/b"), responseType: .json(.string())),
+            .postMultipart(name: "c", path: .relative("/c"), multiParts: ["file"], response: .string()),
+            .delete(name: "d", path: .relative("/d"), response: .string())
+        ]
+        #expect(typed.map(\.acceptableStatuses) == [[200, 201], [200, 201], [200, 201], [200]])
+
+        let untyped: [ApiOperation] = [
+            .post(name: "a", path: .relative("/a"), request: nil),
+            .post(name: "b", path: .relative("/b"), responseType: .binary(mimeType: "image/png")),
+            .postMultipart(name: "c", path: .relative("/c"), multiParts: ["file"]),
+            .delete(name: "d", path: .relative("/d"))
+        ]
+        #expect(untyped.map(\.acceptableStatuses) == [[200, 201, 204], [200, 201, 204], [200, 201, 204], [200, 204, 205]])
+
+        #expect(ApiOperation.post(name: "a", path: .relative("/a"), request: nil, response: .string(), acceptableStatuses: [200, 204]).acceptableStatuses == [200, 204])
+    }
 }

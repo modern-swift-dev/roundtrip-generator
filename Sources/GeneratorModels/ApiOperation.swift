@@ -304,6 +304,11 @@ public extension ApiOperation {
 
 // MARK: - Creation-Time Syntax
 
+/// The `statuses` an operation accepts by default: a typed response leaves out those without a body.
+private func defaultStatuses(_ statuses: [Int], hasTypedResponse: Bool) -> [Int] {
+    hasTypedResponse ? statuses.filter { $0 != 204 && $0 != 205 } : statuses
+}
+
 public extension ApiOperation {
     /// Create a json `GET` operation
     ///
@@ -347,7 +352,7 @@ public extension ApiOperation {
     /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
     /// - parameter request: The request `ApiTypeSchema` of the operation.
     /// - parameter response: The response `ApiTypeSchema` of the operation. Defaults to `nil`
-    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201, 204
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201 and 204, or to 200 and 201 with a typed response, because a 204 has no body.
     /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func post(
@@ -357,7 +362,7 @@ public extension ApiOperation {
         parameters: [ApiParameter] = [],
         request: ApiTypeSchema?,
         response: ApiTypeSchema? = nil,
-        acceptableStatuses: [Int] = [200, 201, 204],
+        acceptableStatuses: [Int]? = nil,
         publicErrors: [ApiPublicError] = [],
         extraImports: [ApiImport] = [],
     ) -> ApiOperation {
@@ -369,7 +374,7 @@ public extension ApiOperation {
             parameters: parameters,
             request: .json(request),
             response: response.map { .json($0) } ?? .none,
-            acceptableStatuses: acceptableStatuses,
+            acceptableStatuses: acceptableStatuses ?? defaultStatuses([200, 201, 204], hasTypedResponse: response != nil),
             publicErrors: publicErrors,
             extraImports: extraImports,
         )
@@ -383,7 +388,7 @@ public extension ApiOperation {
     /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
     /// - parameter requestType: The request body of the operation. Defaults to `none`
     /// - parameter responseType: The response body of the operation. Defaults to `none`
-    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201, 204
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201 and 204, or to 200 and 201 with a typed response, because a 204 has no body.
     /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func post(
@@ -393,7 +398,7 @@ public extension ApiOperation {
         parameters: [ApiParameter] = [],
         requestType: ApiRequestBody = .none,
         responseType: ApiResponseBody = .none,
-        acceptableStatuses: [Int] = [200, 201, 204],
+        acceptableStatuses: [Int]? = nil,
         publicErrors: [ApiPublicError] = [],
         extraImports: [ApiImport] = [],
     ) -> ApiOperation {
@@ -405,7 +410,7 @@ public extension ApiOperation {
             parameters: parameters,
             request: requestType,
             response: responseType,
-            acceptableStatuses: acceptableStatuses,
+            acceptableStatuses: acceptableStatuses ?? defaultStatuses([200, 201, 204], hasTypedResponse: responseType.dataType != nil),
             publicErrors: publicErrors,
             extraImports: extraImports,
         )
@@ -419,7 +424,7 @@ public extension ApiOperation {
     /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
     /// - parameter multiParts: The list of parts. Ex: `["file", "metadata"]`
     /// - parameter response: The response type of the operation. Defaults to nil
-    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201, 204
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 201 and 204, or to 200 and 201 with a typed response, because a 204 has no body.
     /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func postMultipart(
@@ -429,7 +434,7 @@ public extension ApiOperation {
         parameters: [ApiParameter] = [],
         multiParts: [String],
         response: ApiTypeSchema? = nil,
-        acceptableStatuses: [Int] = [200, 201, 204],
+        acceptableStatuses: [Int]? = nil,
         publicErrors: [ApiPublicError] = [],
         extraImports: [ApiImport] = [],
     ) -> ApiOperation {
@@ -441,7 +446,7 @@ public extension ApiOperation {
             parameters: parameters,
             request: .multiPart(multiParts),
             response: response.map { .json($0) } ?? .none,
-            acceptableStatuses: acceptableStatuses,
+            acceptableStatuses: acceptableStatuses ?? defaultStatuses([200, 201, 204], hasTypedResponse: response != nil),
             publicErrors: publicErrors,
             extraImports: extraImports,
         )
@@ -527,7 +532,7 @@ public extension ApiOperation {
     /// - parameter parameters: The list of `path`, `query` or `header` parameters for the operation
     /// - parameter request: The optional request body data type.
     /// - parameter response: The response type of the operation. Defaults to nil
-    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 204, 205
+    /// - parameter acceptableStatuses: The list of acceptable http status code for this operation. Defaults to 200, 204 and 205, or to 200 with a typed response, because a 204 or 205 has no body.
     /// - parameter publicErrors: Declared error responses, each with its status and body. The TypeScript backend and OpenAPI targets apply them.
     /// - parameter extraImports: Imports added to the generated operation file.
     static func delete(
@@ -537,7 +542,7 @@ public extension ApiOperation {
         parameters: [ApiParameter] = [],
         request: ApiTypeSchema? = nil,
         response: ApiTypeSchema? = nil,
-        acceptableStatuses: [Int] = [200, 204, 205],
+        acceptableStatuses: [Int]? = nil,
         publicErrors: [ApiPublicError] = [],
         extraImports: [ApiImport] = [],
     ) -> ApiOperation {
@@ -549,7 +554,7 @@ public extension ApiOperation {
             parameters: parameters,
             request: request == nil ? .none : .json(request),
             response: response.map { .json($0) } ?? .none,
-            acceptableStatuses: acceptableStatuses,
+            acceptableStatuses: acceptableStatuses ?? defaultStatuses([200, 204, 205], hasTypedResponse: response != nil),
             publicErrors: publicErrors,
             extraImports: extraImports,
         )

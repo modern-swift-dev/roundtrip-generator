@@ -150,7 +150,7 @@ swift run --package-path api-generator ApiGenerator
 
 `ApiService` groups operations for one API surface, usually close to one backend service or controller. Definition names are used in generated file names and type names.
 
-`ApiOperation` describes one endpoint: name, method, path, security, parameters, request type, response type, acceptable statuses, and extra imports. Convenience constructors exist for common verbs, including `get`, `post`, `postMultipart`, `patch`, `put`, and `delete`.
+`ApiOperation` describes one endpoint: name, method, path, security, parameters, request type, response type, acceptable statuses, and extra imports. Convenience constructors exist for common verbs, including `get`, `post`, `postMultipart`, `patch`, `put`, and `delete`. They accept status 200 unless you pass `acceptableStatuses`; `post` and `postMultipart` also accept 201 and 204, and `delete` 204 and 205. With a typed response, these defaults leave out 204 and 205, which have no body. The Kotlin and TypeScript clients refuse a typed response with such a status when you list it yourself.
 
 `ApiTypeSchema` describes generated or referenced payload types. Common shapes include objects, arrays, enums, dictionaries, binary/file payloads, dynamic objects, references, and generic references.
 
@@ -370,7 +370,7 @@ The key is the `ApiParameter.predefined.idempotencyKey` header parameter, a stri
 
 ## REST Resource Shorthand
 
-`ApiRestResource` and `ApiRestResourceGroup` generate conventional create, update, patch, delete, get, and list operations from one resource declaration.
+`ApiRestResource` and `ApiRestResourceGroup` generate conventional create, update, patch, delete, get, and list operations from one resource declaration. A group without a `name`, the default, generates an unnamed module: its services are not nested under a module name, and the Swift client's `ApiModules` offers them as `module`.
 
 ```swift
 let project = ApiTypeSchema.object(
@@ -1495,6 +1495,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Default statuses of typed responses
+
+`.post`, `.postMultipart` and `.delete` no longer accept 204 and 205 by default when the operation has a typed response, because those statuses have no body. The Kotlin and TypeScript generators used to refuse such an operation; the servers and OpenAPI documents no longer declare these statuses for it, and the Swift client reports them as unexpected. If a server does send one, list it in `acceptableStatuses`.
 
 ### Every server reads parameters by the same rules
 

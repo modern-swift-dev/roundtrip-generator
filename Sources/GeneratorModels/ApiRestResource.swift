@@ -4,7 +4,7 @@ import GeneratorBuilder
 /// A group of REST resources that can generate a full ``ApiModule`` with
 /// conventional operations and data types.
 public class ApiRestResourceGroup {
-    /// The module name generated for these resources.
+    /// The module name generated for these resources. Empty, the default, generates an unnamed module.
     public let name: String
 
     /// The resources used to generate module definitions.

@@ -496,7 +496,10 @@ struct KotlinAndroidApiMocksEmitter {
     }
 
     private func packageName(module: ApiModule, definition: ApiService? = nil) -> String {
-        var segments = [options.basePackage, module.name.kotlinPackageSegment]
+        var segments = [options.basePackage]
+        if !module.name.isEmpty {
+            segments.append(module.name.kotlinPackageSegment)
+        }
         if let definition {
             segments.append(definition.name.kotlinPackageSegment)
         }

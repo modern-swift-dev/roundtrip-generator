@@ -55,7 +55,7 @@ struct ApiModuleGenerator {
                 .write(moduleName: safeModuleName, to: directory, imports: imports)
         }
 
-        if !module.definitions.isEmpty, !module.name.isEmpty {
+        if !module.definitions.isEmpty {
             let moduleServiceFile = try "\(safeModuleName)ApiModule.generated.swift".safeFilePathComponent()
             directory.add(generateModuleService(imports: imports), named: moduleServiceFile)
         }
