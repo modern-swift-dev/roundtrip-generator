@@ -37,7 +37,7 @@ test("enum decoding preserves coercion, unknown fallback, and rejection", () => 
 
 const http = await import("node:http");
 const { ApiClient, ApiError } = await import("../dist/generated/runtime.js");
-const { ShowcaseEventStreamsApiService, ShowcaseTransportApiService } = await import("../dist/generated/operations.js");
+const { ShowcaseEventStreamsApiService, ShowcaseTransportApiService, ShowcaseWebSocketsApiService } = await import("../dist/generated/operations.js");
 
 test("relative paths are appended to the base URL's path", async () => {
     const requested = [];
@@ -114,6 +114,91 @@ test("aborting the signal cancels ordinary and binary requests", async () => {
         server.closeAllConnections();
         await new Promise((resolve) => server.close(resolve));
     }
+});
+
+/** Sends requests with a client and returns the ones that a server received. Message channels are refused. */
+async function receivedRequests(options, send) {
+    const received = [];
+    const record = (request) => received.push({ url: request.url, headers: request.headers });
+    const server = http.createServer((request, response) => {
+        record(request);
+        response.writeHead(200, { "Content-Type": "application/json" }).end('{"upload_id":"u1","bytes":1,"state":"stored"}');
+    });
+    server.on("upgrade", (request, socket) => {
+        record(request);
+        socket.end("HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n");
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    try {
+        await send(new ApiClient({ baseUrl: origin, apiKey: "secret-key", ...options }), origin);
+        return received;
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
+}
+
+test("a request header replaces a default one whatever the case", async () => {
+    const defaultHeaders = { authorization: "default", "last-event-id": "default", "x-client-version": "default", ACCEPT: "text/default", "X-Default": "default" };
+    const [operation, eventStream, messageChannel] = await receivedRequests({ defaultHeaders }, async (client) => {
+        await new ShowcaseTransportApiService(client).uploadMultipart({ body: { metadata: "a" } });
+        await new ShowcaseEventStreamsApiService(client).watchNotifications({ lastEventId: "7" });
+        await assert.rejects(new ShowcaseWebSocketsApiService(client).chat({ roomId: "lobby", clientVersion: "2.1.0" }), ApiError);
+    });
+
+    assert.equal(operation.headers.authorization, "secret-key");
+    assert.equal(operation.headers.accept, "text/default");
+    assert.equal(operation.headers["x-default"], "default");
+    assert.equal(eventStream.headers["last-event-id"], "7");
+
+    const decode = (text) => Buffer.from(text, "base64url").toString();
+    const channelHeaders = messageChannel.headers["sec-websocket-protocol"].split(/, ?/).slice(1).map((entry) => {
+        const [, , name, value] = entry.split(".");
+        return [decode(name).toLowerCase(), decode(value)];
+    });
+    assert.deepEqual(channelHeaders.sort(), [
+        ["accept", "text/default"], ["authorization", "secret-key"], ["last-event-id", "default"], ["x-client-version", "2.1.0"], ["x-default", "default"]
+    ]);
+});
+
+test("a default Content-Type never replaces the one of a body", async () => {
+    const received = await receivedRequests({ defaultHeaders: { "content-type": "text/default" } }, async (client) => {
+        const api = new ShowcaseTransportApiService(client);
+        await api.uploadMultipart({ body: { metadata: "a" } });
+        await api.uploadImage({ contentType: "image/png", body: new ArrayBuffer(1) });
+        await api.deleteWithBody({ body: { uploadIds: ["u1"], reason: "old" } });
+        await client.execute({ path: { kind: "relative", path: "/blob" }, method: "POST", body: new Blob(["a"], { type: "text/csv" }) }, [200]);
+    });
+
+    const [multipart, ...others] = received.map(({ headers }) => headers["content-type"]);
+    assert.match(multipart, /^multipart\/form-data; boundary=/);
+    assert.deepEqual(others, ["image/png", "application/json", "text/csv"]);
+});
+
+test("a base URL with extra slashes reaches its own host", async () => {
+    const received = await receivedRequests({}, async (_, origin) => {
+        for (const baseUrl of [`${origin}//api`, `${origin}//api//`, `${origin}//`, `${origin}/api//v1?ignored=/x/#ignored/`]) {
+            await new ApiClient({ baseUrl }).execute({ path: { kind: "relative", path: "/items" }, method: "GET" }, [200]);
+        }
+    });
+
+    assert.deepEqual(received.map(({ url }) => url), ["//api/items", "//api/items", "/items", "/api//v1/items"]);
+});
+
+test("the query of an absolute or runtime URL is sent unchanged", async () => {
+    const query = "b=%2f&sig=a%2Bb+c%20d&a=1&b=2&flag&x=~*()";
+    const received = await receivedRequests({}, async (client, origin) => {
+        const url = `${origin}/signed?${query}`;
+        for (const path of [{ kind: "absolute", url }, { kind: "runtime", requestUrl: url }, { kind: "runtime", requestUrl: new URL(url) }]) {
+            await client.execute({ path, method: "GET" }, [200]);
+            await client.execute({ path, method: "GET", queryParameters: { b: "a b", page: "é" } }, [200]);
+        }
+        await client.execute({ path: { kind: "runtime", requestUrl: `${origin}/plain#part` }, method: "GET", queryParameters: { page: "1" } }, [200]);
+    });
+
+    const signed = [`/signed?${query}`, `/signed?${query}&b=a+b&page=%C3%A9`];
+    assert.deepEqual(received.map(({ url }) => url), [...signed, ...signed, ...signed, "/plain?page=1"]);
 });
 
 test("an array sends one multipart part per element", async () => {
@@ -733,6 +818,27 @@ test("an app's key prefix tells clients of one API apart", async () => {
 
     const { mutationKey } = queriesV2.adminUserCreateMutationOptions({}, ["shop"]);
     assert.equal(mutationKey[0], "shop");
+});
+
+test("statuses that only clients accept are accepted, also by queries", async () => {
+    const server = http.createServer((request, response) => {
+        response.writeHead(request.url === "/missing" ? 404 : 410, { "Content-Type": "application/json" }).end('{"results":[],"count":0}');
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    try {
+        const api = new ShowcaseSampleModelsApiService(new ApiClient());
+        const query = (path) => new QueryClient().fetchQuery(queriesV2.showcaseSampleModelsFollowRuntimeUrlQueryOptions(api, { requestUrl: `${origin}${path}` }));
+
+        const { value, response } = await api.followRuntimeUrl({ requestUrl: `${origin}/missing` });
+        assert.deepEqual([value.count, response.statusCode], [0, 404]);
+        assert.equal((await query("/missing")).response.statusCode, 404);
+        await assert.rejects(api.followRuntimeUrl({ requestUrl: `${origin}/gone` }), (error) => error.response.statusCode === 410);
+        await assert.rejects(query("/gone"), (error) => error.response.statusCode === 410);
+    } finally {
+        server.closeAllConnections();
+        await new Promise((resolve) => server.close(resolve));
+    }
 });
 
 test("the app picks the newest major the server reports", async () => {

@@ -79,13 +79,13 @@ extension TypeScriptRuntimeEmitter {
 
         function connectMessageChannel<ClientMessage, ServerMessage>(
             url: string,
-            headers: Record<string, string>,
+            headers: Headers,
             encode: (message: ClientMessage) => ChannelMessageEnvelope,
             decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined,
             limits: MessageChannelLimits,
             signal?: AbortSignal
         ): Promise<MessageChannel<ClientMessage, ServerMessage>> {
-            const protocols = ["roundtrip", ...Object.entries(headers).map(([name, value]) => headerSubprotocol(name, value))];
+            const protocols = ["roundtrip", ...[...headers].map(([name, value]) => headerSubprotocol(name, value))];
             return new Promise((resolve, reject) => {
                 if (signal?.aborted) {
                     reject(signal.reason);

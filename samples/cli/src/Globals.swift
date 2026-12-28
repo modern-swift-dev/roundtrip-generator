@@ -343,6 +343,7 @@ extension ApiService {
                 ],
                 response: .genericReference(typeName: "PagedResults", genericTypes: [.predefined.primitiveMatrix.asRef]),
             )
+            .withClientOnlyAcceptableStatuses([404])
         ],
         references: [
             .predefined.primitiveMatrix,

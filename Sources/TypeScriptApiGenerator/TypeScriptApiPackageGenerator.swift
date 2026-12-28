@@ -240,7 +240,7 @@ public struct TypeScriptApiPackageGenerator {
 
         for operation in allOperations() {
             if operation.response.dataType != nil,
-               let bodyless = operation.acceptableStatuses.first(where: \.isHttpBodylessStatus) {
+               let bodyless = operation.clientAcceptableStatuses.first(where: \.isHttpBodylessStatus) {
                 throw TypeScriptGeneratorError.typedResponseWithBodylessStatus(operationName: operation.name, statusCode: bodyless)
             }
             for parameter in operation.parameters {

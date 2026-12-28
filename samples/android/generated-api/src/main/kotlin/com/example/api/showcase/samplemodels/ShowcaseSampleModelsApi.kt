@@ -112,7 +112,7 @@ class ShowcaseSampleModelsApiService(
         return client.execute(
             request = adaptedRequest,
             responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json", serializer = serializer()),
-            validStatusCodes = setOf(200),
+            validStatusCodes = setOf(200, 404),
         )
     }
 
@@ -131,7 +131,7 @@ class ShowcaseSampleModelsApiService(
                 request = adaptedRequest,
             ),
             responseType = ApiResponseType<PagedResults<PrimitiveMatrix>>(typeName = "PagedResults<PrimitiveMatrix>", mimeType = "application/json", serializer = serializer()),
-            validStatusCodes = setOf(200),
+            validStatusCodes = setOf(200, 404),
         )
     }
 }

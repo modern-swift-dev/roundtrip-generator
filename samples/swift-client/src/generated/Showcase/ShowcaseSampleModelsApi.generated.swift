@@ -39,7 +39,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
         guard let next = currentPage.next else {
             throw ApiError.invalidURL
         }
-        return try await client.nextPage(next, httpHeaders: adaptedRequest.httpHeaders, validStatusCode: [200])
+        return try await client.nextPage(next, httpHeaders: adaptedRequest.httpHeaders, validStatusCode: [200, 404])
     }
     public func getMatrix(request: GetMatrixOperation.Request) async throws -> ApiOperationResult<GetMatrixOperation.Response> {
         var adaptedRequest = request
@@ -68,7 +68,7 @@ public final class ShowcaseSampleModelsApi: ShowcaseSampleModelsApiAsyncAwaitPro
         }
         return try await client.execute(
             request: adaptedRequest,
-            validStatusCode: [200]
+            validStatusCode: [200, 404]
         )
     }
 }

@@ -1851,7 +1851,7 @@ import Testing
         """))
         #expect(runtime.contains("val errors: SharedFlow<ApiError>"))
         #expect(runtime.contains("override val errors: SharedFlow<ApiError> = errorFlow"))
-        #expect(runtime.contains("defaultHttpHeaderProvider.headers() + apiRequest.headers"))
+        #expect(runtime.contains("apiRequest.headers.keys.none { it.equals(name, ignoreCase = true) }"))
         #expect(runtime.contains("for ((name, value) in effectiveHeaders)"))
         #expect(runtime.contains("if (effectiveHeaders.keys.none { it.equals(\"Accept\", ignoreCase = true) })"))
         #expect(runtime.contains("expectSuccess = false"))

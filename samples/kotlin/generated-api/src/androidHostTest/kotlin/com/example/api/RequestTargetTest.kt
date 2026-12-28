@@ -2,6 +2,8 @@ package com.example.api
 
 import com.example.api.catalog.products.CatalogProductsApiService
 import com.example.api.catalog.products.GetOperation
+import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
+import com.example.api.showcase.eventstreams.WatchNotificationsOperation
 import com.example.api.showcase.parameters.EchoTimesOperation
 import com.example.api.showcase.parameters.EchoValuesOperation
 import com.example.api.showcase.parameters.ShowcaseParametersApiService
@@ -11,6 +13,8 @@ import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApiService
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.transport.ShowcaseTransportApiService
 import com.example.api.showcase.transport.UploadImageOperation
+import com.example.api.showcase.websockets.ChatOperation
+import com.example.api.showcase.websockets.ShowcaseWebSocketsApiService
 import com.example.api.tenant.projecttask.ListOperation
 import com.example.api.tenant.projecttask.TenantProjectTaskApiService
 import io.ktor.client.HttpClient
@@ -25,6 +29,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.request.uri
 import io.ktor.server.response.respondText
 import io.ktor.util.toMap
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
 import java.util.concurrent.CopyOnWriteArrayList
@@ -32,6 +37,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** Requests and their credentials reach only the endpoint an operation declares. */
 class RequestTargetTest {
@@ -39,7 +45,11 @@ class RequestTargetTest {
         val uri: String,
         private val headers: Map<String, List<String>>,
     ) {
-        fun header(name: String): String? = headers[name]?.single()
+        fun header(name: String): String? {
+            val values = headers.filterKeys { it.equals(name, ignoreCase = true) }.values.flatten()
+            assertTrue(values.size <= 1, "$name was sent more than once: $values")
+            return values.firstOrNull()
+        }
     }
 
     private class Server(
@@ -174,6 +184,30 @@ class RequestTargetTest {
             assertEquals(0, api.requests.size)
         }
 
+    @Test
+    fun requestHeadersReplaceDefaultOnesWhateverTheCase() =
+        withServers(
+            defaultHeaders =
+                mapOf(
+                    "authorization" to "default",
+                    "content-type" to "text/default",
+                    "last-event-id" to "default",
+                    "x-client-version" to "default",
+                    "X-Default" to "default",
+                ),
+        ) { client, api, _ ->
+            runCatching { ShowcaseTransportApiService(client).uploadImage(UploadImageOperation.Request(contentType = "image/png", body = byteArrayOf(1))) }
+            runCatching { ShowcaseEventStreamsApiService(client).watchNotifications(WatchNotificationsOperation.Request(lastEventId = "7")).collect() }
+            runCatching { ShowcaseWebSocketsApiService(client).chat(ChatOperation.Request(roomId = "lobby", clientVersion = "2.1.0")) }
+
+            val (operation, eventStream, messageChannel) = api.requests
+            assertEquals("image/png", operation.header("Content-Type"))
+            assertEquals("7", eventStream.header("Last-Event-ID"))
+            assertEquals("2.1.0", messageChannel.header("X-Client-Version"))
+            assertEquals(listOf("Bearer test", "default", "Bearer test"), api.requests.map { it.header("Authorization") })
+            assertEquals(listOf("default", "default", "default"), api.requests.map { it.header("X-Default") })
+        }
+
     private class NextPage(
         val next: String,
         val headers: Map<String, String>,
@@ -189,6 +223,7 @@ class RequestTargetTest {
 
     private fun withServers(
         basePath: String = "/api/v1",
+        defaultHeaders: Map<String, String> = mapOf("X-Default" to "default"),
         block: suspend (client: KtorRestClient, api: Server, foreign: Server) -> Unit,
     ) = runBlocking {
             withServer { api ->
@@ -200,7 +235,7 @@ class RequestTargetTest {
                                 httpClient = httpClient,
                                 baseUrlProvider = { api.url + basePath },
                                 apiKeyProvider = { "Bearer test" },
-                                defaultHttpHeaderProvider = { mapOf("X-Default" to "default") },
+                                defaultHttpHeaderProvider = { defaultHeaders },
                             )
                         block(client, api, foreign)
                     } finally {

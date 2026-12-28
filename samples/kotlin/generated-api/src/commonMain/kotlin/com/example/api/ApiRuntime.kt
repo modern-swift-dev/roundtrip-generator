@@ -1044,7 +1044,9 @@ class KtorRestClient(
         url.takeFrom(resolvedUrl)
         val effectiveHeaders =
             if (apiRequest.path !is ApiRequestPath.NextPage || resolvedUrl.hasOriginOf(baseUrl())) {
-                defaultHttpHeaderProvider.headers() + apiRequest.headers
+                defaultHttpHeaderProvider.headers().filterKeys { name ->
+                    apiRequest.headers.keys.none { it.equals(name, ignoreCase = true) }
+                } + apiRequest.headers
             } else {
                 emptyMap()
             }

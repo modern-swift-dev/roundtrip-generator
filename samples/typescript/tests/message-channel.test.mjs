@@ -159,8 +159,8 @@ test("a channel sends client messages and yields the server message union", asyn
         assert.equal(peers[0].request.url, "/showcase/rooms/lobby%2F1/chat?nickname=ada");
         assert.deepEqual(peers[0].protocols, [
             "roundtrip",
-            headerProtocol("X-Client-Version", "2.1.0"),
-            headerProtocol("Authorization", "Bearer secret")
+            headerProtocol("authorization", "Bearer secret"),
+            headerProtocol("x-client-version", "2.1.0")
         ]);
         assert.deepEqual(peers[0].received, ['{"type":"say","data":{"request_id":"r1","text":"hi"}}', '{"type":"typing"}']);
         assert.deepEqual(messages, [
@@ -176,7 +176,7 @@ test("a channel sends client messages and yields the server message union", asyn
 test("default headers travel as entries and header parameters without a value are left out", async () => {
     await withChannelServer({ clientOptions: { defaultHeaders: { "X-Trace": "t-1" } } }, async (api, peers) => {
         const channel = await api.chat({ roomId: "lobby" });
-        assert.deepEqual(peers[0].protocols, ["roundtrip", headerProtocol("X-Trace", "t-1"), headerProtocol("Authorization", "Bearer secret")]);
+        assert.deepEqual(peers[0].protocols, ["roundtrip", headerProtocol("authorization", "Bearer secret"), headerProtocol("x-trace", "t-1")]);
         assert.equal(peers[0].request.url, "/showcase/rooms/lobby/chat");
         channel.close();
     });

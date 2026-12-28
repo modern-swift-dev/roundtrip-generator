@@ -187,6 +187,8 @@ A string item of an array cannot contain a comma, be empty, or start or end with
 
 **Header values must be printable ASCII.** Browsers, HTTP libraries and servers disagree on the encoding of other characters, so generated clients refuse them before sending anything: `InvalidHeaderValueError` in Swift, `ApiError.InvalidHeaderValue` in Kotlin, and an `ApiError` in TypeScript, each naming the header. This includes the event ID a client resumes a stream from, which travels in `Last-Event-ID`: servers must use ASCII event IDs. The Swift client does not check the default headers of its `DefaultHttpHeaderProvider`. Encode other text, for example with percent-encoding or Base64, or send it in the query or the body.
 
+**A header of a request replaces a default header of the same name**, whatever the case of either, in the TypeScript and Kotlin clients. This applies to operations, event streams and message channels. A default `Content-Type` never replaces the one of a body.
+
 ### Unknown enum values and fields
 
 Clients and servers meet peers that are older and newer than themselves, so adding an enum value or an object field must not break either side.
@@ -1142,7 +1144,7 @@ try TypeScriptApiPackageGenerator(
 
 The plain flavor generates runtime, models, request builders, API interfaces, services, and package entry points. The TanStack Query flavor also generates query helpers and adds TanStack Query package metadata.
 
-Relative operation paths are appended to `baseUrl`, including its own path: with `baseUrl: "https://example.com/api"`, `/items` is requested as `https://example.com/api/items`.
+Relative operation paths are appended to `baseUrl`, including its own path: with `baseUrl: "https://example.com/api"`, `/items` is requested as `https://example.com/api/items`. The query of an absolute or runtime URL is sent unchanged, and query parameters are added after it.
 
 Every query and mutation key starts with the operation's [API major](#api-majors), so the clients of two majors can share one `QueryClient`: `["v2", "CatalogProductsApi", "get_", request]`. The key of an unversioned operation has no major, and clients of several majors share its cached data. If your app uses several clients of the same API, such as one per server or account, pass your own key prefix to the helpers to keep their data apart:
 
@@ -1696,6 +1698,13 @@ Parts declared with `withRepeatedMultipartParts` were only documented as arrays:
 ### Every generator validates the contract the same way
 
 Each generator used to check a contract with its own rules, and the TypeScript and OpenAPI generators missed some of them, such as a model that declares a property twice. All of them now call `ApiPackage.validateContract()`, which you can also call yourself, and throw `ApiValidationError` for a contract that is wrong whatever the target: duplicate properties, enum values, parameters or operations, path placeholders without a parameter, invalid statuses, or multipart options for a part that does not exist. A generator's own error type is left for the names it generates and for its options, so `emptyAcceptableStatuses` and `invalidAcceptableStatus` are gone from the Kotlin and TypeScript client error types. The rules cover every operation of the package's own modules, including the ones a server generator skips because their URL is absolute.
+
+### TypeScript clients accept client-only statuses and send the headers and URLs you give
+
+- The TypeScript client ignored `withClientOnlyAcceptableStatuses`: such a status threw an `ApiError`. It now returns a response, like the other clients, so code that caught that error must check `response.statusCode`. As in the Kotlin generators, a typed response with a client-only status that has no body, such as `204`, is refused.
+- A request header now replaces a default one that differs only in case, also in the Kotlin Multiplatform client. Before, servers received both values, such as `default, explicit`, and a default `Content-Type` broke multipart uploads.
+- A query parameter is added to an absolute or runtime URL even when the URL has one with the same name. It used to replace that one, and to encode the whole query again.
+- A base URL with a double slash, such as `https://example.com//api`, no longer calls the host `api`.
 
 ### TypeScript clients keep the base URL's path
 

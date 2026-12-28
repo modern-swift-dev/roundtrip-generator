@@ -1718,7 +1718,7 @@ export class ShowcaseSampleModelsApiService implements ShowcaseSampleModelsApi {
 
     async followRuntimeUrl(request: ShowcaseSampleModelsFollowRuntimeUrlRequest, signal?: AbortSignal): Promise<ApiOperationResult<PagedResults<Models.PrimitiveMatrix>>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this.client.apiKey() || undefined };
-        return this.client.execute(buildShowcaseSampleModelsFollowRuntimeUrlRequest(adaptedRequest), [200], (value) => decodePagedResults(value, ModelCodecs.decodePrimitiveMatrix), signal);
+        return this.client.execute(buildShowcaseSampleModelsFollowRuntimeUrlRequest(adaptedRequest), [200, 404], (value) => decodePagedResults(value, ModelCodecs.decodePrimitiveMatrix), signal);
     }
 }
 

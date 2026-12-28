@@ -236,21 +236,31 @@ struct TypeScriptRuntimeEmitter {
                 return connectMessageChannel(url.toString(), headers, encode, decode, this.messageChannelLimits, signal);
             }
 
-            private async requestHeaders(request: ApiRequest): Promise<Record<string, string>> {
-                const headers = { ...(await resolveHeaders(this.defaultHeaders)), ...(request.headers ?? {}) };
-                for (const [name, value] of Object.entries(headers)) {
-                    if (!/^[\\t\\x20-\\x7e]*$/.test(value)) {
-                        throw ApiError.invalidHeaderValue(name);
+            /** The default headers and those of the request, which replace default ones whatever their case. */
+            private async requestHeaders(request: ApiRequest): Promise<Headers> {
+                const headers = new Headers();
+                const setAll = (values: Record<string, string>) => {
+                    for (const [name, value] of Object.entries(values)) {
+                        if (!/^[\\t\\x20-\\x7e]*$/.test(value)) {
+                            throw ApiError.invalidHeaderValue(name);
+                        }
+                        headers.set(name, value);
                     }
+                };
+                setAll(await resolveHeaders(this.defaultHeaders));
+                if (request.body !== undefined && request.body !== null) {
+                    // The body has a type of its own, which a multipart body needs for its boundary.
+                    headers.delete("Content-Type");
                 }
+                setAll(request.headers ?? {});
                 return headers;
             }
 
             private async fetch(request: ApiRequest, signal?: AbortSignal): Promise<Response> {
                 const url = buildUrl(request.path, this.baseUrl, request.queryParameters ?? {});
                 const headers = await this.requestHeaders(request);
-                if (request.accept && !hasHeader(headers, "accept")) {
-                    headers.Accept = request.accept;
+                if (request.accept && !headers.has("Accept")) {
+                    headers.set("Accept", request.accept);
                 }
 
                 let body: BodyInit | undefined;
@@ -263,8 +273,8 @@ struct TypeScriptRuntimeEmitter {
                     } else {
                         body = JSON.stringify(encodeJsonValue(request.body));
                     }
-                    if (request.contentType && !(body instanceof FormData) && !hasHeader(headers, "content-type")) {
-                        headers["Content-Type"] = request.contentType;
+                    if (request.contentType && !(body instanceof FormData) && !headers.has("Content-Type")) {
+                        headers.set("Content-Type", request.contentType);
                     }
                 }
 
@@ -610,9 +620,8 @@ struct TypeScriptRuntimeEmitter {
                     if (!baseUrl) {
                         throw ApiError.invalidUrl();
                     }
-                    url = new URL(baseUrl);
                     // Appended to the base URL's own path, if any, instead of replacing it.
-                    url = new URL(`${url.pathname.replace(/\\/+$/, "")}/${path.path.replace(/^\\/+/, "")}`, url);
+                    url = new URL(`${new URL(baseUrl).href.replace(/\\/*([?#].*)?$/, "")}/${path.path.replace(/^\\/+/, "")}`);
                     break;
                 case "absolute":
                     url = new URL(path.url);
@@ -621,7 +630,11 @@ struct TypeScriptRuntimeEmitter {
                     url = new URL(path.requestUrl);
                     break;
             }
-            Object.entries(query).forEach(([key, value]) => url.searchParams.set(key, value));
+            const added = new URLSearchParams(query).toString();
+            if (added !== "") {
+                // `searchParams` would encode the URL's own query again, which breaks signed URLs.
+                url.search = url.search === "" ? added : `${url.search}&${added}`;
+            }
             return url.toString();
         }
 
@@ -630,11 +643,6 @@ struct TypeScriptRuntimeEmitter {
                 return {};
             }
             return typeof provider === "function" ? await provider() : provider;
-        }
-
-        function hasHeader(headers: Record<string, string>, name: string): boolean {
-            const lower = name.toLowerCase();
-            return Object.keys(headers).some((key) => key.toLowerCase() === lower);
         }
 
         function isMultipartBody(value: unknown): value is MultipartBody {
