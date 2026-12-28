@@ -85,7 +85,7 @@ export function encodeStructureType(value: StructureType): unknown {
 export interface AuditStamp {
     createdBy: string;
     createdAt: Date;
-    updatedAt?: Date | null;
+    updatedAt?: Date | null | undefined;
 }
 
 export function decodeAuditStamp(value: unknown): AuditStamp {
@@ -112,11 +112,11 @@ export interface User {
     firstName: string;
     lastName: string;
     username: string;
-    email?: string | null;
-    phone?: string | null;
-    hireDate?: Date | null;
-    birthDate?: Date | null;
-    picture?: URL | null;
+    email?: string | null | undefined;
+    phone?: string | null | undefined;
+    hireDate?: Date | null | undefined;
+    birthDate?: Date | null | undefined;
+    picture?: URL | null | undefined;
 }
 
 export function decodeUser(value: unknown): User {
@@ -162,11 +162,11 @@ export interface IdentifiedUser {
     firstName: string;
     lastName: string;
     username: string;
-    email?: string | null;
-    phone?: string | null;
-    hireDate?: Date | null;
-    birthDate?: Date | null;
-    picture?: URL | null;
+    email?: string | null | undefined;
+    phone?: string | null | undefined;
+    hireDate?: Date | null | undefined;
+    birthDate?: Date | null | undefined;
+    picture?: URL | null | undefined;
     creationDate: Date;
     lastUpdateDate: Date;
 }
@@ -237,11 +237,11 @@ export interface PatchedUser {
     firstName: PatchableValue<string>;
     lastName: PatchableValue<string>;
     username: PatchableValue<string>;
-    email?: PatchableValue<string> | null;
-    phone?: PatchableValue<string> | null;
-    hireDate?: PatchableValue<Date> | null;
-    birthDate?: PatchableValue<Date> | null;
-    picture?: PatchableValue<URL> | null;
+    email?: PatchableValue<string> | null | undefined;
+    phone?: PatchableValue<string> | null | undefined;
+    hireDate?: PatchableValue<Date> | null | undefined;
+    birthDate?: PatchableValue<Date> | null | undefined;
+    picture?: PatchableValue<URL> | null | undefined;
 }
 
 export function decodePatchedUser(value: unknown): PatchedUser {
@@ -457,8 +457,8 @@ export function encodePatchedGroup(value: PatchedGroup): unknown {
 export interface Consent {
     email: string;
     accepted: boolean;
-    nickname?: string;
-    comment?: string | null;
+    nickname?: string | undefined;
+    comment?: string | null | undefined;
 }
 
 export function decodeConsent(value: unknown): Consent {
@@ -490,8 +490,8 @@ export interface IdentifiedConsent {
     consentKey: string;
     email: string;
     accepted: boolean;
-    nickname?: string;
-    comment?: string | null;
+    nickname?: string | undefined;
+    comment?: string | null | undefined;
 }
 
 export function decodeIdentifiedConsent(value: unknown): IdentifiedConsent {
@@ -542,8 +542,8 @@ export function encodeIdConsent(value: IdConsent): unknown {
 export interface PatchedConsent {
     email: PatchableValue<string>;
     accepted: PatchableValue<boolean>;
-    nickname?: PatchableValue<string>;
-    comment?: PatchableValue<string> | null;
+    nickname?: PatchableValue<string> | undefined;
+    comment?: PatchableValue<string> | null | undefined;
 }
 
 export function decodePatchedConsent(value: unknown): PatchedConsent {
@@ -762,10 +762,10 @@ export function checkPushNotification(value: unknown, path: string): void {
 export type NotificationEnvelope =
     | { objectType: "email"; payload: EmailNotification;
 visibility: SampleVisibility;
-sentAt?: Date | null; }
+sentAt?: Date | null | undefined; }
     | { objectType: "push"; payload: PushNotification;
 visibility: SampleVisibility;
-sentAt?: Date | null; }
+sentAt?: Date | null | undefined; }
     | { objectType: "__garbage__"; rawValue: unknown };
 
 export function decodeNotificationEnvelope(value: unknown): NotificationEnvelope {
@@ -859,7 +859,7 @@ export interface PrimitiveMatrix {
     createdAt: Date;
     businessDate: string;
     businessTime: string;
-    callbackUrl?: URL | null;
+    callbackUrl?: URL | null | undefined;
     payload: ArrayBuffer;
     metadata: Record<string, string | null>;
     aliases: string[];
@@ -1004,7 +1004,7 @@ export function encodeUploadState(value: UploadState): unknown {
 
 export interface DeleteReceiptRequest {
     uploadIds: string[];
-    reason?: string | null;
+    reason?: string | null | undefined;
 }
 
 export function decodeDeleteReceiptRequest(value: unknown): DeleteReceiptRequest {
@@ -1027,7 +1027,7 @@ export function encodeDeleteReceiptRequest(value: DeleteReceiptRequest): unknown
 
 export interface ReportRequest {
     query: string;
-    rowLimit?: number | null;
+    rowLimit?: number | null | undefined;
 }
 
 export function decodeReportRequest(value: unknown): ReportRequest {
@@ -1314,24 +1314,24 @@ export function encodeDateEcho(value: DateEcho): unknown {
 export interface ValueEcho {
     pathNumbers: number[];
     count: number;
-    signed?: number | null;
-    unsigned?: number | null;
-    wide?: number | null;
-    whole?: number | null;
-    flag?: boolean | null;
-    visibility?: SampleVisibility | null;
-    text?: string | null;
-    filterName?: string | null;
-    numbers?: number[] | null;
-    unsignedNumbers?: number[] | null;
-    texts?: string[] | null;
-    defaulted?: string[] | null;
-    headerNumber?: number | null;
-    headerText?: string | null;
-    headerNumbers?: number[] | null;
-    headerTexts?: string[] | null;
-    cookieNumber?: number | null;
-    cookieNumbers?: number[] | null;
+    signed?: number | null | undefined;
+    unsigned?: number | null | undefined;
+    wide?: number | null | undefined;
+    whole?: number | null | undefined;
+    flag?: boolean | null | undefined;
+    visibility?: SampleVisibility | null | undefined;
+    text?: string | null | undefined;
+    filterName?: string | null | undefined;
+    numbers?: number[] | null | undefined;
+    unsignedNumbers?: number[] | null | undefined;
+    texts?: string[] | null | undefined;
+    defaulted?: string[] | null | undefined;
+    headerNumber?: number | null | undefined;
+    headerText?: string | null | undefined;
+    headerNumbers?: number[] | null | undefined;
+    headerTexts?: string[] | null | undefined;
+    cookieNumber?: number | null | undefined;
+    cookieNumbers?: number[] | null | undefined;
 }
 
 export function decodeValueEcho(value: unknown): ValueEcho {
@@ -1684,8 +1684,8 @@ export function encodeIdProject(value: IdProject): unknown {
 
 export interface Task {
     title: string;
-    details?: string | null;
-    dueAt?: Date | null;
+    details?: string | null | undefined;
+    dueAt?: Date | null | undefined;
     done: boolean;
 }
 
@@ -1716,8 +1716,8 @@ export function encodeTask(value: Task): unknown {
 export interface IdentifiedTask {
     id: string;
     title: string;
-    details?: string | null;
-    dueAt?: Date | null;
+    details?: string | null | undefined;
+    dueAt?: Date | null | undefined;
     done: boolean;
     creationDate: Date;
     lastUpdateDate: Date;
@@ -1773,8 +1773,8 @@ export function encodeIdTask(value: IdTask): unknown {
 
 export interface PatchedTask {
     title: PatchableValue<string>;
-    details?: PatchableValue<string> | null;
-    dueAt?: PatchableValue<Date> | null;
+    details?: PatchableValue<string> | null | undefined;
+    dueAt?: PatchableValue<Date> | null | undefined;
     done: PatchableValue<boolean>;
 }
 

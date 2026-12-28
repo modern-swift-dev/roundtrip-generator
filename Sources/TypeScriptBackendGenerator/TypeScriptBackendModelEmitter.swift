@@ -69,19 +69,18 @@ struct TypeScriptBackendModelEmitter {
         ]
         .filter { !$0.isEmpty }
         .joined(separator: "\n\n")
-        let runtimeImports = [
-            "base64ToUint8Array", "decodeValidBase64", "isValidBase64", "isValidCalendarDate", "isValidISODate",
-            "isValidLocalTime", "isValidURL", "isValidUUID", "dictionaryEntries", "lazySchema", "parseDate", "parseDouble",
-            "parseInteger", "parseNarrowInteger", "parseURL", "serializeDate", "serializeURL", "uint8ArrayToBase64"
-        ]
-        .filter(declarations.contains)
-        .joined(separator: ",\n    ")
+        let runtime = TypeScriptBackendRuntimeEmitter(includesMessageChannels: false).source()
+        let runtimeImports = runtime.exportedTypeScriptNames
+            .subtracting(declarations.exportedTypeScriptNames)
+            .intersection(declarations.referencedTypeScriptIdentifiers)
+            .typeScriptStatements("import", types: runtime.exportedTypeScriptTypeNames, from: "\"./runtime.js\"")
+            .map { "\n\($0)" }.joined()
         // A model that has this name takes its place.
         let pagedResults = declaredTypeNames.contains("PagedResults") ? "" : """
         export interface PagedResults<T> {
             results: T[];
-            next?: string | null;
-            count?: number | null;
+            next?: string | null | undefined;
+            count?: number | null | undefined;
         }
 
         export function PagedResultsWireSchema<T extends z.ZodTypeAny>(itemSchema: T) {
@@ -99,10 +98,7 @@ struct TypeScriptBackendModelEmitter {
         return """
         // Generated code. Do not edit.
 
-        import { z } from "zod";
-        import {
-            \(runtimeImports)
-        } from "./runtime.js";
+        import { z } from "zod";\(runtimeImports)
 
         \(pagedResults)
 
@@ -143,7 +139,8 @@ struct TypeScriptBackendModelEmitter {
             let patchable = property.dataType.isBackendPatchableValue
             let optional = property.required && !patchable ? "" : "?"
             let nullable = property.presence == .optionalNullable && !patchable ? " | null" : ""
-            return "\(property.propertyName.backendPropertyName)\(optional): \(typeDeclaration(for: property.dataType))\(nullable);"
+            let undefined = optional.isEmpty ? "" : " | undefined"
+            return "\(property.propertyName.backendPropertyName)\(optional): \(typeDeclaration(for: property.dataType))\(nullable)\(undefined);"
         }.joined(separator: "\n")
         let schemaFields = publishedProperties.map { property in
             let optional = property.dataType.isBackendPatchableValue
@@ -259,7 +256,8 @@ struct TypeScriptBackendModelEmitter {
             let extraFields = extraProperties.map { property in
                 let optional = property.required ? "" : "?"
                 let nullable = property.presence == .optionalNullable ? " | null" : ""
-                return "\(property.propertyName.backendExtraPropertyName)\(optional): \(typeDeclaration(for: property.dataType))\(nullable);"
+                let undefined = optional.isEmpty ? "" : " | undefined"
+                return "\(property.propertyName.backendExtraPropertyName)\(optional): \(typeDeclaration(for: property.dataType))\(nullable)\(undefined);"
             }.joined(separator: "\n")
             let extra = extraFields.isEmpty ? "" : "\n\(extraFields)"
             return "{ objectType: \(objectType.objectTypeRawName.backendStringLiteral); payload: \(typeDeclaration(for: objectType.objectType));\(extra) }"

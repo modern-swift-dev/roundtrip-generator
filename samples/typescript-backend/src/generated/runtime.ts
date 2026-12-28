@@ -12,7 +12,7 @@ import { parse, parseNumberAndBigInt, stringify } from "lossless-json";
 export class GeneratedValidationError extends Error {
     readonly operationId: string;
     readonly phase: "input" | "output";
-    readonly cause: unknown;
+    override readonly cause: unknown;
 
     constructor(operationId: string, phase: "input" | "output", cause: unknown) {
         super(`Generated ${phase} validation failed for ${operationId}`);
@@ -81,14 +81,14 @@ export function generatedResponseHasBody(status: number): boolean {
 /** An event of a resumable stream with the SSE `id:` that clients send back as `Last-Event-ID`. */
 export interface StreamMessage<Event> {
     readonly event: Event;
-    readonly id?: string;
+    readonly id?: string | undefined;
 }
 
 /** One validated server-sent event: its wire name, JSON data (absent for an event without data) and optional id. */
 export interface GeneratedEventFrame {
     readonly event: string;
     readonly data?: string;
-    readonly id?: string;
+    readonly id?: string | undefined;
 }
 
 export function formatGeneratedEventFrame(frame: GeneratedEventFrame): string {
@@ -706,8 +706,9 @@ function offersWebSocket(request: IncomingMessage): boolean {
 function serveWithoutUpgrade(server: Server, request: IncomingMessage, socket: Duplex, head: Buffer): void {
     const lines = [`${request.method} ${request.url} HTTP/${request.httpVersion}`];
     for (let index = 0; index < request.rawHeaders.length; index += 2) {
-        if (request.rawHeaders[index].toLowerCase() !== "upgrade") {
-            lines.push(`${request.rawHeaders[index]}: ${request.rawHeaders[index + 1]}`);
+        const name = request.rawHeaders[index] ?? "";
+        if (name.toLowerCase() !== "upgrade") {
+            lines.push(`${name}: ${request.rawHeaders[index + 1]}`);
         }
     }
     socket.unshift(Buffer.concat([Buffer.from(`${lines.join("\r\n")}\r\n\r\n`, "latin1"), head]));
@@ -751,9 +752,12 @@ function applyGeneratedHeaderSubprotocols(request: IncomingMessage): void {
         if (!entry.startsWith(generatedHeaderSubprotocolPrefix)) {
             continue;
         }
-        const parts = entry.slice(generatedHeaderSubprotocolPrefix.length).split(".");
-        const name = parts.length === 2 ? decodeGeneratedBase64Url(parts[0]) : undefined;
-        const value = parts.length === 2 ? decodeGeneratedBase64Url(parts[1]) : undefined;
+        const [encodedName, encodedValue, ...others] = entry.slice(generatedHeaderSubprotocolPrefix.length).split(".");
+        if (encodedName === undefined || encodedValue === undefined || others.length > 0) {
+            continue;
+        }
+        const name = decodeGeneratedBase64Url(encodedName);
+        const value = decodeGeneratedBase64Url(encodedValue);
         if (name === undefined || value === undefined || !/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name) || /[\r\n\0]/.test(value)) {
             continue;
         }
@@ -785,7 +789,11 @@ class GeneratedIncomingChannelMessages<Message> implements AsyncIterable<Message
     private ending: { readonly error?: unknown } | undefined;
     private stopped = false;
 
-    constructor(private readonly capacity: number) {}
+    private readonly capacity: number;
+
+    constructor(capacity: number) {
+        this.capacity = capacity;
+    }
 
     /** Returns `false` when the buffer is full. */
     push(message: Message): boolean {

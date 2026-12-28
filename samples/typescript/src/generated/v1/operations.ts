@@ -1,9 +1,11 @@
 // Generated code. Do not edit. Generator: TypeScriptApiGenerator.
 
-import {
+import type {
     ApiClient,
     ApiOperationResult,
-    ApiRequest,
+    ApiRequest
+} from "../runtime.js";
+import {
     encodeFormValue,
     encodePathValue
 } from "../runtime.js";
@@ -22,7 +24,7 @@ export interface CatalogProductsGetRequest {
     productId: string;
 }
 
-export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
+export function buildMetaInfoGetRequest(_request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -38,7 +40,7 @@ export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest
     };
 }
 
-export function buildCatalogProductsListCategoriesRequest(request: CatalogProductsListCategoriesRequest): ApiRequest {
+export function buildCatalogProductsListCategoriesRequest(_request: CatalogProductsListCategoriesRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/v1/categories" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -80,7 +82,11 @@ export interface MetaInfoApi {
 }
 
 export class MetaInfoApiService implements MetaInfoApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>> {
 
@@ -94,7 +100,11 @@ export interface CatalogProductsApi {
 }
 
 export class CatalogProductsApiService implements CatalogProductsApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>> {
 

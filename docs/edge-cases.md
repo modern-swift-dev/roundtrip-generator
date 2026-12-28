@@ -1,6 +1,6 @@
 # Edge-case contracts
 
-Edge-case contracts are small contracts with unusual but valid input: uncommon names, types and shapes. One command generates each of them for every target: the Swift client, Vapor, the TypeScript client with TanStack Query helpers, Express, OpenAPI, the Kotlin Multiplatform client, the Android client and Spring Boot. It then compiles the generated code and lints the OpenAPI documents. CI runs it on every pull request.
+Edge-case contracts are small contracts with unusual but valid input: uncommon names, types and shapes. One command generates each of them for every target: the Swift client, Vapor, the TypeScript client with TanStack Query helpers, Express, OpenAPI, the Kotlin Multiplatform client, the Android client and Spring Boot. It then compiles the generated code, TypeScript with the strict options of `samples/tsconfig.strict.json`, and lints the OpenAPI documents. CI runs it on every pull request.
 
 Add a contract whenever you fix a contract that did not generate, did not compile, or should have been refused.
 

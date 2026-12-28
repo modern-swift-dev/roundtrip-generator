@@ -673,6 +673,18 @@ try TypeScriptApiPackageGenerator(
 
 Use the full initializer with `layout: .existingProject` when you need additional configuration, such as a custom overwrite policy or optional mocks. Fluent mapping overrides preserve the selected layout.
 
+Generated TypeScript, for the client and for Express, compiles with `strict` and with these options of the host's `tsconfig.json`, in any combination:
+
+- `verbatimModuleSyntax`
+- `erasableSyntaxOnly`
+- `noUnusedLocals` and `noUnusedParameters`
+- `exactOptionalPropertyTypes`
+- `noPropertyAccessFromIndexSignature`
+- `noUncheckedIndexedAccess`
+- `noImplicitOverride`
+
+With `exactOptionalPropertyTypes`, an optional property of a model, a request or the options still accepts `undefined`, which means the same as leaving it out. The samples and every edge-case contract are compiled with these options, which are listed in `samples/tsconfig.strict.json`.
+
 | Target | Existing-project source location, relative to `targetDirUrl` | Host-owned setup |
 | --- | --- | --- |
 | Kotlin Multiplatform | `src/commonMain/kotlin/<basePackage>` | Existing module Gradle configuration and dependencies |
@@ -1978,6 +1990,10 @@ Each generator used to check a contract with its own rules, and the TypeScript a
 ### TypeScript clients convert every value of a body
 
 A response, event or server message that is a date, a URL or binary data now has the type its declaration says; it used to be the string on the wire. The models inside `LocalizedData`, and those inside a `PagedResults` that you send, now use their mapped property names, such as `zipCode` for `zip_code`. If your code converts these values itself, remove that. Bodies that are single values, or lists or maps of them, and dynamic objects without garbage now compile.
+
+### Generated TypeScript passes strict compiler options
+
+The TypeScript client and Express servers now compile in a project that uses options such as `verbatimModuleSyntax`, `erasableSyntaxOnly` or `exactOptionalPropertyTypes`; the guide lists them under "Standalone and Existing Projects". Generated files import only what they use. Optional properties are declared as `name?: string | undefined`, which is the same type as before unless your project uses `exactOptionalPropertyTypes`: a value you read from one can then be `undefined`.
 
 ### TypeScript type mappings replace the model
 

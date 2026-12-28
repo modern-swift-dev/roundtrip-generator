@@ -338,8 +338,10 @@ public struct TypeScriptBackendApiPackageGenerator {
     private func generatedIndex(models: String, others: [String]) -> String {
         // Two star exports of one name are ambiguous. A name of a model that another file also exports is exported by name,
         // which takes precedence, so it is the model's.
-        let sharedNames = models.exportedTypeScriptNames.intersection(others.flatMap(\.exportedTypeScriptNames)).sorted()
-        let modelOverrides = sharedNames.isEmpty ? "" : "\nexport { \(sharedNames.joined(separator: ", ")) } from \"./models.js\";"
+        let sharedNames = models.exportedTypeScriptNames.intersection(others.flatMap(\.exportedTypeScriptNames))
+        let modelOverrides = sharedNames
+            .typeScriptStatements("export", types: models.exportedTypeScriptTypeNames, from: "\"./models.js\"")
+            .map { "\n\($0)" }.joined()
         return """
         // Generated code. Do not edit.
 

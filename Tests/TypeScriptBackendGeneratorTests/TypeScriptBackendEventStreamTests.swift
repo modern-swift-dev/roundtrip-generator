@@ -104,13 +104,13 @@ struct TypeScriptBackendEventStreamTests {
             .contains(
                 "await sendGeneratedEventStream(response, output, eventStreamController, eventStreamKeepAliveIntervalMs, (event: LiveFeedWatchEvent<Bindings[\"liveFeedWatch\"]>) => encodeEvent_liveFeedWatch(bindEvent_liveFeedWatch(event)));"
             ))
-        #expect(routes.contains("eventStreamKeepAliveIntervalMs?: number;"))
+        #expect(routes.contains("eventStreamKeepAliveIntervalMs?: number | undefined;"))
     }
 
     @Test func `express backend passes the last event id to resumable handlers and accepts stream messages`() throws {
         let routes = try routes(package(watch: watch(events: [ApiStreamEvent("heartbeat")], resumable: true)))
 
-        #expect(routes.contains("lastEventId?: string;"))
+        #expect(routes.contains("lastEventId?: string | undefined;"))
         #expect(routes.contains(#"readRequestParameter(request, "header", "Last-Event-ID")"#))
         #expect(routes.contains(#"GeneratedHandlerOutput<{}, AsyncIterable<StreamMessage<LiveFeedWatchEvent<Bindings["liveFeedWatch"]>>>>"#))
         #expect(routes.contains("function encodeStreamMessage_liveFeedWatch<Event>(message: StreamMessage<Event>, bind: (event: Event) => LiveFeedWatchEvent): GeneratedEventFrame {"))

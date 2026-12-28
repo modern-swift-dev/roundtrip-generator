@@ -83,7 +83,7 @@ import Testing
         #expect(output.contains("export function decodeUser"))
         #expect(output.contains("export interface AdminUsersGetRequest"))
         #expect(output.contains("id: number;"))
-        #expect(output.contains("fields?: string[] | null;"))
+        #expect(output.contains("fields?: string[] | null | undefined;"))
         #expect(output.contains("export function buildAdminUsersGetRequest"))
         #expect(output.contains("export interface AdminUsersApi"))
         #expect(output.contains("export class AdminUsersApiService"))
@@ -103,8 +103,8 @@ import Testing
         ).generatedFiles()
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
 
-        #expect(models.contains("name?: string;"))
-        #expect(models.contains("nullableNote?: string | null;"))
+        #expect(models.contains("name?: string | undefined;"))
+        #expect(models.contains("nullableNote?: string | null | undefined;"))
         #expect(models.contains("name: object[\"name\"] === undefined ? undefined"))
         #expect(models.contains("if (value.name !== undefined)"))
         #expect(models.contains("if (value.name === null) throw"))
@@ -250,7 +250,30 @@ import Testing
         #expect(index.contains("""
         export * from "./models.js";
         export * from "./operations.js";
-        export { checkJsonObject, decodeUrl, encodeJsonValue } from "./models.js";
+        export {
+            checkJsonObject,
+            decodeUrl,
+            encodeJsonValue
+        } from "./models.js";
+        """))
+    }
+
+    @Test func `each file imports only what it uses and types as types`() throws {
+        let color = ApiTypeSchema.stringEnum(typeName: "Color", values: [(name: "red", rawName: "red")])
+        let get = ApiOperation.get(name: "get", path: .relative("/color"), security: .unsecured, response: color.asRef)
+        let files = try TypeScriptApiPackageGenerator(package: testPackage(operations: [get], references: [color])).generatedFiles()
+        let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
+        let operations = try #require(files.first { $0.relativePath == "src/generated/operations.ts" }?.contents)
+
+        #expect(!models.contains("import "))
+        #expect(operations.contains("""
+        import type {
+            ApiClient,
+            ApiOperationResult,
+            ApiRequest
+        } from "./runtime.js";
+        import type * as Models from "./models.js";
+        import * as ModelCodecs from "./models.js";
         """))
     }
 
@@ -330,7 +353,7 @@ import Testing
         .generatedFiles()
         let output = files.map(\.contents).joined(separator: "\n")
 
-        #expect(output.contains("enabled?: boolean | null;"))
+        #expect(output.contains("enabled?: boolean | null | undefined;"))
         #expect(output.contains("appendQueryParameter(queryParameters, \"enabled\", (request.enabled ?? false));"))
         #expect(output.contains("export type EventEnvelope"))
         #expect(output.contains("{ objectType: \"__garbage__\"; rawValue: unknown }"))

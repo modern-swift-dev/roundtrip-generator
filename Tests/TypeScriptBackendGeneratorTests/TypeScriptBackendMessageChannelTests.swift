@@ -118,7 +118,7 @@ struct TypeScriptBackendMessageChannelTests {
         ))
         #expect(routes.contains("    liveRoomsChat?: GeneratedMessageChannelBinding;"))
         #expect(routes.contains("const messageChannels = createGeneratedMessageChannelServer(options?.messageChannels);"))
-        #expect(routes.contains("messageChannels?: GeneratedMessageChannelOptions;"))
+        #expect(routes.contains("messageChannels?: GeneratedMessageChannelOptions | undefined;"))
         #expect(routes.contains("router.get(\"/rooms/:room_id/chat\""))
     }
 

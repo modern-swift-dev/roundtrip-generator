@@ -150,7 +150,7 @@ struct TypeScriptEventStreamTests {
             resumable: true,
         )))
 
-        #expect(operations.contains("lastEventId?: string | null;"))
+        #expect(operations.contains("lastEventId?: string | null | undefined;"))
         #expect(operations.contains(#"appendQueryParameter(headers, "Last-Event-ID", request.lastEventId || undefined);"#))
         #expect(operations.contains(
             "watch(request: LiveFeedWatchRequest, signal?: AbortSignal): Promise<AsyncIterable<StreamMessage<LiveFeedWatchEvent>>>;"

@@ -39,8 +39,8 @@ struct TypeScriptRuntimeEmitter {
 
         export interface PagedResults<T> {
             results: T[];
-            next?: string | null;
-            count?: number | null;
+            next?: string | null | undefined;
+            count?: number | null | undefined;
         }
 
         export interface LocalizedData<T> {
@@ -79,16 +79,19 @@ struct TypeScriptRuntimeEmitter {
         export type JsonDecoder<T> = (value: unknown) => T;
 
         export interface ApiClientOptions {
-            baseUrl?: string | URL;
-            apiKey?: string | ApiKeyProvider | null;
-            defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+            baseUrl?: string | URL | undefined;
+            apiKey?: string | ApiKeyProvider | null | undefined;
+            defaultHeaders?: Record<string, string> | DefaultHeaderProvider | undefined;
             /** Limits of message channels. */
-            messageChannels?: MessageChannelOptions;
+            messageChannels?: MessageChannelOptions | undefined;
         }
 
         export class ApiError extends Error {
-            constructor(message: string, readonly response?: ApiResponse) {
+            readonly response?: ApiResponse | undefined;
+
+            constructor(message: string, response?: ApiResponse) {
                 super(message);
+                this.response = response;
                 this.name = "ApiError";
             }
 
@@ -124,9 +127,9 @@ struct TypeScriptRuntimeEmitter {
         }
 
         export class ApiClient {
-            private readonly baseUrl?: string | URL;
-            private readonly apiKeyValue?: string | ApiKeyProvider | null;
-            private readonly defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+            private readonly baseUrl: string | URL | undefined;
+            private readonly apiKeyValue: string | ApiKeyProvider | null | undefined;
+            private readonly defaultHeaders: Record<string, string> | DefaultHeaderProvider | undefined;
             private readonly messageChannelLimits: MessageChannelLimits;
 
             constructor(options: ApiClientOptions = {}) {
@@ -263,7 +266,7 @@ struct TypeScriptRuntimeEmitter {
                     headers.set("Accept", request.accept);
                 }
 
-                let body: BodyInit | undefined;
+                let body: BodyInit | null = null;
                 if (request.body !== undefined && request.body !== null) {
                     // Bytes come first: they are sent unchanged, even when their media type is JSON.
                     if (request.body instanceof Blob || request.body instanceof ArrayBuffer || request.body instanceof FormData) {
@@ -278,7 +281,7 @@ struct TypeScriptRuntimeEmitter {
                     }
                 }
 
-                return fetch(url, { method: request.method, headers, body, signal });
+                return fetch(url, { method: request.method, headers, body, signal: signal ?? null });
             }
         }
 

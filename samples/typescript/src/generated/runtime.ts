@@ -34,8 +34,8 @@ export interface ApiOperationResult<T> {
 
 export interface PagedResults<T> {
     results: T[];
-    next?: string | null;
-    count?: number | null;
+    next?: string | null | undefined;
+    count?: number | null | undefined;
 }
 
 export interface LocalizedData<T> {
@@ -74,16 +74,19 @@ export type JsonEncoder<T> = (value: T) => unknown;
 export type JsonDecoder<T> = (value: unknown) => T;
 
 export interface ApiClientOptions {
-    baseUrl?: string | URL;
-    apiKey?: string | ApiKeyProvider | null;
-    defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+    baseUrl?: string | URL | undefined;
+    apiKey?: string | ApiKeyProvider | null | undefined;
+    defaultHeaders?: Record<string, string> | DefaultHeaderProvider | undefined;
     /** Limits of message channels. */
-    messageChannels?: MessageChannelOptions;
+    messageChannels?: MessageChannelOptions | undefined;
 }
 
 export class ApiError extends Error {
-    constructor(message: string, readonly response?: ApiResponse) {
+    readonly response?: ApiResponse | undefined;
+
+    constructor(message: string, response?: ApiResponse) {
         super(message);
+        this.response = response;
         this.name = "ApiError";
     }
 
@@ -119,9 +122,9 @@ export class ApiError extends Error {
 }
 
 export class ApiClient {
-    private readonly baseUrl?: string | URL;
-    private readonly apiKeyValue?: string | ApiKeyProvider | null;
-    private readonly defaultHeaders?: Record<string, string> | DefaultHeaderProvider;
+    private readonly baseUrl: string | URL | undefined;
+    private readonly apiKeyValue: string | ApiKeyProvider | null | undefined;
+    private readonly defaultHeaders: Record<string, string> | DefaultHeaderProvider | undefined;
     private readonly messageChannelLimits: MessageChannelLimits;
 
     constructor(options: ApiClientOptions = {}) {
@@ -258,7 +261,7 @@ export class ApiClient {
             headers.set("Accept", request.accept);
         }
 
-        let body: BodyInit | undefined;
+        let body: BodyInit | null = null;
         if (request.body !== undefined && request.body !== null) {
             // Bytes come first: they are sent unchanged, even when their media type is JSON.
             if (request.body instanceof Blob || request.body instanceof ArrayBuffer || request.body instanceof FormData) {
@@ -273,7 +276,7 @@ export class ApiClient {
             }
         }
 
-        return fetch(url, { method: request.method, headers, body, signal });
+        return fetch(url, { method: request.method, headers, body, signal: signal ?? null });
     }
 }
 
@@ -774,9 +777,14 @@ export interface MessageChannel<ClientMessage, ServerMessage> extends AsyncItera
  * The standard `WebSocket` cannot send those codes, so the client then closes the connection without a code.
  */
 export class MessageChannelClosedError extends ApiError {
-    constructor(readonly code: number, readonly reason: string) {
+    readonly code: number;
+    readonly reason: string;
+
+    constructor(code: number, reason: string) {
         super(`Message channel closed with code ${code}${reason ? `: ${reason}` : ""}`);
         this.name = "MessageChannelClosedError";
+        this.code = code;
+        this.reason = reason;
     }
 }
 
@@ -849,14 +857,24 @@ class WebSocketMessageChannel<ClientMessage, ServerMessage> implements MessageCh
     private readonly waiting: { resolve(result: IteratorResult<ServerMessage>): void; reject(error: unknown): void }[] = [];
     private ending: { readonly error?: unknown } | undefined;
     private readonly abort = (): void => this.close();
+    private readonly socket: WebSocket;
+    private readonly encode: (message: ClientMessage) => ChannelMessageEnvelope;
+    private readonly decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined;
+    private readonly limits: MessageChannelLimits;
+    private readonly signal: AbortSignal | undefined;
 
     constructor(
-        private readonly socket: WebSocket,
-        private readonly encode: (message: ClientMessage) => ChannelMessageEnvelope,
-        private readonly decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined,
-        private readonly limits: MessageChannelLimits,
-        private readonly signal?: AbortSignal
+        socket: WebSocket,
+        encode: (message: ClientMessage) => ChannelMessageEnvelope,
+        decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined,
+        limits: MessageChannelLimits,
+        signal?: AbortSignal
     ) {
+        this.socket = socket;
+        this.encode = encode;
+        this.decode = decode;
+        this.limits = limits;
+        this.signal = signal;
         socket.addEventListener("message", (event) => this.receive(event.data));
         socket.addEventListener("close", (event) => {
             this.finish(event.code === 1000 ? undefined : new MessageChannelClosedError(event.code, event.reason));

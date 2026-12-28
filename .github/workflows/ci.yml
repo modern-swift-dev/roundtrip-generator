@@ -104,11 +104,13 @@ jobs:
         run: |
           npm ci --prefix samples/typescript --ignore-scripts
           npm run --prefix samples/typescript build
+          samples/typescript/node_modules/.bin/tsc -p samples/typescript/tsconfig.strict.json
           node --test samples/typescript/tests/*.test.mjs
       - name: Build and test the TypeScript backend sample
         run: |
           npm ci --prefix samples/typescript-backend --ignore-scripts
           npm run --prefix samples/typescript-backend build
+          samples/typescript-backend/node_modules/.bin/tsc -p samples/typescript-backend/tsconfig.strict.json
           node samples/typescript-backend/test.mjs
       - name: Test the client against the backend
         run: node --test samples/typescript-e2e/*.test.mjs

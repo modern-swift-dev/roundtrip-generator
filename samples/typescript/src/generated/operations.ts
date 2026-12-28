@@ -1,6 +1,6 @@
 // Generated code. Do not edit. Generator: TypeScriptApiGenerator.
 
-import {
+import type {
     ApiClient,
     ApiOperationResult,
     ApiRequest,
@@ -10,7 +10,9 @@ import {
     MultipartBody,
     PagedResults,
     ServerSentEvent,
-    StreamMessage,
+    StreamMessage
+} from "./runtime.js";
+import {
     appendQueryParameter,
     checkChannelMessageData,
     checkJsonArray,
@@ -44,7 +46,7 @@ export interface AdminUserDeleteRequest {
 }
 
 export interface AdminUserListRequest {
-    text?: string | null;
+    text?: string | null | undefined;
 }
 
 export interface AdminUserGetRequest {
@@ -70,7 +72,7 @@ export interface AdminRoleDeleteRequest {
 }
 
 export interface AdminRoleListRequest {
-    text?: string | null;
+    text?: string | null | undefined;
 }
 
 export interface AdminRoleGetRequest {
@@ -96,7 +98,7 @@ export interface AdminGroupDeleteRequest {
 }
 
 export interface AdminGroupListRequest {
-    text?: string | null;
+    text?: string | null | undefined;
 }
 
 export interface AdminGroupGetRequest {
@@ -135,7 +137,7 @@ export interface LocationStructureDeleteRequest {
 }
 
 export interface LocationStructureListRequest {
-    text?: string | null;
+    text?: string | null | undefined;
     type_: Models.StructureType[];
 }
 
@@ -145,111 +147,111 @@ export interface LocationStructureGetRequest {
 
 export interface ShowcaseSampleModelsGetMatrixRequest {
     matrixId: string;
-    visible?: boolean | null;
-    visibility?: Models.SampleVisibility | null;
-    scores?: Models.SampleScore[] | null;
-    traceId?: string | null;
-    sampleSession?: string | null;
-    apiKey?: string | null;
+    visible?: boolean | null | undefined;
+    visibility?: Models.SampleVisibility | null | undefined;
+    scores?: Models.SampleScore[] | null | undefined;
+    traceId?: string | null | undefined;
+    sampleSession?: string | null | undefined;
+    apiKey?: string | null | undefined;
 }
 
 export interface ShowcaseSampleModelsCreateNotificationRequest {
-    idempotencyKey?: string | null;
-    apiKey?: string | null;
+    idempotencyKey?: string | null | undefined;
+    apiKey?: string | null | undefined;
     body: Models.NotificationEnvelope;
 }
 
 export interface ShowcaseSampleModelsFollowRuntimeUrlRequest {
     requestUrl: string | URL;
-    traceId?: string | null;
-    sampleSession?: string | null;
-    apiKey?: string | null;
+    traceId?: string | null | undefined;
+    sampleSession?: string | null | undefined;
+    apiKey?: string | null | undefined;
 }
 
 export interface ShowcaseTransportUploadMultipartRequest {
-    compress?: boolean | null;
-    apiKey?: string | null;
+    compress?: boolean | null | undefined;
+    apiKey?: string | null | undefined;
     body: MultipartBody;
 }
 
 export interface ShowcaseTransportUploadFileRequest {
-    apiKey?: string | null;
+    apiKey?: string | null | undefined;
     body: Blob | File;
 }
 
 export interface ShowcaseTransportUploadBinaryRequest {
-    contentMd5?: string | null;
-    apiKey?: string | null;
+    contentMd5?: string | null | undefined;
+    apiKey?: string | null | undefined;
     body: ArrayBuffer;
 }
 
 export interface ShowcaseTransportUploadImageRequest {
-    apiKey?: string | null;
+    apiKey?: string | null | undefined;
     contentType: `image/${string}`;
     body: ArrayBuffer;
 }
 
 export interface ShowcaseTransportDeleteWithBodyRequest {
-    apiKey?: string | null;
+    apiKey?: string | null | undefined;
     body: Models.DeleteReceiptRequest;
 }
 
 export interface ShowcaseEventStreamsWatchNotificationsRequest {
-    channel?: string | null;
-    lastEventId?: string | null;
+    channel?: string | null | undefined;
+    lastEventId?: string | null | undefined;
 }
 
 export interface ShowcaseEventStreamsGenerateReportRequest {
-    apiKey?: string | null;
+    apiKey?: string | null | undefined;
     body: Models.ReportRequest;
 }
 
 export interface ShowcaseWebSocketsChatRequest {
     roomId: string;
-    nickname?: string | null;
-    clientVersion?: string | null;
-    apiKey?: string | null;
+    nickname?: string | null | undefined;
+    clientVersion?: string | null | undefined;
+    apiKey?: string | null | undefined;
 }
 
 export interface ShowcaseParametersEchoDatesRequest {
     pathDay: string;
     pathInstant: Date;
     queryDay: string;
-    queryInstant?: Date | null;
-    headerDay?: string | null;
+    queryInstant?: Date | null | undefined;
+    headerDay?: string | null | undefined;
     headerInstant: Date;
     cookieDay: string;
-    cookieInstant?: Date | null;
+    cookieInstant?: Date | null | undefined;
 }
 
 export interface ShowcaseParametersEchoValuesRequest {
     pathNumbers: number[];
     count: number;
-    signed?: number | null;
-    unsigned?: number | null;
-    wide?: number | null;
-    whole?: number | null;
-    flag?: boolean | null;
-    visibility?: Models.SampleVisibility | null;
-    text?: string | null;
-    filterName?: string | null;
-    numbers?: number[] | null;
-    unsignedNumbers?: number[] | null;
-    texts?: string[] | null;
-    defaulted?: string[] | null;
-    headerNumber?: number | null;
-    headerText?: string | null;
-    headerNumbers?: number[] | null;
-    headerTexts?: string[] | null;
-    cookieNumber?: number | null;
-    cookieNumbers?: number[] | null;
+    signed?: number | null | undefined;
+    unsigned?: number | null | undefined;
+    wide?: number | null | undefined;
+    whole?: number | null | undefined;
+    flag?: boolean | null | undefined;
+    visibility?: Models.SampleVisibility | null | undefined;
+    text?: string | null | undefined;
+    filterName?: string | null | undefined;
+    numbers?: number[] | null | undefined;
+    unsignedNumbers?: number[] | null | undefined;
+    texts?: string[] | null | undefined;
+    defaulted?: string[] | null | undefined;
+    headerNumber?: number | null | undefined;
+    headerText?: string | null | undefined;
+    headerNumbers?: number[] | null | undefined;
+    headerTexts?: string[] | null | undefined;
+    cookieNumber?: number | null | undefined;
+    cookieNumbers?: number[] | null | undefined;
 }
 
 export interface ShowcaseParametersEchoTimesRequest {
     pathTime: string;
     queryTime: string;
     headerTime: string;
-    cookieTime?: string | null;
+    cookieTime?: string | null | undefined;
     body: Models.TimeEcho;
 }
 
@@ -257,16 +259,16 @@ export interface ShowcaseParametersEchoNamesRequest {
     service: string;
     values: string[];
     security: string;
-    request?: string | null;
+    request?: string | null | undefined;
     eventStreams: string;
-    client?: string | null;
+    client?: string | null | undefined;
     cookies: string;
-    headers?: string | null;
-    apiKey?: string | null;
+    headers?: string | null | undefined;
+    apiKey?: string | null | undefined;
 }
 
 export interface ShowcaseParametersEchoPartsRequest {
-    apiKey?: string | null;
+    apiKey?: string | null | undefined;
     body: MultipartBody;
 }
 
@@ -390,8 +392,8 @@ export interface TenantProjectDeleteRequest {
 
 export interface TenantProjectListRequest {
     tenantId: string;
-    status?: Models.TenantStatus[] | null;
-    includeArchived?: boolean | null;
+    status?: Models.TenantStatus[] | null | undefined;
+    includeArchived?: boolean | null | undefined;
 }
 
 export interface TenantProjectGetRequest {
@@ -402,9 +404,9 @@ export interface TenantProjectGetRequest {
 export interface TenantProjectArchiveRequest {
     tenantId: string;
     projectId: string;
-    cascade?: boolean | null;
+    cascade?: boolean | null | undefined;
     idempotencyKey: string;
-    apiKey?: string | null;
+    apiKey?: string | null | undefined;
 }
 
 export interface TenantProjectTaskCreateRequest {
@@ -423,7 +425,7 @@ export interface TenantProjectTaskPatchRequest {
 export interface TenantProjectTaskListRequest {
     tenantId: string;
     projectId: string;
-    done?: boolean | null;
+    done?: boolean | null | undefined;
 }
 
 export interface TenantProjectTaskGetRequest {
@@ -436,8 +438,8 @@ export interface TenantProjectTaskCompleteRequest {
     tenantId: string;
     projectId: string;
     taskId: string;
-    notify?: boolean | null;
-    apiKey?: string | null;
+    notify?: boolean | null | undefined;
+    apiKey?: string | null | undefined;
     body: Models.CompleteTaskRequest;
 }
 
@@ -1002,7 +1004,7 @@ export function buildShowcaseSampleModelsGetMatrixRequest(request: ShowcaseSampl
     }
     const cookieHeader = makeCookieHeader(cookies);
     if (cookieHeader) {
-        headers.Cookie = cookieHeader;
+        headers["Cookie"] = cookieHeader;
     }
     const body = undefined;
     return {
@@ -1052,7 +1054,7 @@ export function buildShowcaseSampleModelsFollowRuntimeUrlRequest(request: Showca
     }
     const cookieHeader = makeCookieHeader(cookies);
     if (cookieHeader) {
-        headers.Cookie = cookieHeader;
+        headers["Cookie"] = cookieHeader;
     }
     const body = undefined;
     return {
@@ -1250,7 +1252,7 @@ export function buildShowcaseParametersEchoDatesRequest(request: ShowcaseParamet
     }
     const cookieHeader = makeCookieHeader(cookies);
     if (cookieHeader) {
-        headers.Cookie = cookieHeader;
+        headers["Cookie"] = cookieHeader;
     }
     const body = undefined;
     return {
@@ -1331,7 +1333,7 @@ export function buildShowcaseParametersEchoValuesRequest(request: ShowcaseParame
     }
     const cookieHeader = makeCookieHeader(cookies);
     if (cookieHeader) {
-        headers.Cookie = cookieHeader;
+        headers["Cookie"] = cookieHeader;
     }
     const body = undefined;
     return {
@@ -1362,7 +1364,7 @@ export function buildShowcaseParametersEchoTimesRequest(request: ShowcaseParamet
     }
     const cookieHeader = makeCookieHeader(cookies);
     if (cookieHeader) {
-        headers.Cookie = cookieHeader;
+        headers["Cookie"] = cookieHeader;
     }
     const body = ModelCodecs.encodeTimeEcho(request.body);
     return {
@@ -1402,7 +1404,7 @@ export function buildShowcaseParametersEchoNamesRequest(request: ShowcaseParamet
     }
     const cookieHeader = makeCookieHeader(cookies);
     if (cookieHeader) {
-        headers.Cookie = cookieHeader;
+        headers["Cookie"] = cookieHeader;
     }
     const body = undefined;
     return {
@@ -1521,7 +1523,7 @@ export function buildShowcaseRoutesGetPostRequest(request: ShowcaseRoutesGetPost
     };
 }
 
-export function buildShowcasePathsPlainRequest(request: ShowcasePathsPlainRequest): ApiRequest {
+export function buildShowcasePathsPlainRequest(_request: ShowcasePathsPlainRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/caf%C3%A9%20au%20lait" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1537,7 +1539,7 @@ export function buildShowcasePathsPlainRequest(request: ShowcasePathsPlainReques
     };
 }
 
-export function buildShowcasePathsEncodedRequest(request: ShowcasePathsEncodedRequest): ApiRequest {
+export function buildShowcasePathsEncodedRequest(_request: ShowcasePathsEncodedRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/caf%C3%A9%20noir" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1553,7 +1555,7 @@ export function buildShowcasePathsEncodedRequest(request: ShowcasePathsEncodedRe
     };
 }
 
-export function buildShowcasePathsPunctuationRequest(request: ShowcasePathsPunctuationRequest): ApiRequest {
+export function buildShowcasePathsPunctuationRequest(_request: ShowcasePathsPunctuationRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/-._~!$&'()*+,%3B=:@" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1569,7 +1571,7 @@ export function buildShowcasePathsPunctuationRequest(request: ShowcasePathsPunct
     };
 }
 
-export function buildShowcasePathsPunctuationEncodedRequest(request: ShowcasePathsPunctuationEncodedRequest): ApiRequest {
+export function buildShowcasePathsPunctuationEncodedRequest(_request: ShowcasePathsPunctuationEncodedRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/fn(x)+%3B" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1585,7 +1587,7 @@ export function buildShowcasePathsPunctuationEncodedRequest(request: ShowcasePat
     };
 }
 
-export function buildShowcasePathsReservedRequest(request: ShowcasePathsReservedRequest): ApiRequest {
+export function buildShowcasePathsReservedRequest(_request: ShowcasePathsReservedRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/%2F%3F%23%25%5C" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1601,7 +1603,7 @@ export function buildShowcasePathsReservedRequest(request: ShowcasePathsReserved
     };
 }
 
-export function buildShowcasePathsQuotedRequest(request: ShowcasePathsQuotedRequest): ApiRequest {
+export function buildShowcasePathsQuotedRequest(_request: ShowcasePathsQuotedRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/%22%3C%3E%5B%5C%5D%5E%60%7C%7Bx%7D" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1617,7 +1619,7 @@ export function buildShowcasePathsQuotedRequest(request: ShowcasePathsQuotedRequ
     };
 }
 
-export function buildShowcasePathsPercentRequest(request: ShowcasePathsPercentRequest): ApiRequest {
+export function buildShowcasePathsPercentRequest(_request: ShowcasePathsPercentRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/100%25" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1633,7 +1635,7 @@ export function buildShowcasePathsPercentRequest(request: ShowcasePathsPercentRe
     };
 }
 
-export function buildShowcasePathsWildcardsRequest(request: ShowcasePathsWildcardsRequest): ApiRequest {
+export function buildShowcasePathsWildcardsRequest(_request: ShowcasePathsWildcardsRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/*/**" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1649,7 +1651,7 @@ export function buildShowcasePathsWildcardsRequest(request: ShowcasePathsWildcar
     };
 }
 
-export function buildShowcasePathsBatchRequest(request: ShowcasePathsBatchRequest): ApiRequest {
+export function buildShowcasePathsBatchRequest(_request: ShowcasePathsBatchRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/items:batch" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1665,7 +1667,7 @@ export function buildShowcasePathsBatchRequest(request: ShowcasePathsBatchReques
     };
 }
 
-export function buildShowcasePathsUpperRequest(request: ShowcasePathsUpperRequest): ApiRequest {
+export function buildShowcasePathsUpperRequest(_request: ShowcasePathsUpperRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/CASE" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1681,7 +1683,7 @@ export function buildShowcasePathsUpperRequest(request: ShowcasePathsUpperReques
     };
 }
 
-export function buildShowcasePathsLowerRequest(request: ShowcasePathsLowerRequest): ApiRequest {
+export function buildShowcasePathsLowerRequest(_request: ShowcasePathsLowerRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/case" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1848,7 +1850,7 @@ export function buildShowcasePartialPathsRangeRequest(request: ShowcasePartialPa
     };
 }
 
-export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest {
+export function buildMetaInfoGetRequest(_request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -1864,7 +1866,7 @@ export function buildMetaInfoGetRequest(request: MetaInfoGetRequest): ApiRequest
     };
 }
 
-export function buildCatalogProductsListCategoriesRequest(request: CatalogProductsListCategoriesRequest): ApiRequest {
+export function buildCatalogProductsListCategoriesRequest(_request: CatalogProductsListCategoriesRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/v2/categories" };
     const queryParameters: Record<string, string> = {};
     const headers: Record<string, string> = {};
@@ -2175,7 +2177,11 @@ export interface AdminUserApi {
 }
 
 export class AdminUserApiService implements AdminUserApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async create(request: AdminUserCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdUser>> {
 
@@ -2218,7 +2224,11 @@ export interface AdminRoleApi {
 }
 
 export class AdminRoleApiService implements AdminRoleApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async create(request: AdminRoleCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdRole>> {
 
@@ -2261,7 +2271,11 @@ export interface AdminGroupApi {
 }
 
 export class AdminGroupApiService implements AdminGroupApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async create(request: AdminGroupCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdGroup>> {
 
@@ -2301,7 +2315,11 @@ export interface AdminConsentApi {
 }
 
 export class AdminConsentApiService implements AdminConsentApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async create(request: AdminConsentCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdConsent>> {
 
@@ -2329,7 +2347,11 @@ export interface LocationStructureApi {
 }
 
 export class LocationStructureApiService implements LocationStructureApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async create(request: LocationStructureCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdStructure>> {
 
@@ -2369,7 +2391,11 @@ export interface ShowcaseSampleModelsApi {
 }
 
 export class ShowcaseSampleModelsApiService implements ShowcaseSampleModelsApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async getMatrix(request: ShowcaseSampleModelsGetMatrixRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.PrimitiveMatrix>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.apiKey() || undefined };
@@ -2396,7 +2422,11 @@ export interface ShowcaseTransportApi {
 }
 
 export class ShowcaseTransportApiService implements ShowcaseTransportApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async uploadMultipart(request: ShowcaseTransportUploadMultipartRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.UploadReceipt>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
@@ -2466,7 +2496,11 @@ export interface ShowcaseEventStreamsApi {
 }
 
 export class ShowcaseEventStreamsApiService implements ShowcaseEventStreamsApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async watchNotifications(request: ShowcaseEventStreamsWatchNotificationsRequest, signal?: AbortSignal): Promise<AsyncIterable<StreamMessage<ShowcaseEventStreamsWatchNotificationsEvent>>> {
 
@@ -2523,7 +2557,11 @@ export interface ShowcaseWebSocketsApi {
 }
 
 export class ShowcaseWebSocketsApiService implements ShowcaseWebSocketsApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async chat(request: ShowcaseWebSocketsChatRequest, signal?: AbortSignal): Promise<MessageChannel<ShowcaseWebSocketsChatClientMessage, ShowcaseWebSocketsChatServerMessage>> {
         const adaptedRequest = { ...request, apiKey: request.apiKey || await this._client.requireApiKey() };
@@ -2552,7 +2590,11 @@ export interface ShowcaseParametersApi {
 }
 
 export class ShowcaseParametersApiService implements ShowcaseParametersApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async echoDates(request: ShowcaseParametersEchoDatesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.DateEcho>> {
 
@@ -2588,7 +2630,11 @@ export interface ShowcaseRoutesApi {
 }
 
 export class ShowcaseRoutesApiService implements ShowcaseRoutesApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async getUser(request: ShowcaseRoutesGetUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
@@ -2628,7 +2674,11 @@ export interface ShowcasePathsApi {
 }
 
 export class ShowcasePathsApiService implements ShowcasePathsApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async plain(request: ShowcasePathsPlainRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
@@ -2705,7 +2755,11 @@ export interface ShowcasePartialPathsApi {
 }
 
 export class ShowcasePartialPathsApiService implements ShowcasePartialPathsApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async item(request: ShowcasePartialPathsItemRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
@@ -2738,7 +2792,11 @@ export interface MetaInfoApi {
 }
 
 export class MetaInfoApiService implements MetaInfoApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>> {
 
@@ -2752,7 +2810,11 @@ export interface CatalogProductsApi {
 }
 
 export class CatalogProductsApiService implements CatalogProductsApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async listCategories(request: CatalogProductsListCategoriesRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ProductCategory[]>> {
 
@@ -2775,7 +2837,11 @@ export interface TenantProjectApi {
 }
 
 export class TenantProjectApiService implements TenantProjectApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async create(request: TenantProjectCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdProject>> {
 
@@ -2817,7 +2883,11 @@ export interface TenantProjectTaskApi {
 }
 
 export class TenantProjectTaskApiService implements TenantProjectTaskApi {
-    constructor(private readonly _client: ApiClient) {}
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
 
     async create(request: TenantProjectTaskCreateRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.IdTask>> {
 

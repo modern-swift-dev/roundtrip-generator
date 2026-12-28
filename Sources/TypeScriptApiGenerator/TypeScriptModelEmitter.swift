@@ -71,13 +71,14 @@ struct TypeScriptModelEmitter {
             let check = checkDeclaration(for: dataType).map { "\n\n\($0)" } ?? ""
             return declaration(for: dataType).map { $0 + check }
         }
-        let content = declarations.joined(separator: "\n\n")
+        // Without an export, the file is not a module.
+        let content = declarations.isEmpty ? "export {};" : declarations.joined(separator: "\n\n")
         let identifiers = content.referencedTypeScriptIdentifiers
         let runtimeTypes = ["DateInterval", "LocalizedData", "PagedResults", "PatchableValue"]
             .filter { identifiers.contains($0) && !declaredTypeNames.contains($0) }
         let imports = options.mappedImports(usedBy: identifiers)
             + (runtimeTypes.isEmpty ? [] : ["import type { \(runtimeTypes.joined(separator: ", ")) } from \(options.runtimeModule.tsStringLiteral);"])
-            + ["import * as runtime from \(options.runtimeModule.tsStringLiteral);"]
+            + (identifiers.contains("runtime") ? ["import * as runtime from \(options.runtimeModule.tsStringLiteral);"] : [])
         return """
         // Generated code. Do not edit.
 
@@ -434,7 +435,8 @@ struct TypeScriptModelEmitter {
         let type = typeDeclaration(for: property.dataType)
         let optional = property.required ? "" : "?"
         let nullable = property.presence == .optionalNullable ? " | null" : ""
-        return "\(name)\(optional): \(type)\(nullable);"
+        let undefined = property.required ? "" : " | undefined"
+        return "\(name)\(optional): \(type)\(nullable)\(undefined);"
     }
 
     /// Refuses a wire `null` for the optional properties that do not take one. A patched field does: it deletes the value.

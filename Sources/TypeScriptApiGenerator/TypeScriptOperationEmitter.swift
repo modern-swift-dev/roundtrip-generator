@@ -28,17 +28,19 @@ struct TypeScriptOperationFileEmitter {
 
         let content = [requests, builders, services, modules].joined(separator: "\n\n")
         let identifiers = content.referencedTypeScriptIdentifiers
-        let mappedImports = options.mappedImports(usedBy: identifiers).map { "\($0)\n" }.joined()
-        let runtimeImports = TypeScriptRuntimeEmitter().source().exportedTypeScriptNames.intersection(identifiers).sorted().joined(separator: ",\n    ")
+        let runtime = TypeScriptRuntimeEmitter().source()
+        let imports = options.mappedImports(usedBy: identifiers)
+            // The operations only name the client as a type.
+            + runtime.exportedTypeScriptNames.intersection(identifiers).typeScriptStatements(
+                "import", types: runtime.exportedTypeScriptTypeNames.union(["ApiClient"]), from: options.runtimeModule.tsStringLiteral,
+            )
+            + (identifiers.contains("Models") ? ["import type * as Models from \"./models.js\";"] : [])
+            + (identifiers.contains("ModelCodecs") ? ["import * as ModelCodecs from \"./models.js\";"] : [])
 
         return """
         // Generated code. Do not edit.
 
-        \(mappedImports)import {
-            \(runtimeImports)
-        } from \(options.runtimeModule.tsStringLiteral);
-        import type * as Models from "./models.js";
-        import * as ModelCodecs from "./models.js";
+        \(imports.joined(separator: "\n"))
 
         \(content)
         """
@@ -142,8 +144,10 @@ struct TypeScriptOperationEmitter {
         )
         let headers = headersSource()
         let body = bodySource()
+        let contentType = contentTypeSource()
+        let usesRequest = [path, query, headers, body, contentType].contains { $0.referencedTypeScriptIdentifiers.contains("request") }
         return """
-        export function \(builderName)(request: \(requestTypeName)): ApiRequest {
+        export function \(builderName)(\(usesRequest ? "request" : "_request"): \(requestTypeName)): ApiRequest {
         \(path.prepad())
         \(query.prepad())
         \(headers.prepad())
@@ -154,7 +158,7 @@ struct TypeScriptOperationEmitter {
                 queryParameters,
                 headers,
                 body,
-                contentType: \(contentTypeSource()),
+                contentType: \(contentType),
                 accept: \(operation.response.mimeType.tsStringLiteral)
             };
         }
@@ -177,10 +181,10 @@ struct TypeScriptOperationEmitter {
             let emitter = TypeScriptParameterEmitter(dataType: parameter.dataType, options: options, declaredTypePrefix: "Models.")
             let hasDefault = emitter.defaultValue() != nil || isGeneratedApiKeyParameter(parameter)
             let optional = parameter.isRequired && !hasDefault ? "" : "?"
-            let nullable = parameter.isRequired && !hasDefault ? "" : " | null"
+            let nullable = parameter.isRequired && !hasDefault ? "" : " | null | undefined"
             return "\(parameter.propertyName.tsPropertyName)\(optional): \(emitter.declaration)\(nullable);"
         }
-        let lastEventId = operation.response.eventStream?.resumable == true ? ["lastEventId?: string | null;"] : []
+        let lastEventId = operation.response.eventStream?.resumable == true ? ["lastEventId?: string | null | undefined;"] : []
         let body = requestBodyField()
         return runtimePath + params + lastEventId + body
     }
@@ -253,7 +257,7 @@ struct TypeScriptOperationEmitter {
         \(cookieMap)
         const cookieHeader = makeCookieHeader(cookies);
         if (cookieHeader) {
-            headers.Cookie = cookieHeader;
+            headers["Cookie"] = cookieHeader;
         }
         """
     }
@@ -328,13 +332,21 @@ struct TypeScriptApiServiceEmitter {
         let interfaceMethods = definition.operations.map(interfaceMethod).joined(separator: "\n")
         let implementations = definition.operations.map(implementation).joined(separator: "\n\n")
         let events = definition.operations.compactMap { eventSource(operation: $0) ?? messageChannelSource(operation: $0) }.map { "\($0)\n\n" }.joined()
+        // Compilers can refuse a private field that nothing uses.
+        let client = definition.operations.isEmpty ? "constructor(_client: ApiClient) {}" : """
+        private readonly _client: ApiClient;
+
+        constructor(client: ApiClient) {
+            this._client = client;
+        }
+        """
         return """
         \(events)export interface \(definition.tsApiTypeName(moduleName: module.name)) {
         \(interfaceMethods.prepad())
         }
 
         export class \(definition.tsApiServiceTypeName(moduleName: module.name)) implements \(definition.tsApiTypeName(moduleName: module.name)) {
-            constructor(private readonly _client: ApiClient) {}
+        \(client.prepad())
 
         \(implementations.prepad())
         }

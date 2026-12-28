@@ -338,8 +338,8 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("router.post(\"/users/:user_id\""))
         #expect(routes.contains("export interface AdminUsersInspectInput"))
         #expect(routes.contains("userId: bigint;"))
-        #expect(routes.contains("includeTags?: string[];"))
-        #expect(routes.contains("pageSize?: number;"))
+        #expect(routes.contains("includeTags?: string[] | undefined;"))
+        #expect(routes.contains("pageSize?: number | undefined;"))
         #expect(!routes.contains("raw_pageSize === undefined ? 50"))
         #expect(routes.contains("body: Models.Payload;"))
         #expect(routes.contains("readRequestParameter(request, \"header\", \"X-Trace\")"))
@@ -557,7 +557,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(models.contains("export interface Address"))
         #expect(models.contains("export interface Profile"))
         #expect(models.contains("previousAddresses: Address[];"))
-        #expect(models.contains("labels?: Record<string, string | null> | null;"))
+        #expect(models.contains("labels?: Record<string, string | null> | null | undefined;"))
         #expect(models.contains("AddressWireSchema()"))
         #expect(models.contains("z.array(AddressWireSchema())"))
         #expect(models.contains("Object.entries(object[\"labels\"]"))
@@ -820,14 +820,14 @@ struct TypeScriptBackendGeneratorTests {
         let files = try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles()
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
 
-        #expect(models.contains("displayName?: { state: \"unmodified\" } | { state: \"modified\"; value: string | null };"))
-        #expect(models.contains("profile?: { state: \"unmodified\" } | { state: \"modified\"; value: Profile | null };"))
+        #expect(models.contains("displayName?: { state: \"unmodified\" } | { state: \"modified\"; value: string | null } | undefined;"))
+        #expect(models.contains("profile?: { state: \"unmodified\" } | { state: \"modified\"; value: Profile | null } | undefined;"))
         #expect(models.contains(#""display_name": z.string().nullable().optional()"#))
         #expect(models.contains(#""profile": ProfileWireSchema().nullable().optional()"#))
         #expect(models.contains(#"return { state: "modified", value:"#))
         #expect(!models.contains("z.literal(\"unmodified\")"))
         #expect(models.contains("display_name"))
-        #expect(models.contains("nickname?: string | null;"))
+        #expect(models.contains("nickname?: string | null | undefined;"))
     }
 
     @Test func `generated backend builds each schema once instead of on every codec call`() throws {
@@ -1050,7 +1050,7 @@ struct TypeScriptBackendGeneratorTests {
         #expect(routes.contains("optional?: GeneratedRequestPolicy"))
         #expect(routes.contains("unsecured?: GeneratedRequestPolicy"))
         #expect(routes
-            .contains("GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>"))
+            .contains("GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, _Multipart extends GeneratedMultipartAdapters = {}>"))
         #expect(routes.contains("GeneratedHandlerContext<Integration, \"secured\">"))
         #expect(routes.contains("GeneratedHandlerContext<Integration, \"optional\">"))
         #expect(routes.contains("GeneratedHandlerContext<Integration, \"unsecured\">"))

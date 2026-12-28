@@ -28,8 +28,8 @@ struct TypeScriptBackendGeneratedPackageTests {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let files = try TypeScriptBackendApiPackageGenerator(package: package).generatedFiles()
         let models = try #require(files.first { $0.relativePath == "src/generated/models.ts" }?.contents)
-        #expect(models.contains("name?: string;"))
-        #expect(models.contains("nullableNote?: string | null;"))
+        #expect(models.contains("name?: string | undefined;"))
+        #expect(models.contains("nullableNote?: string | null | undefined;"))
         for file in files {
             try file.write(to: root)
         }

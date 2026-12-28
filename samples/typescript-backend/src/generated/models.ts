@@ -3,13 +3,13 @@
 import { z } from "zod";
 import {
     decodeValidBase64,
+    dictionaryEntries,
     isValidBase64,
     isValidCalendarDate,
     isValidISODate,
     isValidLocalTime,
     isValidURL,
     isValidUUID,
-    dictionaryEntries,
     lazySchema,
     parseDouble,
     parseInteger,
@@ -21,8 +21,8 @@ import {
 
 export interface PagedResults<T> {
     results: T[];
-    next?: string | null;
-    count?: number | null;
+    next?: string | null | undefined;
+    count?: number | null | undefined;
 }
 
 export function PagedResultsWireSchema<T extends z.ZodTypeAny>(itemSchema: T) {
@@ -75,7 +75,7 @@ export function encodeUnvalidated_ProductCategory(value: ProductCategory): Recor
 export interface Profile {
     id: string;
     firstName: string;
-    biography?: string | null;
+    biography?: string | null | undefined;
     createdAt: Date;
 }
 
@@ -116,8 +116,8 @@ export function encodeUnvalidated_Profile(value: Profile): Record<string, unknow
 }
 
 export interface ProfilePatch {
-    firstName?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    biography?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    firstName?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    biography?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
 }
 
 export const ProfilePatchWireSchema = lazySchema(() => z.object({
@@ -296,7 +296,7 @@ export function encodeUnvalidated_Circle(value: Circle): Record<string, unknown>
 
 export interface Polygon {
     sides: number;
-    name?: string | null;
+    name?: string | null | undefined;
 }
 
 export const PolygonWireSchema = lazySchema(() => z.object({
@@ -332,10 +332,10 @@ export function encodeUnvalidated_Polygon(value: Polygon): Record<string, unknow
 export type Drawing =
     | { objectType: "circle"; payload: Circle;
 color: string;
-layer?: number; }
+layer?: number | undefined; }
     | { objectType: "polygon"; payload: Polygon;
 color: string;
-layer?: number; };
+layer?: number | undefined; };
 
 export const DrawingWireSchema = lazySchema(() => z.discriminatedUnion("shape", [
     z.object({
@@ -472,7 +472,7 @@ export interface PrimitiveMatrix {
     createdAt: Date;
     businessDate: string;
     businessTime: string;
-    callbackUrl?: URL | null;
+    callbackUrl?: URL | null | undefined;
     payload: Uint8Array;
     metadata: Record<string, string | null>;
     aliases: string[];
@@ -620,7 +620,7 @@ export function encodeSampleScore(value: SampleScore): unknown {
 export interface AuditStamp {
     createdBy: string;
     createdAt: Date;
-    updatedAt?: Date | null;
+    updatedAt?: Date | null | undefined;
 }
 
 export const AuditStampWireSchema = lazySchema(() => z.object({
@@ -729,10 +729,10 @@ export function encodeUnvalidated_LocalizedNamedObject(value: LocalizedNamedObje
 export type NotificationEnvelope =
     | { objectType: "email"; payload: EmailNotification;
 visibility: SampleVisibility;
-sentAt?: Date | null; }
+sentAt?: Date | null | undefined; }
     | { objectType: "push"; payload: PushNotification;
 visibility: SampleVisibility;
-sentAt?: Date | null; };
+sentAt?: Date | null | undefined; };
 
 export const NotificationEnvelopeWireSchema = lazySchema(() => z.discriminatedUnion("channel", [
     z.object({
@@ -880,7 +880,7 @@ export function encodeUnvalidated_PushNotification(value: PushNotification): Rec
 
 export interface ReportRequest {
     query: string;
-    rowLimit?: bigint | null;
+    rowLimit?: bigint | null | undefined;
 }
 
 export const ReportRequestWireSchema = lazySchema(() => z.object({
@@ -1262,24 +1262,24 @@ export function encodeUnvalidated_DateEcho(value: DateEcho): Record<string, unkn
 export interface ValueEcho {
     pathNumbers: bigint[];
     count: number;
-    signed?: number | null;
-    unsigned?: number | null;
-    wide?: bigint | null;
-    whole?: bigint | null;
-    flag?: boolean | null;
-    visibility?: SampleVisibility | null;
-    text?: string | null;
-    filterName?: string | null;
-    numbers?: bigint[] | null;
-    unsignedNumbers?: number[] | null;
-    texts?: string[] | null;
-    defaulted?: string[] | null;
-    headerNumber?: number | null;
-    headerText?: string | null;
-    headerNumbers?: bigint[] | null;
-    headerTexts?: string[] | null;
-    cookieNumber?: number | null;
-    cookieNumbers?: bigint[] | null;
+    signed?: number | null | undefined;
+    unsigned?: number | null | undefined;
+    wide?: bigint | null | undefined;
+    whole?: bigint | null | undefined;
+    flag?: boolean | null | undefined;
+    visibility?: SampleVisibility | null | undefined;
+    text?: string | null | undefined;
+    filterName?: string | null | undefined;
+    numbers?: bigint[] | null | undefined;
+    unsignedNumbers?: number[] | null | undefined;
+    texts?: string[] | null | undefined;
+    defaulted?: string[] | null | undefined;
+    headerNumber?: number | null | undefined;
+    headerText?: string | null | undefined;
+    headerNumbers?: bigint[] | null | undefined;
+    headerTexts?: string[] | null | undefined;
+    cookieNumber?: number | null | undefined;
+    cookieNumbers?: bigint[] | null | undefined;
 }
 
 export const ValueEchoWireSchema = lazySchema(() => z.object({
@@ -1489,7 +1489,7 @@ export function encodeUploadState(value: UploadState): unknown {
 
 export interface DeleteReceiptRequest {
     uploadIds: string[];
-    reason?: string | null;
+    reason?: string | null | undefined;
 }
 
 export const DeleteReceiptRequestWireSchema = lazySchema(() => z.object({
@@ -1526,11 +1526,11 @@ export interface User {
     firstName: string;
     lastName: string;
     username: string;
-    email?: string | null;
-    phone?: string | null;
-    hireDate?: Date | null;
-    birthDate?: Date | null;
-    picture?: URL | null;
+    email?: string | null | undefined;
+    phone?: string | null | undefined;
+    hireDate?: Date | null | undefined;
+    birthDate?: Date | null | undefined;
+    picture?: URL | null | undefined;
 }
 
 export const UserWireSchema = lazySchema(() => z.object({
@@ -1586,11 +1586,11 @@ export interface IdentifiedUser {
     firstName: string;
     lastName: string;
     username: string;
-    email?: string | null;
-    phone?: string | null;
-    hireDate?: Date | null;
-    birthDate?: Date | null;
-    picture?: URL | null;
+    email?: string | null | undefined;
+    phone?: string | null | undefined;
+    hireDate?: Date | null | undefined;
+    birthDate?: Date | null | undefined;
+    picture?: URL | null | undefined;
     creationDate: Date;
     lastUpdateDate: Date;
 }
@@ -1684,14 +1684,14 @@ export function encodeUnvalidated_IdUser(value: IdUser): Record<string, unknown>
 }
 
 export interface PatchedUser {
-    firstName?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    lastName?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    username?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    email?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    phone?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    hireDate?: { state: "unmodified" } | { state: "modified"; value: Date | null };
-    birthDate?: { state: "unmodified" } | { state: "modified"; value: Date | null };
-    picture?: { state: "unmodified" } | { state: "modified"; value: URL | null };
+    firstName?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    lastName?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    username?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    email?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    phone?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    hireDate?: { state: "unmodified" } | { state: "modified"; value: Date | null } | undefined;
+    birthDate?: { state: "unmodified" } | { state: "modified"; value: Date | null } | undefined;
+    picture?: { state: "unmodified" } | { state: "modified"; value: URL | null } | undefined;
 }
 
 export const PatchedUserWireSchema = lazySchema(() => z.object({
@@ -1745,8 +1745,8 @@ export function encodeUnvalidated_PatchedUser(value: PatchedUser): Record<string
 export interface Consent {
     email: string;
     accepted: boolean;
-    nickname?: string;
-    comment?: string | null;
+    nickname?: string | undefined;
+    comment?: string | null | undefined;
 }
 
 export const ConsentWireSchema = lazySchema(() => z.object({
@@ -1789,8 +1789,8 @@ export interface IdentifiedConsent {
     consentKey: string;
     email: string;
     accepted: boolean;
-    nickname?: string;
-    comment?: string | null;
+    nickname?: string | undefined;
+    comment?: string | null | undefined;
 }
 
 export const IdentifiedConsentWireSchema = lazySchema(() => z.object({
@@ -1864,10 +1864,10 @@ export function encodeUnvalidated_IdConsent(value: IdConsent): Record<string, un
 }
 
 export interface PatchedConsent {
-    email?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    accepted?: { state: "unmodified" } | { state: "modified"; value: boolean | null };
-    nickname?: { state: "unmodified" } | { state: "modified"; value: string | null };
-    comment?: { state: "unmodified" } | { state: "modified"; value: string | null };
+    email?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    accepted?: { state: "unmodified" } | { state: "modified"; value: boolean | null } | undefined;
+    nickname?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
+    comment?: { state: "unmodified" } | { state: "modified"; value: string | null } | undefined;
 }
 
 export const PatchedConsentWireSchema = lazySchema(() => z.object({

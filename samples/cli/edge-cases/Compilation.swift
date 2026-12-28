@@ -7,6 +7,11 @@ struct HarnessError: Error, CustomStringConvertible {
     let description: String
 }
 
+/// The strict compiler options of `samples/tsconfig.strict.json`.
+private struct StrictOptions: Decodable {
+    let compilerOptions: [String: Bool]
+}
+
 /// Compiles generated code with dependencies shared by all contracts.
 struct Compiler {
     let repository: URL
@@ -21,6 +26,7 @@ struct Compiler {
             "samples/swift-client-tests/Package.resolved",
             "samples/typescript/package-lock.json",
             "samples/typescript-backend/package-lock.json",
+            "samples/tsconfig.strict.json",
             "samples/kotlin/gradle/libs.versions.toml",
             "samples/android/gradle/libs.versions.toml",
             "samples/spring/gradle/libs.versions.toml",
@@ -123,7 +129,8 @@ struct Compiler {
         """
     }
 
-    /// Compiles each generated TypeScript project with the npm packages of the sample for the same target.
+    /// Compiles each generated TypeScript project with the npm packages of the sample for the same target, and with the
+    /// strict options that an application may use.
     func compileTypeScript(_ checks: [Check], sample: String) async throws -> Failures {
         guard let target = checks.first?.target else {
             return [:]
@@ -140,7 +147,9 @@ struct Compiler {
         let link = output.appendingPathComponent("\(target)/node_modules")
         try? FileManager.default.removeItem(at: link)
         try FileManager.default.createSymbolicLink(at: link, withDestinationURL: modules)
-        return try await runEach(checks) { [link.appendingPathComponent(".bin/tsc").path, "-p", $0.path, "--noEmit"] }
+        let strict = try JSONDecoder().decode(StrictOptions.self, from: Data(contentsOf: repository.appendingPathComponent("samples/tsconfig.strict.json")))
+        let options = strict.compilerOptions.sorted { $0.key < $1.key }.flatMap { ["--\($0.key)", "\($0.value)"] }
+        return try await runEach(checks) { [link.appendingPathComponent(".bin/tsc").path, "-p", $0.path] + options }
     }
 
     func lintOpenApi(_ checks: [Check]) async throws -> Failures {

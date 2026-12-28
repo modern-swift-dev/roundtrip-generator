@@ -126,7 +126,7 @@ struct TypeScriptBackendOperationEmitter {
             """
             : ""
         return """
-        export type \(eventTypeName)<Binding = {}> =
+        export type \(eventTypeName)<\(eventStream.events.contains { $0.dataType != nil } ? "" : "_")Binding = {}> =
         \(members.joined(separator: "\n"));
 
         export const \(wireSchemaName) = lazySchema(() => z.discriminatedUnion("type", [
@@ -389,8 +389,9 @@ struct TypeScriptBackendOperationEmitter {
             }
             """
         }.joined(separator: "\n")
+        let unused = cases.isEmpty ? "_" : ""
         return """
-        const sendPublicError_\(handlerName) = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+        const sendPublicError_\(handlerName) = (\(unused)output: GeneratedResponse<unknown>, \(unused)response: Response): boolean => {
         \(cases.prepad(4))
             return false;
         };
@@ -648,7 +649,8 @@ struct TypeScriptBackendOperationEmitter {
         }
         var properties = operation.backendParameters.map { parameter in
             let optional = parameter.isRequired ? "" : "?"
-            return "    \(parameter.propertyName.backendPropertyName)\(optional): \(parameterTypeDeclaration(for: parameter.dataType));"
+            let undefined = parameter.isRequired ? "" : " | undefined"
+            return "    \(parameter.propertyName.backendPropertyName)\(optional): \(parameterTypeDeclaration(for: parameter.dataType))\(undefined);"
         }
         if hasRequestBody {
             properties.append("    body: \(handlerBodyType());")
@@ -1087,7 +1089,7 @@ struct TypeScriptBackendRoutesEmitter {
             ? "const messageChannels = createGeneratedMessageChannelServer(options?.messageChannels);\n"
             : ""
         let messageChannelOption = hasMessageChannels
-            ? "\n    /** Limits and keep-alive of message channels. */\n    messageChannels?: GeneratedMessageChannelOptions;"
+            ? "\n    /** Limits and keep-alive of message channels. */\n    messageChannels?: GeneratedMessageChannelOptions | undefined;"
             : ""
         let messageChannelBinding = hasMessageChannels
             ? """
@@ -1101,41 +1103,14 @@ struct TypeScriptBackendRoutesEmitter {
             }
             """
             : ""
-        let bodyLimits = "const bodyLimits = generatedBodyLimits(options?.bodyLimits);\n"
+        let limits = "generatedBodyLimits(options?.bodyLimits);\n"
+        let bodyLimits = (checks + routes).referencedTypeScriptIdentifiers.contains("bodyLimits") ? "const bodyLimits = \(limits)" : limits
         let registrationPreamble = bodyLimits + keepAliveResolution + messageChannelServerCreation + checks + "\nconst router = express.Router({ caseSensitive: true });\nrouter.use(generatedPathNormalizer);\n"
-        let generatedContent = [handlers, fields, registrationPreamble, routes, publicErrorBodyType, schemaDeclarations, messageChannelOption]
-            .joined(separator: "\n")
-        let modelsImport = generatedContent.contains(models.destination.modelPrefix) ? "\nimport * as Models from \"./models.js\";" : ""
-        let runtimeImports = [
-            "base64ToUint8Array", "decodeValidBase64", "isValidBase64", "isValidCalendarDate", "isValidISODate",
-            "isValidLocalTime", "isValidURL", "isValidUUID", "lazySchema", "parseParameterArray",
-            "parseParameterBigInt", "parseParameterBoolean", "parseParameterDate",
-            "parseParameterDateTime", "parseParameterNarrowInteger",
-            "parseParameterString", "parseParameterText", "parseParameterTime", "parseDate", "parseDouble",
-            "dictionaryEntries", "parseInteger", "parseJsonBody", "parseNarrowInteger", "parseURL", "readRequestParameter",
-            "generatedResponse", "generatedResponseHasBody", "normalizeGeneratedResponse", "setGeneratedResponseHeaders", "serializeDate",
-            "serializeURL", "stringifyJsonResponse", "validateGeneratedResponseStatus", "uint8ArrayToBase64",
-            "generatedBodyLimits", "generatedUploadLimit", "isGeneratedBodyTooLarge",
-            "createGeneratedEventStreamAbortController", "sendGeneratedEventStream", "generatedEventStreamKeepAliveInterval",
-            "createGeneratedMessageChannelServer", "serveGeneratedMessageChannel", "takeGeneratedUpgrade"
-        ]
-        .filter(generatedContent.contains)
-        .joined(separator: ",\n    ")
-        let runtimeTypeImports = (["GeneratedBodyLimits"] + ["GeneratedEventFrame", "StreamMessage", "GeneratedChannelMessageEnvelope", "GeneratedMessageChannelOptions"]
-            .filter(generatedContent.contains))
-            .map { ", type \($0)" }
-            .joined()
-        return """
-        // Generated code. Do not edit.
-
-        import express, { type Application, type Request, type RequestHandler, type Response, type NextFunction } from "express";
-        import { z } from "zod";
-        import {
-            \(runtimeImports)
-        } from "./runtime.js";
-        import { GeneratedValidationError, type GeneratedResponse\(runtimeTypeImports) } from "./runtime.js";\(modelsImport)
-        \(schemaDeclarations.isEmpty ? "" : "\n" + schemaDeclarations + "\n")
-        export type GeneratedOperationId = \(operationIdType);
+        let multipart = operations.contains(where: \.isMultipart) ? "Multipart" : "_Multipart"
+        // A package without routes uses none of these.
+        let unused = operations.isEmpty ? "_" : ""
+        let declarations = """
+        \(schemaDeclarations.isEmpty ? "" : schemaDeclarations + "\n\n")export type GeneratedOperationId = \(operationIdType);
 
         export type GeneratedSchemaBinding<Output = unknown, Input = unknown> = z.ZodType<Output, Input>;
 
@@ -1201,26 +1176,6 @@ struct TypeScriptBackendRoutesEmitter {
             readonly required: { readonly [Name in RequiredPart]: readonly [Part, ...Part[]] };
         };
 
-        function generatedLimitedMultipartParts<Part>(
-            parts: ReadonlyMap<string, readonly Part[]>,
-            maxParts: Readonly<Record<string, number>>
-        ): ReadonlyMap<string, readonly Part[]> {
-            for (const [name, maximum] of Object.entries(maxParts)) {
-                if ((parts.get(name)?.length ?? 0) > maximum) {
-                    throw new Error(`Too many multipart parts: ${name}`);
-                }
-            }
-            return parts;
-        }
-
-        function generatedRequiredMultipartPart<Part>(parts: ReadonlyMap<string, readonly Part[]>, name: string): readonly [Part, ...Part[]] {
-            const values = parts.get(name);
-            if (!values || values.length === 0) {
-                throw new Error(`Missing multipart part: ${name}`);
-            }
-            return values as readonly [Part, ...Part[]];
-        }
-
         export type GeneratedPublicErrorBody = \(publicErrorBodyType);
 
         export interface GeneratedMappedError {
@@ -1230,39 +1185,16 @@ struct TypeScriptBackendRoutesEmitter {
         }
 
         export interface GeneratedRouteOptions<Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
-            operationMiddleware?: Partial<Record<keyof GeneratedHandlers, readonly RequestHandler[]>>;
-            mapError?: (error: unknown) => GeneratedMaybePromise<GeneratedMappedError | undefined>;
-            jsonBodyParser?: RequestHandler;
-            rawBodyParser?: RequestHandler;
+            operationMiddleware?: Partial<Record<keyof GeneratedHandlers, readonly RequestHandler[]>> | undefined;
+            mapError?: ((error: unknown) => GeneratedMaybePromise<GeneratedMappedError | undefined>) | undefined;
+            jsonBodyParser?: RequestHandler | undefined;
+            rawBodyParser?: RequestHandler | undefined;
             /** The largest request bodies of the default parsers and of multipart uploads. */
-            bodyLimits?: GeneratedBodyLimits;
-            integration?: Integration;
-            multipart?: Multipart;
+            bodyLimits?: GeneratedBodyLimits | undefined;
+            integration?: Integration | undefined;
+            multipart?: Multipart | undefined;
             /** Milliseconds between `: keep-alive` comments on event streams. Defaults to 15 000. */
-            eventStreamKeepAliveIntervalMs?: number;\(messageChannelOption)
-        }
-
-        const generatedRequestContexts = new WeakMap<Request, unknown>();
-
-        function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {
-            return async (request, response, next) => {
-                const context = policy ? await policy.context(request, response) : undefined;
-                if (response.headersSent || response.writableEnded) {
-                    return;
-                }
-                generatedRequestContexts.set(request, context);
-                next();
-            };
-        }
-
-        /**
-         * The error to pass to `next` for a thrown value. Express continues with the request on an empty value, and skips the
-         * route on `"route"` and `"router"`, so those become an `Error` with the thrown value as its `cause`.
-         */
-        function generatedThrownError(error: unknown): unknown {
-            return !error || error === "route" || error === "router"
-                ? new Error("The request failed without an error", { cause: error })
-                : error;
+            eventStreamKeepAliveIntervalMs?: number | undefined;\(messageChannelOption)
         }
 
         /**
@@ -1276,21 +1208,6 @@ struct TypeScriptBackendRoutesEmitter {
             }));
             next();
         };
-
-        /** Makes everything `middleware` throws or rejects with end the request with an error. */
-        function generatedGuardedMiddleware(middleware: readonly RequestHandler[]): RequestHandler[] {
-            return middleware.map((handler) => async (request, response, next) => {
-                try {
-                    await handler(request, response, next);
-                } catch (error) {
-                    next(generatedThrownError(error));
-                }
-            });
-        }
-
-        function generatedRequestContext<Context>(request: Request): Context {
-            return generatedRequestContexts.get(request) as Context;
-        }
 
         export interface GeneratedSchemaBindings {
         \(operations.map { "    \($0.handlerName)?: \($0.schemaBindingType());" }.joined(separator: "\n"))
@@ -1320,15 +1237,109 @@ struct TypeScriptBackendRoutesEmitter {
 
         \(handlers)
 
-        export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
+        export interface GeneratedHandlers<\(unused)Bindings extends GeneratedSchemaBindings = {}, \(unused)Integration extends GeneratedRequestIntegration = {}, \(multipart) extends GeneratedMultipartAdapters = {}> {
         \(fields.prepad())
         }
 
-        export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, handlers: GeneratedHandlers<Bindings, Integration, Multipart>, bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
+        export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}>(app: Application, \(unused)handlers: GeneratedHandlers<Bindings, Integration, Multipart>, \(unused)bindings?: Bindings, options?: GeneratedRouteOptions<Integration, Multipart>): void {
         \((registrationPreamble + routes).prepad())
             app.use(router);
         }
         """
+        // Compilers can refuse a declaration or an import that nothing uses.
+        var content = declarations
+        var identifiers = declarations.referencedTypeScriptIdentifiers
+        for helper in helpers where identifiers.contains(helper.name) {
+            content += "\n\n\(helper.source)"
+            identifiers.formUnion(helper.source.referencedTypeScriptIdentifiers)
+        }
+        let runtime = TypeScriptBackendRuntimeEmitter(includesMessageChannels: hasMessageChannels).source()
+        let expressTypes = ["Application", "NextFunction", "Request", "RequestHandler", "Response"].filter(identifiers.contains)
+        let imports = [
+            "import express, { \(expressTypes.map { "type \($0)" }.joined(separator: ", ")) } from \"express\";",
+            "import { z } from \"zod\";"
+        ]
+            + runtime.exportedTypeScriptNames.intersection(identifiers)
+            .typeScriptStatements("import", types: runtime.exportedTypeScriptTypeNames, from: "\"./runtime.js\"")
+            + (identifiers.contains("Models") ? ["import * as Models from \"./models.js\";"] : [])
+        return """
+        // Generated code. Do not edit.
+
+        \(imports.joined(separator: "\n"))
+
+        \(content)
+        """
+    }
+
+    /// The functions and constants that only some routes use. Each one comes before those that it uses.
+    private var helpers: [(name: String, source: String)] {
+        [
+            (name: "generatedRequestContextMiddleware", source: """
+            function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {
+                return async (request, response, next) => {
+                    const context = policy ? await policy.context(request, response) : undefined;
+                    if (response.headersSent || response.writableEnded) {
+                        return;
+                    }
+                    generatedRequestContexts.set(request, context);
+                    next();
+                };
+            }
+            """),
+            (name: "generatedRequestContext", source: """
+            function generatedRequestContext<Context>(request: Request): Context {
+                return generatedRequestContexts.get(request) as Context;
+            }
+            """),
+            (name: "generatedRequestContexts", source: """
+            const generatedRequestContexts = new WeakMap<Request, unknown>();
+            """),
+            (name: "generatedGuardedMiddleware", source: """
+            /** Makes everything `middleware` throws or rejects with end the request with an error. */
+            function generatedGuardedMiddleware(middleware: readonly RequestHandler[]): RequestHandler[] {
+                return middleware.map((handler) => async (request, response, next) => {
+                    try {
+                        await handler(request, response, next);
+                    } catch (error) {
+                        next(generatedThrownError(error));
+                    }
+                });
+            }
+            """),
+            (name: "generatedThrownError", source: """
+            /**
+             * The error to pass to `next` for a thrown value. Express continues with the request on an empty value, and skips the
+             * route on `"route"` and `"router"`, so those become an `Error` with the thrown value as its `cause`.
+             */
+            function generatedThrownError(error: unknown): unknown {
+                return !error || error === "route" || error === "router"
+                    ? new Error("The request failed without an error", { cause: error })
+                    : error;
+            }
+            """),
+            (name: "generatedLimitedMultipartParts", source: """
+            function generatedLimitedMultipartParts<Part>(
+                parts: ReadonlyMap<string, readonly Part[]>,
+                maxParts: Readonly<Record<string, number>>
+            ): ReadonlyMap<string, readonly Part[]> {
+                for (const [name, maximum] of Object.entries(maxParts)) {
+                    if ((parts.get(name)?.length ?? 0) > maximum) {
+                        throw new Error(`Too many multipart parts: ${name}`);
+                    }
+                }
+                return parts;
+            }
+            """),
+            (name: "generatedRequiredMultipartPart", source: """
+            function generatedRequiredMultipartPart<Part>(parts: ReadonlyMap<string, readonly Part[]>, name: string): readonly [Part, ...Part[]] {
+                const values = parts.get(name);
+                if (!values || values.length === 0) {
+                    throw new Error(`Missing multipart part: ${name}`);
+                }
+                return values as readonly [Part, ...Part[]];
+            }
+            """)
+        ]
     }
 }
 

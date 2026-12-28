@@ -168,11 +168,30 @@ public extension String {
         })
     }
 
+    /// The names in ``exportedTypeScriptNames`` that are only a type: an interface or a type alias.
+    var exportedTypeScriptTypeNames: Set<String> {
+        exportedTypeScriptNames.subtracting(split(separator: "\n").filter { !$0.contains(/^export\s+(?:declare\s+)?(?:interface|type)\s/) }.joined(separator: "\n").exportedTypeScriptNames)
+    }
+
     /// The identifiers that this TypeScript source refers to: not those in text and comments, nor names of members.
     var referencedTypeScriptIdentifiers: Set<String> {
         let code = replacing(/"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`|\/\/[^\n]*|\/\*(?s:.)*?\*\//, with: "\"\"")
         return Set(code.matches(of: /(\.*)([A-Za-z_$][\w$]*)(\??:)?/).compactMap { match in
             match.1 == "." || match.3 != nil ? nil : String(match.2)
         })
+    }
+}
+
+public extension Set<String> {
+    /// The statements that import or export these names of a TypeScript module: the types with `import type` or `export type`.
+    ///
+    /// - Parameters:
+    ///   - keyword: `import` or `export`.
+    ///   - types: The names that are only used as a type.
+    ///   - module: The string literal of the module.
+    func typeScriptStatements(_ keyword: String, types: Set<String>, from module: String) -> [String] {
+        [("\(keyword) type", intersection(types)), (keyword, subtracting(types))].compactMap { start, names in
+            names.isEmpty ? nil : "\(start) {\n    \(names.sorted().joined(separator: ",\n    "))\n} from \(module);"
+        }
     }
 }

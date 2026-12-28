@@ -112,8 +112,9 @@ public struct TypeScriptApiPackageGenerator {
         // are ambiguous, so the model's export is named explicitly, which takes precedence.
         let sharedNames = models.exportedTypeScriptNames
             .intersection(TypeScriptRuntimeEmitter().source().exportedTypeScriptNames)
-            .sorted()
-        let modelOverrides = sharedNames.isEmpty ? "" : "\nexport { \(sharedNames.joined(separator: ", ")) } from \"./models.js\";"
+        let modelOverrides = sharedNames
+            .typeScriptStatements("export", types: models.exportedTypeScriptTypeNames, from: "\"./models.js\"")
+            .map { "\n\($0)" }.joined()
         return """
         // Generated code. Do not edit.
 

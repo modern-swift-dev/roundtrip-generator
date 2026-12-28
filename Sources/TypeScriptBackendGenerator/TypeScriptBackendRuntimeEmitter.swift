@@ -14,7 +14,7 @@ struct TypeScriptBackendRuntimeEmitter {
         export class GeneratedValidationError extends Error {
             readonly operationId: string;
             readonly phase: "input" | "output";
-            readonly cause: unknown;
+            override readonly cause: unknown;
 
             constructor(operationId: string, phase: "input" | "output", cause: unknown) {
                 super(`Generated ${phase} validation failed for ${operationId}`);
@@ -83,14 +83,14 @@ struct TypeScriptBackendRuntimeEmitter {
         /** An event of a resumable stream with the SSE `id:` that clients send back as `Last-Event-ID`. */
         export interface StreamMessage<Event> {
             readonly event: Event;
-            readonly id?: string;
+            readonly id?: string | undefined;
         }
 
         /** One validated server-sent event: its wire name, JSON data (absent for an event without data) and optional id. */
         export interface GeneratedEventFrame {
             readonly event: string;
             readonly data?: string;
-            readonly id?: string;
+            readonly id?: string | undefined;
         }
 
         export function formatGeneratedEventFrame(frame: GeneratedEventFrame): string {

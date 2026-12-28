@@ -16,13 +16,13 @@ import type {
 
 type RequestContext = { identity: string; order: string[] };
 type Integration = { secured: GeneratedRequestPolicy<RequestContext> };
-type UploadedPart = { filename?: string; contentType?: string; bytes: Uint8Array };
+type UploadedPart = { filename?: string | undefined; contentType?: string | undefined; bytes: Uint8Array };
 type Multipart = { futureProfilesUploadProfilePhoto: GeneratedMultipartAdapterFactory<UploadedPart> };
 
 type DomainProfile = {
     id: string;
     firstName: string;
-    biography?: string | null;
+    biography?: string | null | undefined;
     createdAt: Date;
     privateGeometry: string;
     privatePaymentToken: string;
@@ -33,8 +33,11 @@ type ProfileFailure =
     | { status: 404; code: "PROFILE_NOT_FOUND" };
 
 class ProfileError extends Error {
-    constructor(readonly failure: ProfileFailure) {
+    readonly failure: ProfileFailure;
+
+    constructor(failure: ProfileFailure) {
         super(failure.code);
+        this.failure = failure;
     }
 }
 

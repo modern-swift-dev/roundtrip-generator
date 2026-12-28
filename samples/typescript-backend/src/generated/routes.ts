@@ -1,9 +1,28 @@
 // Generated code. Do not edit. Generator: TypeScriptBackendGenerator.
 
-import express, { type Application, type Request, type RequestHandler, type Response, type NextFunction } from "express";
+import express, { type Application, type NextFunction, type Request, type RequestHandler, type Response } from "express";
 import { z } from "zod";
+import type {
+    GeneratedBodyLimits,
+    GeneratedChannelMessageEnvelope,
+    GeneratedEventFrame,
+    GeneratedMessageChannelOptions,
+    GeneratedResponse,
+    StreamMessage
+} from "./runtime.js";
 import {
+    GeneratedValidationError,
+    createGeneratedEventStreamAbortController,
+    createGeneratedMessageChannelServer,
+    generatedBodyLimits,
+    generatedEventStreamKeepAliveInterval,
+    generatedResponse,
+    generatedResponseHasBody,
+    generatedUploadLimit,
+    isGeneratedBodyTooLarge,
     lazySchema,
+    normalizeGeneratedResponse,
+    parseJsonBody,
     parseParameterArray,
     parseParameterBigInt,
     parseParameterBoolean,
@@ -13,25 +32,14 @@ import {
     parseParameterString,
     parseParameterText,
     parseParameterTime,
-    parseJsonBody,
     readRequestParameter,
-    generatedResponse,
-    generatedResponseHasBody,
-    normalizeGeneratedResponse,
+    sendGeneratedEventStream,
+    serveGeneratedMessageChannel,
     setGeneratedResponseHeaders,
     stringifyJsonResponse,
-    validateGeneratedResponseStatus,
-    generatedBodyLimits,
-    generatedUploadLimit,
-    isGeneratedBodyTooLarge,
-    createGeneratedEventStreamAbortController,
-    sendGeneratedEventStream,
-    generatedEventStreamKeepAliveInterval,
-    createGeneratedMessageChannelServer,
-    serveGeneratedMessageChannel,
-    takeGeneratedUpgrade
+    takeGeneratedUpgrade,
+    validateGeneratedResponseStatus
 } from "./runtime.js";
-import { GeneratedValidationError, type GeneratedResponse, type GeneratedBodyLimits, type GeneratedEventFrame, type StreamMessage, type GeneratedChannelMessageEnvelope, type GeneratedMessageChannelOptions } from "./runtime.js";
 import * as Models from "./models.js";
 
 const generatedSchema1 = lazySchema(() => z.array(z.string()));
@@ -172,26 +180,6 @@ export type GeneratedMultipartBody<Part, RequiredPart extends string> = {
     readonly required: { readonly [Name in RequiredPart]: readonly [Part, ...Part[]] };
 };
 
-function generatedLimitedMultipartParts<Part>(
-    parts: ReadonlyMap<string, readonly Part[]>,
-    maxParts: Readonly<Record<string, number>>
-): ReadonlyMap<string, readonly Part[]> {
-    for (const [name, maximum] of Object.entries(maxParts)) {
-        if ((parts.get(name)?.length ?? 0) > maximum) {
-            throw new Error(`Too many multipart parts: ${name}`);
-        }
-    }
-    return parts;
-}
-
-function generatedRequiredMultipartPart<Part>(parts: ReadonlyMap<string, readonly Part[]>, name: string): readonly [Part, ...Part[]] {
-    const values = parts.get(name);
-    if (!values || values.length === 0) {
-        throw new Error(`Missing multipart part: ${name}`);
-    }
-    return values as readonly [Part, ...Part[]];
-}
-
 export type GeneratedPublicErrorBody = never;
 
 export interface GeneratedMappedError {
@@ -201,41 +189,18 @@ export interface GeneratedMappedError {
 }
 
 export interface GeneratedRouteOptions<Integration extends GeneratedRequestIntegration = {}, Multipart extends GeneratedMultipartAdapters = {}> {
-    operationMiddleware?: Partial<Record<keyof GeneratedHandlers, readonly RequestHandler[]>>;
-    mapError?: (error: unknown) => GeneratedMaybePromise<GeneratedMappedError | undefined>;
-    jsonBodyParser?: RequestHandler;
-    rawBodyParser?: RequestHandler;
+    operationMiddleware?: Partial<Record<keyof GeneratedHandlers, readonly RequestHandler[]>> | undefined;
+    mapError?: ((error: unknown) => GeneratedMaybePromise<GeneratedMappedError | undefined>) | undefined;
+    jsonBodyParser?: RequestHandler | undefined;
+    rawBodyParser?: RequestHandler | undefined;
     /** The largest request bodies of the default parsers and of multipart uploads. */
-    bodyLimits?: GeneratedBodyLimits;
-    integration?: Integration;
-    multipart?: Multipart;
+    bodyLimits?: GeneratedBodyLimits | undefined;
+    integration?: Integration | undefined;
+    multipart?: Multipart | undefined;
     /** Milliseconds between `: keep-alive` comments on event streams. Defaults to 15 000. */
-    eventStreamKeepAliveIntervalMs?: number;
+    eventStreamKeepAliveIntervalMs?: number | undefined;
     /** Limits and keep-alive of message channels. */
-    messageChannels?: GeneratedMessageChannelOptions;
-}
-
-const generatedRequestContexts = new WeakMap<Request, unknown>();
-
-function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {
-    return async (request, response, next) => {
-        const context = policy ? await policy.context(request, response) : undefined;
-        if (response.headersSent || response.writableEnded) {
-            return;
-        }
-        generatedRequestContexts.set(request, context);
-        next();
-    };
-}
-
-/**
- * The error to pass to `next` for a thrown value. Express continues with the request on an empty value, and skips the
- * route on `"route"` and `"router"`, so those become an `Error` with the thrown value as its `cause`.
- */
-function generatedThrownError(error: unknown): unknown {
-    return !error || error === "route" || error === "router"
-        ? new Error("The request failed without an error", { cause: error })
-        : error;
+    messageChannels?: GeneratedMessageChannelOptions | undefined;
 }
 
 /**
@@ -249,21 +214,6 @@ const generatedPathNormalizer: RequestHandler = (request, _response, next) => {
     }));
     next();
 };
-
-/** Makes everything `middleware` throws or rejects with end the request with an error. */
-function generatedGuardedMiddleware(middleware: readonly RequestHandler[]): RequestHandler[] {
-    return middleware.map((handler) => async (request, response, next) => {
-        try {
-            await handler(request, response, next);
-        } catch (error) {
-            next(generatedThrownError(error));
-        }
-    });
-}
-
-function generatedRequestContext<Context>(request: Request): Context {
-    return generatedRequestContexts.get(request) as Context;
-}
 
 export interface GeneratedSchemaBindings {
     futureProfilesGetProfile?: GeneratedOperationBinding<unknown, unknown, Models.Profile>;
@@ -350,7 +300,7 @@ export type GeneratedWireOutput<Binding, Default> = Binding extends { output?: i
 
 export interface FutureProfilesGetProfileInput {
     profileId: string;
-    fields?: string[];
+    fields?: string[] | undefined;
     apiKey: string;
 }
 
@@ -396,8 +346,8 @@ export type FutureBodiesNamesHandler<Bindings extends GeneratedSchemaBindings = 
 
 export type FutureBodiesOddNamesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["futureBodiesOddNames"], Models.Null>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["futureBodiesOddNames"], Models.Null>;
 export interface ShowcaseEventStreamsWatchNotificationsInput {
-    channel?: string;
-    lastEventId?: string;
+    channel?: string | undefined;
+    lastEventId?: string | undefined;
 }
 export type ShowcaseEventStreamsWatchNotificationsEvent<Binding = {}> =
     | { type: "notification"; data: GeneratedEventDataValue<Binding, "notification", Models.NotificationEnvelope> }
@@ -494,8 +444,8 @@ function encodeEvent_showcaseEventStreamsGenerateReport(event: ShowcaseEventStre
 export type ShowcaseEventStreamsGenerateReportHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseEventStreamsGenerateReport"], ShowcaseEventStreamsGenerateReportInput>, context: GeneratedHandlerContext<Integration, "secured">, signal: AbortSignal) => GeneratedHandlerOutput<{}, AsyncIterable<ShowcaseEventStreamsGenerateReportEvent<Bindings["showcaseEventStreamsGenerateReport"]>>>;
 export interface ShowcaseWebSocketsChatInput {
     roomId: string;
-    nickname?: string;
-    clientVersion?: string;
+    nickname?: string | undefined;
+    clientVersion?: string | undefined;
     apiKey: string;
 }
 export type ShowcaseWebSocketsChatClientMessage =
@@ -564,35 +514,35 @@ export interface ShowcaseParametersEchoDatesInput {
     pathDay: string;
     pathInstant: Date;
     queryDay: string;
-    queryInstant?: Date;
-    headerDay?: string;
+    queryInstant?: Date | undefined;
+    headerDay?: string | undefined;
     headerInstant: Date;
     cookieDay: string;
-    cookieInstant?: Date;
+    cookieInstant?: Date | undefined;
 }
 
 export type ShowcaseParametersEchoDatesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoDates"], ShowcaseParametersEchoDatesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoDates"], Models.DateEcho>;
 export interface ShowcaseParametersEchoValuesInput {
     pathNumbers: bigint[];
     count: number;
-    signed?: number;
-    unsigned?: number;
-    wide?: bigint;
-    whole?: bigint;
-    flag?: boolean;
-    visibility?: Models.SampleVisibility;
-    text?: string;
-    filterName?: string;
-    numbers?: bigint[];
-    unsignedNumbers?: number[];
-    texts?: string[];
-    defaulted?: string[];
-    headerNumber?: number;
-    headerText?: string;
-    headerNumbers?: bigint[];
-    headerTexts?: string[];
-    cookieNumber?: number;
-    cookieNumbers?: bigint[];
+    signed?: number | undefined;
+    unsigned?: number | undefined;
+    wide?: bigint | undefined;
+    whole?: bigint | undefined;
+    flag?: boolean | undefined;
+    visibility?: Models.SampleVisibility | undefined;
+    text?: string | undefined;
+    filterName?: string | undefined;
+    numbers?: bigint[] | undefined;
+    unsignedNumbers?: number[] | undefined;
+    texts?: string[] | undefined;
+    defaulted?: string[] | undefined;
+    headerNumber?: number | undefined;
+    headerText?: string | undefined;
+    headerNumbers?: bigint[] | undefined;
+    headerTexts?: string[] | undefined;
+    cookieNumber?: number | undefined;
+    cookieNumbers?: bigint[] | undefined;
 }
 
 export type ShowcaseParametersEchoValuesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseParametersEchoValues"], ShowcaseParametersEchoValuesInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseParametersEchoValues"], Models.ValueEcho>;
@@ -600,7 +550,7 @@ export interface ShowcaseParametersEchoTimesInput {
     pathTime: string;
     queryTime: string;
     headerTime: string;
-    cookieTime?: string;
+    cookieTime?: string | undefined;
     body: Models.TimeEcho;
 }
 
@@ -609,11 +559,11 @@ export interface ShowcaseParametersEchoNamesInput {
     service: string;
     values: string[];
     security: string;
-    request?: string;
+    request?: string | undefined;
     eventStreams: string;
-    client?: string;
+    client?: string | undefined;
     cookies: string;
-    headers?: string;
+    headers?: string | undefined;
     apiKey: string;
 }
 export type ShowcaseParametersEchoNamesEvent<Binding = {}> =
@@ -739,7 +689,7 @@ export interface ShowcasePartialPathsRangeInput {
 
 export type ShowcasePartialPathsRangeHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcasePartialPathsRange"], ShowcasePartialPathsRangeInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcasePartialPathsRange"], Models.RouteEcho>;
 export interface ShowcaseTransportUploadMultipartInput<Multipart extends GeneratedMultipartAdapters = {}> {
-    compress?: boolean;
+    compress?: boolean | undefined;
     apiKey: string;
     body: GeneratedMultipartBody<GeneratedMultipartAdapterPart<Multipart["showcaseTransportUploadMultipart"]>, "file" | "metadata">;
 }
@@ -752,7 +702,7 @@ export interface ShowcaseTransportUploadFileInput {
 
 export type ShowcaseTransportUploadFileHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseTransportUploadFile"], ShowcaseTransportUploadFileInput>, context: GeneratedHandlerContext<Integration, "secured">) => GeneratedHandlerOutput<Bindings["showcaseTransportUploadFile"], Models.UploadReceipt>;
 export interface ShowcaseTransportUploadBinaryInput {
-    contentMd5?: string;
+    contentMd5?: string | undefined;
     apiKey: string;
     body: Uint8Array;
 }
@@ -791,7 +741,7 @@ export interface AdminUserDeleteInput {
 
 export type AdminUserDeleteHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserDelete"], AdminUserDeleteInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserDelete"], void>;
 export interface AdminUserListInput {
-    text?: string;
+    text?: string | undefined;
 }
 
 export type AdminUserListHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserList"], AdminUserListInput>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserList"], Models.PagedResults<Models.IdentifiedUser>>;
@@ -1037,7 +987,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
     const router = express.Router({ caseSensitive: true });
     router.use(generatedPathNormalizer);
     if (handler_showcasePathsWildcards) {
-                    const sendPublicError_showcasePathsWildcards = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsWildcards = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1121,7 +1071,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePartialPathsItemCancel) {
-                    const sendPublicError_showcasePartialPathsItemCancel = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePartialPathsItemCancel = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1210,7 +1160,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePartialPathsFile) {
-                    const sendPublicError_showcasePartialPathsFile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePartialPathsFile = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1299,7 +1249,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePartialPathsPrice) {
-                    const sendPublicError_showcasePartialPathsPrice = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePartialPathsPrice = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1388,7 +1338,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePartialPathsRange) {
-                    const sendPublicError_showcasePartialPathsRange = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePartialPathsRange = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1480,7 +1430,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseRoutesGetPost) {
-                    const sendPublicError_showcaseRoutesGetPost = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseRoutesGetPost = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1572,7 +1522,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseRoutesListPosts) {
-                    const sendPublicError_showcaseRoutesListPosts = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseRoutesListPosts = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1661,7 +1611,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsSymbols) {
-                    const sendPublicError_showcasePathsSymbols = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsSymbols = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1750,7 +1700,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseParametersEchoDates) {
-                    const sendPublicError_showcaseParametersEchoDates = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseParametersEchoDates = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -1860,7 +1810,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseParametersEchoValues) {
-                    const sendPublicError_showcaseParametersEchoValues = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseParametersEchoValues = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2006,7 +1956,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseParametersEchoTimes) {
-                    const sendPublicError_showcaseParametersEchoTimes = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseParametersEchoTimes = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2105,7 +2055,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseParametersEchoNames) {
-                    const sendPublicError_showcaseParametersEchoNames = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseParametersEchoNames = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2215,7 +2165,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseRoutesGetUser) {
-                    const sendPublicError_showcaseRoutesGetUser = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseRoutesGetUser = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2304,7 +2254,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseRoutesDeleteUser) {
-                    const sendPublicError_showcaseRoutesDeleteUser = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseRoutesDeleteUser = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2393,7 +2343,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsHyphen) {
-                    const sendPublicError_showcasePathsHyphen = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsHyphen = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2482,7 +2432,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePartialPathsItem) {
-                    const sendPublicError_showcasePartialPathsItem = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePartialPathsItem = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2571,7 +2521,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_v1CatalogProductsGet) {
-                    const sendPublicError_v1CatalogProductsGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_v1CatalogProductsGet = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2660,7 +2610,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_v2CatalogProductsGet) {
-                    const sendPublicError_v2CatalogProductsGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_v2CatalogProductsGet = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2749,7 +2699,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseEventStreamsWatchNotifications) {
-                    const sendPublicError_showcaseEventStreamsWatchNotifications = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseEventStreamsWatchNotifications = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2838,7 +2788,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseEventStreamsGenerateReport) {
-                    const sendPublicError_showcaseEventStreamsGenerateReport = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseEventStreamsGenerateReport = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -2937,7 +2887,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseParametersEchoParts && multipartAdapter_showcaseParametersEchoParts) {
-                    const sendPublicError_showcaseParametersEchoParts = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseParametersEchoParts = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3043,7 +2993,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsPlain) {
-                    const sendPublicError_showcasePathsPlain = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsPlain = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3127,7 +3077,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsEncoded) {
-                    const sendPublicError_showcasePathsEncoded = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsEncoded = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3211,7 +3161,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsPunctuation) {
-                    const sendPublicError_showcasePathsPunctuation = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsPunctuation = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3295,7 +3245,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsPunctuationEncoded) {
-                    const sendPublicError_showcasePathsPunctuationEncoded = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsPunctuationEncoded = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3379,7 +3329,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsReserved) {
-                    const sendPublicError_showcasePathsReserved = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsReserved = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3463,7 +3413,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsQuoted) {
-                    const sendPublicError_showcasePathsQuoted = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsQuoted = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3547,7 +3497,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsPercent) {
-                    const sendPublicError_showcasePathsPercent = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsPercent = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3631,7 +3581,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsBatch) {
-                    const sendPublicError_showcasePathsBatch = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsBatch = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3715,7 +3665,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsUpper) {
-                    const sendPublicError_showcasePathsUpper = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsUpper = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3799,7 +3749,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcasePathsLower) {
-                    const sendPublicError_showcasePathsLower = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcasePathsLower = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3883,7 +3833,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseTransportUploadMultipart && multipartAdapter_showcaseTransportUploadMultipart) {
-                    const sendPublicError_showcaseTransportUploadMultipart = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseTransportUploadMultipart = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -3991,7 +3941,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseTransportUploadFile) {
-                    const sendPublicError_showcaseTransportUploadFile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseTransportUploadFile = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4084,7 +4034,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseTransportUploadBinary) {
-                    const sendPublicError_showcaseTransportUploadBinary = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseTransportUploadBinary = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4175,7 +4125,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseTransportUploadImage) {
-                    const sendPublicError_showcaseTransportUploadImage = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseTransportUploadImage = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4268,7 +4218,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_v1CatalogProductsListCategories) {
-                    const sendPublicError_v1CatalogProductsListCategories = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_v1CatalogProductsListCategories = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4352,7 +4302,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_v2CatalogProductsListCategories) {
-                    const sendPublicError_v2CatalogProductsListCategories = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_v2CatalogProductsListCategories = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4436,7 +4386,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseWebSocketsChat) {
-                    const sendPublicError_showcaseWebSocketsChat = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseWebSocketsChat = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4521,7 +4471,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureProfilesRawReceipts) {
-                    const sendPublicError_futureProfilesRawReceipts = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureProfilesRawReceipts = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4603,7 +4553,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureBodiesDrawing) {
-                    const sendPublicError_futureBodiesDrawing = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureBodiesDrawing = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4687,7 +4637,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureBodiesMatrix) {
-                    const sendPublicError_futureBodiesMatrix = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureBodiesMatrix = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4771,7 +4721,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureBodiesNotification) {
-                    const sendPublicError_futureBodiesNotification = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureBodiesNotification = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4855,7 +4805,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureBodiesNames) {
-                    const sendPublicError_futureBodiesNames = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureBodiesNames = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -4939,7 +4889,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureBodiesOddNames) {
-                    const sendPublicError_futureBodiesOddNames = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureBodiesOddNames = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5023,7 +4973,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_showcaseTransportDeleteWithBody) {
-                    const sendPublicError_showcaseTransportDeleteWithBody = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_showcaseTransportDeleteWithBody = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5113,7 +5063,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureProfilesUploadProfilePhoto && multipartAdapter_futureProfilesUploadProfilePhoto) {
-                    const sendPublicError_futureProfilesUploadProfilePhoto = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureProfilesUploadProfilePhoto = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5221,7 +5171,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureProfilesProcessLedger) {
-                    const sendPublicError_futureProfilesProcessLedger = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureProfilesProcessLedger = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5314,7 +5264,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureProfilesGetProfile) {
-                    const sendPublicError_futureProfilesGetProfile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureProfilesGetProfile = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5409,7 +5359,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_futureProfilesPatchProfile) {
-                    const sendPublicError_futureProfilesPatchProfile = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_futureProfilesPatchProfile = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5505,7 +5455,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminUserUpdate) {
-                    const sendPublicError_adminUserUpdate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminUserUpdate = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5595,7 +5545,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminUserPatch) {
-                    const sendPublicError_adminUserPatch = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminUserPatch = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5685,7 +5635,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminUserDelete) {
-                    const sendPublicError_adminUserDelete = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminUserDelete = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5764,7 +5714,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminUserGet) {
-                    const sendPublicError_adminUserGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminUserGet = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5853,7 +5803,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminConsentPatch) {
-                    const sendPublicError_adminConsentPatch = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminConsentPatch = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -5943,7 +5893,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminConsentGet) {
-                    const sendPublicError_adminConsentGet = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminConsentGet = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -6032,7 +5982,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminUserCreate) {
-                    const sendPublicError_adminUserCreate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminUserCreate = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -6116,7 +6066,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminUserList) {
-                    const sendPublicError_adminUserList = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminUserList = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -6205,7 +6155,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     if (handler_adminConsentCreate) {
-                    const sendPublicError_adminConsentCreate = (output: GeneratedResponse<unknown>, response: Response): boolean => {
+                    const sendPublicError_adminConsentCreate = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
                         return false;
                     };
@@ -6289,4 +6239,62 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     });
     }
     app.use(router);
+}
+
+function generatedRequestContextMiddleware(policy: GeneratedRequestPolicy | undefined): RequestHandler {
+    return async (request, response, next) => {
+        const context = policy ? await policy.context(request, response) : undefined;
+        if (response.headersSent || response.writableEnded) {
+            return;
+        }
+        generatedRequestContexts.set(request, context);
+        next();
+    };
+}
+
+function generatedRequestContext<Context>(request: Request): Context {
+    return generatedRequestContexts.get(request) as Context;
+}
+
+const generatedRequestContexts = new WeakMap<Request, unknown>();
+
+/** Makes everything `middleware` throws or rejects with end the request with an error. */
+function generatedGuardedMiddleware(middleware: readonly RequestHandler[]): RequestHandler[] {
+    return middleware.map((handler) => async (request, response, next) => {
+        try {
+            await handler(request, response, next);
+        } catch (error) {
+            next(generatedThrownError(error));
+        }
+    });
+}
+
+/**
+ * The error to pass to `next` for a thrown value. Express continues with the request on an empty value, and skips the
+ * route on `"route"` and `"router"`, so those become an `Error` with the thrown value as its `cause`.
+ */
+function generatedThrownError(error: unknown): unknown {
+    return !error || error === "route" || error === "router"
+        ? new Error("The request failed without an error", { cause: error })
+        : error;
+}
+
+function generatedLimitedMultipartParts<Part>(
+    parts: ReadonlyMap<string, readonly Part[]>,
+    maxParts: Readonly<Record<string, number>>
+): ReadonlyMap<string, readonly Part[]> {
+    for (const [name, maximum] of Object.entries(maxParts)) {
+        if ((parts.get(name)?.length ?? 0) > maximum) {
+            throw new Error(`Too many multipart parts: ${name}`);
+        }
+    }
+    return parts;
+}
+
+function generatedRequiredMultipartPart<Part>(parts: ReadonlyMap<string, readonly Part[]>, name: string): readonly [Part, ...Part[]] {
+    const values = parts.get(name);
+    if (!values || values.length === 0) {
+        throw new Error(`Missing multipart part: ${name}`);
+    }
+    return values as readonly [Part, ...Part[]];
 }

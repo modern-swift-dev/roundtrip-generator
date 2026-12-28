@@ -49,9 +49,14 @@ extension TypeScriptRuntimeEmitter {
          * The standard `WebSocket` cannot send those codes, so the client then closes the connection without a code.
          */
         export class MessageChannelClosedError extends ApiError {
-            constructor(readonly code: number, readonly reason: string) {
+            readonly code: number;
+            readonly reason: string;
+
+            constructor(code: number, reason: string) {
                 super(`Message channel closed with code ${code}${reason ? `: ${reason}` : ""}`);
                 this.name = "MessageChannelClosedError";
+                this.code = code;
+                this.reason = reason;
             }
         }
 
@@ -124,14 +129,24 @@ extension TypeScriptRuntimeEmitter {
             private readonly waiting: { resolve(result: IteratorResult<ServerMessage>): void; reject(error: unknown): void }[] = [];
             private ending: { readonly error?: unknown } | undefined;
             private readonly abort = (): void => this.close();
+            private readonly socket: WebSocket;
+            private readonly encode: (message: ClientMessage) => ChannelMessageEnvelope;
+            private readonly decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined;
+            private readonly limits: MessageChannelLimits;
+            private readonly signal: AbortSignal | undefined;
 
             constructor(
-                private readonly socket: WebSocket,
-                private readonly encode: (message: ClientMessage) => ChannelMessageEnvelope,
-                private readonly decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined,
-                private readonly limits: MessageChannelLimits,
-                private readonly signal?: AbortSignal
+                socket: WebSocket,
+                encode: (message: ClientMessage) => ChannelMessageEnvelope,
+                decode: (message: ChannelMessageEnvelope) => ServerMessage | undefined,
+                limits: MessageChannelLimits,
+                signal?: AbortSignal
             ) {
+                this.socket = socket;
+                this.encode = encode;
+                this.decode = decode;
+                this.limits = limits;
+                this.signal = signal;
                 socket.addEventListener("message", (event) => this.receive(event.data));
                 socket.addEventListener("close", (event) => {
                     this.finish(event.code === 1000 ? undefined : new MessageChannelClosedError(event.code, event.reason));

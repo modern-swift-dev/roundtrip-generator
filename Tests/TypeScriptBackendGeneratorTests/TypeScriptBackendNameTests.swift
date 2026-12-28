@@ -36,7 +36,17 @@ struct TypeScriptBackendNameTests {
         let index = try #require(files(references: [input], .post(name: "move", path: .relative("/{id}"), parameters: [.path("id", .int64())], request: input.asRef))
             .first { $0.relativePath == "src/generated/index.ts" }?.contents)
 
-        #expect(index.contains(#"export { ShopOrdersMoveInput } from "./models.js";"#))
+        #expect(index.contains("export type {\n    ShopOrdersMoveInput\n} from \"./models.js\";"))
+    }
+
+    @Test func `the routes import and declare only what they use`() throws {
+        let routes = try #require(files(references: [], .get(name: "ping", path: .relative("/ping")))
+            .first { $0.relativePath.hasSuffix("routes.ts") }?.contents)
+
+        #expect(routes.contains("import type {\n    GeneratedBodyLimits,\n    GeneratedResponse\n} from \"./runtime.js\";"))
+        #expect(!routes.contains("parseJsonBody"))
+        #expect(!routes.contains("function generatedRequiredMultipartPart"))
+        #expect(!routes.contains("./models.js"))
     }
 
     @Test func `an enum parameter with an external type needs an input binding`() throws {
@@ -44,7 +54,7 @@ struct TypeScriptBackendNameTests {
             name: "list", path: .relative("/orders"), parameters: [.query("status", .stringEnumValue(type: .reference(typeName: "ExternalStatus", strict: false))).optional],
         )).first { $0.relativePath.hasSuffix("routes.ts") }?.contents)
 
-        #expect(routes.contains("status?: unknown;"))
+        #expect(routes.contains("status?: unknown | undefined;"))
         #expect(routes.contains(#"if (!bindings?.shopOrdersList?.input) { throw new Error("Missing schema binding for shopOrdersList input"); }"#))
     }
 }
