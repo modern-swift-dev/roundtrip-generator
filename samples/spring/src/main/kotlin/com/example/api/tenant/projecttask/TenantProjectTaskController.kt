@@ -7,7 +7,6 @@ import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
 import com.example.api.IdObject
 import com.example.api.PagedResults
-import com.example.api.PatchableValue
 import com.example.api.authorize
 import com.example.api.tenant.projecttask.models.CompleteTaskRequest
 import com.example.api.tenant.projecttask.models.IdTask

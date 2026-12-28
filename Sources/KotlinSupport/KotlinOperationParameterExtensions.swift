@@ -193,7 +193,7 @@ package extension BinaryInteger {
 
 private func kotlinListLiteral(_ values: [String]) -> String {
     let singleLine = "listOf(\(values.joined(separator: ", ")))"
-    guard singleLine.count > 80 else {
+    guard singleLine.withoutKotlinNameMarks.count > 80 else {
         return singleLine
     }
 

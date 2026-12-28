@@ -19,10 +19,10 @@ extension KotlinAndroidOperationEmitter {
         let members = messages.map { message in
             let annotations = ["@Serializable", "@SerialName(\(message.rawName.kotlinStringLiteral))"]
             guard let dataType = message.dataType else {
-                return (annotations + ["data object \(message.kotlinTypeName) : \(name)"]).joined(separator: "\n")
+                return (annotations + ["data object \(KotlinContractName.declaration(message.kotlinTypeName)) : \(name)"]).joined(separator: "\n")
             }
             return KotlinDataClass(
-                name: message.kotlinTypeName,
+                name: KotlinContractName.declaration(message.kotlinTypeName),
                 properties: [dataProperty(dataType)],
                 annotations: annotations,
                 interfaces: [name],

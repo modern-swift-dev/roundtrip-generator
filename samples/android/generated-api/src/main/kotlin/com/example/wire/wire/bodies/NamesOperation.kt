@@ -4,7 +4,6 @@ package com.example.wire.wire.bodies
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
-import com.example.api.PatchableValue
 import com.example.api.apiBodySerializer
 import com.example.wire.wire.bodies.models.Names
 

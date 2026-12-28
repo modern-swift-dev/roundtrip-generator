@@ -1,16 +1,9 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.api.showcase.samplemodels
 
-import com.example.api.AuditStamp
-import com.example.api.DateInterval
 import com.example.api.GeneratedResponse
-import com.example.api.NamedObject
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
-import com.example.api.showcase.samplemodels.models.SampleScore
-import com.example.api.showcase.shared.EmailNotification
 import com.example.api.showcase.shared.NotificationEnvelope
-import com.example.api.showcase.shared.PushNotification
-import com.example.api.showcase.shared.SampleVisibility
 import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

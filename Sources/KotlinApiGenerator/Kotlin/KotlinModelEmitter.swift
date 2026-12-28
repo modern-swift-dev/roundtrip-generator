@@ -28,6 +28,11 @@ struct KotlinModelEmitter {
     }
 
     var declaration: String? {
+        guard let typeName = dataType.typeName, let id = dataType.declaredKotlinTypeID else {
+            return nil
+        }
+        let name = KotlinContractName.declaration(typeName.kotlinTypeName)
+        let reference = KotlinContractName.reference(typeName.kotlinTypeName, id: id)
         switch dataType {
             case let .object(typeName, properties, protocols, _, isValueType, _):
                 let fields = properties.filter(\.publishedAsField)
@@ -46,7 +51,7 @@ struct KotlinModelEmitter {
                     .compactMap(\.declaration)
 
                 return KotlinDataClass(
-                    name: typeName.kotlinTypeName,
+                    name: name,
                     properties: modelProperties,
                     // The app owns the Json the client decodes with, so the model itself tolerates fields a newer server adds.
                     annotations: objCNameAnnotations(typeName: typeName)
@@ -63,7 +68,7 @@ struct KotlinModelEmitter {
             case let .stringEnum(typeName, values, _, _, supportGarbage):
                 var cases = values.map { value in
                     KotlinEnumCase(
-                        name: value.name.kotlinEnumCaseName,
+                        name: KotlinContractName.constant(value.name.kotlinEnumCaseName),
                         arguments: [value.rawName.kotlinStringLiteral],
                         annotations: ["@SerialName(\(value.rawName.kotlinStringLiteral))"],
                     )
@@ -81,7 +86,7 @@ struct KotlinModelEmitter {
 
                 let annotations = objCNameAnnotations(typeName: typeName) + (
                     supportGarbage
-                        ? ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"]
+                        ? ["@Serializable(with = \(reference).Serializer::class)"]
                         : ["@Serializable"]
                 )
                 var functions = [
@@ -91,25 +96,25 @@ struct KotlinModelEmitter {
                     """,
                     """
                     companion object {
-                        fun fromValue(value: String): \(typeName.kotlinTypeName) =
+                        fun fromValue(value: String): \(reference) =
                             entries.firstOrNull { it.rawValue == value }
-                                ?: \(supportGarbage ? "Garbage" : "throw IllegalArgumentException(\"Unknown \(typeName.kotlinTypeName) value: $value\")")
+                                ?: \(supportGarbage ? "Garbage" : "throw IllegalArgumentException(\"Unknown \(reference) value: $value\")")
                     }
                     """
                 ]
                 if supportGarbage {
                     functions.insert(
                         """
-                        object Serializer : KSerializer<\(typeName.kotlinTypeName)> {
+                        object Serializer : KSerializer<\(reference)> {
                             override val descriptor: SerialDescriptor =
-                                PrimitiveSerialDescriptor("\(typeName.kotlinTypeName)", PrimitiveKind.STRING)
+                                PrimitiveSerialDescriptor("\(reference)", PrimitiveKind.STRING)
 
-                            override fun deserialize(decoder: Decoder): \(typeName.kotlinTypeName) =
+                            override fun deserialize(decoder: Decoder): \(reference) =
                                 runCatching {
-                                    \(typeName.kotlinTypeName).fromValue(decoder.decodeString())
+                                    \(reference).fromValue(decoder.decodeString())
                                 }.getOrElse { Garbage }
 
-                            override fun serialize(encoder: Encoder, value: \(typeName.kotlinTypeName)) {
+                            override fun serialize(encoder: Encoder, value: \(reference)) {
                                 encoder.encodeString(value.rawValue)
                             }
                         }
@@ -135,7 +140,7 @@ struct KotlinModelEmitter {
                 )
 
                 return KotlinEnumClass(
-                    name: typeName.kotlinTypeName,
+                    name: name,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
                     rawValueType: KotlinTypeName("String"),
@@ -153,15 +158,15 @@ struct KotlinModelEmitter {
                     } else {
                         value.rawValue.description.kotlinEnumCaseName
                     }
-                    return KotlinEnumCase(name: name, arguments: [value.rawValue.kotlinLongLiteral])
+                    return KotlinEnumCase(name: KotlinContractName.constant(name), arguments: [value.rawValue.kotlinLongLiteral])
                 }
 
                 return KotlinEnumClass(
-                    name: typeName.kotlinTypeName,
+                    name: name,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
                     rawValueType: KotlinTypeName("Long"),
-                    annotations: objCNameAnnotations(typeName: typeName) + ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"],
+                    annotations: objCNameAnnotations(typeName: typeName) + ["@Serializable(with = \(reference).Serializer::class)"],
                     interfaces: ["Identifiable<Long>"],
                     functions: [
                         """
@@ -169,23 +174,23 @@ struct KotlinModelEmitter {
                             get() = rawValue
                         """,
                         """
-                        object Serializer : KSerializer<\(typeName.kotlinTypeName)> {
+                        object Serializer : KSerializer<\(reference)> {
                             override val descriptor: SerialDescriptor =
-                                PrimitiveSerialDescriptor("\(typeName.kotlinTypeName)", PrimitiveKind.LONG)
+                                PrimitiveSerialDescriptor("\(reference)", PrimitiveKind.LONG)
 
-                            override fun deserialize(decoder: Decoder): \(typeName.kotlinTypeName) =
-                                \(typeName.kotlinTypeName).fromValue(decoder.decodeLong())
+                            override fun deserialize(decoder: Decoder): \(reference) =
+                                \(reference).fromValue(decoder.decodeLong())
 
-                            override fun serialize(encoder: Encoder, value: \(typeName.kotlinTypeName)) {
+                            override fun serialize(encoder: Encoder, value: \(reference)) {
                                 encoder.encodeLong(value.rawValue)
                             }
                         }
                         """,
                         """
                         companion object {
-                            fun fromValue(value: Long): \(typeName.kotlinTypeName) =
+                            fun fromValue(value: Long): \(reference) =
                                 entries.firstOrNull { it.rawValue == value }
-                                    ?: throw IllegalArgumentException("Unknown \(typeName.kotlinTypeName) value: $value")
+                                    ?: throw IllegalArgumentException("Unknown \(reference) value: $value")
                         }
                         """
                     ],
@@ -220,7 +225,7 @@ struct KotlinModelEmitter {
                     ? " : Identifiable<String>"
                     : ""
                 let cases = objectTypes.map { objectType -> any Node in
-                    let name = objectType.objectTypeName.kotlinTypeName
+                    let name = KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)
                     let payloadParam = payloadProperty(objectType.objectType, rawName: objectDataPropertyName)
                     let extraParams = extraFields.map { property in
                         property.kotlinProperty(options: options)
@@ -234,24 +239,24 @@ struct KotlinModelEmitter {
                             "@Serializable",
                             "@JsonIgnoreUnknownKeys"
                         ],
-                        interfaces: ["\(typeName.kotlinTypeName)()"],
+                        interfaces: ["\(reference)()"],
                         includeGeneratedComment: false,
                     )
                 }
                 let annotations = usesCustomSerializer
-                    ? ["@Serializable(with = \(typeName.kotlinTypeName).Serializer::class)"]
+                    ? ["@Serializable(with = \(reference).Serializer::class)"]
                     : ["@Serializable"]
                 let decodeElement = selfEncoded ? "element.withNestedPayload()" : "element.withoutObjectType()"
                 let encodeElement = selfEncoded ? "withFlattenedPayload" : "withObjectType"
                 let serializerDecodeCases = objectTypes.map { objectType in
-                    "\(objectType.objectTypeRawName.kotlinStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(objectType.objectTypeName.kotlinTypeName).serializer(), \(decodeElement))"
+                    "\(objectType.objectTypeRawName.kotlinStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)).serializer(), \(decodeElement))"
                 }
                 let serializerEncodeCases = objectTypes.map { objectType in
-                    "is \(objectType.objectTypeName.kotlinTypeName) -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(\(objectType.objectTypeName.kotlinTypeName).serializer(), value).\(encodeElement)(\(objectType.objectTypeRawName.kotlinStringLiteral)))"
+                    "is \(KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)) -> jsonEncoder.encodeJsonElement(jsonEncoder.json.encodeToJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)).serializer(), value).\(encodeElement)(\(objectType.objectTypeRawName.kotlinStringLiteral)))"
                 }
                 let unknownObjectTypeCase = supportGarbage
                     ? "else -> Garbage(element)"
-                    : "else -> throw SerializationException(\"Unknown \(typeName.kotlinTypeName) discriminator: $objectType\")"
+                    : "else -> throw SerializationException(\"Unknown \(reference) discriminator: $objectType\")"
                 let nestedPayloadHelpers: String
                 if selfEncoded {
                     let metadataKeys = ([objectTypePropertyName] + extraFields.map(\.rawName))
@@ -321,16 +326,16 @@ struct KotlinModelEmitter {
                 let serializerDeclaration = usesCustomSerializer
                     ? Block {
                         NewLine()
-                        "object Serializer : KSerializer<\(typeName.kotlinTypeName)> {"
+                        "object Serializer : KSerializer<\(reference)> {"
                         Indentation {
                             "override val descriptor: SerialDescriptor = buildClassSerialDescriptor(\(typeName.kotlinTypeName.kotlinStringLiteral))"
                             NewLine()
                             nestedPayloadHelpers
-                            "override fun deserialize(decoder: Decoder): \(typeName.kotlinTypeName) {"
+                            "override fun deserialize(decoder: Decoder): \(reference) {"
                             Indentation {
                                 "val jsonDecoder = decoder as? JsonDecoder"
                                 Indentation {
-                                    "?: throw SerializationException(\"\(typeName.kotlinTypeName) can only be decoded from JSON\")"
+                                    "?: throw SerializationException(\"\(reference) can only be decoded from JSON\")"
                                 }
                                 "val element = jsonDecoder.decodeJsonElement()"
                                 if supportGarbage {
@@ -357,11 +362,11 @@ struct KotlinModelEmitter {
                             }
                             "}"
                             NewLine()
-                            "override fun serialize(encoder: Encoder, value: \(typeName.kotlinTypeName)) {"
+                            "override fun serialize(encoder: Encoder, value: \(reference)) {"
                             Indentation {
                                 "val jsonEncoder = encoder as? JsonEncoder"
                                 Indentation {
-                                    "?: throw SerializationException(\"\(typeName.kotlinTypeName) can only be encoded to JSON\")"
+                                    "?: throw SerializationException(\"\(reference) can only be encoded to JSON\")"
                                 }
                                 "when (value) {"
                                 Indentation {
@@ -390,7 +395,7 @@ struct KotlinModelEmitter {
                     "@OptIn(ExperimentalSerializationApi::class)"
                     NodeList(annotations.map { $0 as any Node })
                     "@JsonClassDiscriminator(\(objectTypePropertyName.kotlinStringLiteral))"
-                    "sealed class \(typeName.kotlinTypeName)\(inheritance) {"
+                    "sealed class \(name)\(inheritance) {"
                     Indentation {
                         cases.map { $0.toString() }.joined(separator: "\n\n")
                         if supportGarbage {
@@ -400,7 +405,7 @@ struct KotlinModelEmitter {
                             Indentation {
                                 "val raw: JsonElement? = null,"
                             }
-                            ") : \(typeName.kotlinTypeName)()"
+                            ") : \(reference)()"
                         }
                         idDeclaration
                         serializerDeclaration
@@ -423,7 +428,7 @@ struct KotlinModelEmitter {
         ] : []
         cases.append(
             contentsOf: objectTypes.map { objectType in
-                let caseName = objectType.objectTypeName.kotlinTypeName
+                let caseName = KotlinContractName.declaration(objectType.objectTypeName.kotlinTypeName)
                 let payloadID = Self.dynamicObjectPayloadIDExpression(objectType.objectType)
                 return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinStringLiteral) + \(payloadID)"
             },

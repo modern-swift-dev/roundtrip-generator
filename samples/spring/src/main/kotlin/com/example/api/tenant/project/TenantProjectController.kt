@@ -6,7 +6,6 @@ import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
 import com.example.api.IdObject
-import com.example.api.NamedObject
 import com.example.api.authorize
 import com.example.api.parameterItems
 import com.example.api.tenant.project.models.IdProject

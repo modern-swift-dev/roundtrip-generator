@@ -10,7 +10,6 @@ import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.IdObject
 import com.example.api.PagedResults
-import com.example.api.PatchableValue
 import com.example.api.RestClient
 import com.example.api.apiBodySerializer
 import com.example.api.tenant.projecttask.models.CompleteTaskRequest

@@ -7,7 +7,6 @@ import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.apiBodySerializer
-import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.Values
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName

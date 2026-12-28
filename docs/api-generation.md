@@ -721,6 +721,20 @@ The standalone project also configures Android host tests (`withHostTest {}`) wi
 
 Every `ApiError` a call throws is also published once on the client's shared `errors` flow. These are the failures the generated runtime detects: a missing API key, an invalid path value or header value, a missing next page, a missing required part, and an unexpected status. `errors` keeps the latest 64 errors for a slow collector and drops older ones, so observing it never delays a call. Failures of the Ktor engine, of your providers and of the `BodyCodec` reach the caller as their own exceptions and are not published.
 
+### Kotlin type names
+
+This applies to every Kotlin target. A model, event or message keeps the name the contract gives it, even when Kotlin, a library or another model has a type of that name. A file that needs both imports one of them under another name:
+
+```kotlin
+import com.example.api.orders.shared.Item as SharedItem
+
+data class Item(
+    val parent: SharedItem,
+)
+```
+
+The runtime and the models in `ApiPackage(references:)` share the base package, so a package model cannot have the name of a runtime type, such as `ApiError` or `ApiResponse` in the clients; generation fails and names the type. Declare that model on a module or service instead, or set `runtimePackage` to use the runtime of another client.
+
 ### Swift names
 
 Kotlin/Native exports each class under its simple name and appends underscores to later classes of the same name, in declaration order, so adding an operation could rename existing types in Swift. Generated declarations set their own Swift and Objective-C name with `@ObjCName`, prefixed by the module and service they are generated in:
@@ -754,7 +768,7 @@ A closure that never calls `complete` leaves the request waiting until it is can
 
 ### Event streams
 
-An event-stream operation nests a sealed `Event` interface in its operation object (`GenerateReportOperation.Event`), with one data class (`val data: T`) per event that carries data and one data object per data-less event, each named after the event's mapped name. Generation fails when an event class would be named `Event` or like a type its event data refers to, because the nested class would shadow that type. Its service method is a non-suspending function that returns a cold `Flow`:
+An event-stream operation nests a sealed `Event` interface in its operation object (`GenerateReportOperation.Event`), with one data class (`val data: T`) per event that carries data and one data object per data-less event, each named after the event's mapped name. Generation fails when an event class would be named `Event`, like the interface. Its service method is a non-suspending function that returns a cold `Flow`:
 
 ```kotlin
 fun generateReport(request: GenerateReportOperation.Request): Flow<GenerateReportOperation.Event>
@@ -1394,7 +1408,7 @@ Resumable operations return `Flow<StreamMessage<Event>>`, so the service sets ea
 - A client disconnect is detected on the next write, at the latest at the next keep-alive, and cancels the collection of the `Flow`.
 - A client that stops reading holds up only its own stream, because each stream is collected on its own virtual thread. A write that makes no progress within the web server's limit ends the connection and cancels the collection of the `Flow`. On Tomcat, the limit is `server.tomcat.connection-timeout` (default `60s`), which also limits how long Tomcat waits for request data.
 - Open streams end when the application stops, so graceful shutdown does not wait for them.
-- Generation rejects an event whose class name would shadow its event interface or a type its data refers to, such as `reportProgress` carrying `ReportProgress`, because the event could not be constructed with its data.
+- Generation rejects an event whose class would have the name of its event interface.
 
 ### Spring Boot message channels
 
@@ -1550,6 +1564,10 @@ The Kotlin Multiplatform, Android and Spring Boot targets used to generate `Int`
 This changes the types in your Kotlin code. After regenerating, write `5L` or `count.toLong()` where the compiler expects a `Long`, and use `toInt()` where your code needs an `Int` and the value fits. To keep `Int`, declare the value as `.int32` in the contract; the servers then refuse larger values. Integer enums always use `Long`.
 
 In Kotlin, defaults now also compile for `.int` values and integer enum values of more than 32 bits, and for the smallest `.int64`. The TypeScript client generator now refuses an integer parameter default that a `number` cannot hold exactly, naming the parameter. It used to round it, and send for example `9223372036854776000`, which no 64-bit parser accepts.
+
+### Kotlin targets accept common and repeated type names
+
+Models can now have names such as `List`, `Unit`, `Request` or `HttpStatus` in the Kotlin Multiplatform, Android and Spring Boot targets, models of different scopes can share a name, and events and messages can be named like the type of their data. See [Kotlin type names](#kotlin-type-names). Public names do not change. Generated files no longer import the types of a model's properties, and the Android mocks import models instead of writing their full names.
 
 ### Every server reads parameters by the same rules
 

@@ -4,7 +4,6 @@ package com.example.api.admin.group
 import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.PagedResults
-import com.example.api.PatchableValue
 import com.example.api.admin.group.models.Group
 import com.example.api.admin.group.models.IdGroup
 import com.example.api.admin.group.models.IdentifiedGroup

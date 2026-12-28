@@ -10,14 +10,12 @@ import com.example.api.ApiResponseType
 import com.example.api.ByteArrayBase64Serializer
 import com.example.api.LocalTimeSerializer
 import com.example.api.LocalizedData
-import com.example.api.PatchableValue
 import com.example.api.RestClient
 import com.example.api.apiBodySerializer
 import com.example.api.apiContentEquals
 import com.example.api.apiContentHashCode
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
-import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names

@@ -1,6 +1,7 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 struct KotlinSpringBootTypeName: Hashable {
     var declaration: String
@@ -348,14 +349,14 @@ struct KotlinSpringBootTypeEmitter {
                 let valueDeclaration =
                     isOptional ? valueTypeName.nullable.declaration : valueTypeName.declaration
                 return .init("Map<String, \(valueDeclaration)>", imports: valueTypeName.imports)
-            case let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _),
-                 let .object(typeName, _, _, _, _, _),
-                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
+            case let .stringEnum(typeName, _, _, id, _),
+                 let .intEnum(typeName, _, _, id),
+                 let .object(typeName, _, _, _, _, id),
+                 let .dynamicObject(typeName, _, _, _, _, _, _, id, _):
                 if let mapping = options.mapping(for: typeName) {
                     return .init(mapping.kotlinType, imports: Set(mapping.imports))
                 }
-                return .init(typeName.kotlinSpringBootTypeReferenceName)
+                return .init(KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, id: id))
             case let .reference(typeName, strict, imports, _, dataType):
                 if let dataType {
                     return innerTypeName(dataType)
@@ -364,7 +365,8 @@ struct KotlinSpringBootTypeEmitter {
                     return .init(mapping.kotlinType, imports: Set(mapping.imports))
                 }
                 return .init(
-                    typeName.kotlinSpringBootTypeReferenceName, imports: strict ? [] : Set(imports.map(\.name)),
+                    KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, apiTypeName: typeName),
+                    imports: strict ? [] : Set(imports.map(\.name)),
                 )
             case let .array(type):
                 let itemTypeName = innerTypeName(type)
@@ -408,15 +410,15 @@ struct KotlinSpringBootTypeEmitter {
                 return initialValue.map(\.absoluteString.kotlinSpringBootStringLiteral)
             case let .bool(initialValue):
                 return String(describing: initialValue)
-            case let .stringEnum(typeName, values, initialValue, _, _):
+            case let .stringEnum(typeName, values, initialValue, id, _):
                 guard options.mapping(for: typeName) == nil,
                       let initialValue,
                       let selectedCase = values.first(where: { $0.name == initialValue }) else {
                     return nil
                 }
                 return
-                    "\(typeName.kotlinSpringBootTypeReferenceName).\(selectedCase.name.kotlinSpringBootEnumCaseName)"
-            case let .intEnum(typeName, values, initialValue, _):
+                    "\(KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, id: id)).\(selectedCase.name.kotlinSpringBootEnumCaseName)"
+            case let .intEnum(typeName, values, initialValue, id):
                 guard options.mapping(for: typeName) == nil,
                       let initialValue,
                       let selectedCase = values.first(where: { $0.rawValue == initialValue }) else {
@@ -426,7 +428,7 @@ struct KotlinSpringBootTypeEmitter {
                     selectedCase.name?.isEmpty == false
                         ? selectedCase.name?.kotlinSpringBootEnumCaseName
                         : selectedCase.rawValue.description.kotlinSpringBootEnumCaseName
-                return caseName.map { "\(typeName.kotlinSpringBootTypeReferenceName).\($0)" }
+                return caseName.map { "\(KotlinContractName.reference(typeName.kotlinSpringBootTypeReferenceName, id: id)).\($0)" }
             case let .reference(typeName, _, _, _, dataType):
                 guard options.mapping(for: typeName) == nil else {
                     return nil
@@ -491,8 +493,13 @@ struct KotlinSpringBootModelEmitter {
     let excludedNestedTypeIDs: Set<UUID>
 
     var declaration: String? {
+        guard let typeName = dataType.typeName, let id = dataType.declaredKotlinSpringBootTypeID else {
+            return nil
+        }
+        let name = KotlinContractName.declaration(typeName.kotlinSpringBootTypeName)
+        let reference = KotlinContractName.reference(typeName.kotlinSpringBootTypeName, id: id)
         switch dataType {
-            case let .object(typeName, properties, protocols, _, isValueType, _):
+            case let .object(_, properties, protocols, _, isValueType, _):
                 let fields = properties.filter(\.publishedAsField)
                 let usesEncodeDefault = fields.contains { $0.usesKotlinSpringBootEncodeDefault(options: options) }
                 let modelProperties = fields.map { field in
@@ -513,7 +520,7 @@ struct KotlinSpringBootModelEmitter {
                         }
                         .compactMap(\.declaration)
                 return KotlinSpringBootDataClass(
-                    name: typeName.kotlinSpringBootTypeName,
+                    name: name,
                     properties: modelProperties,
                     annotations: (usesEncodeDefault ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable"],
                     interfaces: interfaces,
@@ -522,10 +529,10 @@ struct KotlinSpringBootModelEmitter {
                 )
                 .toString()
 
-            case let .stringEnum(typeName, values, _, _, supportGarbage):
+            case let .stringEnum(_, values, _, _, supportGarbage):
                 var cases = values.map { value in
                     KotlinSpringBootEnumCase(
-                        name: value.name.kotlinSpringBootEnumCaseName,
+                        name: KotlinContractName.constant(value.name.kotlinSpringBootEnumCaseName),
                         arguments: [value.rawName.kotlinSpringBootStringLiteral],
                         annotations: ["@SerialName(\(value.rawName.kotlinSpringBootStringLiteral))"],
                     )
@@ -542,7 +549,7 @@ struct KotlinSpringBootModelEmitter {
                 }
                 let annotations =
                     supportGarbage
-                        ? ["@Serializable(with = \(typeName.kotlinSpringBootTypeName).Serializer::class)"]
+                        ? ["@Serializable(with = \(reference).Serializer::class)"]
                         : ["@Serializable"]
                 var functions = [
                     """
@@ -551,27 +558,27 @@ struct KotlinSpringBootModelEmitter {
                     """,
                     """
                     companion object {
-                        fun fromValue(value: String): \(typeName.kotlinSpringBootTypeName) =
+                        fun fromValue(value: String): \(reference) =
                             entries.firstOrNull { it.rawValue == value }
-                                ?: \(supportGarbage ? "Garbage" : "throw IllegalArgumentException(\"Unknown \(typeName.kotlinSpringBootTypeName) value: $value\")")
+                                ?: \(supportGarbage ? "Garbage" : "throw IllegalArgumentException(\"Unknown \(reference) value: $value\")")
                     }
                     """
                 ]
                 if supportGarbage {
                     functions.insert(
                         """
-                        object Serializer : KSerializer<\(typeName.kotlinSpringBootTypeName)> {
+                        object Serializer : KSerializer<\(reference)> {
                             override val descriptor: SerialDescriptor =
-                                PrimitiveSerialDescriptor("\(typeName.kotlinSpringBootTypeName)", PrimitiveKind.STRING)
+                                PrimitiveSerialDescriptor("\(reference)", PrimitiveKind.STRING)
 
-                            override fun deserialize(decoder: Decoder): \(typeName.kotlinSpringBootTypeName) =
+                            override fun deserialize(decoder: Decoder): \(reference) =
                                 runCatching {
-                                    \(typeName.kotlinSpringBootTypeName).fromValue(decoder.decodeString())
+                                    \(reference).fromValue(decoder.decodeString())
                                 }.getOrElse { Garbage }
 
                             override fun serialize(
                                 encoder: Encoder,
-                                value: \(typeName.kotlinSpringBootTypeName),
+                                value: \(reference),
                             ) {
                                 encoder.encodeString(value.rawValue)
                             }
@@ -581,7 +588,7 @@ struct KotlinSpringBootModelEmitter {
                     )
                 }
                 return KotlinSpringBootEnumClass(
-                    name: typeName.kotlinSpringBootTypeName,
+                    name: name,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
                     rawValueType: .init("String"),
@@ -591,7 +598,7 @@ struct KotlinSpringBootModelEmitter {
                 )
                 .toString()
 
-            case let .intEnum(typeName, values, _, _):
+            case let .intEnum(_, values, _, _):
                 let cases = values.map { value in
                     let name =
                         if let declaredName = value.name, !declaredName.isEmpty {
@@ -599,14 +606,14 @@ struct KotlinSpringBootModelEmitter {
                         } else {
                             value.rawValue.description.kotlinSpringBootEnumCaseName
                         }
-                    return KotlinSpringBootEnumCase(name: name, arguments: [value.rawValue.kotlinSpringBootLongLiteral])
+                    return KotlinSpringBootEnumCase(name: KotlinContractName.constant(name), arguments: [value.rawValue.kotlinSpringBootLongLiteral])
                 }
                 return KotlinSpringBootEnumClass(
-                    name: typeName.kotlinSpringBootTypeName,
+                    name: name,
                     cases: cases,
                     rawValuePropertyName: "rawValue",
                     rawValueType: .init("Long"),
-                    annotations: ["@Serializable(with = \(typeName.kotlinSpringBootTypeName).Serializer::class)"],
+                    annotations: ["@Serializable(with = \(reference).Serializer::class)"],
                     interfaces: ["Identifiable<Long>"],
                     functions: [
                         """
@@ -614,15 +621,15 @@ struct KotlinSpringBootModelEmitter {
                             get() = rawValue
                         """,
                         """
-                        object Serializer : KSerializer<\(typeName.kotlinSpringBootTypeName)> {
+                        object Serializer : KSerializer<\(reference)> {
                             override val descriptor: SerialDescriptor =
-                                PrimitiveSerialDescriptor("\(typeName.kotlinSpringBootTypeName)", PrimitiveKind.LONG)
+                                PrimitiveSerialDescriptor("\(reference)", PrimitiveKind.LONG)
 
-                            override fun deserialize(decoder: Decoder): \(typeName.kotlinSpringBootTypeName) = \(typeName.kotlinSpringBootTypeName).fromValue(decoder.decodeLong())
+                            override fun deserialize(decoder: Decoder): \(reference) = \(reference).fromValue(decoder.decodeLong())
 
                             override fun serialize(
                                 encoder: Encoder,
-                                value: \(typeName.kotlinSpringBootTypeName),
+                                value: \(reference),
                             ) {
                                 encoder.encodeLong(value.rawValue)
                             }
@@ -630,9 +637,9 @@ struct KotlinSpringBootModelEmitter {
                         """,
                         """
                         companion object {
-                            fun fromValue(value: Long): \(typeName.kotlinSpringBootTypeName) =
+                            fun fromValue(value: Long): \(reference) =
                                 entries.firstOrNull { it.rawValue == value }
-                                    ?: throw IllegalArgumentException("Unknown \(typeName.kotlinSpringBootTypeName) value: $value")
+                                    ?: throw IllegalArgumentException("Unknown \(reference) value: $value")
                         }
                         """
                     ],
@@ -653,7 +660,7 @@ struct KotlinSpringBootModelEmitter {
                     ? " : Identifiable<String>"
                     : ""
                 let cases = objectTypes.map { objectType -> any Node in
-                    let name = objectType.objectTypeName.kotlinSpringBootTypeName
+                    let name = KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)
                     let payloadParam = payloadProperty(objectType.objectType, rawName: objectDataPropertyName)
                     let extraParams = extraFields.map { property in
                         property.kotlinSpringBootProperty(options: options)
@@ -667,7 +674,7 @@ struct KotlinSpringBootModelEmitter {
                             "@SerialName(\(objectType.objectTypeRawName.kotlinSpringBootStringLiteral))",
                             "@Serializable"
                         ],
-                        interfaces: ["\(typeName.kotlinSpringBootTypeName)()"],
+                        interfaces: ["\(reference)()"],
                         nestedDeclarations: [],
                         isDataClass: true,
                         includeGeneratedComment: false,
@@ -676,15 +683,15 @@ struct KotlinSpringBootModelEmitter {
                 }
                 let annotations =
                     usesCustomSerializer
-                        ? ["@Serializable(with = \(typeName.kotlinSpringBootTypeName).Serializer::class)"]
+                        ? ["@Serializable(with = \(reference).Serializer::class)"]
                         : ["@Serializable"]
                 let decodeElement = selfEncoded ? "element.withNestedPayload()" : "element.withoutObjectType()"
                 let encodeElement = selfEncoded ? "withFlattenedPayload" : "withObjectType"
                 let serializerDecodeCases = objectTypes.map { objectType in
-                    "\(objectType.objectTypeRawName.kotlinSpringBootStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(objectType.objectTypeName.kotlinSpringBootTypeName).serializer(), \(decodeElement))"
+                    "\(objectType.objectTypeRawName.kotlinSpringBootStringLiteral) -> jsonDecoder.json.decodeFromJsonElement(\(KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)).serializer(), \(decodeElement))"
                 }
                 let serializerEncodeCases = objectTypes.map { objectType in
-                    let typeName = objectType.objectTypeName.kotlinSpringBootTypeName
+                    let typeName = KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)
                     return """
                     is \(typeName) -> jsonEncoder.encodeJsonElement(
                         jsonEncoder.json
@@ -699,7 +706,7 @@ struct KotlinSpringBootModelEmitter {
                 let unknownObjectTypeCase =
                     supportGarbage
                         ? "else -> Garbage(element)"
-                        : "else -> throw SerializationException(\"Unknown \(typeName.kotlinSpringBootTypeName) discriminator: $objectType\")"
+                        : "else -> throw SerializationException(\"Unknown \(reference) discriminator: $objectType\")"
                 let nestedPayloadHelpers: String
                 if selfEncoded {
                     let metadataKeys = ([objectTypePropertyName] + extraFields.map(\.rawName))
@@ -786,16 +793,16 @@ struct KotlinSpringBootModelEmitter {
                     usesCustomSerializer
                         ? Block {
                             NewLine()
-                            "object Serializer : KSerializer<\(typeName.kotlinSpringBootTypeName)> {"
+                            "object Serializer : KSerializer<\(reference)> {"
                             Indentation {
                                 "override val descriptor: SerialDescriptor = buildClassSerialDescriptor(\(typeName.kotlinSpringBootTypeName.kotlinSpringBootStringLiteral))"
                                 NewLine()
                                 nestedPayloadHelpers
-                                "override fun deserialize(decoder: Decoder): \(typeName.kotlinSpringBootTypeName) {"
+                                "override fun deserialize(decoder: Decoder): \(reference) {"
                                 Indentation {
                                     "val jsonDecoder = decoder as? JsonDecoder"
                                     Indentation {
-                                        "?: throw SerializationException(\"\(typeName.kotlinSpringBootTypeName) can only be decoded from JSON\")"
+                                        "?: throw SerializationException(\"\(reference) can only be decoded from JSON\")"
                                     }
                                     "val element = jsonDecoder.decodeJsonElement()"
                                     if supportGarbage {
@@ -825,13 +832,13 @@ struct KotlinSpringBootModelEmitter {
                                 "override fun serialize("
                                 Indentation {
                                     "encoder: Encoder,"
-                                    "value: \(typeName.kotlinSpringBootTypeName),"
+                                    "value: \(reference),"
                                 }
                                 ") {"
                                 Indentation {
                                     "val jsonEncoder = encoder as? JsonEncoder"
                                     Indentation {
-                                        "?: throw SerializationException(\"\(typeName.kotlinSpringBootTypeName) can only be encoded to JSON\")"
+                                        "?: throw SerializationException(\"\(reference) can only be encoded to JSON\")"
                                     }
                                     "when (value) {"
                                     Indentation {
@@ -860,7 +867,7 @@ struct KotlinSpringBootModelEmitter {
                     "@OptIn(ExperimentalSerializationApi::class)"
                     NodeList(annotations.map { $0 as any Node })
                     "@JsonClassDiscriminator(\(objectTypePropertyName.kotlinSpringBootStringLiteral))"
-                    "sealed class \(typeName.kotlinSpringBootTypeName)\(inheritance) {"
+                    "sealed class \(name)\(inheritance) {"
                     Indentation {
                         cases.map { $0.toString() }.joined(separator: "\n\n")
                         if supportGarbage {
@@ -870,7 +877,7 @@ struct KotlinSpringBootModelEmitter {
                             Indentation {
                                 "val raw: JsonElement? = null,"
                             }
-                            ") : \(typeName.kotlinSpringBootTypeName)()"
+                            ") : \(reference)()"
                         }
                         idDeclaration
                         serializerDeclaration
@@ -893,7 +900,7 @@ struct KotlinSpringBootModelEmitter {
         ] : []
         cases.append(
             contentsOf: objectTypes.map { objectType in
-                let caseName = objectType.objectTypeName.kotlinSpringBootTypeName
+                let caseName = KotlinContractName.declaration(objectType.objectTypeName.kotlinSpringBootTypeName)
                 let payloadID = Self.dynamicObjectPayloadIDExpression(objectType.objectType)
                 return "is \(caseName) -> \("\(objectType.objectTypeRawName)_".kotlinSpringBootStringLiteral) + \(payloadID)"
             },
@@ -1689,7 +1696,7 @@ extension String {
 
 private func kotlinSpringBootListLiteral(_ values: [String]) -> String {
     let singleLine = "listOf(\(values.joined(separator: ", ")))"
-    guard singleLine.count > 80 else {
+    guard singleLine.withoutKotlinNameMarks.count > 80 else {
         return singleLine
     }
     return Block {

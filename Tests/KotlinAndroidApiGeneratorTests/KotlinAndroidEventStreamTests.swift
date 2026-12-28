@@ -120,20 +120,13 @@ struct KotlinAndroidEventStreamTests {
     }
 
     @Test(arguments: [
-        (ApiStreamEvent("Note", ApiTypeSchema.object(typeName: "Note", properties: [.string("text")]).asRef), "Note"),
-        (ApiStreamEvent("note", .array(ApiTypeSchema.object(typeName: "Note", properties: [.string("text")]).asRef)), "Note"),
-        (ApiStreamEvent("string", .string()), "String"),
-        (ApiStreamEvent("list", .array(.int())), "List"),
-        (ApiStreamEvent("list"), "List"),
-        (ApiStreamEvent("boolean", .bool()), "Boolean"),
-        (ApiStreamEvent("long", .int64()), "Long"),
         (ApiStreamEvent("event"), "Event"),
         (ApiStreamEvent("companion"), "Companion")
     ])
-    func `event class names must not shadow generated or referenced types`(event: ApiStreamEvent, shadowedName: String) {
+    func `an event class cannot have the name of a generated type`(event: ApiStreamEvent, name: String) {
         #expect(throws: KotlinAndroidGeneratorError.invalidOperation(
             operationName: "Watch",
-            reason: "has event names that shadow generated or referenced types: [\"\(shadowedName)\"]",
+            reason: "has event names that generated types already have: [\"\(name)\"]",
         )) {
             try KotlinAndroidApiPackageGenerator(package: package(watch: watch(events: [event]))).generatedFiles()
         }

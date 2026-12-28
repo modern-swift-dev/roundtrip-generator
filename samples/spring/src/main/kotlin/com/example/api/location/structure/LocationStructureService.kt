@@ -3,7 +3,6 @@ package com.example.api.location.structure
 
 import com.example.api.GeneratedResponse
 import com.example.api.PagedResults
-import com.example.api.StructureType
 import com.example.api.location.structure.models.IdStructure
 import com.example.api.location.structure.models.IdentifiedStructure
 import org.springframework.context.annotation.Fallback

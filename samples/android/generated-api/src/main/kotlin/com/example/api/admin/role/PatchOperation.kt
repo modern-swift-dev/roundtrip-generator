@@ -4,7 +4,6 @@ package com.example.api.admin.role
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
-import com.example.api.PatchableValue
 import com.example.api.admin.role.models.PatchedRole
 import com.example.api.apiBodySerializer
 import com.example.api.toApiPathSegment

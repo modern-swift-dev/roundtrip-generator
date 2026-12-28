@@ -4,7 +4,6 @@ package com.example.api.admin.role
 import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.PagedResults
-import com.example.api.PatchableValue
 import com.example.api.admin.role.models.IdRole
 import com.example.api.admin.role.models.IdentifiedRole
 import com.example.api.admin.role.models.PatchedRole

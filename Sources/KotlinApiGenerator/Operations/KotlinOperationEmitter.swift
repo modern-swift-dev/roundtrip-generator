@@ -74,7 +74,7 @@ struct KotlinOperationEmitter {
         // Event streams return a cold Flow, so their service method is not suspending.
         let function = operation.response.eventStream == nil ? "suspend fun" : "fun"
         let declaration = "\(function) \(operation.kotlinMethodName)(\(parameters.joined(separator: ", "))): \(serviceReturnType)"
-        guard declaration.count > 112 else {
+        guard declaration.withoutKotlinNameMarks.count > 112 else {
             return declaration
         }
 

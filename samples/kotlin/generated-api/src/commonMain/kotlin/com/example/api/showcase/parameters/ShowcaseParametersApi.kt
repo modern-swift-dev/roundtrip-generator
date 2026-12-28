@@ -8,7 +8,6 @@ import com.example.api.RestClient
 import com.example.api.showcase.parameters.models.DateEcho
 import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
-import com.example.api.showcase.shared.SampleVisibility
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.serialization.serializer
 

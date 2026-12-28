@@ -7,7 +7,6 @@ import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.apiBodySerializer
-import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.NamedShape
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName

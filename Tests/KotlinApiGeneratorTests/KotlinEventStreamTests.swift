@@ -46,19 +46,11 @@ struct KotlinEventStreamTests {
         """))
     }
 
-    @Test(arguments: [
-        (ApiStreamEvent("Note", ApiTypeSchema.object(typeName: "Note", properties: [.string("text")]).asRef), "Note"),
-        (ApiStreamEvent("note", .array(ApiTypeSchema.object(typeName: "Note", properties: [.string("text")]).asRef)), "Note"),
-        (ApiStreamEvent("string", .string()), "String"),
-        (ApiStreamEvent("list", .array(.int())), "List"),
-        (ApiStreamEvent("boolean", .bool()), "Boolean"),
-        (ApiStreamEvent("event"), "Event")
-    ])
-    func `event class names must not shadow generated or referenced types`(event: ApiStreamEvent, shadowedName: String) {
-        let package = package(watch: watch(events: [event]))
+    @Test func `an event class cannot have the name of its interface`() {
+        let package = package(watch: watch(events: [ApiStreamEvent("event")]))
         #expect(throws: KotlinGeneratorError.invalidOperation(
             operationName: "Watch",
-            reason: "has event names that shadow generated or referenced types: [\"\(shadowedName)\"]",
+            reason: #"has event names that generated types already have: ["Event"]"#,
         )) {
             try KotlinApiPackageGenerator(package: package).generatedFiles()
         }

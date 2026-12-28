@@ -226,20 +226,12 @@ struct KotlinSpringBootMessageChannelTests {
         )).contains("WebSocketConfigurer"))
     }
 
-    @Test func `message class named after a type its file refers to is rejected before generation`() {
+    @Test func `a message class cannot have the name of a generated type`() {
         #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
             operationName: "Chat",
-            reason: #"has message names that shadow generated or referenced types: ["Note"]"#,
+            reason: #"has message names that generated types already have: ["Companion"]"#,
         )) {
-            try files(in: package(chat: chat(serverMessages: [ApiChannelMessage("note", note.asRef)])))
-        }
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: "Chat",
-            reason: #"has message names that shadow generated or referenced types: ["GeneratedWireMessage"]"#,
-        )) {
-            try files(in: package(chat: chat(clientMessages: [
-                ApiChannelMessage("wire", propertyName: "generatedWireMessage")
-            ])))
+            try files(in: package(chat: chat(serverMessages: [ApiChannelMessage("companion")])))
         }
     }
 

@@ -9,10 +9,7 @@ import com.example.api.ApiRequestPath
 import com.example.api.ApiResponseType
 import com.example.api.ServerSentEvent
 import com.example.api.ServerSentEventDataDecoder
-import com.example.api.showcase.shared.EmailNotification
 import com.example.api.showcase.shared.NotificationEnvelope
-import com.example.api.showcase.shared.PushNotification
-import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutinesIgnore
 import kotlinx.serialization.serializer

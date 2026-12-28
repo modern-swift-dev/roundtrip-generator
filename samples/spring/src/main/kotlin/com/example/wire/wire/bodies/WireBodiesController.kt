@@ -6,10 +6,8 @@ import com.example.wire.GeneratedJson
 import com.example.wire.GeneratedResponseEntityEncoder
 import com.example.wire.LocalTimeSerializer
 import com.example.wire.LocalizedData
-import com.example.wire.PatchableValue
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
-import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names

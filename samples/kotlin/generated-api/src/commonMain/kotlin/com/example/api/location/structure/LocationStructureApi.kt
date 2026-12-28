@@ -10,7 +10,6 @@ import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.PagedResults
 import com.example.api.RestClient
-import com.example.api.StructureType
 import com.example.api.location.structure.models.IdStructure
 import com.example.api.location.structure.models.IdentifiedStructure
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines

@@ -7,10 +7,7 @@ import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
 import com.example.api.apiBodySerializer
-import com.example.api.showcase.shared.EmailNotification
 import com.example.api.showcase.shared.NotificationEnvelope
-import com.example.api.showcase.shared.PushNotification
-import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.toApiFormValue
 import kotlin.experimental.ExperimentalObjCName
 import kotlin.native.ObjCName

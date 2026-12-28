@@ -74,7 +74,7 @@ let package = Package(
             path: "Sources/SwiftVaporGenerator",
             swiftSettings: swiftSettings,
         ),
-        // What the Kotlin Multiplatform and Android generators share.
+        // What the Kotlin generators share. The Spring Boot generator only uses its handling of names.
         .target(
             name: "KotlinSupport",
             dependencies: [
@@ -108,7 +108,8 @@ let package = Package(
             name: "KotlinSpringBootGenerator",
             dependencies: [
                 "GeneratorBuilder",
-                "GeneratorModels"
+                "GeneratorModels",
+                "KotlinSupport"
             ],
             path: "Sources/KotlinSpringBootGenerator",
             swiftSettings: swiftSettings,

@@ -159,36 +159,13 @@ struct KotlinSpringBootEventStreamTests {
         }
     }
 
-    @Test func `event class named after its own data type is rejected before generation`() {
-        let progress = ApiTypeSchema.object(typeName: "ReportProgress", properties: [.int64("percent")])
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: "Watch",
-            reason: #"has event names that shadow generated or referenced types: ["ReportProgress"]"#,
-        )) {
-            try KotlinSpringBootApiPackageGenerator(package: package(watch: watch(events: [
-                ApiStreamEvent("report_progress", progress.asRef, propertyName: "reportProgress")
-            ]))).generatedFiles()
-        }
-    }
-
     @Test func `event class named after its own event interface is rejected before generation`() {
         #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
             operationName: "Watch",
-            reason: #"has event names that shadow generated or referenced types: ["LiveFeedWatchEvent"]"#,
+            reason: #"has event names that generated types already have: ["LiveFeedWatchEvent"]"#,
         )) {
             try KotlinSpringBootApiPackageGenerator(package: package(watch: watch(events: [
                 ApiStreamEvent("live_feed_watch_event", propertyName: "liveFeedWatchEvent")
-            ]))).generatedFiles()
-        }
-    }
-
-    @Test func `event class named after a built-in type its data refers to is rejected before generation`() {
-        #expect(throws: KotlinSpringBootGeneratorError.invalidOperation(
-            operationName: "Watch",
-            reason: #"has event names that shadow generated or referenced types: ["String"]"#,
-        )) {
-            try KotlinSpringBootApiPackageGenerator(package: package(watch: watch(events: [
-                ApiStreamEvent("text", ApiTypeSchema.string(), propertyName: "string")
             ]))).generatedFiles()
         }
     }

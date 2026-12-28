@@ -193,11 +193,21 @@ public struct KotlinAndroidApiPackageGenerator {
             files.append(sourceFile(
                 sourceBasePath: sourcePath(packageName: "\(options.basePackage).testing"),
                 name: "ApiModulesMocks.kt",
-                node: KotlinAndroidApiMocksEmitter(package: package, options: options, declaredTypePackages: declaredTypePackagesByID).kotlinCode(packageName: "\(options.basePackage).testing"),
+                node: KotlinAndroidApiMocksEmitter(package: package, options: options).kotlinCode(packageName: "\(options.basePackage).testing"),
             ))
         }
         try validateGeneratedFilePaths(files)
-        return files
+        return try resolveNames(files)
+    }
+
+    /// Writes the names of the contract's types, now that it is known which names each file uses.
+    private func resolveNames(_ files: [KotlinAndroidGeneratedTextFile]) throws -> [KotlinAndroidGeneratedTextFile] {
+        let resolver = KotlinNameResolver(packagesByID: declaredTypePackagesByID, mappings: options.typeMappings, runtimePackage: options.runtimePackage)
+        do {
+            return try zip(files, resolver.resolve(files.map(\.contents))).map { KotlinAndroidGeneratedTextFile(relativePath: $0.relativePath, contents: $1) }
+        } catch {
+            throw KotlinAndroidGeneratorError.invalidPackage(reason: error.reason)
+        }
     }
 
     private func validate() throws {
@@ -421,42 +431,22 @@ public struct KotlinAndroidApiPackageGenerator {
         try validateMultipartParts(operation)
     }
 
-    /// Event classes are nested in the operation's `Event` interface, beside its companion object, so a class
-    /// named like that interface, its companion's `List`/`ApiStreamEventType` references, or any type that an
-    /// event's Kotlin data declaration refers to would shadow it.
+    /// Event classes are nested in the operation's `Event` interface, so none of them can have its name, or that of its companion object.
     private func validateEventNames(_ operation: ApiOperation) throws {
-        guard let stream = operation.response.eventStream else {
-            return
-        }
-        let referencedNames = stream.events.compactMap(\.dataType).flatMap { dataType in
-            dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
-                .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
-                .map(String.init)
-        }
-        let reservedNames = Set(["Event", "Companion", "List", "ApiStreamEventType"] + referencedNames)
-        let collisions = Set(stream.events.map(\.kotlinTypeName)).intersection(reservedNames)
+        let collisions = Set((operation.response.eventStream?.events ?? []).map(\.kotlinTypeName)).intersection(["Event", "Companion"])
         guard collisions.isEmpty else {
-            throw invalidOperation(operation, "has event names that shadow generated or referenced types: \(collisions.sorted())")
+            throw invalidOperation(operation, "has event names that generated types already have: \(collisions.sorted())")
         }
     }
 
-    /// Message classes are nested in the operation's `ClientMessage` and `ServerMessage` interfaces, beside the
-    /// companion object kotlinx.serialization generates for them, so a class named like either interface, that
-    /// companion, an annotation or a type its data declaration refers to would shadow that name.
+    /// Message classes are nested in the operation's `ClientMessage` and `ServerMessage` interfaces, beside the companion
+    /// object kotlinx.serialization generates for them.
     private func validateChannelMessageNames(_ operation: ApiOperation) throws {
-        guard let channel = operation.response.messageChannel else {
-            return
-        }
-        let messages = channel.clientMessages + channel.serverMessages
-        let referencedNames = messages.compactMap(\.dataType).flatMap { dataType in
-            dataType.kotlinTypeDeclaration(mappings: options.typeMappings)
-                .split { !$0.isLetter && !$0.isNumber && $0 != "_" }
-                .map(String.init)
-        }
-        let reservedNames = ["ClientMessage", "ServerMessage", "Companion", "Serializable", "SerialName"]
-        let collisions = Set(messages.map(\.kotlinTypeName)).intersection(reservedNames + referencedNames)
+        let channel = operation.response.messageChannel
+        let names = ((channel?.clientMessages ?? []) + (channel?.serverMessages ?? [])).map(\.kotlinTypeName)
+        let collisions = Set(names).intersection(["ClientMessage", "ServerMessage", "Companion"])
         guard collisions.isEmpty else {
-            throw invalidOperation(operation, "has channel message names that shadow generated or referenced types: \(collisions.sorted())")
+            throw invalidOperation(operation, "has channel message names that generated types already have: \(collisions.sorted())")
         }
     }
 
@@ -531,7 +521,6 @@ public struct KotlinAndroidApiPackageGenerator {
             return nil
         }
         var imports = emitter.imports
-            .union(localTypeImports(for: dataType, currentPackage: packageName, excludingTypeName: typeName))
         if dataType.needsKotlinAndroidIdentifiableImport {
             imports.formUnion(runtimeImports(["Identifiable"], currentPackage: packageName))
         }
@@ -623,7 +612,6 @@ public struct KotlinAndroidApiPackageGenerator {
             imports.formUnion(operationImports(operation, currentPackage: currentPackage))
             if let responseType = operation.response.dataType {
                 imports.formUnion(responseType.kotlinTypeImports(mappings: options.typeMappings))
-                imports.formUnion(localTypeImports(for: responseType, currentPackage: currentPackage))
             }
         }
         return Array(imports)
@@ -659,11 +647,9 @@ public struct KotlinAndroidApiPackageGenerator {
         }
         for parameter in operation.expandedParameters {
             imports.formUnion(parameter.dataType.kotlinOperationImports(mappings: options.typeMappings))
-            imports.formUnion(localTypeImports(for: parameter.dataType, currentPackage: currentPackage))
         }
         if let requestType = operation.request.dataType {
             imports.formUnion(requestType.kotlinTypeImports(mappings: options.typeMappings))
-            imports.formUnion(localTypeImports(for: requestType, currentPackage: currentPackage))
         }
         return Array(imports)
     }
@@ -678,7 +664,6 @@ public struct KotlinAndroidApiPackageGenerator {
         for eventType in operation.response.dataTypes {
             imports.formUnion(emitter.dataProperty(eventType).imports)
             imports.formUnion(eventType.kotlinTypeImports(mappings: options.typeMappings))
-            imports.formUnion(localTypeImports(for: eventType, currentPackage: currentPackage))
         }
         return Array(imports)
     }
@@ -692,7 +677,6 @@ public struct KotlinAndroidApiPackageGenerator {
         for messageType in channel.dataTypes {
             imports.formUnion(emitter.dataProperty(messageType).imports)
             imports.formUnion(messageType.kotlinTypeImports(mappings: options.typeMappings))
-            imports.formUnion(localTypeImports(for: messageType, currentPackage: currentPackage))
         }
         return Array(imports)
     }
@@ -725,107 +709,6 @@ public struct KotlinAndroidApiPackageGenerator {
         return Set(names.map { "\(options.runtimePackage).\($0)" })
     }
 
-    private func localTypeImports(for dataType: ApiTypeSchema?, currentPackage: String, excludingTypeName: String? = nil) -> Set<String> {
-        guard let dataType else {
-            return []
-        }
-        switch dataType {
-            case let .array(type):
-                return localTypeImports(for: type, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-            case let .keyedByString(type, _):
-                return localTypeImports(for: type, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-            case let .genericReference(typeName, types):
-                var imports = types
-                    .map { localTypeImports(for: $0, currentPackage: currentPackage, excludingTypeName: excludingTypeName) }
-                    .reduce(Set<String>()) { $0.union($1) }
-                imports.formUnion(mappedTypeImports(apiTypeName: typeName, currentPackage: currentPackage, excludingTypeName: excludingTypeName))
-                return imports
-            case let .reference(typeName, _, imports, uuid, dataType):
-                if options.mapping(for: typeName) != nil {
-                    return mappedTypeImports(apiTypeName: typeName, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-                }
-                if let dataType {
-                    return localTypeImports(for: dataType, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-                }
-                var localImports = Set(imports.map(\.name))
-                localImports.formUnion(mappedTypeImports(apiTypeName: typeName, currentPackage: currentPackage, excludingTypeName: excludingTypeName))
-                localImports.formUnion(declaredTypeImport(typeName: typeName, uuid: uuid, currentPackage: currentPackage, excludingTypeName: excludingTypeName))
-                return localImports
-            case let .object(typeName, properties, _, _, _, uuid):
-                if options.mapping(for: typeName) != nil {
-                    return mappedTypeImports(apiTypeName: typeName, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-                }
-                var imports = declaredTypeImport(typeName: typeName, uuid: uuid, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-                imports.formUnion(
-                    properties
-                        .filter(\.publishedAsField)
-                        .map { localTypeImports(for: $0.dataType, currentPackage: currentPackage, excludingTypeName: excludingTypeName) }
-                        .reduce(Set<String>()) { $0.union($1) },
-                )
-                return imports
-            case let .stringEnum(typeName, _, _, uuid, _),
-                 let .intEnum(typeName, _, _, uuid):
-                if options.mapping(for: typeName) != nil {
-                    return mappedTypeImports(apiTypeName: typeName, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-                }
-                return declaredTypeImport(typeName: typeName, uuid: uuid, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-            case let .dynamicObject(typeName, _, _, _, objectTypes, _, _, uuid, extraProperties):
-                if options.mapping(for: typeName) != nil {
-                    return mappedTypeImports(apiTypeName: typeName, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-                }
-                var imports = declaredTypeImport(typeName: typeName, uuid: uuid, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-                imports.formUnion(
-                    objectTypes
-                        .map { localTypeImports(for: $0.objectType, currentPackage: currentPackage, excludingTypeName: excludingTypeName) }
-                        .reduce(Set<String>()) { $0.union($1) },
-                )
-                imports.formUnion(
-                    extraProperties
-                        .map { localTypeImports(for: $0.dataType, currentPackage: currentPackage, excludingTypeName: excludingTypeName) }
-                        .reduce(Set<String>()) { $0.union($1) },
-                )
-                return imports
-            default:
-                return []
-        }
-    }
-
-    private func localTypeImports(for dataType: ApiParameter.DataType, currentPackage: String, excludingTypeName: String? = nil) -> Set<String> {
-        switch dataType {
-            case let .stringEnumValue(type, _),
-                 let .stringEnumArray(type, _),
-                 let .intEnumValue(type, _),
-                 let .intEnumArray(type, _):
-                localTypeImports(for: type, currentPackage: currentPackage, excludingTypeName: excludingTypeName)
-            default:
-                []
-        }
-    }
-
-    private func mappedTypeImports(apiTypeName: String, currentPackage: String, excludingTypeName: String?) -> Set<String> {
-        guard let mapping = options.mapping(for: apiTypeName) else {
-            return []
-        }
-        if !mapping.imports.isEmpty {
-            return Set(mapping.imports)
-        }
-        guard apiTypeName != excludingTypeName,
-              defaultRuntimeMappedTypeNames.contains(apiTypeName),
-              currentPackage != options.runtimePackage else {
-            return []
-        }
-        return ["\(options.runtimePackage).\(mapping.kotlinType)"]
-    }
-
-    private func declaredTypeImport(typeName: String, uuid: UUID, currentPackage: String, excludingTypeName: String?) -> Set<String> {
-        guard typeName != excludingTypeName,
-              let packageName = declaredTypePackagesByID[uuid],
-              packageName != currentPackage else {
-            return []
-        }
-        return ["\(packageName).\(typeName.kotlinTypeName)"]
-    }
-
     private func makeDeclaredTypePackagesByID() -> [UUID: String] {
         var packages: [UUID: String] = [:]
         func register(_ dataTypes: [ApiTypeSchema], packageName: String) {
@@ -853,10 +736,6 @@ public struct KotlinAndroidApiPackageGenerator {
 
     private var topLevelModelTypeIDs: Set<UUID> {
         Set(declaredTypePackagesByID.keys)
-    }
-
-    private var defaultRuntimeMappedTypeNames: Set<String> {
-        ["DateInterval", "LocalizedData", "PagedResults", "PatchableValue"]
     }
 
     private func unresolvedExternalTypeNames() -> [String] {

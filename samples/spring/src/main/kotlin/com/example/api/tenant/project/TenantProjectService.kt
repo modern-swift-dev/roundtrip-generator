@@ -3,10 +3,8 @@ package com.example.api.tenant.project
 
 import com.example.api.GeneratedResponse
 import com.example.api.IdObject
-import com.example.api.NamedObject
 import com.example.api.tenant.project.models.IdProject
 import com.example.api.tenant.project.models.IdentifiedProject
-import com.example.api.tenant.shared.TenantStatus
 import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

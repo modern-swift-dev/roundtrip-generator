@@ -1,14 +1,13 @@
 import Foundation
 import GeneratorBuilder
 import GeneratorModels
+import KotlinSupport
 
 struct KotlinSpringBootOperationEmitter {
     let module: ApiModule
     let definition: ApiService
     let options: KotlinSpringBootGeneratorOptions
     let packageName: String
-    let importsProvider: (ApiTypeSchema?, String) -> Set<String>
-    let parameterImportsProvider: (ApiParameter.DataType, String) -> Set<String>
 
     private var serviceName: String {
         definition.kotlinSpringBootServiceTypeName(moduleName: module.name)
@@ -105,10 +104,10 @@ struct KotlinSpringBootOperationEmitter {
                 @SerialName(\(event.rawName.kotlinSpringBootStringLiteral))
             """
             guard let dataType = event.dataType else {
-                return "\(header)\n    data object \(event.kotlinSpringBootTypeName) : \(typeName)"
+                return "\(header)\n    data object \(KotlinContractName.declaration(event.kotlinSpringBootTypeName)) : \(typeName)"
             }
             let declaration = KotlinSpringBootDataClass(
-                name: event.kotlinSpringBootTypeName,
+                name: KotlinContractName.declaration(event.kotlinSpringBootTypeName),
                 properties: [KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options)],
                 interfaces: [typeName],
                 includeGeneratedComment: false,
@@ -119,10 +118,10 @@ struct KotlinSpringBootOperationEmitter {
         let wireEvents = stream.events.map { event in
             let name = event.rawName.kotlinSpringBootStringLiteral
             guard let dataType = event.dataType else {
-                return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name))"
+                return "is \(KotlinContractName.declaration(event.kotlinSpringBootTypeName)) -> GeneratedWireEvent(\(name))"
             }
             let serializer = dataType.kotlinSpringBootSerializer(options: options).expression
-            return "is \(event.kotlinSpringBootTypeName) -> GeneratedWireEvent(\(name), json.encodeToJsonElement(\(serializer), data))"
+            return "is \(KotlinContractName.declaration(event.kotlinSpringBootTypeName)) -> GeneratedWireEvent(\(name), json.encodeToJsonElement(\(serializer), data))"
         }
         .joined(separator: "\n            ")
         var imports: Set = [
@@ -132,7 +131,6 @@ struct KotlinSpringBootOperationEmitter {
         ]
         imports.formUnion(runtimeImports(["GeneratedStreamEvent", "GeneratedWireEvent"]))
         for dataType in stream.events.compactMap(\.dataType) {
-            imports.formUnion(importsProvider(dataType, packageName))
             imports.formUnion(KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options).imports)
             imports.formUnion(dataType.kotlinSpringBootSerializer(options: options).imports)
         }
@@ -168,10 +166,10 @@ struct KotlinSpringBootOperationEmitter {
                 @SerialName(\(message.rawName.kotlinSpringBootStringLiteral))
             """
             guard let dataType = message.dataType else {
-                return "\(header)\n    data object \(message.kotlinSpringBootTypeName) : \(typeName)"
+                return "\(header)\n    data object \(KotlinContractName.declaration(message.kotlinSpringBootTypeName)) : \(typeName)"
             }
             let declaration = KotlinSpringBootDataClass(
-                name: message.kotlinSpringBootTypeName,
+                name: KotlinContractName.declaration(message.kotlinSpringBootTypeName),
                 properties: [KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options)],
                 interfaces: [typeName],
                 includeGeneratedComment: false,
@@ -189,7 +187,6 @@ struct KotlinSpringBootOperationEmitter {
         ]
         imports.formUnion(runtimeImports(runtimeTypes))
         for dataType in messages.compactMap(\.dataType) {
-            imports.formUnion(importsProvider(dataType, packageName))
             imports.formUnion(KotlinSpringBootProperty(serializedName: "data", dataType: dataType, options: options).imports)
             imports.formUnion(dataType.kotlinSpringBootSerializer(options: options).imports)
         }
@@ -201,9 +198,9 @@ struct KotlinSpringBootOperationEmitter {
         let decodedMessages = messages.map { message in
             let name = message.rawName.kotlinSpringBootStringLiteral
             guard let dataType = message.dataType else {
-                return "\(name) -> \(message.kotlinSpringBootTypeName)"
+                return "\(name) -> \(KotlinContractName.declaration(message.kotlinSpringBootTypeName))"
             }
-            return "\(name) -> \(message.kotlinSpringBootTypeName)(json.decodeFromJsonElement(\(dataType.kotlinSpringBootSerializer(options: options).expression), message.requireData()))"
+            return "\(name) -> \(KotlinContractName.declaration(message.kotlinSpringBootTypeName))(json.decodeFromJsonElement(\(dataType.kotlinSpringBootSerializer(options: options).expression), message.requireData()))"
         }
         .joined(separator: "\n                ")
         let body = """
@@ -235,9 +232,9 @@ struct KotlinSpringBootOperationEmitter {
         let wireMessages = messages.map { message in
             let name = message.rawName.kotlinSpringBootStringLiteral
             guard let dataType = message.dataType else {
-                return "is \(message.kotlinSpringBootTypeName) -> GeneratedWireMessage(\(name))"
+                return "is \(KotlinContractName.declaration(message.kotlinSpringBootTypeName)) -> GeneratedWireMessage(\(name))"
             }
-            return "is \(message.kotlinSpringBootTypeName) -> GeneratedWireMessage(\(name), json.encodeToJsonElement(\(dataType.kotlinSpringBootSerializer(options: options).expression), data))"
+            return "is \(KotlinContractName.declaration(message.kotlinSpringBootTypeName)) -> GeneratedWireMessage(\(name), json.encodeToJsonElement(\(dataType.kotlinSpringBootSerializer(options: options).expression), data))"
         }
         .joined(separator: "\n            ")
         let body = """
@@ -997,9 +994,7 @@ struct KotlinSpringBootOperationEmitter {
             if item.property.holdsBinary {
                 imports.formUnion(runtimeImports(["apiContentEquals", "apiContentHashCode"]))
             }
-            imports.formUnion(importsProvider(item.dataType, packageName))
             if let dataType = item.parameter?.dataType {
-                imports.formUnion(parameterImportsProvider(dataType, packageName))
                 imports.formUnion(dataType.kotlinSpringBootTypeName(options: options).imports)
             }
         }
@@ -1015,7 +1010,6 @@ struct KotlinSpringBootOperationEmitter {
             "org.springframework.web.server.ResponseStatusException"
         ])
         for operation in routableOperations {
-            imports.formUnion(importsProvider(operation.response.dataType, packageName))
             imports.formUnion(
                 operation.response.dataType?.kotlinSpringBootTypeName(options: options).imports ?? [],
             )
@@ -1107,8 +1101,6 @@ struct KotlinSpringBootOperationEmitter {
             if operation.request.acceptsVariousMediaTypes {
                 imports.formUnion(runtimeImports(["GeneratedFileBody"]))
             }
-            imports.formUnion(importsProvider(operation.request.dataType, packageName))
-            imports.formUnion(importsProvider(operation.response.dataType, packageName))
             imports.formUnion(
                 operation.request.dataType?.kotlinSpringBootTypeName(options: options).imports ?? [],
             )
@@ -1116,7 +1108,6 @@ struct KotlinSpringBootOperationEmitter {
                 operation.response.dataType?.kotlinSpringBootTypeName(options: options).imports ?? [],
             )
             for parameter in operation.expandedParameters {
-                imports.formUnion(parameterImportsProvider(parameter.dataType, packageName))
                 imports.formUnion(parameter.dataType.kotlinSpringBootTypeName(options: options).imports)
                 if parameter.dataType.isKotlinSpringBootArray {
                     imports.formUnion(runtimeImports(["parameterItems"]))

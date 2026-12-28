@@ -9,10 +9,10 @@ extension KotlinOperationEmitter {
     func eventTypeDeclaration(stream: ApiEventStream) -> String {
         let members = stream.events.map { event in
             guard let dataType = event.dataType else {
-                return "data object \(event.kotlinTypeName) : Event"
+                return "data object \(KotlinContractName.declaration(event.kotlinTypeName)) : Event"
             }
             return KotlinDataClass(
-                name: event.kotlinTypeName,
+                name: KotlinContractName.declaration(event.kotlinTypeName),
                 properties: [dataProperty(dataType)],
                 interfaces: ["Event"],
                 includeGeneratedComment: false,

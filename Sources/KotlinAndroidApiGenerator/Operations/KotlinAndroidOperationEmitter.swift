@@ -227,10 +227,10 @@ struct KotlinAndroidOperationEmitter {
     private func eventDeclaration(_ stream: ApiEventStream) -> any Node {
         let cases = stream.events.map { event in
             guard let dataType = event.dataType else {
-                return "data object \(event.kotlinTypeName) : Event"
+                return "data object \(KotlinContractName.declaration(event.kotlinTypeName)) : Event"
             }
             return KotlinDataClass(
-                name: event.kotlinTypeName,
+                name: KotlinContractName.declaration(event.kotlinTypeName),
                 properties: [dataProperty(dataType)],
                 interfaces: ["Event"],
                 includeGeneratedComment: false,
@@ -239,11 +239,11 @@ struct KotlinAndroidOperationEmitter {
         }
         let descriptors = stream.events.map { event in
             guard let dataType = event.dataType else {
-                return "ApiStreamEventType.Empty(\(event.rawName.kotlinStringLiteral), \(event.kotlinTypeName))," as any Node
+                return "ApiStreamEventType.Empty(\(event.rawName.kotlinStringLiteral), \(KotlinContractName.declaration(event.kotlinTypeName)))," as any Node
             }
             let serializer = explicitSerializer(dataType)?.expression
                 ?? "serializer<\(dataType.kotlinTypeDeclaration(mappings: options.typeMappings))>()"
-            return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), \(serializer)) { \(event.kotlinTypeName)(it) }," as any Node
+            return "ApiStreamEventType.Data(\(event.rawName.kotlinStringLiteral), \(serializer)) { \(KotlinContractName.declaration(event.kotlinTypeName))(it) }," as any Node
         }
         return Block {
             "sealed interface Event {"

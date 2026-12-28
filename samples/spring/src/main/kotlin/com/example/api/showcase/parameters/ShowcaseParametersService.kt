@@ -5,7 +5,6 @@ import com.example.api.GeneratedResponse
 import com.example.api.showcase.parameters.models.DateEcho
 import com.example.api.showcase.parameters.models.TimeEcho
 import com.example.api.showcase.parameters.models.ValueEcho
-import com.example.api.showcase.shared.SampleVisibility
 import org.springframework.context.annotation.Fallback
 import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service

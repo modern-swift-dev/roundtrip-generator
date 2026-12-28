@@ -25,10 +25,10 @@ struct KotlinAndroidMocksTests {
         )
         let files = try KotlinAndroidApiPackageGenerator(package: package, options: .init(generateMocks: true)).generatedFiles()
         let mocks = try #require(files.first { $0.relativePath.hasSuffix("/ApiModulesMocks.kt") }).contents
-        #expect(mocks.contains("ApiOperationResult<com.example.api.example.first.models.User>"))
-        #expect(mocks.contains("ApiOperationResult<com.example.api.example.second.models.User>"))
-        #expect(!mocks.contains("import com.example.api.example.first.models.User"))
-        #expect(!mocks.contains("import com.example.api.example.second.models.User"))
+        #expect(mocks.contains("import com.example.api.example.first.models.User\n"))
+        #expect(mocks.contains("import com.example.api.example.second.models.User as ModelsUser\n"))
+        #expect(mocks.contains("ApiOperationResult<User>"))
+        #expect(mocks.contains("ApiOperationResult<ModelsUser>"))
         #expect(mocks.contains("val getCalls"))
         #expect(!mocks.contains("`get`Calls"))
     }

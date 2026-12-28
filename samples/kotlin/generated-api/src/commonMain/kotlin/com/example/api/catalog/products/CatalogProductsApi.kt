@@ -5,7 +5,6 @@ import com.example.api.ApiOperationResult
 import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.RestClient
-import com.example.api.catalog.products.models.Money
 import com.example.api.catalog.products.models.Product
 import com.example.api.catalog.shared.ProductCategory
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines

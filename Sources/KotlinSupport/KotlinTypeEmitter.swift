@@ -68,14 +68,14 @@ package struct KotlinTypeEmitter {
                 let valueTypeName = innerTypeName(type)
                 let valueDeclaration = isOptional ? valueTypeName.nullable.declaration : valueTypeName.declaration
                 return KotlinTypeName("Map<String, \(valueDeclaration)>", imports: valueTypeName.imports)
-            case let .stringEnum(typeName, _, _, _, _),
-                 let .intEnum(typeName, _, _, _),
-                 let .object(typeName, _, _, _, _, _),
-                 let .dynamicObject(typeName, _, _, _, _, _, _, _, _):
+            case let .stringEnum(typeName, _, _, id, _),
+                 let .intEnum(typeName, _, _, id),
+                 let .object(typeName, _, _, _, _, id),
+                 let .dynamicObject(typeName, _, _, _, _, _, _, id, _):
                 if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
                 }
-                return KotlinTypeName(typeName.kotlinTypeReferenceName)
+                return KotlinTypeName(KotlinContractName.reference(typeName.kotlinTypeReferenceName, id: id))
             case let .reference(typeName, strict, imports, _, dataType):
                 if let dataType {
                     return innerTypeName(dataType)
@@ -145,14 +145,14 @@ package struct KotlinTypeEmitter {
                 return initialValue.map(\.absoluteString.kotlinStringLiteral)
             case let .bool(initialValue):
                 return String(describing: initialValue)
-            case let .stringEnum(typeName, values, initialValue, _, _):
+            case let .stringEnum(typeName, values, initialValue, id, _):
                 guard mappings.mapping(for: typeName) == nil,
                       let initialValue,
                       let selectedCase = values.first(where: { $0.name == initialValue }) else {
                     return nil
                 }
-                return "\(typeName.kotlinTypeReferenceName).\(selectedCase.name.kotlinEnumCaseName)"
-            case let .intEnum(typeName, values, initialValue, _):
+                return "\(KotlinContractName.reference(typeName.kotlinTypeReferenceName, id: id)).\(selectedCase.name.kotlinEnumCaseName)"
+            case let .intEnum(typeName, values, initialValue, id):
                 guard mappings.mapping(for: typeName) == nil,
                       let initialValue,
                       let selectedCase = values.first(where: { $0.rawValue == initialValue }) else {
@@ -161,7 +161,7 @@ package struct KotlinTypeEmitter {
                 let caseName = selectedCase.name?.isEmpty == false
                     ? selectedCase.name?.kotlinEnumCaseName
                     : selectedCase.rawValue.description.kotlinEnumCaseName
-                return caseName.map { "\(typeName.kotlinTypeReferenceName).\($0)" }
+                return caseName.map { "\(KotlinContractName.reference(typeName.kotlinTypeReferenceName, id: id)).\($0)" }
             case let .reference(typeName, _, _, _, dataType):
                 guard mappings.mapping(for: typeName) == nil else {
                     return nil

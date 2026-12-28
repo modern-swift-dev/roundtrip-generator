@@ -5,11 +5,9 @@ import com.example.api.ApiOperationResult
 import com.example.api.ApiResponse
 import com.example.api.ApiResponseType
 import com.example.api.IdObject
-import com.example.api.NamedObject
 import com.example.api.RestClient
 import com.example.api.tenant.project.models.IdProject
 import com.example.api.tenant.project.models.IdentifiedProject
-import com.example.api.tenant.shared.TenantStatus
 import com.rickclephas.kmp.nativecoroutines.NativeCoroutines
 import kotlinx.serialization.serializer
 

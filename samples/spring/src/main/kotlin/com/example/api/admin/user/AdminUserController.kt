@@ -4,7 +4,6 @@ package com.example.api.admin.user
 import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.PagedResults
-import com.example.api.PatchableValue
 import com.example.api.admin.user.models.IdUser
 import com.example.api.admin.user.models.IdentifiedUser
 import com.example.api.admin.user.models.PatchedUser

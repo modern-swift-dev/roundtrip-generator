@@ -3,7 +3,6 @@ package com.example.api.v2catalog.products
 
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.ProductCategory
-import com.example.api.v2catalog.products.models.Money
 import com.example.api.v2catalog.products.models.Product
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.serialization.serializer

@@ -1,20 +1,15 @@
 // Generated code. Do not edit. Generator: KotlinSpringBootGenerator.
 package com.example.api.showcase.samplemodels
 
-import com.example.api.AuditStamp
-import com.example.api.DateInterval
 import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.GeneratedSecuredOperation
 import com.example.api.GeneratedSecurityMiddleware
-import com.example.api.NamedObject
 import com.example.api.authorize
 import com.example.api.parameterItems
 import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
 import com.example.api.showcase.samplemodels.models.SampleScore
-import com.example.api.showcase.shared.EmailNotification
 import com.example.api.showcase.shared.NotificationEnvelope
-import com.example.api.showcase.shared.PushNotification
 import com.example.api.showcase.shared.SampleVisibility
 import jakarta.servlet.http.HttpServletRequest
 import kotlinx.serialization.serializer

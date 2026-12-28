@@ -3,10 +3,8 @@ package com.example.wire.wire.bodies
 
 import com.example.wire.GeneratedResponse
 import com.example.wire.LocalizedData
-import com.example.wire.PatchableValue
 import com.example.wire.wire.bodies.models.Binaries
 import com.example.wire.wire.bodies.models.BinaryPayload
-import com.example.wire.wire.bodies.models.CircleSize
 import com.example.wire.wire.bodies.models.Level
 import com.example.wire.wire.bodies.models.NamedShape
 import com.example.wire.wire.bodies.models.Names

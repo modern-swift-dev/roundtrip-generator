@@ -9,6 +9,7 @@ import com.example.api.ApiProgress
 import com.example.api.ApiResponse
 import com.example.api.ApiUploadSource
 import com.example.api.CatalogApiModule
+import com.example.api.IdObject
 import com.example.api.LocationApiModule
 import com.example.api.MessageChannel
 import com.example.api.MessageChannelClosedException
@@ -17,20 +18,59 @@ import com.example.api.MultipartBody
 import com.example.api.PagedResults
 import com.example.api.ShowcaseApiModule
 import com.example.api.StreamMessage
+import com.example.api.StructureType
 import com.example.api.TenantApiModule
 import com.example.api.admin.group.AdminGroupApi
+import com.example.api.admin.group.models.Group
+import com.example.api.admin.group.models.IdGroup
+import com.example.api.admin.group.models.IdentifiedGroup
+import com.example.api.admin.group.models.PatchedGroup
 import com.example.api.admin.role.AdminRoleApi
+import com.example.api.admin.role.models.IdRole
+import com.example.api.admin.role.models.IdentifiedRole
+import com.example.api.admin.role.models.PatchedRole
+import com.example.api.admin.role.models.Role
 import com.example.api.admin.user.AdminUserApi
+import com.example.api.admin.user.models.IdUser
+import com.example.api.admin.user.models.IdentifiedUser
+import com.example.api.admin.user.models.PatchedUser
+import com.example.api.admin.user.models.User
 import com.example.api.catalog.products.CatalogProductsApi
+import com.example.api.catalog.products.models.Product
+import com.example.api.catalog.shared.ProductCategory
 import com.example.api.location.structure.LocationStructureApi
+import com.example.api.location.structure.models.IdStructure
+import com.example.api.location.structure.models.IdentifiedStructure
+import com.example.api.location.structure.models.PatchedStructure
+import com.example.api.location.structure.models.Structure
 import com.example.api.meta.info.MetaInfoApi
+import com.example.api.meta.shared.ApiMeta
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
+import com.example.api.showcase.eventstreams.models.ReportRequest
 import com.example.api.showcase.parameters.ShowcaseParametersApi
+import com.example.api.showcase.parameters.models.DateEcho
+import com.example.api.showcase.parameters.models.TimeEcho
+import com.example.api.showcase.parameters.models.ValueEcho
 import com.example.api.showcase.samplemodels.ShowcaseSampleModelsApi
+import com.example.api.showcase.samplemodels.models.PrimitiveMatrix
+import com.example.api.showcase.samplemodels.models.SampleScore
+import com.example.api.showcase.shared.NotificationEnvelope
+import com.example.api.showcase.shared.SampleVisibility
 import com.example.api.showcase.transport.ShowcaseTransportApi
+import com.example.api.showcase.transport.models.DeleteReceiptRequest
+import com.example.api.showcase.transport.models.UploadReceipt
 import com.example.api.showcase.websockets.ShowcaseWebSocketsApi
 import com.example.api.tenant.project.TenantProjectApi
+import com.example.api.tenant.project.models.IdProject
+import com.example.api.tenant.project.models.IdentifiedProject
+import com.example.api.tenant.project.models.Project
 import com.example.api.tenant.projecttask.TenantProjectTaskApi
+import com.example.api.tenant.projecttask.models.CompleteTaskRequest
+import com.example.api.tenant.projecttask.models.IdTask
+import com.example.api.tenant.projecttask.models.IdentifiedTask
+import com.example.api.tenant.projecttask.models.PatchedTask
+import com.example.api.tenant.projecttask.models.Task
+import com.example.api.tenant.shared.TenantStatus
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
@@ -41,13 +81,13 @@ import kotlin.time.Instant
 class AdminUserApiMock : AdminUserApi {
     val createCalls = mutableListOf<com.example.api.admin.user.CreateOperation.Request>()
 
-    var createHandler: suspend (com.example.api.admin.user.CreateOperation.Request) -> ApiOperationResult<com.example.api.admin.user.models.IdUser> = {
+    var createHandler: suspend (com.example.api.admin.user.CreateOperation.Request) -> ApiOperationResult<IdUser> = {
         error("No mock handler for create")
     }
 
     override suspend fun create(
-        body: com.example.api.admin.user.models.User,
-    ): ApiOperationResult<com.example.api.admin.user.models.IdUser> {
+        body: User,
+    ): ApiOperationResult<IdUser> {
             val request = com.example.api.admin.user.CreateOperation.Request(body = body)
         createCalls += request
         return createHandler(request)
@@ -55,14 +95,14 @@ class AdminUserApiMock : AdminUserApi {
 
     val updateCalls = mutableListOf<com.example.api.admin.user.UpdateOperation.Request>()
 
-    var updateHandler: suspend (com.example.api.admin.user.UpdateOperation.Request) -> ApiOperationResult<com.example.api.admin.user.models.IdUser> = {
+    var updateHandler: suspend (com.example.api.admin.user.UpdateOperation.Request) -> ApiOperationResult<IdUser> = {
         error("No mock handler for update")
     }
 
     override suspend fun update(
         userId: Long,
-        body: com.example.api.admin.user.models.User,
-    ): ApiOperationResult<com.example.api.admin.user.models.IdUser> {
+        body: User,
+    ): ApiOperationResult<IdUser> {
             val request = com.example.api.admin.user.UpdateOperation.Request(userId = userId, body = body)
         updateCalls += request
         return updateHandler(request)
@@ -70,14 +110,14 @@ class AdminUserApiMock : AdminUserApi {
 
     val patchCalls = mutableListOf<com.example.api.admin.user.PatchOperation.Request>()
 
-    var patchHandler: suspend (com.example.api.admin.user.PatchOperation.Request) -> ApiOperationResult<com.example.api.admin.user.models.IdUser> = {
+    var patchHandler: suspend (com.example.api.admin.user.PatchOperation.Request) -> ApiOperationResult<IdUser> = {
         error("No mock handler for patch")
     }
 
     override suspend fun patch(
         userId: Long,
-        body: com.example.api.admin.user.models.PatchedUser,
-    ): ApiOperationResult<com.example.api.admin.user.models.IdUser> {
+        body: PatchedUser,
+    ): ApiOperationResult<IdUser> {
             val request = com.example.api.admin.user.PatchOperation.Request(userId = userId, body = body)
         patchCalls += request
         return patchHandler(request)
@@ -99,13 +139,13 @@ class AdminUserApiMock : AdminUserApi {
 
     val listCalls = mutableListOf<com.example.api.admin.user.ListOperation.Request>()
 
-    var listHandler: suspend (com.example.api.admin.user.ListOperation.Request) -> ApiOperationResult<PagedResults<com.example.api.admin.user.models.IdentifiedUser>> = {
+    var listHandler: suspend (com.example.api.admin.user.ListOperation.Request) -> ApiOperationResult<PagedResults<IdentifiedUser>> = {
         error("No mock handler for list")
     }
 
     override suspend fun list(
         text: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.admin.user.models.IdentifiedUser>> {
+    ): ApiOperationResult<PagedResults<IdentifiedUser>> {
             val request = com.example.api.admin.user.ListOperation.Request(text = text)
         listCalls += request
         return listHandler(request)
@@ -113,35 +153,35 @@ class AdminUserApiMock : AdminUserApi {
 
     val getCalls = mutableListOf<com.example.api.admin.user.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.admin.user.GetOperation.Request) -> ApiOperationResult<com.example.api.admin.user.models.IdentifiedUser> = {
+    var getHandler: suspend (com.example.api.admin.user.GetOperation.Request) -> ApiOperationResult<IdentifiedUser> = {
         error("No mock handler for `get`")
     }
 
     override suspend fun `get`(
         userId: Long,
-    ): ApiOperationResult<com.example.api.admin.user.models.IdentifiedUser> {
+    ): ApiOperationResult<IdentifiedUser> {
             val request = com.example.api.admin.user.GetOperation.Request(userId = userId)
         getCalls += request
         return getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
-        val currentPage: PagedResults<com.example.api.admin.user.models.IdentifiedUser>,
+        val currentPage: PagedResults<IdentifiedUser>,
         val request: com.example.api.admin.user.ListOperation.Request,
     )
     val getNextPageForListOperationCalls = mutableListOf<GetNextPageForListOperationCall>()
 
     var getNextPageForListOperationHandler: suspend (
-        PagedResults<com.example.api.admin.user.models.IdentifiedUser>,
+        PagedResults<IdentifiedUser>,
         com.example.api.admin.user.ListOperation.Request,
-    ) -> ApiOperationResult<PagedResults<com.example.api.admin.user.models.IdentifiedUser>> = { _, _ ->
+    ) -> ApiOperationResult<PagedResults<IdentifiedUser>> = { _, _ ->
         error("No mock handler for getNextPage")
     }
 
     override suspend fun getNextPageForListOperation(
-        currentPage: PagedResults<com.example.api.admin.user.models.IdentifiedUser>,
+        currentPage: PagedResults<IdentifiedUser>,
         text: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.admin.user.models.IdentifiedUser>> {
+    ): ApiOperationResult<PagedResults<IdentifiedUser>> {
         val request = com.example.api.admin.user.ListOperation.Request(text = text)
         getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
         return getNextPageForListOperationHandler(currentPage, request)
@@ -168,13 +208,13 @@ class AdminUserApiMock : AdminUserApi {
 class AdminRoleApiMock : AdminRoleApi {
     val createCalls = mutableListOf<com.example.api.admin.role.CreateOperation.Request>()
 
-    var createHandler: suspend (com.example.api.admin.role.CreateOperation.Request) -> ApiOperationResult<com.example.api.admin.role.models.IdRole> = {
+    var createHandler: suspend (com.example.api.admin.role.CreateOperation.Request) -> ApiOperationResult<IdRole> = {
         error("No mock handler for create")
     }
 
     override suspend fun create(
-        body: com.example.api.admin.role.models.Role,
-    ): ApiOperationResult<com.example.api.admin.role.models.IdRole> {
+        body: Role,
+    ): ApiOperationResult<IdRole> {
             val request = com.example.api.admin.role.CreateOperation.Request(body = body)
         createCalls += request
         return createHandler(request)
@@ -182,14 +222,14 @@ class AdminRoleApiMock : AdminRoleApi {
 
     val updateCalls = mutableListOf<com.example.api.admin.role.UpdateOperation.Request>()
 
-    var updateHandler: suspend (com.example.api.admin.role.UpdateOperation.Request) -> ApiOperationResult<com.example.api.admin.role.models.IdRole> = {
+    var updateHandler: suspend (com.example.api.admin.role.UpdateOperation.Request) -> ApiOperationResult<IdRole> = {
         error("No mock handler for update")
     }
 
     override suspend fun update(
         roleId: Long,
-        body: com.example.api.admin.role.models.Role,
-    ): ApiOperationResult<com.example.api.admin.role.models.IdRole> {
+        body: Role,
+    ): ApiOperationResult<IdRole> {
             val request = com.example.api.admin.role.UpdateOperation.Request(roleId = roleId, body = body)
         updateCalls += request
         return updateHandler(request)
@@ -197,14 +237,14 @@ class AdminRoleApiMock : AdminRoleApi {
 
     val patchCalls = mutableListOf<com.example.api.admin.role.PatchOperation.Request>()
 
-    var patchHandler: suspend (com.example.api.admin.role.PatchOperation.Request) -> ApiOperationResult<com.example.api.admin.role.models.IdRole> = {
+    var patchHandler: suspend (com.example.api.admin.role.PatchOperation.Request) -> ApiOperationResult<IdRole> = {
         error("No mock handler for patch")
     }
 
     override suspend fun patch(
         roleId: Long,
-        body: com.example.api.admin.role.models.PatchedRole,
-    ): ApiOperationResult<com.example.api.admin.role.models.IdRole> {
+        body: PatchedRole,
+    ): ApiOperationResult<IdRole> {
             val request = com.example.api.admin.role.PatchOperation.Request(roleId = roleId, body = body)
         patchCalls += request
         return patchHandler(request)
@@ -226,13 +266,13 @@ class AdminRoleApiMock : AdminRoleApi {
 
     val listCalls = mutableListOf<com.example.api.admin.role.ListOperation.Request>()
 
-    var listHandler: suspend (com.example.api.admin.role.ListOperation.Request) -> ApiOperationResult<PagedResults<com.example.api.admin.role.models.IdentifiedRole>> = {
+    var listHandler: suspend (com.example.api.admin.role.ListOperation.Request) -> ApiOperationResult<PagedResults<IdentifiedRole>> = {
         error("No mock handler for list")
     }
 
     override suspend fun list(
         text: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.admin.role.models.IdentifiedRole>> {
+    ): ApiOperationResult<PagedResults<IdentifiedRole>> {
             val request = com.example.api.admin.role.ListOperation.Request(text = text)
         listCalls += request
         return listHandler(request)
@@ -240,35 +280,35 @@ class AdminRoleApiMock : AdminRoleApi {
 
     val getCalls = mutableListOf<com.example.api.admin.role.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.admin.role.GetOperation.Request) -> ApiOperationResult<com.example.api.admin.role.models.IdentifiedRole> = {
+    var getHandler: suspend (com.example.api.admin.role.GetOperation.Request) -> ApiOperationResult<IdentifiedRole> = {
         error("No mock handler for `get`")
     }
 
     override suspend fun `get`(
         roleId: Long,
-    ): ApiOperationResult<com.example.api.admin.role.models.IdentifiedRole> {
+    ): ApiOperationResult<IdentifiedRole> {
             val request = com.example.api.admin.role.GetOperation.Request(roleId = roleId)
         getCalls += request
         return getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
-        val currentPage: PagedResults<com.example.api.admin.role.models.IdentifiedRole>,
+        val currentPage: PagedResults<IdentifiedRole>,
         val request: com.example.api.admin.role.ListOperation.Request,
     )
     val getNextPageForListOperationCalls = mutableListOf<GetNextPageForListOperationCall>()
 
     var getNextPageForListOperationHandler: suspend (
-        PagedResults<com.example.api.admin.role.models.IdentifiedRole>,
+        PagedResults<IdentifiedRole>,
         com.example.api.admin.role.ListOperation.Request,
-    ) -> ApiOperationResult<PagedResults<com.example.api.admin.role.models.IdentifiedRole>> = { _, _ ->
+    ) -> ApiOperationResult<PagedResults<IdentifiedRole>> = { _, _ ->
         error("No mock handler for getNextPage")
     }
 
     override suspend fun getNextPageForListOperation(
-        currentPage: PagedResults<com.example.api.admin.role.models.IdentifiedRole>,
+        currentPage: PagedResults<IdentifiedRole>,
         text: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.admin.role.models.IdentifiedRole>> {
+    ): ApiOperationResult<PagedResults<IdentifiedRole>> {
         val request = com.example.api.admin.role.ListOperation.Request(text = text)
         getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
         return getNextPageForListOperationHandler(currentPage, request)
@@ -295,13 +335,13 @@ class AdminRoleApiMock : AdminRoleApi {
 class AdminGroupApiMock : AdminGroupApi {
     val createCalls = mutableListOf<com.example.api.admin.group.CreateOperation.Request>()
 
-    var createHandler: suspend (com.example.api.admin.group.CreateOperation.Request) -> ApiOperationResult<com.example.api.admin.group.models.IdGroup> = {
+    var createHandler: suspend (com.example.api.admin.group.CreateOperation.Request) -> ApiOperationResult<IdGroup> = {
         error("No mock handler for create")
     }
 
     override suspend fun create(
-        body: com.example.api.admin.group.models.Group,
-    ): ApiOperationResult<com.example.api.admin.group.models.IdGroup> {
+        body: Group,
+    ): ApiOperationResult<IdGroup> {
             val request = com.example.api.admin.group.CreateOperation.Request(body = body)
         createCalls += request
         return createHandler(request)
@@ -309,14 +349,14 @@ class AdminGroupApiMock : AdminGroupApi {
 
     val updateCalls = mutableListOf<com.example.api.admin.group.UpdateOperation.Request>()
 
-    var updateHandler: suspend (com.example.api.admin.group.UpdateOperation.Request) -> ApiOperationResult<com.example.api.admin.group.models.IdGroup> = {
+    var updateHandler: suspend (com.example.api.admin.group.UpdateOperation.Request) -> ApiOperationResult<IdGroup> = {
         error("No mock handler for update")
     }
 
     override suspend fun update(
         groupId: Long,
-        body: com.example.api.admin.group.models.Group,
-    ): ApiOperationResult<com.example.api.admin.group.models.IdGroup> {
+        body: Group,
+    ): ApiOperationResult<IdGroup> {
             val request = com.example.api.admin.group.UpdateOperation.Request(groupId = groupId, body = body)
         updateCalls += request
         return updateHandler(request)
@@ -324,14 +364,14 @@ class AdminGroupApiMock : AdminGroupApi {
 
     val patchCalls = mutableListOf<com.example.api.admin.group.PatchOperation.Request>()
 
-    var patchHandler: suspend (com.example.api.admin.group.PatchOperation.Request) -> ApiOperationResult<com.example.api.admin.group.models.IdGroup> = {
+    var patchHandler: suspend (com.example.api.admin.group.PatchOperation.Request) -> ApiOperationResult<IdGroup> = {
         error("No mock handler for patch")
     }
 
     override suspend fun patch(
         groupId: Long,
-        body: com.example.api.admin.group.models.PatchedGroup,
-    ): ApiOperationResult<com.example.api.admin.group.models.IdGroup> {
+        body: PatchedGroup,
+    ): ApiOperationResult<IdGroup> {
             val request = com.example.api.admin.group.PatchOperation.Request(groupId = groupId, body = body)
         patchCalls += request
         return patchHandler(request)
@@ -353,13 +393,13 @@ class AdminGroupApiMock : AdminGroupApi {
 
     val listCalls = mutableListOf<com.example.api.admin.group.ListOperation.Request>()
 
-    var listHandler: suspend (com.example.api.admin.group.ListOperation.Request) -> ApiOperationResult<PagedResults<com.example.api.admin.group.models.IdentifiedGroup>> = {
+    var listHandler: suspend (com.example.api.admin.group.ListOperation.Request) -> ApiOperationResult<PagedResults<IdentifiedGroup>> = {
         error("No mock handler for list")
     }
 
     override suspend fun list(
         text: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.admin.group.models.IdentifiedGroup>> {
+    ): ApiOperationResult<PagedResults<IdentifiedGroup>> {
             val request = com.example.api.admin.group.ListOperation.Request(text = text)
         listCalls += request
         return listHandler(request)
@@ -367,35 +407,35 @@ class AdminGroupApiMock : AdminGroupApi {
 
     val getCalls = mutableListOf<com.example.api.admin.group.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.admin.group.GetOperation.Request) -> ApiOperationResult<com.example.api.admin.group.models.IdentifiedGroup> = {
+    var getHandler: suspend (com.example.api.admin.group.GetOperation.Request) -> ApiOperationResult<IdentifiedGroup> = {
         error("No mock handler for `get`")
     }
 
     override suspend fun `get`(
         groupId: Long,
-    ): ApiOperationResult<com.example.api.admin.group.models.IdentifiedGroup> {
+    ): ApiOperationResult<IdentifiedGroup> {
             val request = com.example.api.admin.group.GetOperation.Request(groupId = groupId)
         getCalls += request
         return getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
-        val currentPage: PagedResults<com.example.api.admin.group.models.IdentifiedGroup>,
+        val currentPage: PagedResults<IdentifiedGroup>,
         val request: com.example.api.admin.group.ListOperation.Request,
     )
     val getNextPageForListOperationCalls = mutableListOf<GetNextPageForListOperationCall>()
 
     var getNextPageForListOperationHandler: suspend (
-        PagedResults<com.example.api.admin.group.models.IdentifiedGroup>,
+        PagedResults<IdentifiedGroup>,
         com.example.api.admin.group.ListOperation.Request,
-    ) -> ApiOperationResult<PagedResults<com.example.api.admin.group.models.IdentifiedGroup>> = { _, _ ->
+    ) -> ApiOperationResult<PagedResults<IdentifiedGroup>> = { _, _ ->
         error("No mock handler for getNextPage")
     }
 
     override suspend fun getNextPageForListOperation(
-        currentPage: PagedResults<com.example.api.admin.group.models.IdentifiedGroup>,
+        currentPage: PagedResults<IdentifiedGroup>,
         text: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.admin.group.models.IdentifiedGroup>> {
+    ): ApiOperationResult<PagedResults<IdentifiedGroup>> {
         val request = com.example.api.admin.group.ListOperation.Request(text = text)
         getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
         return getNextPageForListOperationHandler(currentPage, request)
@@ -422,13 +462,13 @@ class AdminGroupApiMock : AdminGroupApi {
 class LocationStructureApiMock : LocationStructureApi {
     val createCalls = mutableListOf<com.example.api.location.structure.CreateOperation.Request>()
 
-    var createHandler: suspend (com.example.api.location.structure.CreateOperation.Request) -> ApiOperationResult<com.example.api.location.structure.models.IdStructure> = {
+    var createHandler: suspend (com.example.api.location.structure.CreateOperation.Request) -> ApiOperationResult<IdStructure> = {
         error("No mock handler for create")
     }
 
     override suspend fun create(
-        body: com.example.api.location.structure.models.Structure,
-    ): ApiOperationResult<com.example.api.location.structure.models.IdStructure> {
+        body: Structure,
+    ): ApiOperationResult<IdStructure> {
             val request = com.example.api.location.structure.CreateOperation.Request(body = body)
         createCalls += request
         return createHandler(request)
@@ -436,14 +476,14 @@ class LocationStructureApiMock : LocationStructureApi {
 
     val updateCalls = mutableListOf<com.example.api.location.structure.UpdateOperation.Request>()
 
-    var updateHandler: suspend (com.example.api.location.structure.UpdateOperation.Request) -> ApiOperationResult<com.example.api.location.structure.models.IdStructure> = {
+    var updateHandler: suspend (com.example.api.location.structure.UpdateOperation.Request) -> ApiOperationResult<IdStructure> = {
         error("No mock handler for update")
     }
 
     override suspend fun update(
         structureId: Long,
-        body: com.example.api.location.structure.models.Structure,
-    ): ApiOperationResult<com.example.api.location.structure.models.IdStructure> {
+        body: Structure,
+    ): ApiOperationResult<IdStructure> {
             val request = com.example.api.location.structure.UpdateOperation.Request(structureId = structureId, body = body)
         updateCalls += request
         return updateHandler(request)
@@ -451,14 +491,14 @@ class LocationStructureApiMock : LocationStructureApi {
 
     val patchCalls = mutableListOf<com.example.api.location.structure.PatchOperation.Request>()
 
-    var patchHandler: suspend (com.example.api.location.structure.PatchOperation.Request) -> ApiOperationResult<com.example.api.location.structure.models.IdStructure> = {
+    var patchHandler: suspend (com.example.api.location.structure.PatchOperation.Request) -> ApiOperationResult<IdStructure> = {
         error("No mock handler for patch")
     }
 
     override suspend fun patch(
         structureId: Long,
-        body: com.example.api.location.structure.models.PatchedStructure,
-    ): ApiOperationResult<com.example.api.location.structure.models.IdStructure> {
+        body: PatchedStructure,
+    ): ApiOperationResult<IdStructure> {
             val request = com.example.api.location.structure.PatchOperation.Request(structureId = structureId, body = body)
         patchCalls += request
         return patchHandler(request)
@@ -480,14 +520,14 @@ class LocationStructureApiMock : LocationStructureApi {
 
     val listCalls = mutableListOf<com.example.api.location.structure.ListOperation.Request>()
 
-    var listHandler: suspend (com.example.api.location.structure.ListOperation.Request) -> ApiOperationResult<PagedResults<com.example.api.location.structure.models.IdentifiedStructure>> = {
+    var listHandler: suspend (com.example.api.location.structure.ListOperation.Request) -> ApiOperationResult<PagedResults<IdentifiedStructure>> = {
         error("No mock handler for list")
     }
 
     override suspend fun list(
         text: String?,
-        type: List<com.example.api.StructureType>,
-    ): ApiOperationResult<PagedResults<com.example.api.location.structure.models.IdentifiedStructure>> {
+        type: List<StructureType>,
+    ): ApiOperationResult<PagedResults<IdentifiedStructure>> {
             val request = com.example.api.location.structure.ListOperation.Request(text = text, type = type)
         listCalls += request
         return listHandler(request)
@@ -495,36 +535,36 @@ class LocationStructureApiMock : LocationStructureApi {
 
     val getCalls = mutableListOf<com.example.api.location.structure.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.location.structure.GetOperation.Request) -> ApiOperationResult<com.example.api.location.structure.models.IdentifiedStructure> = {
+    var getHandler: suspend (com.example.api.location.structure.GetOperation.Request) -> ApiOperationResult<IdentifiedStructure> = {
         error("No mock handler for `get`")
     }
 
     override suspend fun `get`(
         structureId: Long,
-    ): ApiOperationResult<com.example.api.location.structure.models.IdentifiedStructure> {
+    ): ApiOperationResult<IdentifiedStructure> {
             val request = com.example.api.location.structure.GetOperation.Request(structureId = structureId)
         getCalls += request
         return getHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
-        val currentPage: PagedResults<com.example.api.location.structure.models.IdentifiedStructure>,
+        val currentPage: PagedResults<IdentifiedStructure>,
         val request: com.example.api.location.structure.ListOperation.Request,
     )
     val getNextPageForListOperationCalls = mutableListOf<GetNextPageForListOperationCall>()
 
     var getNextPageForListOperationHandler: suspend (
-        PagedResults<com.example.api.location.structure.models.IdentifiedStructure>,
+        PagedResults<IdentifiedStructure>,
         com.example.api.location.structure.ListOperation.Request,
-    ) -> ApiOperationResult<PagedResults<com.example.api.location.structure.models.IdentifiedStructure>> = { _, _ ->
+    ) -> ApiOperationResult<PagedResults<IdentifiedStructure>> = { _, _ ->
         error("No mock handler for getNextPage")
     }
 
     override suspend fun getNextPageForListOperation(
-        currentPage: PagedResults<com.example.api.location.structure.models.IdentifiedStructure>,
+        currentPage: PagedResults<IdentifiedStructure>,
         text: String?,
-        type: List<com.example.api.StructureType>,
-    ): ApiOperationResult<PagedResults<com.example.api.location.structure.models.IdentifiedStructure>> {
+        type: List<StructureType>,
+    ): ApiOperationResult<PagedResults<IdentifiedStructure>> {
         val request = com.example.api.location.structure.ListOperation.Request(text = text, type = type)
         getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
         return getNextPageForListOperationHandler(currentPage, request)
@@ -551,19 +591,19 @@ class LocationStructureApiMock : LocationStructureApi {
 class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
     val getMatrixCalls = mutableListOf<com.example.api.showcase.samplemodels.GetMatrixOperation.Request>()
 
-    var getMatrixHandler: suspend (com.example.api.showcase.samplemodels.GetMatrixOperation.Request) -> ApiOperationResult<com.example.api.showcase.samplemodels.models.PrimitiveMatrix> = {
+    var getMatrixHandler: suspend (com.example.api.showcase.samplemodels.GetMatrixOperation.Request) -> ApiOperationResult<PrimitiveMatrix> = {
         error("No mock handler for getMatrix")
     }
 
     override suspend fun getMatrix(
         matrixId: String,
         visible: Boolean,
-        visibility: com.example.api.showcase.shared.SampleVisibility,
-        scores: List<com.example.api.showcase.samplemodels.models.SampleScore>?,
+        visibility: SampleVisibility,
+        scores: List<SampleScore>?,
         traceId: String?,
         sampleSession: String?,
         apiKey: String?,
-    ): ApiOperationResult<com.example.api.showcase.samplemodels.models.PrimitiveMatrix> {
+    ): ApiOperationResult<PrimitiveMatrix> {
             val request = com.example.api.showcase.samplemodels.GetMatrixOperation.Request(matrixId = matrixId, visible = visible, visibility = visibility, scores = scores, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
         getMatrixCalls += request
         return getMatrixHandler(request)
@@ -571,15 +611,15 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
 
     val createNotificationCalls = mutableListOf<com.example.api.showcase.samplemodels.CreateNotificationOperation.Request>()
 
-    var createNotificationHandler: suspend (com.example.api.showcase.samplemodels.CreateNotificationOperation.Request) -> ApiOperationResult<com.example.api.showcase.shared.NotificationEnvelope> = {
+    var createNotificationHandler: suspend (com.example.api.showcase.samplemodels.CreateNotificationOperation.Request) -> ApiOperationResult<NotificationEnvelope> = {
         error("No mock handler for createNotification")
     }
 
     override suspend fun createNotification(
         idempotencyKey: String?,
         apiKey: String?,
-        body: com.example.api.showcase.shared.NotificationEnvelope,
-    ): ApiOperationResult<com.example.api.showcase.shared.NotificationEnvelope> {
+        body: NotificationEnvelope,
+    ): ApiOperationResult<NotificationEnvelope> {
             val request = com.example.api.showcase.samplemodels.CreateNotificationOperation.Request(idempotencyKey = idempotencyKey, apiKey = apiKey, body = body)
         createNotificationCalls += request
         return createNotificationHandler(request)
@@ -587,7 +627,7 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
 
     val followRuntimeUrlCalls = mutableListOf<com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request>()
 
-    var followRuntimeUrlHandler: suspend (com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request) -> ApiOperationResult<PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>> = {
+    var followRuntimeUrlHandler: suspend (com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request) -> ApiOperationResult<PagedResults<PrimitiveMatrix>> = {
         error("No mock handler for followRuntimeUrl")
     }
 
@@ -596,32 +636,32 @@ class ShowcaseSampleModelsApiMock : ShowcaseSampleModelsApi {
         traceId: String?,
         sampleSession: String?,
         apiKey: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>> {
+    ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
             val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
         followRuntimeUrlCalls += request
         return followRuntimeUrlHandler(request)
     }
 
     data class GetNextPageForFollowRuntimeUrlOperationCall(
-        val currentPage: PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>,
+        val currentPage: PagedResults<PrimitiveMatrix>,
         val request: com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request,
     )
     val getNextPageForFollowRuntimeUrlOperationCalls = mutableListOf<GetNextPageForFollowRuntimeUrlOperationCall>()
 
     var getNextPageForFollowRuntimeUrlOperationHandler: suspend (
-        PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>,
+        PagedResults<PrimitiveMatrix>,
         com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request,
-    ) -> ApiOperationResult<PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>> = { _, _ ->
+    ) -> ApiOperationResult<PagedResults<PrimitiveMatrix>> = { _, _ ->
         error("No mock handler for getNextPage")
     }
 
     override suspend fun getNextPageForFollowRuntimeUrlOperation(
-        currentPage: PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>,
+        currentPage: PagedResults<PrimitiveMatrix>,
         requestUrl: String,
         traceId: String?,
         sampleSession: String?,
         apiKey: String?,
-    ): ApiOperationResult<PagedResults<com.example.api.showcase.samplemodels.models.PrimitiveMatrix>> {
+    ): ApiOperationResult<PagedResults<PrimitiveMatrix>> {
         val request = com.example.api.showcase.samplemodels.FollowRuntimeUrlOperation.Request(requestUrl = requestUrl, traceId = traceId, sampleSession = sampleSession, apiKey = apiKey)
         getNextPageForFollowRuntimeUrlOperationCalls += GetNextPageForFollowRuntimeUrlOperationCall(currentPage, request)
         return getNextPageForFollowRuntimeUrlOperationHandler(currentPage, request)
@@ -646,7 +686,7 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
     )
     val uploadMultipartCalls = mutableListOf<UploadMultipartOperationCall>()
 
-    var uploadMultipartHandler: suspend (com.example.api.showcase.transport.UploadMultipartOperation.Request, ApiProgress?) -> ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> = { _, _ ->
+    var uploadMultipartHandler: suspend (com.example.api.showcase.transport.UploadMultipartOperation.Request, ApiProgress?) -> ApiOperationResult<UploadReceipt> = { _, _ ->
         error("No mock handler for uploadMultipart")
     }
 
@@ -655,7 +695,7 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         apiKey: String?,
         body: MultipartBody,
         progress: ApiProgress?,
-    ): ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> {
+    ): ApiOperationResult<UploadReceipt> {
         val request = com.example.api.showcase.transport.UploadMultipartOperation.Request(compress = compress, apiKey = apiKey, body = body)
         uploadMultipartCalls += UploadMultipartOperationCall(request, progress)
         return uploadMultipartHandler(request, progress)
@@ -667,7 +707,7 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
     )
     val uploadFileCalls = mutableListOf<UploadFileOperationCall>()
 
-    var uploadFileHandler: suspend (com.example.api.showcase.transport.UploadFileOperation.Request, ApiProgress?) -> ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> = { _, _ ->
+    var uploadFileHandler: suspend (com.example.api.showcase.transport.UploadFileOperation.Request, ApiProgress?) -> ApiOperationResult<UploadReceipt> = { _, _ ->
         error("No mock handler for uploadFile")
     }
 
@@ -675,7 +715,7 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         apiKey: String?,
         body: ApiUploadSource,
         progress: ApiProgress?,
-    ): ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> {
+    ): ApiOperationResult<UploadReceipt> {
         val request = com.example.api.showcase.transport.UploadFileOperation.Request(apiKey = apiKey, body = body)
         uploadFileCalls += UploadFileOperationCall(request, progress)
         return uploadFileHandler(request, progress)
@@ -708,7 +748,7 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
     )
     val uploadImageCalls = mutableListOf<UploadImageOperationCall>()
 
-    var uploadImageHandler: suspend (com.example.api.showcase.transport.UploadImageOperation.Request, ApiProgress?) -> ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> = { _, _ ->
+    var uploadImageHandler: suspend (com.example.api.showcase.transport.UploadImageOperation.Request, ApiProgress?) -> ApiOperationResult<UploadReceipt> = { _, _ ->
         error("No mock handler for uploadImage")
     }
 
@@ -717,7 +757,7 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
         contentType: String,
         body: ByteArray,
         progress: ApiProgress?,
-    ): ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> {
+    ): ApiOperationResult<UploadReceipt> {
         val request = com.example.api.showcase.transport.UploadImageOperation.Request(apiKey = apiKey, contentType = contentType, body = body)
         uploadImageCalls += UploadImageOperationCall(request, progress)
         return uploadImageHandler(request, progress)
@@ -725,14 +765,14 @@ class ShowcaseTransportApiMock : ShowcaseTransportApi {
 
     val deleteWithBodyCalls = mutableListOf<com.example.api.showcase.transport.DeleteWithBodyOperation.Request>()
 
-    var deleteWithBodyHandler: suspend (com.example.api.showcase.transport.DeleteWithBodyOperation.Request) -> ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> = {
+    var deleteWithBodyHandler: suspend (com.example.api.showcase.transport.DeleteWithBodyOperation.Request) -> ApiOperationResult<UploadReceipt> = {
         error("No mock handler for deleteWithBody")
     }
 
     override suspend fun deleteWithBody(
         apiKey: String?,
-        body: com.example.api.showcase.transport.models.DeleteReceiptRequest,
-    ): ApiOperationResult<com.example.api.showcase.transport.models.UploadReceipt> {
+        body: DeleteReceiptRequest,
+    ): ApiOperationResult<UploadReceipt> {
             val request = com.example.api.showcase.transport.DeleteWithBodyOperation.Request(apiKey = apiKey, body = body)
         deleteWithBodyCalls += request
         return deleteWithBodyHandler(request)
@@ -776,7 +816,7 @@ class ShowcaseEventStreamsApiMock : ShowcaseEventStreamsApi {
 
     override fun generateReport(
         apiKey: String?,
-        body: com.example.api.showcase.eventstreams.models.ReportRequest,
+        body: ReportRequest,
     ): Flow<com.example.api.showcase.eventstreams.GenerateReportOperation.Event> {
             val request = com.example.api.showcase.eventstreams.GenerateReportOperation.Request(apiKey = apiKey, body = body)
         generateReportCalls += request
@@ -818,7 +858,7 @@ class ShowcaseWebSocketsApiMock : ShowcaseWebSocketsApi {
 class ShowcaseParametersApiMock : ShowcaseParametersApi {
     val echoDatesCalls = mutableListOf<com.example.api.showcase.parameters.EchoDatesOperation.Request>()
 
-    var echoDatesHandler: suspend (com.example.api.showcase.parameters.EchoDatesOperation.Request) -> ApiOperationResult<com.example.api.showcase.parameters.models.DateEcho> = {
+    var echoDatesHandler: suspend (com.example.api.showcase.parameters.EchoDatesOperation.Request) -> ApiOperationResult<DateEcho> = {
         error("No mock handler for echoDates")
     }
 
@@ -831,7 +871,7 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         headerInstant: Instant,
         cookieDay: LocalDate,
         cookieInstant: Instant?,
-    ): ApiOperationResult<com.example.api.showcase.parameters.models.DateEcho> {
+    ): ApiOperationResult<DateEcho> {
             val request = com.example.api.showcase.parameters.EchoDatesOperation.Request(pathDay = pathDay, pathInstant = pathInstant, queryDay = queryDay, queryInstant = queryInstant, headerDay = headerDay, headerInstant = headerInstant, cookieDay = cookieDay, cookieInstant = cookieInstant)
         echoDatesCalls += request
         return echoDatesHandler(request)
@@ -839,7 +879,7 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
 
     val echoValuesCalls = mutableListOf<com.example.api.showcase.parameters.EchoValuesOperation.Request>()
 
-    var echoValuesHandler: suspend (com.example.api.showcase.parameters.EchoValuesOperation.Request) -> ApiOperationResult<com.example.api.showcase.parameters.models.ValueEcho> = {
+    var echoValuesHandler: suspend (com.example.api.showcase.parameters.EchoValuesOperation.Request) -> ApiOperationResult<ValueEcho> = {
         error("No mock handler for echoValues")
     }
 
@@ -851,7 +891,7 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         wide: ULong?,
         whole: Long?,
         flag: Boolean?,
-        visibility: com.example.api.showcase.shared.SampleVisibility?,
+        visibility: SampleVisibility?,
         text: String?,
         filterName: String?,
         numbers: List<Long>?,
@@ -864,7 +904,7 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         headerTexts: List<String>?,
         cookieNumber: Int?,
         cookieNumbers: List<Long>?,
-    ): ApiOperationResult<com.example.api.showcase.parameters.models.ValueEcho> {
+    ): ApiOperationResult<ValueEcho> {
             val request = com.example.api.showcase.parameters.EchoValuesOperation.Request(pathNumbers = pathNumbers, count = count, signed = signed, unsigned = unsigned, wide = wide, whole = whole, flag = flag, visibility = visibility, text = text, filterName = filterName, numbers = numbers, unsignedNumbers = unsignedNumbers, texts = texts, defaulted = defaulted, headerNumber = headerNumber, headerText = headerText, headerNumbers = headerNumbers, headerTexts = headerTexts, cookieNumber = cookieNumber, cookieNumbers = cookieNumbers)
         echoValuesCalls += request
         return echoValuesHandler(request)
@@ -872,7 +912,7 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
 
     val echoTimesCalls = mutableListOf<com.example.api.showcase.parameters.EchoTimesOperation.Request>()
 
-    var echoTimesHandler: suspend (com.example.api.showcase.parameters.EchoTimesOperation.Request) -> ApiOperationResult<com.example.api.showcase.parameters.models.TimeEcho> = {
+    var echoTimesHandler: suspend (com.example.api.showcase.parameters.EchoTimesOperation.Request) -> ApiOperationResult<TimeEcho> = {
         error("No mock handler for echoTimes")
     }
 
@@ -881,8 +921,8 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
         queryTime: LocalTime,
         headerTime: LocalTime,
         cookieTime: LocalTime?,
-        body: com.example.api.showcase.parameters.models.TimeEcho,
-    ): ApiOperationResult<com.example.api.showcase.parameters.models.TimeEcho> {
+        body: TimeEcho,
+    ): ApiOperationResult<TimeEcho> {
             val request = com.example.api.showcase.parameters.EchoTimesOperation.Request(pathTime = pathTime, queryTime = queryTime, headerTime = headerTime, cookieTime = cookieTime, body = body)
         echoTimesCalls += request
         return echoTimesHandler(request)
@@ -901,13 +941,13 @@ class ShowcaseParametersApiMock : ShowcaseParametersApi {
 class MetaInfoApiMock : MetaInfoApi {
     val getCalls = mutableListOf<com.example.api.meta.info.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.meta.info.GetOperation.Request) -> ApiOperationResult<com.example.api.meta.shared.ApiMeta> = {
+    var getHandler: suspend (com.example.api.meta.info.GetOperation.Request) -> ApiOperationResult<ApiMeta> = {
         error("No mock handler for `get`")
     }
 
     override suspend fun `get`(
 
-    ): ApiOperationResult<com.example.api.meta.shared.ApiMeta> {
+    ): ApiOperationResult<ApiMeta> {
             val request = com.example.api.meta.info.GetOperation.Request()
         getCalls += request
         return getHandler(request)
@@ -922,13 +962,13 @@ class MetaInfoApiMock : MetaInfoApi {
 class CatalogProductsApiMock : CatalogProductsApi {
     val listCategoriesCalls = mutableListOf<com.example.api.catalog.products.ListCategoriesOperation.Request>()
 
-    var listCategoriesHandler: suspend (com.example.api.catalog.products.ListCategoriesOperation.Request) -> ApiOperationResult<List<com.example.api.catalog.shared.ProductCategory>> = {
+    var listCategoriesHandler: suspend (com.example.api.catalog.products.ListCategoriesOperation.Request) -> ApiOperationResult<List<ProductCategory>> = {
         error("No mock handler for listCategories")
     }
 
     override suspend fun listCategories(
 
-    ): ApiOperationResult<List<com.example.api.catalog.shared.ProductCategory>> {
+    ): ApiOperationResult<List<ProductCategory>> {
             val request = com.example.api.catalog.products.ListCategoriesOperation.Request()
         listCategoriesCalls += request
         return listCategoriesHandler(request)
@@ -936,13 +976,13 @@ class CatalogProductsApiMock : CatalogProductsApi {
 
     val getCalls = mutableListOf<com.example.api.catalog.products.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.catalog.products.GetOperation.Request) -> ApiOperationResult<com.example.api.catalog.products.models.Product> = {
+    var getHandler: suspend (com.example.api.catalog.products.GetOperation.Request) -> ApiOperationResult<Product> = {
         error("No mock handler for `get`")
     }
 
     override suspend fun `get`(
         productId: String,
-    ): ApiOperationResult<com.example.api.catalog.products.models.Product> {
+    ): ApiOperationResult<Product> {
             val request = com.example.api.catalog.products.GetOperation.Request(productId = productId)
         getCalls += request
         return getHandler(request)
@@ -959,14 +999,14 @@ class CatalogProductsApiMock : CatalogProductsApi {
 class TenantProjectApiMock : TenantProjectApi {
     val createCalls = mutableListOf<com.example.api.tenant.project.CreateOperation.Request>()
 
-    var createHandler: suspend (com.example.api.tenant.project.CreateOperation.Request) -> ApiOperationResult<com.example.api.tenant.project.models.IdProject> = {
+    var createHandler: suspend (com.example.api.tenant.project.CreateOperation.Request) -> ApiOperationResult<IdProject> = {
         error("No mock handler for create")
     }
 
     override suspend fun create(
         tenantId: String,
-        body: com.example.api.tenant.project.models.Project,
-    ): ApiOperationResult<com.example.api.tenant.project.models.IdProject> {
+        body: Project,
+    ): ApiOperationResult<IdProject> {
             val request = com.example.api.tenant.project.CreateOperation.Request(tenantId = tenantId, body = body)
         createCalls += request
         return createHandler(request)
@@ -974,15 +1014,15 @@ class TenantProjectApiMock : TenantProjectApi {
 
     val updateCalls = mutableListOf<com.example.api.tenant.project.UpdateOperation.Request>()
 
-    var updateHandler: suspend (com.example.api.tenant.project.UpdateOperation.Request) -> ApiOperationResult<com.example.api.tenant.project.models.IdProject> = {
+    var updateHandler: suspend (com.example.api.tenant.project.UpdateOperation.Request) -> ApiOperationResult<IdProject> = {
         error("No mock handler for update")
     }
 
     override suspend fun update(
         tenantId: String,
         projectId: String,
-        body: com.example.api.tenant.project.models.Project,
-    ): ApiOperationResult<com.example.api.tenant.project.models.IdProject> {
+        body: Project,
+    ): ApiOperationResult<IdProject> {
             val request = com.example.api.tenant.project.UpdateOperation.Request(tenantId = tenantId, projectId = projectId, body = body)
         updateCalls += request
         return updateHandler(request)
@@ -1005,15 +1045,15 @@ class TenantProjectApiMock : TenantProjectApi {
 
     val listCalls = mutableListOf<com.example.api.tenant.project.ListOperation.Request>()
 
-    var listHandler: suspend (com.example.api.tenant.project.ListOperation.Request) -> ApiOperationResult<List<com.example.api.tenant.project.models.IdentifiedProject>> = {
+    var listHandler: suspend (com.example.api.tenant.project.ListOperation.Request) -> ApiOperationResult<List<IdentifiedProject>> = {
         error("No mock handler for list")
     }
 
     override suspend fun list(
         tenantId: String,
-        status: List<com.example.api.tenant.shared.TenantStatus>?,
+        status: List<TenantStatus>?,
         includeArchived: Boolean?,
-    ): ApiOperationResult<List<com.example.api.tenant.project.models.IdentifiedProject>> {
+    ): ApiOperationResult<List<IdentifiedProject>> {
             val request = com.example.api.tenant.project.ListOperation.Request(tenantId = tenantId, status = status, includeArchived = includeArchived)
         listCalls += request
         return listHandler(request)
@@ -1021,14 +1061,14 @@ class TenantProjectApiMock : TenantProjectApi {
 
     val getCalls = mutableListOf<com.example.api.tenant.project.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.tenant.project.GetOperation.Request) -> ApiOperationResult<com.example.api.tenant.project.models.IdentifiedProject> = {
+    var getHandler: suspend (com.example.api.tenant.project.GetOperation.Request) -> ApiOperationResult<IdentifiedProject> = {
         error("No mock handler for `get`")
     }
 
     override suspend fun `get`(
         tenantId: String,
         projectId: String,
-    ): ApiOperationResult<com.example.api.tenant.project.models.IdentifiedProject> {
+    ): ApiOperationResult<IdentifiedProject> {
             val request = com.example.api.tenant.project.GetOperation.Request(tenantId = tenantId, projectId = projectId)
         getCalls += request
         return getHandler(request)
@@ -1036,7 +1076,7 @@ class TenantProjectApiMock : TenantProjectApi {
 
     val archiveCalls = mutableListOf<com.example.api.tenant.project.ArchiveOperation.Request>()
 
-    var archiveHandler: suspend (com.example.api.tenant.project.ArchiveOperation.Request) -> ApiOperationResult<com.example.api.IdObject> = {
+    var archiveHandler: suspend (com.example.api.tenant.project.ArchiveOperation.Request) -> ApiOperationResult<IdObject> = {
         error("No mock handler for archive")
     }
 
@@ -1046,7 +1086,7 @@ class TenantProjectApiMock : TenantProjectApi {
         cascade: Boolean?,
         idempotencyKey: String,
         apiKey: String?,
-    ): ApiOperationResult<com.example.api.IdObject> {
+    ): ApiOperationResult<IdObject> {
             val request = com.example.api.tenant.project.ArchiveOperation.Request(tenantId = tenantId, projectId = projectId, cascade = cascade, idempotencyKey = idempotencyKey, apiKey = apiKey)
         archiveCalls += request
         return archiveHandler(request)
@@ -1071,15 +1111,15 @@ class TenantProjectApiMock : TenantProjectApi {
 class TenantProjectTaskApiMock : TenantProjectTaskApi {
     val createCalls = mutableListOf<com.example.api.tenant.projecttask.CreateOperation.Request>()
 
-    var createHandler: suspend (com.example.api.tenant.projecttask.CreateOperation.Request) -> ApiOperationResult<com.example.api.tenant.projecttask.models.IdTask> = {
+    var createHandler: suspend (com.example.api.tenant.projecttask.CreateOperation.Request) -> ApiOperationResult<IdTask> = {
         error("No mock handler for create")
     }
 
     override suspend fun create(
         tenantId: String,
         projectId: String,
-        body: com.example.api.tenant.projecttask.models.Task,
-    ): ApiOperationResult<com.example.api.tenant.projecttask.models.IdTask> {
+        body: Task,
+    ): ApiOperationResult<IdTask> {
             val request = com.example.api.tenant.projecttask.CreateOperation.Request(tenantId = tenantId, projectId = projectId, body = body)
         createCalls += request
         return createHandler(request)
@@ -1087,7 +1127,7 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
 
     val patchCalls = mutableListOf<com.example.api.tenant.projecttask.PatchOperation.Request>()
 
-    var patchHandler: suspend (com.example.api.tenant.projecttask.PatchOperation.Request) -> ApiOperationResult<com.example.api.tenant.projecttask.models.IdTask> = {
+    var patchHandler: suspend (com.example.api.tenant.projecttask.PatchOperation.Request) -> ApiOperationResult<IdTask> = {
         error("No mock handler for patch")
     }
 
@@ -1095,8 +1135,8 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         tenantId: String,
         projectId: String,
         taskId: String,
-        body: com.example.api.tenant.projecttask.models.PatchedTask,
-    ): ApiOperationResult<com.example.api.tenant.projecttask.models.IdTask> {
+        body: PatchedTask,
+    ): ApiOperationResult<IdTask> {
             val request = com.example.api.tenant.projecttask.PatchOperation.Request(tenantId = tenantId, projectId = projectId, taskId = taskId, body = body)
         patchCalls += request
         return patchHandler(request)
@@ -1104,7 +1144,7 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
 
     val listCalls = mutableListOf<com.example.api.tenant.projecttask.ListOperation.Request>()
 
-    var listHandler: suspend (com.example.api.tenant.projecttask.ListOperation.Request) -> ApiOperationResult<PagedResults<com.example.api.tenant.projecttask.models.IdentifiedTask>> = {
+    var listHandler: suspend (com.example.api.tenant.projecttask.ListOperation.Request) -> ApiOperationResult<PagedResults<IdentifiedTask>> = {
         error("No mock handler for list")
     }
 
@@ -1112,7 +1152,7 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         tenantId: String,
         projectId: String,
         done: Boolean?,
-    ): ApiOperationResult<PagedResults<com.example.api.tenant.projecttask.models.IdentifiedTask>> {
+    ): ApiOperationResult<PagedResults<IdentifiedTask>> {
             val request = com.example.api.tenant.projecttask.ListOperation.Request(tenantId = tenantId, projectId = projectId, done = done)
         listCalls += request
         return listHandler(request)
@@ -1120,7 +1160,7 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
 
     val getCalls = mutableListOf<com.example.api.tenant.projecttask.GetOperation.Request>()
 
-    var getHandler: suspend (com.example.api.tenant.projecttask.GetOperation.Request) -> ApiOperationResult<com.example.api.tenant.projecttask.models.IdentifiedTask> = {
+    var getHandler: suspend (com.example.api.tenant.projecttask.GetOperation.Request) -> ApiOperationResult<IdentifiedTask> = {
         error("No mock handler for `get`")
     }
 
@@ -1128,7 +1168,7 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         tenantId: String,
         projectId: String,
         taskId: String,
-    ): ApiOperationResult<com.example.api.tenant.projecttask.models.IdentifiedTask> {
+    ): ApiOperationResult<IdentifiedTask> {
             val request = com.example.api.tenant.projecttask.GetOperation.Request(tenantId = tenantId, projectId = projectId, taskId = taskId)
         getCalls += request
         return getHandler(request)
@@ -1136,7 +1176,7 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
 
     val completeCalls = mutableListOf<com.example.api.tenant.projecttask.CompleteOperation.Request>()
 
-    var completeHandler: suspend (com.example.api.tenant.projecttask.CompleteOperation.Request) -> ApiOperationResult<com.example.api.IdObject> = {
+    var completeHandler: suspend (com.example.api.tenant.projecttask.CompleteOperation.Request) -> ApiOperationResult<IdObject> = {
         error("No mock handler for complete")
     }
 
@@ -1146,32 +1186,32 @@ class TenantProjectTaskApiMock : TenantProjectTaskApi {
         taskId: String,
         notify: Boolean?,
         apiKey: String?,
-        body: com.example.api.tenant.projecttask.models.CompleteTaskRequest,
-    ): ApiOperationResult<com.example.api.IdObject> {
+        body: CompleteTaskRequest,
+    ): ApiOperationResult<IdObject> {
             val request = com.example.api.tenant.projecttask.CompleteOperation.Request(tenantId = tenantId, projectId = projectId, taskId = taskId, notify = notify, apiKey = apiKey, body = body)
         completeCalls += request
         return completeHandler(request)
     }
 
     data class GetNextPageForListOperationCall(
-        val currentPage: PagedResults<com.example.api.tenant.projecttask.models.IdentifiedTask>,
+        val currentPage: PagedResults<IdentifiedTask>,
         val request: com.example.api.tenant.projecttask.ListOperation.Request,
     )
     val getNextPageForListOperationCalls = mutableListOf<GetNextPageForListOperationCall>()
 
     var getNextPageForListOperationHandler: suspend (
-        PagedResults<com.example.api.tenant.projecttask.models.IdentifiedTask>,
+        PagedResults<IdentifiedTask>,
         com.example.api.tenant.projecttask.ListOperation.Request,
-    ) -> ApiOperationResult<PagedResults<com.example.api.tenant.projecttask.models.IdentifiedTask>> = { _, _ ->
+    ) -> ApiOperationResult<PagedResults<IdentifiedTask>> = { _, _ ->
         error("No mock handler for getNextPage")
     }
 
     override suspend fun getNextPageForListOperation(
-        currentPage: PagedResults<com.example.api.tenant.projecttask.models.IdentifiedTask>,
+        currentPage: PagedResults<IdentifiedTask>,
         tenantId: String,
         projectId: String,
         done: Boolean?,
-    ): ApiOperationResult<PagedResults<com.example.api.tenant.projecttask.models.IdentifiedTask>> {
+    ): ApiOperationResult<PagedResults<IdentifiedTask>> {
         val request = com.example.api.tenant.projecttask.ListOperation.Request(tenantId = tenantId, projectId = projectId, done = done)
         getNextPageForListOperationCalls += GetNextPageForListOperationCall(currentPage, request)
         return getNextPageForListOperationHandler(currentPage, request)

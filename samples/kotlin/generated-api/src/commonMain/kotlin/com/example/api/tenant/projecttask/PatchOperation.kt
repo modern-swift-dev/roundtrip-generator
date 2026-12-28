@@ -6,7 +6,6 @@ package com.example.api.tenant.projecttask
 import com.example.api.ApiRequest
 import com.example.api.ApiRequestConvertible
 import com.example.api.ApiRequestPath
-import com.example.api.PatchableValue
 import com.example.api.apiBodySerializer
 import com.example.api.tenant.projecttask.models.PatchedTask
 import com.example.api.toApiFormValue

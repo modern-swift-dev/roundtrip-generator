@@ -4,7 +4,6 @@ package com.example.api.location.structure
 import com.example.api.GeneratedJson
 import com.example.api.GeneratedResponseEntityEncoder
 import com.example.api.PagedResults
-import com.example.api.PatchableValue
 import com.example.api.StructureType
 import com.example.api.location.structure.models.IdStructure
 import com.example.api.location.structure.models.IdentifiedStructure

@@ -126,16 +126,13 @@ struct KotlinMessageChannelTests {
     @Test(arguments: [
         (ApiChannelMessage("client_message"), "ClientMessage"),
         (ApiChannelMessage("server_message"), "ServerMessage"),
-        (ApiChannelMessage("companion"), "Companion"),
-        (ApiChannelMessage("serializable"), "Serializable"),
-        (ApiChannelMessage("serial_name"), "SerialName"),
-        (ApiChannelMessage("draft", ApiTypeSchema.object(typeName: "Draft", properties: [.string("text")]).asRef), "Draft")
+        (ApiChannelMessage("companion"), "Companion")
     ])
-    func `message class names must not shadow generated or referenced types`(message: ApiChannelMessage, shadowedName: String) {
+    func `a message class cannot have the name of a generated type`(message: ApiChannelMessage, name: String) {
         let package = package(chat: chat(clientMessages: [message]))
         #expect(throws: KotlinGeneratorError.invalidOperation(
             operationName: "Chat",
-            reason: "has channel message names that shadow generated or referenced types: [\"\(shadowedName)\"]",
+            reason: "has channel message names that generated types already have: [\"\(name)\"]",
         )) {
             try KotlinApiPackageGenerator(package: package).generatedFiles()
         }

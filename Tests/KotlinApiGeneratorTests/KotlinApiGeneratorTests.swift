@@ -946,6 +946,7 @@ import Testing
         )
         .kotlinCode()
         .toString()
+        .withoutKotlinNameMarks
 
         #expect(output.contains("class AdminUsersApiMock : AdminUsersApi"))
         #expect(output.contains("val listCalls = mutableListOf<ListOperation.Request>()"))
