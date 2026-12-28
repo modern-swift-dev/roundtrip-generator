@@ -133,6 +133,8 @@ jobs:
       - name: Build and test the Kotlin Multiplatform sample
         # `build` also links the release frameworks, which takes more than twice as long and checks no other code.
         run: ./samples/kotlin/gradlew -p samples/kotlin check linkDebugFrameworkIosArm64 linkDebugFrameworkIosSimulatorArm64
+      - name: Build an app that depends only on the sample
+        run: ./samples/kotlin/gradlew -p samples/kotlin-app compileAndroidMain compileKotlinIosSimulatorArm64
 
   android-sample:
     runs-on: ubuntu-latest

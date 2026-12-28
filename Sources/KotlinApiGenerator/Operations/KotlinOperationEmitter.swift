@@ -126,7 +126,7 @@ struct KotlinOperationEmitter {
         }
     }
 
-    private var serviceReturnType: String {
+    var serviceReturnType: String {
         if let stream = operation.response.eventStream {
             let eventTypeName = "\(operation.kotlinOperationTypeName).Event"
             return stream.resumable ? "Flow<StreamMessage<\(eventTypeName)>>" : "Flow<\(eventTypeName)>"

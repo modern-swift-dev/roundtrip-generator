@@ -100,7 +100,7 @@ import Testing
         #expect(!moduleBuild.contains("languageSettings.optIn(\"kotlin.experimental.ExperimentalObjCName\")"))
         #expect(moduleBuild.contains("jvmToolchain(21)"))
         #expect(!moduleBuild.contains("jvmToolchain(17)"))
-        #expect(moduleBuild.contains("implementation(project.dependencies.platform(libs.koin.bom))"))
+        #expect(moduleBuild.contains("api(project.dependencies.platform(libs.koin.bom))"))
         #expect(!moduleBuild.contains("androidTarget()"))
         #expect(!moduleBuild.contains("alias(libs.plugins.android.library)"))
         #expect(!moduleBuild.contains("implementation(platform(libs.koin.bom))"))
@@ -948,18 +948,22 @@ import Testing
         .withoutKotlinNameMarks
 
         #expect(output.contains("class AdminUsersApiMock : AdminUsersApi"))
-        #expect(output.contains("val listCalls = mutableListOf<ListOperation.Request>()"))
-        #expect(output.contains("var listHandler: suspend (ListOperation.Request) -> ApiOperationResult<PagedResults<String>>"))
-        #expect(output.contains("override suspend fun list(request: ListOperation.Request): ApiOperationResult<PagedResults<String>>"))
+        #expect(output.contains("val listCalls = mutableListOf<com.example.api.admin.users.ListOperation.Request>()"))
+        #expect(output.contains("var listHandler: suspend (com.example.api.admin.users.ListOperation.Request) -> ApiOperationResult<PagedResults<String>>"))
+        #expect(output.contains("override suspend fun list(request: com.example.api.admin.users.ListOperation.Request): ApiOperationResult<PagedResults<String>>"))
         #expect(output.contains("listCalls += request"))
         #expect(output.contains("return listHandler(request)"))
         #expect(output.contains("data class UploadAvatarOperationCall("))
         #expect(output.contains("val progress: ApiProgress?"))
-        #expect(output.contains("var uploadAvatarHandler: suspend (UploadAvatarOperation.Request, ApiProgress?) -> ApiOperationResult<UploadReceipt>"))
-        #expect(output.contains("override suspend fun uploadAvatar(\n        request: UploadAvatarOperation.Request,\n        progress: ApiProgress?,\n    ): ApiOperationResult<UploadReceipt>"))
+        #expect(output.contains("var uploadAvatarHandler: suspend (com.example.api.admin.users.UploadAvatarOperation.Request, ApiProgress?) -> ApiOperationResult<UploadReceipt>"))
+        #expect(output
+            .contains(
+                "override suspend fun uploadAvatar(\n        request: com.example.api.admin.users.UploadAvatarOperation.Request,\n        progress: ApiProgress?,\n    ): ApiOperationResult<UploadReceipt>"
+            ))
         #expect(output.contains("uploadAvatarCalls += UploadAvatarOperationCall(request, progress)"))
         #expect(output.contains("data class GetNextPageForListOperationCall("))
-        #expect(output.contains("override suspend fun getNextPage(currentPage: PagedResults<String>, request: ListOperation.Request): ApiOperationResult<PagedResults<String>>"))
+        #expect(output
+            .contains("override suspend fun getNextPage(currentPage: PagedResults<String>, request: com.example.api.admin.users.ListOperation.Request): ApiOperationResult<PagedResults<String>>"))
         #expect(output.contains("lateinit var adminUsersApi: AdminUsersApiMock"))
         #expect(output.contains("lateinit var adminModule: AdminApiModule"))
         #expect(output.contains("lateinit var apiModules: ApiModules"))
@@ -985,6 +989,7 @@ import Testing
         )
         .kotlinCode()
         .toString()
+        #expect(!outputWithoutApiModules.contains("AdminApiModule"))
         #expect(!outputWithoutApiModules.contains("lateinit var apiModules: ApiModules"))
         #expect(!outputWithoutApiModules.contains("apiModules = ApiModules("))
 
@@ -999,33 +1004,29 @@ import Testing
         #expect(externalPackageOutput.contains("import com.example.api.admin.users.AdminUsersApi"))
     }
 
-    @Test func `kotlin api mocks emitter imports shared models from real package`() {
-        let sharedReceipt = ApiTypeSchema.object(typeName: "SharedReceipt", properties: [.string("id")])
-        let operation = ApiOperation.get(
-            name: "get",
-            path: .relative("/users"),
-            security: .unsecured,
-            response: sharedReceipt.asRef,
-        )
+    @Test func `mocks import the models of every scope`() throws {
+        let packageReceipt = ApiTypeSchema.object(typeName: "PackageReceipt", properties: [.string("id")])
+        let moduleReceipt = ApiTypeSchema.object(typeName: "ModuleReceipt", properties: [.string("id")])
+        let serviceReceipt = ApiTypeSchema.object(typeName: "ServiceReceipt", properties: [.string("id")])
+        let operations = [packageReceipt, moduleReceipt, serviceReceipt].enumerated().map { index, receipt in
+            ApiOperation.get(name: "get\(index)", path: .relative("/users/\(index)"), security: .unsecured, response: receipt.asRef)
+        }
         let package = ApiPackage(
             name: "Test",
             targetDirUrl: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true),
             modules: [
-                ApiModule(name: "Admin", definitions: [
-                    ApiService(name: "Users", operations: [operation], references: [])
-                ])
+                ApiModule(name: "Admin", definitions: [ApiService(name: "Users", operations: operations, references: [serviceReceipt])], references: [moduleReceipt])
             ],
-            referencedModules: [],
-            references: [sharedReceipt],
-            commonReferences: [],
-            imports: [],
+            references: [packageReceipt],
         )
-        let output = KotlinApiMocksEmitter(package: package)
-            .kotlinCode(packageName: "com.example.api.tests")
-            .toString()
+        let mocksPath = "generated-api/src/commonMain/kotlin/com/example/api/testing/ApiModulesMocks.kt"
+        let files = try KotlinApiPackageGenerator(package: package, options: .init(generateMocks: true)).generatedFiles()
+        let mocks = try #require(files.first { $0.relativePath == mocksPath }).contents
 
-        #expect(output.contains("import com.example.api.SharedReceipt"))
-        #expect(!output.contains("import com.example.api.admin.users.models.SharedReceipt"))
+        #expect(mocks.contains("import com.example.api.PackageReceipt\n"))
+        #expect(mocks.contains("import com.example.api.admin.shared.ModuleReceipt\n"))
+        #expect(mocks.contains("import com.example.api.admin.users.models.ServiceReceipt\n"))
+        #expect(try !KotlinApiPackageGenerator(package: package).generatedFiles().contains { $0.relativePath == mocksPath })
     }
 
     @Test func `generated kotlin referenced modules mirror swift aggregate without source emission`() throws {

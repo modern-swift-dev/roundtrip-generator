@@ -24,6 +24,7 @@ struct KotlinApiMocksEmitter {
             packageName: targetPackage,
             imports: Array(imports(currentPackage: targetPackage)),
             body: declaration(),
+            objCName: objCName,
         )
     }
 
@@ -37,6 +38,74 @@ struct KotlinApiMocksEmitter {
             .joined(separator: "\n\n")
             NewLine()
             apiModulesMocksDeclaration(modules: modulesWithDefinitions)
+            if hasMessageChannels {
+                NewLine()
+                testMessageChannelDeclaration
+            }
+        }
+    }
+
+    private var hasMessageChannels: Bool {
+        (package.referencedModules + package.modules)
+            .flatMap(\.definitions)
+            .flatMap(\.operations)
+            .contains { $0.response.messageChannel != nil }
+    }
+
+    private var objCName: KotlinObjCName {
+        KotlinObjCName(options: options)
+    }
+
+    /// The channel a message channel operation's mock handler returns: it records what the code under test sends
+    /// and lets the test play the server's side.
+    private var testMessageChannelDeclaration: any Node {
+        Block {
+            """
+            /**
+             * A message channel for tests: it records the client messages sent through it in [sent], while [emit] and
+             * [close] play the server's side.
+             */
+            """
+            if let annotation = objCName.annotation(for: "TestMessageChannel") {
+                annotation
+            }
+            """
+            class TestMessageChannel<C : Any, S : Any> : MessageChannel<C, S> {
+                private val messages = Channel<S>(Channel.UNLIMITED)
+                private val sentMessages = MutableStateFlow(emptyList<C>())
+                private val ending = MutableStateFlow<MessageChannelClosedException?>(null)
+
+                /** The client messages sent so far, in order. */
+                val sent: List<C>
+                    get() = sentMessages.value
+
+                override val incoming: Flow<S> =
+                    flow {
+                        for (message in messages) emit(message)
+                        ending.value?.takeIf { it.code != 1000 }?.let { throw it }
+                    }
+
+                override suspend fun send(message: C) {
+                    ending.value?.let { throw it }
+                    sentMessages.update { it + message }
+                }
+
+                override fun close() = close(1000)
+
+                /** Delivers a server message to [incoming]. */
+                fun emit(message: S) {
+                    check(messages.trySend(message).isSuccess) { "The message channel is closed" }
+                }
+
+                /** Closes the channel as the server would: `1000` completes [incoming] and any other code fails it. */
+                fun close(
+                    code: Int,
+                    reason: String = "",
+                ) {
+                    if (ending.compareAndSet(null, MessageChannelClosedException(code, reason))) messages.close()
+                }
+            }
+            """
         }
     }
 
@@ -55,6 +124,9 @@ struct KotlinApiMocksEmitter {
             }
 
         return Block {
+            if let annotation = objCName.annotation(for: "\(definition.kotlinApiTypeName(moduleName: module.name))Mock") {
+                annotation
+            }
             "class \(definition.kotlinApiTypeName(moduleName: module.name))Mock : \(definition.kotlinApiTypeName(moduleName: module.name)) {"
             Indentation {
                 (methods + pagedMethods + [resetMockFunction(definition: definition)])
@@ -63,6 +135,11 @@ struct KotlinApiMocksEmitter {
             }
             "}"
         }
+        .toString()
+        .qualifyingKotlinOperationTypes(
+            definition.operations.map(\.kotlinOperationTypeName),
+            packageName: packageName(module: module, definition: definition),
+        )
     }
 
     private func callStorage(operation: ApiOperation) -> any Node {
@@ -74,22 +151,22 @@ struct KotlinApiMocksEmitter {
                     "val progress: ApiProgress?,"
                 }
                 ")"
-                "val \(operation.kotlinMethodName)Calls = mutableListOf<\(operation.kotlinOperationTypeName)Call>()"
+                "val \(memberName(operation))Calls = mutableListOf<\(operation.kotlinOperationTypeName)Call>()"
             }
         }
-        return "val \(operation.kotlinMethodName)Calls = mutableListOf<\(operation.kotlinOperationTypeName).Request>()"
+        return "val \(memberName(operation))Calls = mutableListOf<\(operation.kotlinOperationTypeName).Request>()"
     }
 
     private func handlerStorage(operation: ApiOperation) -> any Node {
         if operation.request.mockRequiresProgress {
             return """
-            var \(operation.kotlinMethodName)Handler: suspend (\(operation.kotlinOperationTypeName).Request, ApiProgress?) -> \(returnType(operation: operation)) = { _, _ ->
+            var \(memberName(operation))Handler: \(handlerType(operation: operation)) = { _, _ ->
                 error("No mock handler for \(operation.kotlinMethodName)")
             }
             """
         }
         return """
-        var \(operation.kotlinMethodName)Handler: suspend (\(operation.kotlinOperationTypeName).Request) -> \(returnType(operation: operation)) = {
+        var \(memberName(operation))Handler: \(handlerType(operation: operation)) = {
             error("No mock handler for \(operation.kotlinMethodName)")
         }
         """
@@ -100,15 +177,15 @@ struct KotlinApiMocksEmitter {
         if operation.request.mockRequiresProgress {
             return """
             override \(emitter.serviceMethodDeclaration(includeProgressDefault: false)) {
-                \(operation.kotlinMethodName)Calls += \(operation.kotlinOperationTypeName)Call(request, progress)
-                return \(operation.kotlinMethodName)Handler(request, progress)
+                \(memberName(operation))Calls += \(operation.kotlinOperationTypeName)Call(request, progress)
+                return \(memberName(operation))Handler(request, progress)
             }
             """
         }
         return """
         override \(emitter.serviceMethodDeclaration(includeProgressDefault: false)) {
-            \(operation.kotlinMethodName)Calls += request
-            return \(operation.kotlinMethodName)Handler(request)
+            \(memberName(operation))Calls += request
+            return \(memberName(operation))Handler(request)
         }
         """
     }
@@ -147,8 +224,8 @@ struct KotlinApiMocksEmitter {
     private func resetMockFunction(definition: ApiService) -> any Node {
         let resets = definition.operations.flatMap { operation in
             [
-                "\(operation.kotlinMethodName)Calls.clear()",
-                "\(operation.kotlinMethodName)Handler = \(resetHandler(operation: operation))"
+                "\(memberName(operation))Calls.clear()",
+                "\(memberName(operation))Handler = \(resetHandler(operation: operation))"
             ] + (
                 KotlinOperationEmitter(operation: operation, options: options).hasPagedResultsResponse
                     ? [
@@ -200,19 +277,22 @@ struct KotlinApiMocksEmitter {
         }
 
         return Block {
+            if let annotation = objCName.annotation(for: "ApiModulesMocks") {
+                annotation
+            }
             "class ApiModulesMocks {"
             Indentation {
                 NodeList(apiProperties)
-                NodeList(moduleProperties)
                 if package.generateApiModules {
+                    NodeList(moduleProperties)
                     "lateinit var apiModules: ApiModules"
                 }
                 NewLine()
                 "fun setUp() {"
                 Indentation {
                     NodeList(apiSetups)
-                    NodeList(moduleSetups)
                     if package.generateApiModules {
+                        NodeList(moduleSetups)
                         "apiModules = ApiModules(\(apiModulesArgs))"
                     }
                 }
@@ -229,10 +309,22 @@ struct KotlinApiMocksEmitter {
     }
 
     private func returnType(operation: ApiOperation) -> String {
-        guard let dataType = operation.response.dataType else {
-            return "ApiResponse"
+        guard operation.response.messageChannel == nil else {
+            return "TestMessageChannel<\(operation.kotlinOperationTypeName).ClientMessage, \(operation.kotlinOperationTypeName).ServerMessage>"
         }
-        return "ApiOperationResult<\(dataType.kotlinTypeDeclaration(mappings: options.typeMappings))>"
+        return KotlinOperationEmitter(operation: operation, options: options).serviceReturnType
+    }
+
+    /// The type of a mock handler. Streams return a cold `Flow`, so their handler does not suspend.
+    private func handlerType(operation: ApiOperation) -> String {
+        let parameters = operation.request.mockRequiresProgress ? ", ApiProgress?" : ""
+        let modifier = operation.response.eventStream == nil ? "suspend " : ""
+        return "\(modifier)(\(operation.kotlinOperationTypeName).Request\(parameters)) -> \(returnType(operation: operation))"
+    }
+
+    /// The start of the names of an operation's members, such as `getCalls`.
+    private func memberName(_ operation: ApiOperation) -> String {
+        operation.kotlinMethodName.replacingOccurrences(of: "`", with: "")
     }
 
     private func nextPageName(operation: ApiOperation) -> String {
@@ -250,21 +342,28 @@ struct KotlinApiMocksEmitter {
             imports.insert("\(options.basePackage).ApiModules")
         }
         for module in modules where !module.definitions.isEmpty {
-            if options.basePackage != currentPackage {
+            if package.generateApiModules, options.basePackage != currentPackage {
                 imports.insert("\(options.basePackage).\(module.kotlinApiModuleTypeName)")
             }
             for definition in module.definitions {
                 let definitionPackage = packageName(module: module, definition: definition)
                 imports.insert("\(definitionPackage).\(definition.kotlinApiTypeName(moduleName: module.name))")
                 for operation in definition.operations {
-                    imports.insert("\(definitionPackage).\(operation.kotlinOperationTypeName)")
                     if operation.request.mockRequiresProgress {
                         imports.formUnion(runtimeImports(["ApiProgress"], currentPackage: currentPackage))
                     }
                     imports.formUnion(runtimeImports(["ApiOperationResult", "ApiResponse"], currentPackage: currentPackage))
+                    if operation.response.eventStream != nil {
+                        imports.formUnion(runtimeImports(["StreamMessage"], currentPackage: currentPackage))
+                        imports.insert("kotlinx.coroutines.flow.Flow")
+                    }
+                    if operation.response.messageChannel != nil {
+                        imports.formUnion(runtimeImports(["MessageChannel", "MessageChannelClosedException"], currentPackage: currentPackage))
+                        imports.insert("kotlinx.coroutines.channels.Channel")
+                        imports.formUnion(["Flow", "MutableStateFlow", "flow", "update"].map { "kotlinx.coroutines.flow.\($0)" })
+                    }
                     if let responseType = operation.response.dataType {
                         imports.formUnion(responseType.kotlinTypeImports(mappings: options.typeMappings))
-                        imports.formUnion(typeImports(for: responseType, currentPackage: currentPackage, module: module, definition: definition))
                     }
                 }
             }
@@ -279,85 +378,15 @@ struct KotlinApiMocksEmitter {
         return Set(names.map { "\(options.runtimePackage).\($0)" })
     }
 
-    private func typeImports(
-        for dataType: ApiTypeSchema,
-        currentPackage: String,
-        module: ApiModule,
-        definition: ApiService,
-    ) -> Set<String> {
-        switch dataType {
-            case let .array(type),
-                 let .keyedByString(type, _):
-                return typeImports(for: type, currentPackage: currentPackage, module: module, definition: definition)
-            case let .genericReference(typeName, types):
-                var imports = types
-                    .map { typeImports(for: $0, currentPackage: currentPackage, module: module, definition: definition) }
-                    .reduce(Set<String>()) { $0.union($1) }
-                if options.mapping(for: typeName) == nil {
-                    imports.formUnion(modelTypeImport(typeName: typeName, currentPackage: currentPackage, module: module, definition: definition))
-                }
-                return imports
-            case let .reference(typeName, _, imports, _, dataType):
-                var localImports = Set(imports.map(\.name))
-                if options.mapping(for: typeName) == nil {
-                    localImports.formUnion(modelTypeImport(typeName: typeName, currentPackage: currentPackage, module: module, definition: definition))
-                }
-                if let dataType {
-                    localImports.formUnion(typeImports(for: dataType, currentPackage: currentPackage, module: module, definition: definition))
-                }
-                return localImports
-            default:
-                return []
-        }
-    }
-
-    private func modelTypeImport(
-        typeName: String,
-        currentPackage: String,
-        module: ApiModule,
-        definition: ApiService,
-    ) -> Set<String> {
-        let modelPackage = "\(packageName(module: module, definition: definition)).models"
-        let resolvedModelPackage = packageName(forModelTypeName: typeName, module: module, definition: definition) ?? modelPackage
-        guard resolvedModelPackage != currentPackage else {
-            return []
-        }
-        return ["\(resolvedModelPackage).\(typeName.kotlinTypeName)"]
-    }
-
     private func packageName(module: ApiModule, definition: ApiService? = nil) -> String {
-        var segments = [options.basePackage, module.name.kotlinPackageSegment]
+        var segments = [options.basePackage]
+        if !module.name.isEmpty {
+            segments.append(module.name.kotlinPackageSegment)
+        }
         if let definition {
             segments.append(definition.name.kotlinPackageSegment)
         }
         return segments.joined(separator: ".")
-    }
-
-    private func packageName(forModelTypeName typeName: String, module currentModule: ApiModule, definition currentDefinition: ApiService) -> String? {
-        for dataType in currentDefinition.referencedTypes where dataType.typeName == typeName {
-            return "\(packageName(module: currentModule, definition: currentDefinition)).models"
-        }
-        for dataType in currentModule.references where dataType.typeName == typeName {
-            return packageName(module: currentModule)
-        }
-        for module in package.referencedModules + package.modules {
-            if module.name == currentModule.name {
-                continue
-            }
-            for dataType in module.references where dataType.typeName == typeName {
-                return packageName(module: module)
-            }
-            for definition in module.definitions {
-                for dataType in definition.referencedTypes where dataType.typeName == typeName {
-                    return "\(packageName(module: module, definition: definition)).models"
-                }
-            }
-        }
-        for dataType in package.commonReferences + package.references where dataType.typeName == typeName {
-            return options.basePackage
-        }
-
-        return nil
     }
 }
 

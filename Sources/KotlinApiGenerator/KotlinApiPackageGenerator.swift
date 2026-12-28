@@ -56,7 +56,7 @@ public enum KotlinGeneratorError: Error, LocalizedError, Equatable {
 /// Generates a Kotlin Multiplatform client, built on Ktor, for an `ApiPackage`.
 ///
 /// The output has a model file per data type, a service per API definition, a type per operation and, depending on the
-/// options, the runtime, the Koin module and a Gradle project.
+/// options, the runtime, the Koin module, mocks and a Gradle project.
 public struct KotlinApiPackageGenerator {
     /// The package being generated, without its backend-only operations and the models only they use.
     public let package: ApiPackage
@@ -202,8 +202,21 @@ public struct KotlinApiPackageGenerator {
             }
         }
 
+        if options.generateMocks {
+            let mocksPackage = "\(options.basePackage).testing"
+            files.append(sourceFile(
+                sourceBasePath: sourcePath(packageName: mocksPackage),
+                name: "ApiModulesMocks.kt",
+                node: KotlinApiMocksEmitter(package: package, options: options).kotlinCode(packageName: mocksPackage),
+            ))
+        }
+
         try validateGeneratedFilePaths(files)
-        return try resolveNames(files)
+        let resolvedFiles = try resolveNames(files)
+        if let reason = KotlinObjCName.clash(in: resolvedFiles.map(\.contents)) {
+            throw KotlinGeneratorError.invalidPackage(reason: reason)
+        }
+        return resolvedFiles
     }
 
     /// Writes the names of the contract's types, now that it is known which names each file uses.
@@ -624,14 +637,15 @@ public struct KotlinApiPackageGenerator {
 
                 sourceSets {
                     commonMain.dependencies {
-                        implementation(libs.ktor.client.core)
+                        // Types of these libraries are part of the client's public API.
+                        api(libs.ktor.client.core)
+                        api(project.dependencies.platform(libs.koin.bom))
+                        api(libs.koin.core)
+                        api(libs.kotlinx.coroutines.core)
+                        api(libs.kotlinx.datetime)
+                        api(libs.kotlinx.serialization.json)
                         implementation(libs.ktor.client.content.negotiation)
                         implementation(libs.ktor.serialization.kotlinx.json)
-                        implementation(project.dependencies.platform(libs.koin.bom))
-                        implementation(libs.koin.core)
-                        implementation(libs.kotlinx.coroutines.core)
-                        implementation(libs.kotlinx.datetime)
-                        implementation(libs.kotlinx.serialization.json)
                     }
                     androidMain.dependencies {
                         implementation(libs.ktor.client.okhttp)
@@ -752,7 +766,7 @@ public struct KotlinApiPackageGenerator {
     }
 
     private func koinImports(_ modules: [ApiModule]) -> [String] {
-        Array(Set(modules.flatMap { module in
+        let serviceTypes = Set(modules.flatMap { module in
             module.definitions.flatMap { definition in
                 let packageName = packageName(module: module, definition: definition)
                 return [
@@ -760,7 +774,8 @@ public struct KotlinApiPackageGenerator {
                     "\(packageName).\(definition.kotlinApiServiceTypeName(moduleName: module.name))"
                 ]
             }
-        }))
+        })
+        return Array(serviceTypes.union(runtimeImports(["RestClient"], currentPackage: options.basePackage)))
     }
 
     private func serviceImports(module: ApiModule, definition: ApiService) -> [String] {

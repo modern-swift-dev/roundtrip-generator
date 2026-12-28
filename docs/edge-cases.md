@@ -86,7 +86,7 @@ static let restResources = EdgeCase(ApiPackage(…) { … }, kotlinFeatures: [.k
 ```
 
 - `.koinModule`: the Koin module, for `kotlin` and `android`.
-- `.mocks`: the service mocks, for `android`.
+- `.mocks`: the service mocks, for `kotlin` and `android`.
 - `.sharedRuntime`: the client uses the runtime of another client, through `runtimePackage`, for `kotlin` and `android`.
 
 ### Expect an error

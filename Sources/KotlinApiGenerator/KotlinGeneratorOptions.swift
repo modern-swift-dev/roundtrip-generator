@@ -27,11 +27,14 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     /// With ``generateRuntime`` the function also builds the `RestClient` from an `HttpClient` and providers you pass in.
     /// Without it, the function takes an existing `RestClient`.
     public let generateKoinModule: Bool
+    /// Whether to write `ApiModulesMocks.kt`, with a mock of every generated service, into the `testing` package below
+    /// ``basePackage``.
+    public let generateMocks: Bool
     /// Prefixes the Swift and Objective-C name of every declaration, such as `V1` for the client of an older API major
     /// generated next to the newest one; `nil` keeps the names unprefixed.
     public let objCNamePrefix: String?
 
-    /// Options for a complete Gradle project, including the runtime and the Koin module.
+    /// Options for a complete Gradle project, including the runtime and the Koin module, without mocks.
     ///
     /// - Parameters:
     ///   - basePackage: The root Kotlin package of the generated sources.
@@ -72,6 +75,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     ///   - runtimePackage: The package of the runtime the generated code imports. `nil` means `basePackage`. Set it to another
     ///     package only when `generateRuntime` is `false`, or generation throws.
     ///   - generateKoinModule: Whether to write `ApiKoinModule.kt`.
+    ///   - generateMocks: Whether to write `ApiModulesMocks.kt`.
     ///   - layout: Whether to write a Gradle project or only sources.
     ///   - objCNamePrefix: A prefix for the Swift and Objective-C names of the generated declarations.
     public init(
@@ -81,6 +85,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
         generateRuntime: Bool = true,
         runtimePackage: String? = nil,
         generateKoinModule: Bool = true,
+        generateMocks: Bool = false,
         layout: KotlinProjectLayout = .standaloneProject,
         objCNamePrefix: String? = nil,
     ) {
@@ -91,6 +96,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
         self.generateRuntime = generateRuntime
         self.runtimePackage = runtimePackage ?? basePackage
         self.generateKoinModule = generateKoinModule
+        self.generateMocks = generateMocks
         self.objCNamePrefix = objCNamePrefix
     }
 
@@ -103,6 +109,7 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
             generateRuntime: generateRuntime,
             runtimePackage: runtimePackage,
             generateKoinModule: generateKoinModule,
+            generateMocks: generateMocks,
             layout: layout,
             objCNamePrefix: objCNamePrefix,
         )

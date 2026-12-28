@@ -6,7 +6,7 @@ This tutorial explains how to describe one REST API model in Swift and generate 
 
 - `SwiftApiGenerator`: Swift REST client source files.
 - `SwiftVaporGenerator`: Vapor server project scaffolding, controllers, request models, service protocols, runtime files, and optional `Package.swift`, run target, and Dockerfile.
-- `KotlinApiGenerator`: Kotlin Multiplatform client project with generated runtime, Koin module, Gradle files, models, operations, and API services.
+- `KotlinApiGenerator`: Kotlin Multiplatform client project with generated runtime, Koin module, optional mocks, Gradle files, models, operations, and API services.
 - `KotlinAndroidApiGenerator`: Android library using Retrofit, OkHttp, kotlinx.serialization, suspend services, and optional Koin bindings and mocks.
 - `KotlinSpringBootGenerator`: Kotlin Spring Boot server project with controllers, service interfaces, request models, runtime files, application entry point, and Gradle files.
 - `TypeScriptApiGenerator`: TypeScript client package, with optional TanStack Query helpers.
@@ -738,6 +738,8 @@ Integration choices:
 - Included build: include the generated project from an app Gradle build.
 - Monorepo module: generate into a checked-in module directory and wire it from your root `settings.gradle.kts`.
 
+An app needs no other dependency for the types in the client's public API: the generated project passes on Ktor's client core, coroutines, datetime, serialization and Koin.
+
 Use `KotlinGradleOptions(overwritePolicy: .neverOverwriteExisting)` if you want generation to fail instead of replacing existing files.
 
 The generated project builds for Android and for iOS: the `iosArm64` and `iosSimulatorArm64` targets each build a framework that Swift imports as `Api`, and `iosMain` depends on the Ktor Darwin engine. `KotlinGradleOptions(iosFrameworkName:)` renames the framework; the name must be an ASCII identifier. Frameworks link only on macOS with Xcode. With `.existingProject(...)`, the host project declares its own targets. CI builds the repository sample on macOS, including the debug build of both frameworks, and runs its host tests.
@@ -747,6 +749,19 @@ The generated project builds for Android and for iOS: the `iosArm64` and `iosSim
 `KtorRestClient` encodes JSON request bodies itself, so an `HttpClient` without plugins is enough and a `ContentNegotiation` plugin has no effect on them. An unset `.omittable` property is left out of request bodies and channel messages, and an `.optional` property that is `null` is sent as `null`.
 
 The standalone project also configures Android host tests (`withHostTest {}`) with kotlin-test, kotlinx-coroutines-test and a Ktor CIO server, so handwritten tests in `generated-api/src/androidHostTest/kotlin` can exercise the client over real HTTP. Generation never overwrites those files because they have no managed header.
+
+### Mocks
+
+Set `generateMocks: true` to write `ApiModulesMocks.kt` into the `testing` package below the base package. It has a mock of every service, such as `CatalogProductsApiMock`, that records its calls and answers through a handler. A handler throws until the test sets it. Event-stream handlers do not suspend and return the operation's `Flow`. Message-channel handlers return a `TestMessageChannel`, which records the client messages in `sent` and plays the server's side with `emit` and `close`. `ApiModulesMocks` creates all mocks in `setUp()`, resets them in `tearDown()`, and passes them to the generated `ApiModules`:
+
+```kotlin
+val mocks = ApiModulesMocks().apply { setUp() }
+mocks.catalogProductsApi.getHandler = { throw ApiError.InvalidUrl }
+
+val viewModel = ProductViewModel(mocks.apiModules)
+```
+
+The mocks are part of the module's main sources, so that tests of other modules can use them. The option is off by default.
 
 ### Errors
 
@@ -787,7 +802,7 @@ Kotlin/Native exports each class under its simple name and appends underscores t
 | `com.example.api.AuditStamp` (a package-level model) | `AuditStamp` |
 | `CatalogProductsApi`, `CatalogProductsApiService`, `CatalogApiModule`, `ApiModules` | unchanged |
 
-Nested types follow the type they are nested in, such as `CatalogProductsGetOperation.Request`. `KotlinGeneratorOptions(objCNamePrefix:)` prefixes every one of these names, including the unchanged ones, for a client generated next to another, such as an older API major's. Runtime types and the file classes of top-level functions, such as `ApiKoinModuleKt`, keep their Kotlin names, so only one client in a framework should generate a runtime and a Koin module. Files that set a Swift name opt in to `ExperimentalObjCName` themselves. Kotlin/Native also appends underscores to a method whose selector another interface declares with other parameter types, such as `get(request:)` in every service, because one class could implement both interfaces. The generated framework sets the binary option `objcExportIgnoreInterfaceMethodCollisions`, since each API interface is implemented by its own service class, so service methods keep their names; with `.existingProject(...)`, set it on the host's framework. A class that implements two generated API interfaces whose methods share a name would then clash in Objective-C.
+Nested types follow the type they are nested in, such as `CatalogProductsGetOperation.Request`. Generation fails when two types would get the same Swift name, such as the shared model `OrdersItem` of the module `Shop` and the model `Item` of its service `Orders`, and names both; rename one of them. `KotlinGeneratorOptions(objCNamePrefix:)` prefixes every one of these names, including the unchanged ones, for a client generated next to another, such as an older API major's. Runtime types and the file classes of top-level functions, such as `ApiKoinModuleKt`, keep their Kotlin names, so only one client in a framework should generate a runtime and a Koin module. Files that set a Swift name opt in to `ExperimentalObjCName` themselves. Kotlin/Native also appends underscores to a method whose selector another interface declares with other parameter types, such as `get(request:)` in every service, because one class could implement both interfaces. The generated framework sets the binary option `objcExportIgnoreInterfaceMethodCollisions`, since each API interface is implemented by its own service class, so service methods keep their names; with `.existingProject(...)`, set it on the host's framework. A class that implements two generated API interfaces whose methods share a name would then clash in Objective-C.
 
 Service methods and the `errors` flows of `RestClient` and `ApiModules` carry `@NativeCoroutines`, so Swift calls them through KMP-NativeCoroutines. The runtime's other suspend functions and event decoders are called by the generated services rather than by Swift, and carry `@NativeCoroutinesIgnore`, so they keep Kotlin/Native's own export and the iOS build reports no KMP-NativeCoroutines warnings.
 
@@ -1589,6 +1604,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/swift-client/src-uploads/generated`: uploads with every method and response, `samples/cli/src/Uploads.swift`, that only the tests of the Swift client use.
 - `samples/swift-client-tests`: hand-written HTTP and WebSocket tests of the Swift client sample (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
+- `samples/kotlin-app`: a hand-written app module whose only dependency is the project in `samples/kotlin`. It compiles when that project passes on the libraries of its public API (not generated).
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/spring`: Kotlin Spring Boot server project. Its `com.example.wire` package, which the two Kotlin client samples have as well, is a second contract, `samples/cli/src/Wire.swift`, that only the tests use: they send every kind of body and parameter value and compare the raw HTTP exchange.
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
@@ -1605,6 +1621,12 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 ### Patch models only exist with a patch operation
 
 An `ApiRestResource` whose `operationTypes` leave out `.patch` no longer generates its `Patched…` model, which nothing used. If one of your own operations takes the resource's `patchableDatatype`, register it in the resource's `references`.
+
+### Kotlin Multiplatform refuses clashing Swift names
+
+Generation now fails when two types of the Kotlin Multiplatform client would get the same [Swift name](#swift-names). Kotlin/Native used to append an underscore to one of them. Rename the module, service, operation or model the error names.
+
+The generated Gradle project now declares the libraries in its public API with `api(…)`, so an app can remove the dependencies it only declared for the client.
 
 ### Operations with the same route are refused
 

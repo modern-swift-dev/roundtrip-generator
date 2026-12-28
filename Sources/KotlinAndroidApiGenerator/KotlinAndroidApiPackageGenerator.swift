@@ -586,7 +586,7 @@ public struct KotlinAndroidApiPackageGenerator {
     }
 
     private func koinImports(_ modules: [ApiModule]) -> [String] {
-        Array(Set(modules.flatMap { module in
+        let serviceTypes = Set(modules.flatMap { module in
             module.definitions.flatMap { definition in
                 let packageName = packageName(module: module, definition: definition)
                 return [
@@ -594,7 +594,8 @@ public struct KotlinAndroidApiPackageGenerator {
                     "\(packageName).\(definition.kotlinApiServiceTypeName(moduleName: module.name))"
                 ]
             }
-        }))
+        })
+        return Array(serviceTypes.union(runtimeImports(["RestClient"], currentPackage: options.basePackage)))
     }
 
     private func serviceImports(module: ApiModule, definition: ApiService) -> [String] {

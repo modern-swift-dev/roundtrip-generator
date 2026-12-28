@@ -17,7 +17,8 @@ extension EdgeCase {
         refusals: [
             .typescript: "Operations Admin.User.GroupsList and Admin.UserGroups.List generate the same TypeScript names",
             .express: "operations Admin.User.GroupsList and Admin.UserGroups.List have the same handler name adminUserGroupsList",
-            .vapor: "Duplicate generated Swift Vapor file paths"
+            .vapor: "Duplicate generated Swift Vapor file paths",
+            .kotlin: "com.example.api.admin.user.GroupsListOperation and com.example.api.admin.usergroups.ListOperation would both have the Swift name AdminUserGroupsListOperation"
         ],
     )
 }

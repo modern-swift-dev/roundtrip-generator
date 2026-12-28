@@ -18,4 +18,30 @@ struct KotlinObjCName {
     func annotation(for kotlinName: String) -> String? {
         prefix.isEmpty ? nil : "@ObjCName(\("\(prefix)\(kotlinName)".kotlinStringLiteral))"
     }
+
+    /// Why two top-level declarations in these generated files would share a Swift name, or nil if all names differ.
+    ///
+    /// The runtime's declarations count too: they keep their Kotlin names in Swift.
+    static func clash(in files: [String]) -> String? {
+        var kotlinNames: [String: String] = [:]
+        for file in files {
+            var packageName = ""
+            var annotatedName: String?
+            for line in file.split(separator: "\n") {
+                if let match = line.wholeMatch(of: #/package (.+)/#) {
+                    packageName = String(match.1)
+                } else if let match = line.wholeMatch(of: #/@ObjCName\("(.+)"\)/#) {
+                    annotatedName = String(match.1)
+                } else if let match = line.prefixMatch(of: #/(?:(?:data|sealed|enum|fun|value|abstract|open) )*(?:class|interface|object) (\w+)/#) {
+                    let kotlinName = "\(packageName).\(match.1)"
+                    let swiftName = annotatedName ?? String(match.1)
+                    annotatedName = nil
+                    if let other = kotlinNames.updateValue(kotlinName, forKey: swiftName) {
+                        return "\(other) and \(kotlinName) would both have the Swift name \(swiftName)"
+                    }
+                }
+            }
+        }
+        return nil
+    }
 }

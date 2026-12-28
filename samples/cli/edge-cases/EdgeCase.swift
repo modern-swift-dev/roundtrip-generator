@@ -67,7 +67,7 @@ extension Set<Target> {
 enum KotlinFeature {
     /// The Koin module, for Kotlin Multiplatform and Android.
     case koinModule
-    /// The service mocks, for Android.
+    /// The service mocks, for Kotlin Multiplatform and Android.
     case mocks
     /// A client without a runtime of its own, which uses the runtime of another client, for Kotlin Multiplatform and Android.
     case sharedRuntime

@@ -31,7 +31,7 @@ func main() {
         try ApiPackageGenerator(package: .globalV2).write()
         try ApiPackageGenerator(package: .catalogV1).write()
         try ApiPackageGenerator(package: .uploads).write()
-        try KotlinApiPackageGenerator(package: .globalKotlin).write()
+        try KotlinApiPackageGenerator(package: .globalKotlin, options: .init(generateMocks: true)).write()
         try KotlinApiPackageGenerator(
             package: .catalogV1Kotlin,
             options: .existingProject(basePackage: "com.example.apiv1", runtimePackage: "com.example.api", objCNamePrefix: "V1"),

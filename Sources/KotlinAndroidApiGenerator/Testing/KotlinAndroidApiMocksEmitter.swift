@@ -115,7 +115,7 @@ struct KotlinAndroidApiMocksEmitter {
                 ]
             }
 
-        let declaration = Block {
+        return Block {
             "class \(definition.kotlinApiTypeName(moduleName: module.name))Mock : \(definition.kotlinApiTypeName(moduleName: module.name)) {"
             Indentation {
                 (methods + pagedMethods + [resetMockFunction(definition: definition)])
@@ -124,16 +124,11 @@ struct KotlinAndroidApiMocksEmitter {
             }
             "}"
         }
-        var code = declaration.toString()
-        for operation in definition.operations {
-            for nestedType in ["Request", "Event", "ClientMessage", "ServerMessage"] {
-                code = code.replacingOccurrences(
-                    of: "\(operation.kotlinOperationTypeName).\(nestedType)",
-                    with: "\(packageName(module: module, definition: definition)).\(operation.kotlinOperationTypeName).\(nestedType)",
-                )
-            }
-        }
-        return code
+        .toString()
+        .qualifyingKotlinOperationTypes(
+            definition.operations.map(\.kotlinOperationTypeName),
+            packageName: packageName(module: module, definition: definition),
+        )
     }
 
     private func callStorage(operation: ApiOperation) -> any Node {
@@ -281,16 +276,16 @@ struct KotlinAndroidApiMocksEmitter {
             "class ApiModulesMocks {"
             Indentation {
                 NodeList(apiProperties)
-                NodeList(moduleProperties)
                 if package.generateApiModules {
+                    NodeList(moduleProperties)
                     "lateinit var apiModules: ApiModules"
                 }
                 NewLine()
                 "fun setUp() {"
                 Indentation {
                     NodeList(apiSetups)
-                    NodeList(moduleSetups)
                     if package.generateApiModules {
+                        NodeList(moduleSetups)
                         "apiModules = ApiModules(\(apiModulesArgs))"
                     }
                 }
@@ -321,7 +316,7 @@ struct KotlinAndroidApiMocksEmitter {
             imports.insert("\(options.basePackage).ApiModules")
         }
         for module in modules where !module.definitions.isEmpty {
-            if options.basePackage != currentPackage {
+            if package.generateApiModules, options.basePackage != currentPackage {
                 imports.insert("\(options.basePackage).\(module.kotlinApiModuleTypeName)")
             }
             for definition in module.definitions {

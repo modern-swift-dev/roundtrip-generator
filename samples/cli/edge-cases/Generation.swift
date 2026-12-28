@@ -41,6 +41,7 @@ extension EdgeCase {
                         generateRuntime: runtimePackage == nil,
                         runtimePackage: runtimePackage,
                         generateKoinModule: features.contains(.koinModule),
+                        generateMocks: features.contains(.mocks),
                         layout: .existingProject,
                     )).generatedFiles().map { .init(path: $0.relativePath, contents: $0.contents) }
                 }
