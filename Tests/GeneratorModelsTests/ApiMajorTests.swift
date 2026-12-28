@@ -161,6 +161,23 @@ struct ApiMajorTests {
         #expect(all.modules[2].references.map(\.uuid) == [itemV2.uuid])
     }
 
+    @Test func `types of the package join the copy of a module without a name`() {
+        let package = ApiPackage(name: "Api", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [
+            ApiModule(name: "", definitions: [ApiService(name: "Items", operations: [
+                .get(name: "get", path: .relative("/item"), response: item.asRef).versioned(.v1)
+            ])]),
+            ApiModule(name: "Catalog", definitions: [ApiService(name: "Products", operations: [
+                .get(name: "get", path: .relative("/product"), response: itemV2.asRef).versioned(.v2)
+            ])])
+        ], references: [item, itemV2])
+
+        let all = package.allMajors()
+        #expect(all.modules.map(\.name) == ["V2", "V1", "V2Catalog"])
+        #expect(all.modules[0].references.map(\.uuid) == [itemV2.uuid])
+        #expect(all.modules[1].references.map(\.uuid) == [item.uuid])
+        #expect(all.modules[1].definitions.map(\.name) == ["Items"])
+    }
+
     @Test(arguments: [
         ("/", "/v2/items/{id}"), ("", "/v2/items/{id}"), ("/api/", "/api/v2/items/{id}"), ("api", "/api/v2/items/{id}"),
         ("//shop//api//", "/shop/api/v2/items/{id}")

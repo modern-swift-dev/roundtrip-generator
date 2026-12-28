@@ -65,7 +65,7 @@ public extension ApiPackage {
     /// visible to every module, so its generated name outlives any major. When the package would then have several types
     /// with that name, the type stays in its module or service instead, in a module with the original name.
     /// Types of the package with one name move into a module named after the major, such as `V1`, when only that major
-    /// uses them. Absolute and runtime paths are not prefixed.
+    /// uses them. That is also the name of the copy of a module without a name, which then has them. Absolute and runtime paths are not prefixed.
     ///
     /// - parameter pathPrefix: The path before the major segment. Ex: `/api` serves `v1` under `/api/v1`. Slashes around it
     ///   make no difference.
@@ -109,8 +109,12 @@ public extension ApiPackage {
             name: name,
             targetDirUrl: targetDirUrl,
             modules: modules(of: unversioned, without: shared, keeping: Set(scoped.compactMap(\.uuid)))
-                + majors.compactMap { major in ownTypes[major].map { ApiModule(name: major.moduleName, definitions: [], references: $0) } }
-                + copies.map { $0.module.with(name: "\($0.major.moduleName)\($0.module.name)", removing: shared) },
+                + majors.filter { major in !copies.contains { $0.major == major && $0.module.name.isEmpty } }
+                .compactMap { major in ownTypes[major].map { ApiModule(name: major.moduleName, definitions: [], references: $0) } }
+                + copies.map { major, module in
+                    let types = module.name.isEmpty ? ownTypes[major] ?? [] : []
+                    return module.with(name: "\(major.moduleName)\(module.name)", removing: shared, adding: types)
+                },
             referencedModules: referencedModules,
             references: packageTypes + moved,
             commonReferences: commonReferences,
@@ -169,13 +173,13 @@ private extension ApiTypeSchema {
 }
 
 private extension ApiModule {
-    func with(name: String, removing types: Set<UUID>) -> ApiModule {
+    func with(name: String, removing types: Set<UUID>, adding added: [ApiTypeSchema] = []) -> ApiModule {
         ApiModule(
             name: name,
             definitions: definitions.map { definition in
                 ApiService(name: definition.name, operations: definition.operations, references: definition.referencedTypes.filter { !$0.isIn(types) })
             },
-            references: references.filter { !$0.isIn(types) },
+            references: references.filter { !$0.isIn(types) } + added,
             isInternal: isInternal,
         )
     }
