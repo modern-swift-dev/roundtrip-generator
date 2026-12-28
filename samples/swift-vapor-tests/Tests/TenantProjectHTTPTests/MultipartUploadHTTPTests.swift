@@ -41,6 +41,15 @@ struct MultipartUploadHTTPTests {
         #expect(await service.body == nil)
     }
 
+    @Test(arguments: ["Multipart/Form-Data; boundary=limit", "multipart/form-data; Boundary=limit", "MULTIPART/FORM-DATA; charset=utf-8; BOUNDARY=\"limit\""])
+    func `the case of the media type and its parameter names does not matter`(contentType: String) async throws {
+        let service = RecordingTransportService()
+        let response = try await upload(to: service, contentType: contentType, parts: [#"name="metadata""#: ["a note"]])
+
+        #expect(response.status == .ok)
+        #expect(await service.body?.metadata?.data == Data("a note".utf8))
+    }
+
     @Test func `other content types are refused`() async throws {
         let response = try await upload(to: RecordingTransportService(), contentType: "application/json", parts: [:])
 

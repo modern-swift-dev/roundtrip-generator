@@ -954,11 +954,13 @@ public struct GeneratedMultipartPart: Sendable {
 public struct GeneratedMultipartForm: Sendable {
     private let parts: [(name: String, part: GeneratedMultipartPart)]
     public init(request: Request) throws {
-        guard let contentType = request.headers.contentType, contentType.type == "multipart", contentType.subType == "form-data" else {
+        guard let contentType = request.headers.contentType,
+              contentType.type.lowercased() == "multipart", contentType.subType.lowercased() == "form-data" else {
             throw Abort(.unsupportedMediaType, reason: "Expected Content-Type: multipart/form-data")
         }
         // MultipartKit traps on an empty boundary.
-        guard let boundary = contentType.parameters["boundary"], !boundary.isEmpty else {
+        guard let boundary = contentType.parameters.first(where: { $0.key.lowercased() == "boundary"
+            })?.value, !boundary.isEmpty else {
             throw Abort(.badRequest, reason: "Missing multipart boundary")
         }
         guard let body = request.body.data else {
