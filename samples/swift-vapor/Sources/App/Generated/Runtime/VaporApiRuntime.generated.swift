@@ -1280,6 +1280,12 @@ public enum PatchableValue<Value: Codable>: Codable {
 extension PatchableValue: Sendable where Value: Sendable {
 }
 
+extension PatchableValue: Equatable where Value: Equatable {
+}
+
+extension PatchableValue: Hashable where Value: Hashable {
+}
+
 public extension KeyedDecodingContainer {
     func decodePatchable<Value: Codable>(
         _: PatchableValue<Value>.Type,

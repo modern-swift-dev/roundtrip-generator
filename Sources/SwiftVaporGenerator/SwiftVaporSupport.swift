@@ -509,66 +509,9 @@ extension ApiRequestBody {
     var isSwiftVaporSendable: Bool {
         switch self {
             case let .json(type):
-                type?.isSwiftVaporSendable ?? true
+                type?.isSwiftSendable ?? true
             default:
                 true
-        }
-    }
-}
-
-extension ApiTypeSchema {
-    var isSwiftVaporSendable: Bool {
-        var seen = Set<UUID>()
-        return isSwiftVaporSendable(seen: &seen)
-    }
-
-    private func isSwiftVaporSendable(seen: inout Set<UUID>) -> Bool {
-        if case let .reference(_, _, _, _, dataType) = self {
-            return dataType?.isSwiftVaporSendable(seen: &seen) ?? true
-        }
-        if let uuid = uuid ?? referenceUUID,
-           !seen.insert(uuid).inserted {
-            return true
-        }
-
-        switch self {
-            case .uuid,
-                 .string,
-                 .int,
-                 .int64,
-                 .int32,
-                 .int16,
-                 .int8,
-                 .uint,
-                 .uint64,
-                 .uint32,
-                 .uint16,
-                 .uint8,
-                 .double,
-                 .date,
-                 .timelessDate,
-                 .time,
-                 .url,
-                 .bool,
-                 .binary,
-                 .stringEnum,
-                 .intEnum:
-                return true
-            case let .keyedByString(type, _),
-                 let .array(type):
-                return type.isSwiftVaporSendable(seen: &seen)
-            case let .object(_, properties, protocols, _, isValueType, _):
-                guard isValueType || protocols.contains("Sendable") || protocols.contains("@unchecked Sendable") else {
-                    return false
-                }
-                return properties.allSatisfy { $0.dataType.isSwiftVaporSendable(seen: &seen) }
-            case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, extraProperties):
-                return objectTypes.allSatisfy { $0.objectType.isSwiftVaporSendable(seen: &seen) }
-                    && extraProperties.allSatisfy { $0.dataType.isSwiftVaporSendable(seen: &seen) }
-            case .reference:
-                return true
-            case let .genericReference(_, types):
-                return types.allSatisfy { $0.isSwiftVaporSendable(seen: &seen) }
         }
     }
 }

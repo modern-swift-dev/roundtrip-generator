@@ -208,7 +208,7 @@ Dynamic objects tolerate unknown variants the same way, also by default: a discr
 
 Unknown object fields are ignored by generated Swift `Codable` models, the Android and Kotlin Multiplatform runtimes' `JsonBodyCodec`, the TypeScript client's decoders, and the Spring Boot server's JSON configuration. Kotlin Multiplatform models carry `@JsonIgnoreUnknownKeys`, so they ignore unknown fields whatever `Json` the application's `BodyCodec` decodes with. The annotation needs kotlinx.serialization 1.8 or later; versions before 1.13 may report it as experimental (1.11 does) with a compiler warning.
 
-`ApiParameter` describes path, query, header, and cookie parameters. Parameters can be optional or immutable, can use custom property names, and can hold defaults depending on the data type.
+`ApiParameter` describes path, query, header, and cookie parameters. Parameters can be optional or immutable, can use custom property names, and can hold defaults depending on the data type. In the Swift client, an immutable parameter is set once, when the request is created. With a default it is a constant that is always sent and cannot be set.
 
 `ApiAuthorizationHeaderPolicy` controls whether the generator injects authorization-related parameters. Secured operations include the predefined `Authorization` header parameter.
 
@@ -275,6 +275,18 @@ Generation fails with an error that names the type in the few cases that cannot 
 
 - Two declarations get the same name. Examples are an inline request body named `Request` in the Swift client, which nests a `Request` in every operation; a package-level type named like one of the generated runtime, such as `PagedResults` in Vapor; and a module `ShopItems` next to a service `Items` of the module `Shop`.
 - A package-level type hides a type that has no name with a module on every platform, such as `URLRequest`, which is in another module on Linux.
+
+#### Equality and class models in Swift and Vapor
+
+A model is `Equatable` or `Hashable` when it has that protocol (`protocols: ["Hashable"]`) or a property with the flag `equatable` or `hashable`:
+
+- With flagged properties, only those count. A property flagged `hashable` also counts for equality. If no property is flagged `hashable`, a `Hashable` model is hashed by the ones flagged `equatable`.
+- Without flagged properties, every property of the model counts.
+- A class model (`isValueType: false`) without flagged properties is equal to itself only.
+
+The type of each property that counts must have the same protocol, or generation fails with an error that names the property. A dynamic object has both protocols when all its payloads and extra properties do.
+
+A class model is not `Sendable`. It can be a request body in both targets, and a JSON response in Vapor. The Swift client refuses it in responses, and both refuse it in events and channel messages. If your code shares its instances safely, give it the protocol `@unchecked Sendable`, and it works everywhere. The plain protocol `Sendable` is refused, because the properties of the class can change.
 
 For externally supplied types without a schema declaration, use `.reference(typeName: "ExternalUser", strict: false)` and provide the target's imports/type mapping. Keep scope explicit to control generated names and ownership.
 

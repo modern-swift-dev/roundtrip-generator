@@ -6,7 +6,7 @@ import Foundation
 import RoundTrip
 import RoundTripREST
 public extension ShowcaseApi {
-    enum NotificationEnvelope: Codable, Sendable, Identifiable {
+    enum NotificationEnvelope: Codable, Sendable, Identifiable, Equatable, Hashable {
         /// An object of a type this version does not know, with its full JSON.
         case garbage(GeneratedJSONValue)
         case email(SampleVisibility, Date?, EmailNotification)

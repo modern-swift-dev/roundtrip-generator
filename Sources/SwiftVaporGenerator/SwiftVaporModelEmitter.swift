@@ -40,6 +40,7 @@ struct SwiftVaporModelEmitter {
                     properties: properties,
                     protocols: protocols,
                     isValueType: isValueType,
+                    isSendable: isValueType && registeredType.dataType.isSwiftSendable,
                 ))
             case let .stringEnum(_, values, _, _, supportGarbage):
                 DeclSyntax(stringEnumDeclaration(name: registeredType.markedName, values: values, supportGarbage: supportGarbage))
@@ -58,6 +59,7 @@ struct SwiftVaporModelEmitter {
             ):
                 DeclSyntax(dynamicObjectDeclaration(
                     name: registeredType.markedName,
+                    dataType: registeredType.dataType,
                     objectTypePropertyName: objectTypePropertyName,
                     objectDataPropertyName: objectDataPropertyName,
                     alternateObjectDataPropertyName: alternateObjectDataPropertyName,
@@ -77,32 +79,19 @@ struct SwiftVaporModelEmitter {
         properties: [ApiModelProperty],
         protocols: [String],
         isValueType: Bool,
+        isSendable: Bool,
     ) -> DeclSyntax {
         let fields = properties.filter(\.publishedAsField)
         let hasPatchableFields = fields.contains { $0.dataType.isSwiftVaporPatchableValue }
         let equatableFields = fields.filter { $0.equatable || $0.hashable }
         let hashableFields = fields.filter(\.hashable)
-        let usesIdentityHash = !isValueType && protocols.contains("Hashable") && hashableFields.isEmpty
-        let usesIdentityEquality = !isValueType && (equatableFields.isEmpty || usesIdentityHash)
-        let shouldEmitEquatableDeclaration =
-            (!equatableFields.isEmpty && (!protocols.contains("Hashable") || !hashableFields.isEmpty))
-                || (!isValueType && (protocols.contains("Equatable") || protocols.contains("Hashable")))
-        let shouldEmitHashableDeclaration = !hashableFields.isEmpty || (!isValueType && protocols.contains("Hashable"))
-        let equatableComparison = if usesIdentityEquality {
-            "lhs === rhs"
-        } else if equatableFields.isEmpty {
-            "true"
-        } else {
-            equatableFields.map { "lhs.\($0.propertyName) == rhs.\($0.propertyName)" }.joined(separator: " &&\n")
-        }
-        let hashLines = if usesIdentityHash {
-            "hasher.combine(ObjectIdentifier(self))"
-        } else if hashableFields.isEmpty {
-            "hasher.combine(0)"
-        } else {
-            hashableFields.map { "hasher.combine(self.\($0.propertyName))" }.joined(separator: "\n")
-        }
-        var conformances = isValueType ? ["Codable", "Sendable"] : ["Codable"]
+        let equality = SwiftModelEquality(
+            equatable: equatableFields.map(\.propertyName),
+            hashable: hashableFields.map(\.propertyName),
+            protocols: protocols,
+            isValueType: isValueType,
+        )
+        var conformances = isSendable ? ["Codable", "Sendable"] : ["Codable"]
         if !equatableFields.isEmpty || protocols.contains("Equatable") {
             conformances.append("Equatable")
         }
@@ -142,14 +131,14 @@ struct SwiftVaporModelEmitter {
                         CodeBlockItemListSyntax(stringLiteral: fields.map { encodeLine($0) }.joined(separator: "\n"))
                     }
                 }
-                if shouldEmitEquatableDeclaration {
+                if let comparison = equality.comparison {
                     try FunctionDeclSyntax("public static func == (lhs: \(raw: name), rhs: \(raw: name)) -> Bool") {
-                        "\(raw: equatableComparison)"
+                        "\(raw: comparison)"
                     }
                 }
-                if shouldEmitHashableDeclaration {
+                if conformances.contains("Hashable"), let hashing = equality.hashing {
                     try FunctionDeclSyntax("public func hash(into hasher: inout Hasher)") {
-                        CodeBlockItemListSyntax(stringLiteral: hashLines)
+                        CodeBlockItemListSyntax(stringLiteral: hashing)
                     }
                 }
             }
@@ -221,6 +210,7 @@ struct SwiftVaporModelEmitter {
 
     private func dynamicObjectDeclaration(
         name: String,
+        dataType: ApiTypeSchema,
         objectTypePropertyName: String,
         objectDataPropertyName: String,
         alternateObjectDataPropertyName: String,
@@ -229,13 +219,11 @@ struct SwiftVaporModelEmitter {
         extraProperties: [ApiModelProperty],
     ) -> EnumDeclSyntax {
         let supportsIdentity = objectTypes.allSatisfy { supportsDynamicObjectIdentifiable($0.objectType) }
-        let supportsSendable = objectTypes.allSatisfy(\.objectType.isSwiftVaporSendable)
-            && extraProperties.allSatisfy(\.dataType.isSwiftVaporSendable)
-        let supportsEquatable = dynamicObjectSupportsEquatable(objectTypes: objectTypes, extraProperties: extraProperties)
-        let supportsHashable = dynamicObjectSupportsHashable(objectTypes: objectTypes, extraProperties: extraProperties)
+        let supportsEquatable = dataType.conforms(to: .equatable, externalTypes: false)
+        let supportsHashable = dataType.conforms(to: .hashable, externalTypes: false)
         let conformances = [
             "Codable",
-            supportsSendable ? "Sendable" : nil,
+            dataType.isSwiftSendable ? "Sendable" : nil,
             supportsIdentity ? "Identifiable" : nil,
             supportsEquatable ? "Equatable" : nil,
             supportsHashable ? "Hashable" : nil
@@ -689,98 +677,6 @@ struct SwiftVaporModelEmitter {
         }
     }
 
-    private func dynamicObjectSupportsEquatable(
-        objectTypes: [(objectTypeName: String, objectTypeRawName: String, objectType: ApiTypeSchema)],
-        extraProperties: [ApiModelProperty],
-    ) -> Bool {
-        objectTypes.allSatisfy { supportsSwiftVaporEquatable($0.objectType) }
-            && extraProperties.allSatisfy { supportsSwiftVaporEquatable($0.dataType) }
-    }
-
-    private func dynamicObjectSupportsHashable(
-        objectTypes: [(objectTypeName: String, objectTypeRawName: String, objectType: ApiTypeSchema)],
-        extraProperties: [ApiModelProperty],
-    ) -> Bool {
-        objectTypes.allSatisfy { supportsSwiftVaporHashable($0.objectType) }
-            && extraProperties.allSatisfy { supportsSwiftVaporHashable($0.dataType) }
-    }
-
-    private func supportsSwiftVaporEquatable(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case .uuid,
-                 .string,
-                 .int,
-                 .int64,
-                 .int32,
-                 .int16,
-                 .int8,
-                 .uint,
-                 .uint64,
-                 .uint32,
-                 .uint16,
-                 .uint8,
-                 .double,
-                 .date,
-                 .timelessDate,
-                 .time,
-                 .url,
-                 .bool,
-                 .binary,
-                 .stringEnum,
-                 .intEnum:
-                true
-            case let .keyedByString(type, _),
-                 let .array(type):
-                supportsSwiftVaporEquatable(type)
-            case let .object(_, properties, protocols, _, _, _):
-                protocols.contains("Equatable") || properties.contains { $0.publishedAsField && ($0.equatable || $0.hashable) }
-            case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, extraProperties):
-                dynamicObjectSupportsEquatable(objectTypes: objectTypes, extraProperties: extraProperties)
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(supportsSwiftVaporEquatable) ?? false
-            case .genericReference:
-                false
-        }
-    }
-
-    private func supportsSwiftVaporHashable(_ dataType: ApiTypeSchema) -> Bool {
-        switch dataType {
-            case .uuid,
-                 .string,
-                 .int,
-                 .int64,
-                 .int32,
-                 .int16,
-                 .int8,
-                 .uint,
-                 .uint64,
-                 .uint32,
-                 .uint16,
-                 .uint8,
-                 .double,
-                 .date,
-                 .timelessDate,
-                 .time,
-                 .url,
-                 .bool,
-                 .binary,
-                 .stringEnum,
-                 .intEnum:
-                true
-            case let .keyedByString(type, _),
-                 let .array(type):
-                supportsSwiftVaporHashable(type)
-            case let .object(_, properties, protocols, _, _, _):
-                protocols.contains("Hashable") || properties.contains { $0.publishedAsField && $0.hashable }
-            case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, extraProperties):
-                dynamicObjectSupportsHashable(objectTypes: objectTypes, extraProperties: extraProperties)
-            case let .reference(_, _, _, _, dataType):
-                dataType.map(supportsSwiftVaporHashable) ?? false
-            case .genericReference:
-                false
-        }
-    }
-
     private func codingKeyLine(_ property: ApiModelProperty) -> String {
         if property.rawName == property.propertyName {
             return "case \(property.propertyName)"
@@ -900,7 +796,7 @@ private extension Int {
     }
 }
 
-private func swiftVaporIntCaseName(_ value: (name: String?, rawValue: Int)) -> String {
+func swiftVaporIntCaseName(_ value: (name: String?, rawValue: Int)) -> String {
     if let name = value.name, !name.isEmpty {
         return name.swiftEnumValueDeclaration
     }

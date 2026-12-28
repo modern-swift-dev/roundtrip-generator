@@ -454,7 +454,7 @@ private func validate(operation: ApiOperation) throws {
         #expect(!output.contains("AdminUsersApiAsyncAwaitProtocol, @unchecked Sendable"))
     }
 
-    @Test func `explicit value type equatable hashable uses selected fields only`() {
+    @Test func `a struct without flagged properties leaves equality to Swift`() {
         let output = SwiftClass(
             name: "Blob",
             protocols: ["Equatable", "Hashable"],
@@ -464,10 +464,9 @@ private func validate(operation: ApiOperation) throws {
         )
         .toString()
 
-        #expect(output.contains("public static func == (lhs: Blob, rhs: Blob) -> Bool"))
-        #expect(output.contains("true"))
-        #expect(output.contains("public func hash(into hasher: inout Hasher)"))
-        #expect(output.contains("hasher.combine(0)"))
+        #expect(output.contains("public struct Blob: Codable, Sendable, Equatable, Hashable"))
+        #expect(!output.contains("func =="))
+        #expect(!output.contains("func hash"))
     }
 
     @Test func `annotated imports are publicly constructible`() {
@@ -1428,6 +1427,46 @@ private func validate(operation: ApiOperation) throws {
         #expect(output.contains("self.term = term"))
     }
 
+    @Test func `only a declared default makes an immutable parameter a constant`() {
+        let operation = ApiOperation.get(
+            name: "search",
+            path: .relative("/search"),
+            security: .unsecured,
+            parameters: [
+                .query("term", .string()).optional.immutable,
+                .query("version", .int(2)).immutable
+            ],
+        )
+
+        let output = ApiOperationGenerator(operation: operation)
+            .swiftCode(parentClassName: "", imports: [])
+            .toString()
+
+        #expect(output.contains("public let term: String?\n"))
+        #expect(output.contains("public init(term: String? = nil)"))
+        #expect(output.contains("self.term = term"))
+        #expect(output.contains("public let version: Int = 2"))
+    }
+
+    @Test func `a class model cannot be a response unless it is declared safe to share`() throws {
+        func files(protocols: [String]) throws -> [SwiftGeneratedTextFile] {
+            let note = ApiTypeSchema.object("Note", protocols: protocols, isValueType: false) { ApiModelProperty.string("text") }
+            return try ApiPackageGenerator(package: ApiPackage(name: "Example", targetDirUrl: FileManager.default.temporaryDirectory) {
+                ApiModule(name: "Notes") {
+                    ApiService(name: "Notes", references: [note]) {
+                        ApiOperation.get(name: "list", path: .relative("/notes"), response: .array(note.asRef))
+                    }
+                }
+            }).generatedFiles()
+        }
+
+        let error = #expect(throws: ApiValidationError.self) { try files(protocols: []) }
+        #expect(error?.localizedDescription.contains("Operation List responds with the class model Note") == true)
+        let sendable = #expect(throws: ApiValidationError.self) { try files(protocols: ["Sendable"]) }
+        #expect(sendable?.localizedDescription.contains("Class model Note cannot conform to Sendable") == true)
+        #expect(try !files(protocols: ["@unchecked Sendable"]).isEmpty)
+    }
+
     @Test func `header parameters use string values`() {
         let rank = ApiTypeSchema.intEnum(typeName: "Rank", values: [(name: "one", rawValue: 1)])
         let operation = ApiOperation.get(
@@ -1569,7 +1608,7 @@ private func validate(operation: ApiOperation) throws {
         #expect(output.contains("hasher.combine(ObjectIdentifier(self))"))
     }
 
-    @Test func `swift class uses identity equality when hash uses identity`() {
+    @Test func `swift class with flagged properties is hashed by them`() {
         let output = SwiftClass(
             name: "MixedBox",
             protocols: ["Hashable"],
@@ -1580,9 +1619,8 @@ private func validate(operation: ApiOperation) throws {
         )
         .toString()
 
-        #expect(output.contains("lhs === rhs"))
-        #expect(output.contains("hasher.combine(ObjectIdentifier(self))"))
-        #expect(!output.contains("lhs.name == rhs.name"))
+        #expect(output.contains("lhs.name == rhs.name"))
+        #expect(output.contains("hasher.combine(self.name)"))
     }
 
     @Test func `swift generated syntax parse throwing wraps builder errors`() {

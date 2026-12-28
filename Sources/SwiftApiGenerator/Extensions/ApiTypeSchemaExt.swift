@@ -69,58 +69,46 @@ extension ApiTypeSchema {
         }
     }
 
-    var isSwiftSendable: Bool {
-        var seen = Set<UUID>()
-        return isSwiftSendable(seen: &seen)
+    package var isSwiftSendable: Bool {
+        swiftClassModelName == nil
     }
 
-    private func isSwiftSendable(seen: inout Set<UUID>) -> Bool {
-        if case let .reference(_, _, _, _, dataType) = self {
-            return dataType?.isSwiftSendable(seen: &seen) ?? true
-        }
+    /// The first class model in the type that is not `Sendable`, which the type then is not either.
+    package var swiftClassModelName: String? {
+        var seen = Set<UUID>()
+        return swiftClassModelName(seen: &seen)
+    }
 
-        if let uuid = uuid ?? referenceUUID,
+    private func swiftClassModelName(seen: inout Set<UUID>) -> String? {
+        if let uuid,
            !seen.insert(uuid).inserted {
-            return true
+            return nil
         }
 
-        return switch self {
-            case .uuid,
-                 .string,
-                 .int,
-                 .int64,
-                 .int32,
-                 .int16,
-                 .int8,
-                 .uint,
-                 .uint64,
-                 .uint32,
-                 .uint16,
-                 .uint8,
-                 .double,
-                 .date,
-                 .timelessDate,
-                 .time,
-                 .url,
-                 .bool,
-                 .binary,
-                 .stringEnum,
-                 .intEnum:
-                true
+        let children: [ApiTypeSchema]
+        switch self {
             case let .keyedByString(type, _),
                  let .array(type):
-                type.isSwiftSendable(seen: &seen)
-            case let .object(_, properties, protocols, _, isValueType, _):
-                isValueType || protocols.contains("Sendable") || protocols.contains("@unchecked Sendable")
-                    ? properties.allSatisfy { $0.dataType.isSwiftSendable(seen: &seen) }
-                    : false
+                children = [type]
+            case let .object(typeName, properties, protocols, _, isValueType, _):
+                guard isValueType || protocols.contains("@unchecked Sendable") else {
+                    return typeName
+                }
+                children = properties.map(\.dataType)
             case let .dynamicObject(_, _, _, _, objectTypes, _, _, _, extraProperties):
-                objectTypes.allSatisfy { $0.objectType.isSwiftSendable(seen: &seen) }
-                    && extraProperties.allSatisfy { $0.dataType.isSwiftSendable(seen: &seen) }
-            case .reference:
-                true
+                children = objectTypes.map(\.objectType) + extraProperties.map(\.dataType)
+            case let .reference(_, _, _, _, dataType):
+                children = dataType.map { [$0] } ?? []
             case let .genericReference(_, types):
-                types.allSatisfy { $0.isSwiftSendable(seen: &seen) }
+                children = types
+            default:
+                children = []
         }
+        for child in children {
+            if let name = child.swiftClassModelName(seen: &seen) {
+                return name
+            }
+        }
+        return nil
     }
 }

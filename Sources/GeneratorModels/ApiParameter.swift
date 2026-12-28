@@ -207,7 +207,7 @@ public struct ApiParameter: Sendable {
 public extension ApiParameter {
     /// Utility method that makes a API Parameter immutable
     ///
-    /// > Defined as a `let` property instead of `var`
+    /// > Defined as a `let` property instead of `var`. It is set once, when the request is created, or never if the parameter has a default.
     var immutable: ApiParameter {
         .init(
             rawName: rawName,

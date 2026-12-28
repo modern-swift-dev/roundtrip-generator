@@ -152,7 +152,7 @@ public struct SwiftVaporApiPackageGenerator {
                                 )
                             }
                         case let .eventStream(stream):
-                            if let event = stream.events.first(where: { !($0.dataType?.isSwiftVaporSendable ?? true) }) {
+                            if let event = stream.events.first(where: { !($0.dataType?.isSwiftSendable ?? true) }) {
                                 throw ApiValidationError.failed(
                                     "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has event \(event.rawName) whose data type is not Sendable",
                                 )
@@ -164,7 +164,7 @@ public struct SwiftVaporApiPackageGenerator {
                             }
                         case let .messageChannel(channel):
                             let messages = channel.clientMessages + channel.serverMessages
-                            if let message = messages.first(where: { !($0.dataType?.isSwiftVaporSendable ?? true) }) {
+                            if let message = messages.first(where: { !($0.dataType?.isSwiftSendable ?? true) }) {
                                 throw ApiValidationError.failed(
                                     "Swift Vapor operation \(operation.name) in \(module.name).\(definition.name) has channel message \(message.rawName) whose data type is not Sendable",
                                 )

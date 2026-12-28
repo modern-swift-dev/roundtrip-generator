@@ -254,7 +254,7 @@ struct ApiOperationGenerator {
 
     private func generateInitDeclaration() -> DeclSyntax {
         let properties = operation.swiftRequestParameters.map(\.swiftProperty)
-        let initializedProperties = properties.filter { $0.mutable || $0.defaultValue == nil }
+        let initializedProperties = properties.filter { !$0.isConstant }
         let isEmpty = !operation.path.isRuntime && properties.isEmpty && requestBodyTypeDeclaration == nil
         if isEmpty {
             return SwiftGeneratedSyntax.parse("operation \(operation.typeName).Request empty init") {

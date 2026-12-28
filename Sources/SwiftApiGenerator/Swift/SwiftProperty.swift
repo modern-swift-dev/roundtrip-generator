@@ -65,7 +65,7 @@ struct SwiftProperty: Codable {
     var variableDeclaration: VariableDeclSyntax {
         let type = effectiveNullable ? "\(dataType)?" : dataType
         let keyword = mutable ? "var" : "let"
-        if let defaultValue, !mutable {
+        if let defaultValue, isConstant {
             return SwiftGeneratedSyntax.parse("property") {
                 try VariableDeclSyntax("\(raw: visibility.rawValue) \(raw: keyword) \(raw: name): \(raw: type) = \(raw: defaultValue)")
             }
@@ -95,6 +95,12 @@ struct SwiftProperty: Codable {
 extension SwiftProperty {
     var isPatchableValue: Bool {
         dataType == "PatchableValue" || dataType.hasPrefix("PatchableValue<")
+    }
+
+    /// Whether the property always has its default value: it is immutable, and the contract declares a default.
+    /// The `nil` of an optional is only the default of its initializer parameter.
+    var isConstant: Bool {
+        !mutable && defaultValue != nil && defaultValue != "nil"
     }
 
     var effectiveNullable: Bool {

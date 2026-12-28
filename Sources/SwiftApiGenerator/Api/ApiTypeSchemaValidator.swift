@@ -28,7 +28,15 @@ struct ApiTypeSchemaValidator {
         }
 
         switch dataType {
-            case let .object(typeName, properties, _, _, _, _):
+            case let .object(typeName, properties, protocols, _, isValueType, _):
+                if !isValueType, protocols.contains("Sendable") {
+                    throw ApiValidationError.failed(
+                        "Class model \(typeName) cannot conform to Sendable, because its properties can change; use the protocol @unchecked Sendable, or a value type",
+                    )
+                }
+
+                try validateEquality(typeName: typeName, properties: properties, protocols: protocols, isValueType: isValueType)
+
                 let customTypes = properties.map(\.dataType).filter(Self.declaresSwiftType)
                 if customTypes.hasDuplicates {
                     throw ApiValidationError.failed("Object Type named \(typeName) has type duplication: \(customTypes.map { ApiTypeSchemaGenerator(dataType: $0).swiftTypeDeclaration })")
@@ -93,6 +101,33 @@ struct ApiTypeSchemaValidator {
             default:
                 break
         }
+    }
+
+    /// Checks that the properties a model is compared by can be compared.
+    private func validateEquality(typeName: String, properties: [ApiModelProperty], protocols: [String], isValueType: Bool) throws {
+        let published = properties.filter(\.publishedAsField)
+        let flagged = published.filter { $0.equatable || $0.hashable }
+        let compared = flagged.isEmpty && isValueType ? published : flagged
+        let isEquatable = !flagged.isEmpty || protocols.contains("Equatable") || protocols.contains("Hashable")
+        if isEquatable {
+            try validate(compared, of: typeName, conformTo: .equatable)
+        }
+
+        let hashable = published.filter(\.hashable)
+        if !hashable.isEmpty || protocols.contains("Hashable") {
+            try validate(hashable.isEmpty ? compared : hashable, of: typeName, conformTo: .hashable)
+        }
+    }
+
+    private func validate(_ properties: [ApiModelProperty], of typeName: String, conformTo equality: SwiftEqualityProtocol) throws {
+        guard let property = properties.first(where: { !$0.dataType.conforms(to: equality, externalTypes: true) }) else {
+            return
+        }
+        let propertyType = ApiTypeSchemaGenerator(dataType: property.dataType).swiftTypeDeclaration
+        let flag = equality == .equatable ? "equatable" : "hashable"
+        throw ApiValidationError.failed(
+            "Object Type named \(typeName) is \(equality.rawValue), but the type \(propertyType) of its property \(property.rawName) is not; give that type the protocol \(equality.rawValue), or flag only the other properties as \(flag)",
+        )
     }
 
     private static func declaresSwiftType(_ dataType: ApiTypeSchema) -> Bool {

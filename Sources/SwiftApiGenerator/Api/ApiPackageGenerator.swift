@@ -20,6 +20,7 @@ public struct ApiPackageGenerator {
         try package.requireResolvedMajors()
         return try ApiTypeNameResolver.shared.withExclusiveAccess {
             try ApiPackageValidator(package: package).validate()
+            try validateResponsesAreSendable()
             let directory = SwiftOutputDirectory()
             try render(to: directory)
             var files: [SwiftSourceFile] = []
@@ -35,6 +36,17 @@ public struct ApiPackageGenerator {
                 // This is the only place that adds the marker, so no file can lack it.
                 .map { SwiftGeneratedTextFile(relativePath: $0.relativePath, contents: GeneratedFiles.swiftClientMarker + "\n" + $0.contents) }
                 .sorted { $0.relativePath < $1.relativePath }
+        }
+    }
+
+    /// A response crosses isolation domains, which a class model cannot do. A Vapor server has no such limit.
+    private func validateResponsesAreSendable() throws {
+        for operation in package.modules.flatMap(\.definitions).flatMap(\.operations) {
+            if let typeName = operation.response.swiftClassModelName {
+                throw ApiValidationError.failed(
+                    "Operation \(operation.name) responds with the class model \(typeName), but the Swift client needs responses that are Sendable; make it a value type, or give it the protocol @unchecked Sendable if it is safe to share",
+                )
+            }
         }
     }
 

@@ -127,12 +127,18 @@ class SwiftClass: BodyNode {
             members.append(SwiftCodingKeys(visibility: visibility, values: properties.codingKeys).declaration)
         }
 
-        if !equatableProperties.isEmpty || protocols.contains("Equatable") || protocols.contains("Hashable") {
-            members.append(DeclSyntax(equatableDeclaration))
+        let equality = SwiftModelEquality(
+            equatable: equatableProperties,
+            hashable: hashableProperties,
+            protocols: protocols,
+            isValueType: isValueType,
+        )
+        if let comparison = equality.comparison {
+            members.append(DeclSyntax(equatableDeclaration(comparison: comparison)))
         }
 
-        if !hashableProperties.isEmpty || protocols.contains("Hashable") {
-            members.append(DeclSyntax(hashableDeclaration))
+        if protocols.contains("Hashable"), let hashing = equality.hashing {
+            members.append(DeclSyntax(hashableDeclaration(hashing: hashing)))
         }
 
         if !innerTypes.isEmpty {
@@ -234,15 +240,8 @@ class SwiftClass: BodyNode {
         }
     }
 
-    private var equatableDeclaration: FunctionDeclSyntax {
-        let comparison = if usesIdentityEquality {
-            "lhs === rhs"
-        } else if equatableProperties.isEmpty {
-            "true"
-        } else {
-            equatableProperties.map { "lhs.\($0) == rhs.\($0)" }.joined(separator: " &&\n")
-        }
-        return SwiftGeneratedSyntax.parse("class equatable member") {
+    private func equatableDeclaration(comparison: String) -> FunctionDeclSyntax {
+        SwiftGeneratedSyntax.parse("class equatable member") {
             try FunctionDeclSyntax(
                 """
                 \(raw: visibility.rawValue) static func == (lhs: \(raw: name), rhs: \(raw: name)) -> Bool {
@@ -253,30 +252,15 @@ class SwiftClass: BodyNode {
         }
     }
 
-    private var hashableDeclaration: FunctionDeclSyntax {
-        let hashes = if usesIdentityHash {
-            "hasher.combine(ObjectIdentifier(self))"
-        } else if hashableProperties.isEmpty {
-            "hasher.combine(0)"
-        } else {
-            hashableProperties.map { "hasher.combine(self.\($0))" }.joined(separator: "\n")
-        }
-        return SwiftGeneratedSyntax.parse("class hashable member") {
+    private func hashableDeclaration(hashing: String) -> FunctionDeclSyntax {
+        SwiftGeneratedSyntax.parse("class hashable member") {
             try FunctionDeclSyntax(
                 """
                 \(raw: visibility.rawValue) func hash(into hasher: inout Hasher) {
-                \(raw: hashes.prepad(1))
+                \(raw: hashing.prepad(1))
                 }
                 """,
             )
         }
-    }
-
-    private var usesIdentityEquality: Bool {
-        !isValueType && (equatableProperties.isEmpty || usesIdentityHash)
-    }
-
-    private var usesIdentityHash: Bool {
-        !isValueType && protocols.contains("Hashable") && hashableProperties.isEmpty
     }
 }

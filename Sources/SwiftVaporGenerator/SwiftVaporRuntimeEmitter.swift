@@ -48,7 +48,9 @@ struct SwiftVaporRuntimeEmitter {
                     DeclSyntax(localizedData),
                     DeclSyntax(localizedDataConformance),
                     DeclSyntax(patchableValue),
-                    DeclSyntax(patchableValueConformance),
+                    DeclSyntax(patchableValueConformance(to: "Sendable")),
+                    DeclSyntax(patchableValueConformance(to: "Equatable")),
+                    DeclSyntax(patchableValueConformance(to: "Hashable")),
                     DeclSyntax(keyedDecodingContainer),
                     DeclSyntax(keyedEncodingContainer),
                     DeclSyntax(pagedResults),
@@ -1767,9 +1769,9 @@ struct SwiftVaporRuntimeEmitter {
         }
     }
 
-    private var patchableValueConformance: ExtensionDeclSyntax {
+    private func patchableValueConformance(to name: String) -> ExtensionDeclSyntax {
         SwiftGeneratedSyntax.parse("runtime patchableValueConformance") {
-            try ExtensionDeclSyntax("extension PatchableValue: Sendable where Value: Sendable") {}
+            try ExtensionDeclSyntax("extension PatchableValue: \(raw: name) where Value: \(raw: name)") {}
         }
     }
 

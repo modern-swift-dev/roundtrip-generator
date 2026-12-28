@@ -177,6 +177,9 @@ struct ApiTypeSchemaGenerator {
                 if allIdentifiable {
                     conformances.append("Identifiable")
                 }
+                conformances += [SwiftEqualityProtocol.equatable, .hashable]
+                    .filter { dataType.conforms(to: $0, externalTypes: false) }
+                    .map(\.rawValue)
                 let enumDeclaration = SwiftGeneratedSyntax.parse("data type \(swiftTypeName)") {
                     try EnumDeclSyntax("\(raw: visibilityPrefix)enum \(raw: swiftTypeName): \(raw: conformances.joined(separator: ", "))") {
                         if garbage {
@@ -329,7 +332,7 @@ struct ApiTypeSchemaGenerator {
                 }
             case let .url(initialValue):
                 if let value = initialValue {
-                    defaultValue = "URL(string: \(value.absoluteString.swiftStringLiteral))! // This is ok, because we've already validated this is a valid url at generation-time"
+                    defaultValue = "URL(string: \(value.absoluteString.swiftStringLiteral))!"
                 }
             case let .date(initialValue):
                 if let value = initialValue {

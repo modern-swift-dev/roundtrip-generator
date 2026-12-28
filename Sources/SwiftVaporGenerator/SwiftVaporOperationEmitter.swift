@@ -870,30 +870,10 @@ private extension ApiTypeSchema {
                 dataType?.swiftVaporIntEnumCase(for: rawValue)
             case let .intEnum(_, values, _, _):
                 values.first { $0.rawValue == rawValue }
-                    .map { ".\(swiftVaporIntEnumCaseName($0))" }
+                    .map { ".\(swiftVaporIntCaseName($0))" }
             default:
                 nil
         }
-    }
-}
-
-private func swiftVaporIntEnumCaseName(_ value: (name: String?, rawValue: Int)) -> String {
-    if let name = value.name, !name.isEmpty {
-        return name.swiftEnumValueDeclaration
-    }
-
-    return switch value.rawValue {
-        case 0: "zero"
-        case 1: "one"
-        case 2: "two"
-        case 3: "three"
-        case 4: "four"
-        case 5: "five"
-        case 6: "six"
-        case 7: "seven"
-        case 8: "eight"
-        case 9: "nine"
-        default: String(value.rawValue).swiftEnumValueDeclaration
     }
 }
 

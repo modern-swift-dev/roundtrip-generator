@@ -18,13 +18,7 @@ struct SwiftInit: Codable, BodyNode {
     ) {
         self.visibility = visibility
 
-        // Filter out properties which have a default value, and are not mutable. They are not initialized by the init method
-        self.properties = properties.filter {
-            if $0.defaultValue != nil, !$0.mutable {
-                return false
-            }
-            return true
-        }
+        self.properties = properties.filter { !$0.isConstant }
     }
 
     var body: any Node {

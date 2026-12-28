@@ -11,6 +11,17 @@ extension ApiResponseBody {
         }
     }
 
+    /// The first class model in the response, its events or its messages that is not `Sendable`.
+    var swiftClassModelName: String? {
+        let dataTypes = switch self {
+            case let .json(type): [type].compactMap(\.self)
+            case let .eventStream(stream): stream.events.compactMap(\.dataType)
+            case let .messageChannel(channel): channel.dataTypes
+            default: [ApiTypeSchema]()
+        }
+        return dataTypes.lazy.compactMap(\.swiftClassModelName).first
+    }
+
     func validate() throws {
         switch self {
             case let .json(type):
