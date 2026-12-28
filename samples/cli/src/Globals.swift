@@ -34,7 +34,9 @@ extension ApiPackage {
                 ApiRestResourceGroup(
                     name: "Tenant",
                     references: [
-                        .predefined.tenantStatus
+                        .predefined.tenantStatus,
+                        // No operation takes it. The tests of the TypeScript client convert its nested fields.
+                        ApiRestResource.project.patchableDatatype
                     ],
                     parameters: [
                         .header("X-Tenant-Id", .string(), propertyName: "tenantId").immutable

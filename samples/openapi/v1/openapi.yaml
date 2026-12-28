@@ -3168,6 +3168,41 @@ components:
         - "active"
         - "suspended"
       x-supports-unknown-values: true
+    PatchedProject:
+      type: "object"
+      properties:
+        name:
+          anyOf:
+            -
+              type: "string"
+            -
+              type: "null"
+        status:
+          anyOf:
+            -
+              $ref: "#/components/schemas/TenantStatus"
+            -
+              type: "null"
+        owners:
+          anyOf:
+            -
+              type: "array"
+              items:
+                $ref: "#/components/schemas/NamedObject"
+            -
+              type: "null"
+        labels:
+          anyOf:
+            -
+              type: "object"
+              additionalProperties:
+                anyOf:
+                  -
+                    type: "string"
+                  -
+                    type: "null"
+            -
+              type: "null"
     Project:
       type: "object"
       properties:
