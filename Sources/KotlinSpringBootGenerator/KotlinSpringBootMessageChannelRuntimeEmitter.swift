@@ -18,21 +18,25 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     "jakarta.servlet.http.HttpServletRequestWrapper",
                     "jakarta.websocket.Session",
                     "kotlinx.coroutines.CancellationException",
-                    "kotlinx.coroutines.CoroutineExceptionHandler",
-                    "kotlinx.coroutines.CoroutineScope",
+                    "kotlinx.coroutines.CompletableDeferred",
+                    "kotlinx.coroutines.CoroutineStart",
+                    "kotlinx.coroutines.ExperimentalCoroutinesApi",
                     "kotlinx.coroutines.Job",
                     "kotlinx.coroutines.NonCancellable",
-                    "kotlinx.coroutines.SupervisorJob",
-                    "kotlinx.coroutines.cancelChildren",
+                    "kotlinx.coroutines.cancel",
                     "kotlinx.coroutines.channels.Channel",
                     "kotlinx.coroutines.delay",
+                    "kotlinx.coroutines.ensureActive",
                     "kotlinx.coroutines.flow.Flow",
                     "kotlinx.coroutines.flow.consumeAsFlow",
+                    "kotlinx.coroutines.isActive",
+                    "kotlinx.coroutines.job",
                     "kotlinx.coroutines.launch",
                     "kotlinx.coroutines.runBlocking",
                     "kotlinx.coroutines.sync.Mutex",
                     "kotlinx.coroutines.sync.withLock",
                     "kotlinx.coroutines.withContext",
+                    "kotlinx.coroutines.withTimeoutOrNull",
                     "kotlinx.serialization.SerializationException",
                     "kotlinx.serialization.json.Json",
                     "kotlinx.serialization.json.JsonElement",
@@ -197,7 +201,8 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                  * (64 by default) wait for the service to consume them, closing with `1008` beyond. The server pings every
                  * `generated.message-channels.ping-interval` (15 s by default) and closes with `1001` a connection that has not answered
                  * the previous ping. A message that Tomcat cannot send within `generated.message-channels.send-timeout` (20 s by
-                 * default) ends the connection. Open channels close with `1001` when the application stops.
+                 * default) ends the connection. Channels that are open or opening when the application stops close with `1001`, and later
+                 * handshakes are refused with `503`.
                  */
                 @Component
                 @EnableWebSocket
@@ -214,7 +219,8 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     @Volatile
                     private var running = false
 
-                    private val scope = CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
+                    @Volatile
+                    private var scope = generatedConnectionScope()
 
                     fun <C : Any> register(
                         registry: WebSocketHandlerRegistry,
@@ -229,12 +235,15 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     }
 
                     override fun start() {
+                        if (!scope.isActive) scope = generatedConnectionScope()
                         running = true
                     }
 
+                    /** Waits until the channels are closed, because the web server drops their connections when it stops next. */
                     override fun stop() {
                         running = false
-                        scope.coroutineContext.cancelChildren()
+                        scope.cancel()
+                        runBlocking { withTimeoutOrNull(CLOSE_TIMEOUT_MILLIS) { scope.coroutineContext.job.join() } }
                     }
 
                     override fun isRunning(): Boolean = running
@@ -257,8 +266,11 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                             val handshakeRequest = GeneratedHandshakeRequest((request as ServletServerHttpRequest).servletRequest)
                             val incoming = Channel<C>(incomingBufferSize)
                             val outgoing = runBlocking(generatedConnectionDispatcher) { accept(handshakeRequest, incoming.consumeAsFlow()) }
-                            attributes[CONNECTION] = Connection(decoder, incoming, outgoing)
-                            return true
+                            val connection = Connection(decoder, incoming, outgoing)
+                            attributes[CONNECTION] = connection
+                            if (connection.start()) return true
+                            response.setStatusCode(HttpStatus.SERVICE_UNAVAILABLE)
+                            return false
                         }
 
                         override fun afterHandshake(
@@ -310,20 +322,29 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                         @Volatile
                         private var awaitingPong = false
 
+                        private val opened = CompletableDeferred<Unit>()
                         private lateinit var session: WebSocketSession
-                        private var job: Job? = null
+                        private lateinit var job: Job
 
-                        fun open(session: WebSocketSession) {
-                            this.session = session
-                            (session as? NativeWebSocketSession)
-                                ?.getNativeSession(Session::class.java)
-                                ?.userProperties
-                                ?.put(TOMCAT_SEND_TIMEOUT, sendTimeout.toMillis())
+                        /**
+                         * Runs the channel once it is open. Called before the handshake is answered, so that a stop also waits for a channel
+                         * whose client already has the answer. Returns whether the application still accepts channels.
+                         */
+                        @OptIn(ExperimentalCoroutinesApi::class)
+                        fun start(): Boolean {
+                            // Atomic, so that a channel cancelled before it starts still sends its close frame.
                             job =
-                                scope.launch {
+                                scope.launch(start = CoroutineStart.ATOMIC) {
+                                    val isOpen =
+                                        withContext(NonCancellable) { withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { opened.await() } } != null
+                                    if (!isOpen) {
+                                        opened.cancel()
+                                        return@launch
+                                    }
                                     val pings = launch { ping() }
                                     val status =
                                         try {
+                                            ensureActive()
                                             outgoing.collect { send(TextMessage(encode(it))) }
                                             CloseStatus.NORMAL
                                         } catch (exception: CancellationException) {
@@ -334,6 +355,18 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                                     pings.cancel()
                                     withContext(NonCancellable) { close(status) }
                                 }
+                            val accepted = scope.isActive
+                            if (!accepted) opened.cancel()
+                            return accepted
+                        }
+
+                        fun open(session: WebSocketSession) {
+                            this.session = session
+                            (session as? NativeWebSocketSession)
+                                ?.getNativeSession(Session::class.java)
+                                ?.userProperties
+                                ?.put(TOMCAT_SEND_TIMEOUT, sendTimeout.toMillis())
+                            if (!opened.complete(Unit)) session.close(CloseStatus.SERVER_ERROR)
                         }
 
                         fun receive(message: WebSocketMessage<*>) {
@@ -371,7 +404,7 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                             } else {
                                 incoming.close(GeneratedMessageChannelClosedException(status))
                             }
-                            job?.cancel()
+                            job.cancel()
                         }
 
                         private fun receive(frame: String) {
@@ -431,6 +464,12 @@ struct KotlinSpringBootMessageChannelRuntimeEmitter {
                     private companion object {
                         const val CONNECTION = "generated.message-channels.connection"
                         const val TOMCAT_SEND_TIMEOUT = "org.apache.tomcat.websocket.BLOCKING_SEND_TIMEOUT"
+
+                        /** How long a client that does not read can hold up the end of the application. */
+                        const val CLOSE_TIMEOUT_MILLIS = 5_000L
+
+                        /** How long an accepted handshake may take to open its channel. It never opens when the client is already gone. */
+                        const val OPEN_TIMEOUT_MILLIS = 5_000L
 
                         /** The UTF-8 size of a string; each half of a surrogate pair counts 2 bytes, so a pair counts 4. */
                         fun String.utf8Size(): Long =

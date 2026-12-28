@@ -18,10 +18,11 @@ struct KotlinSpringBootRuntimeEmitter {
                     "kotlinx.coroutines.CoroutineStart",
                     "kotlinx.coroutines.SupervisorJob",
                     "kotlinx.coroutines.asCoroutineDispatcher",
-                    "kotlinx.coroutines.cancelChildren",
+                    "kotlinx.coroutines.cancel",
                     "kotlinx.coroutines.delay",
                     "kotlinx.coroutines.flow.Flow",
                     "kotlinx.coroutines.flow.map",
+                    "kotlinx.coroutines.isActive",
                     "kotlinx.coroutines.launch",
                     "kotlinx.coroutines.runBlocking",
                     "kotlinx.datetime.LocalTime",
@@ -234,6 +235,10 @@ struct KotlinSpringBootRuntimeEmitter {
                  */
                 internal val generatedConnectionDispatcher = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
 
+                /** Runs connections until the application stops. Once cancelled, it also ends those that open later. */
+                internal fun generatedConnectionScope() =
+                    CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
+
                 /**
                  * Writes event streams to Spring MVC `SseEmitter`s.
                  *
@@ -253,7 +258,8 @@ struct KotlinSpringBootRuntimeEmitter {
                     @Volatile
                     private var running = false
 
-                    private val scope = CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
+                    @Volatile
+                    private var scope = generatedConnectionScope()
 
                     fun <E : GeneratedStreamEvent> events(
                         response: GeneratedResponse<Flow<E>>,
@@ -297,12 +303,13 @@ struct KotlinSpringBootRuntimeEmitter {
                     }
 
                     override fun start() {
+                        if (!scope.isActive) scope = generatedConnectionScope()
                         running = true
                     }
 
                     override fun stop() {
                         running = false
-                        scope.coroutineContext.cancelChildren()
+                        scope.cancel()
                     }
 
                     override fun isRunning(): Boolean = running

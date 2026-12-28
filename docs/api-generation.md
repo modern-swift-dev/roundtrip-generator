@@ -1445,7 +1445,7 @@ Resumable operations return `Flow<StreamMessage<Event>>`, so the service sets ea
 - Streams never hit `spring.mvc.async.request-timeout`: the emitter has no timeout. A `: keep-alive` comment is written every `generated.event-streams.keep-alive-interval` (default `15s`, any Spring `Duration` value).
 - A client disconnect is detected on the next write, at the latest at the next keep-alive, and cancels the collection of the `Flow`.
 - A client that stops reading holds up only its own stream, because each stream is collected on its own virtual thread. A write that makes no progress within the web server's limit ends the connection and cancels the collection of the `Flow`. On Tomcat, the limit is `server.tomcat.connection-timeout` (default `60s`), which also limits how long Tomcat waits for request data.
-- Open streams end when the application stops, so graceful shutdown does not wait for them.
+- Open streams end when the application stops, so graceful shutdown does not wait for them. So do streams that open while it stops.
 - Generation rejects an event whose class would have the name of its event interface.
 
 ### Spring Boot message channels
@@ -1464,7 +1464,7 @@ The generated controller registers each channel with spring-websocket, staying o
 
 - A `HandshakeInterceptor` runs security, parameter parsing and the service function before the upgrade, so their errors keep their usual HTTP responses. Consume `incoming` inside the returned `Flow`, never before returning: the upgrade happens only once the function returns.
 - Header parameters and `Authorization` fall back to the `roundtrip.header.<name>.<value>` subprotocol entries that browsers send, and a header the request really carries wins. [Reserved headers](#headers-in-subprotocol-entries) are ignored. The server selects the `roundtrip` subprotocol when offered. Channels accept handshakes from any origin, because credentials travel in headers rather than cookies.
-- The `Flow` completing closes the channel with `1000`, and an exception, or a server message that fails to encode, closes it with `1011`. A client close or disconnect completes `incoming` and cancels the collection of the `Flow`. Open channels close with `1001` when the application stops.
+- The `Flow` completing closes the channel with `1000`, and an exception, or a server message that fails to encode, closes it with `1011`. A client close or disconnect completes `incoming` and cancels the collection of the `Flow`. When the application stops, channels that are open or opening close with `1001`. The application waits for that before it stops the web server, but no longer than 5 seconds. Handshakes that arrive in the meantime get a `503` response.
 - Received messages of undeclared types are skipped. A binary message closes with `1003`, and a malformed message or undecodable data closes with `1007`.
 - A received message is limited to `generated.message-channels.max-message-size` (default `1MB`, any Spring `DataSize`), measured in UTF-8 bytes, and closes with `1009` beyond. Up to `generated.message-channels.incoming-buffer-size` received messages (default `64`) wait for the service to consume them, and a full buffer closes with `1008`.
 - The server pings every `generated.message-channels.ping-interval` (default `15s`) and closes with `1001` a connection that has not answered the previous ping.

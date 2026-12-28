@@ -10,10 +10,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
-import kotlinx.coroutines.cancelChildren
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.LocalTime
@@ -227,6 +228,10 @@ data class StreamMessage<out E>(
  */
 internal val generatedConnectionDispatcher = Executors.newVirtualThreadPerTaskExecutor().asCoroutineDispatcher()
 
+/** Runs connections until the application stops. Once cancelled, it also ends those that open later. */
+internal fun generatedConnectionScope() =
+    CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
+
 /**
  * Writes event streams to Spring MVC `SseEmitter`s.
  *
@@ -246,7 +251,8 @@ class GeneratedEventStreamEncoder(
     @Volatile
     private var running = false
 
-    private val scope = CoroutineScope(SupervisorJob() + generatedConnectionDispatcher + CoroutineExceptionHandler { _, _ -> })
+    @Volatile
+    private var scope = generatedConnectionScope()
 
     fun <E : GeneratedStreamEvent> events(
         response: GeneratedResponse<Flow<E>>,
@@ -290,12 +296,13 @@ class GeneratedEventStreamEncoder(
     }
 
     override fun start() {
+        if (!scope.isActive) scope = generatedConnectionScope()
         running = true
     }
 
     override fun stop() {
         running = false
-        scope.coroutineContext.cancelChildren()
+        scope.cancel()
     }
 
     override fun isRunning(): Boolean = running

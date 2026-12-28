@@ -9,6 +9,7 @@ import com.example.api.showcase.websockets.models.ChatMember
 import com.example.api.showcase.websockets.models.ChatMessage
 import com.example.api.showcase.websockets.models.ChatReceipt
 import com.example.api.showcase.websockets.models.ChatRejection
+import jakarta.servlet.Filter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
@@ -16,17 +17,19 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.springframework.beans.factory.ObjectProvider
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.boot.SpringBootConfiguration
 import org.springframework.boot.autoconfigure.EnableAutoConfiguration
 import org.springframework.boot.builder.SpringApplicationBuilder
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.context.annotation.Bean
+import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Import
 import org.springframework.http.HttpStatus
 import org.springframework.mock.web.MockHttpServletRequest
@@ -40,11 +43,15 @@ import java.net.http.HttpResponse
 import java.net.http.WebSocket
 import java.net.http.WebSocketHandshakeException
 import java.nio.ByteBuffer
+import java.time.Duration
 import java.util.Base64
 import java.util.UUID
+import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CompletionStage
+import java.util.concurrent.ExecutionException
 import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 import kotlin.time.Instant
 
 @SpringBootTest(
@@ -446,6 +453,67 @@ class MessageChannelHttpTest {
 
         assertEquals("close 1001", recorder.next())
         assertTrue((System.nanoTime() - start) / 1_000_000 < 5_000, "shutdown waited for the open channel")
+    }
+
+    /** Clients see their channel open before the server has started to serve it, or after the application began to stop. */
+    @Test
+    fun channelsThatOpenWhileTheApplicationStopsCloseWith1001() {
+        val context = SpringApplicationBuilder(App::class.java).properties("server.port=0").run()
+        val client = HttpClient.newHttpClient()
+        val uri = URI("ws://localhost:${context.environment.getProperty("local.server.port")}/showcase/rooms/lobby/chat")
+
+        fun open(): Pair<Recorder, CompletableFuture<WebSocket>> {
+            val recorder = Recorder()
+            return recorder to client.newWebSocketBuilder().subprotocols("roundtrip", good).buildAsync(uri, recorder)
+        }
+
+        val channels = context.getBean(GeneratedMessageChannels::class.java)
+        repeat(300) {
+            val (recorder, socket) = open()
+            socket.get(5, TimeUnit.SECONDS)
+            channels.stop()
+            assertEquals("close 1001", recorder.next())
+
+            val refusal = assertThrows<ExecutionException> { open().second.get(5, TimeUnit.SECONDS) }.cause
+            assertEquals(503, (refusal as WebSocketHandshakeException).response.statusCode())
+            channels.start()
+        }
+
+        val opening = List(100) { open() }
+        opening[20].second.get(5, TimeUnit.SECONDS)
+        context.close()
+
+        val opened = opening.filter { (_, socket) -> runCatching { socket.get(5, TimeUnit.SECONDS) }.isSuccess }
+        assertEquals(List(opened.size) { "close 1001" }, opened.map { (recorder, _) -> recorder.next() })
+    }
+
+    /** Stops the channels after a handshake is accepted and before its channel opens. */
+    @Configuration
+    class StopBeforeOpening {
+        val stopReturnedEarly = CompletableFuture<Boolean>()
+
+        @Bean
+        fun stopBeforeOpeningFilter(channels: ObjectProvider<GeneratedMessageChannels>) =
+            Filter { request, response, chain ->
+                chain.doFilter(request, response)
+                val stop = thread { channels.getObject().stop() }
+                stopReturnedEarly.complete(stop.join(Duration.ofMillis(500)))
+            }
+    }
+
+    @Test
+    fun stoppingWaitsForAChannelWhoseHandshakeIsAccepted() {
+        SpringApplicationBuilder(App::class.java, StopBeforeOpening::class.java).properties("server.port=0").run().use { context ->
+            val recorder = Recorder()
+            HttpClient
+                .newHttpClient()
+                .newWebSocketBuilder()
+                .subprotocols("roundtrip", good)
+                .buildAsync(URI("ws://localhost:${context.environment.getProperty("local.server.port")}/showcase/rooms/lobby/chat"), recorder)
+                .get(5, TimeUnit.SECONDS)
+            assertEquals("close 1001", recorder.next())
+            assertEquals(false, context.getBean(StopBeforeOpening::class.java).stopReturnedEarly.get(5, TimeUnit.SECONDS))
+        }
     }
 
     private fun DataInputStream.readHttpLine(): String =

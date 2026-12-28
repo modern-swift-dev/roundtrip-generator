@@ -40,6 +40,7 @@ import java.net.URI
 import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.util.concurrent.TimeUnit
 import kotlin.time.Instant
 
 @SpringBootTest(
@@ -330,6 +331,23 @@ class EventStreamHttpTest {
         context.close()
 
         assertTrue((System.nanoTime() - start) / 1_000_000 < 5_000, "shutdown waited for the open stream")
+    }
+
+    @Test
+    fun aStreamThatOpensAfterTheApplicationBeganToStopEnds() {
+        val context = SpringApplicationBuilder(App::class.java).properties("server.port=0").run()
+        val port = context.environment.getProperty("local.server.port")
+        context.getBean(GeneratedEventStreamEncoder::class.java).stop()
+
+        val response =
+            client
+                .sendAsync(
+                    HttpRequest.newBuilder(URI("http://localhost:$port/showcase/events/notifications?channel=live")).build(),
+                    HttpResponse.BodyHandlers.ofString(),
+                ).get(5, TimeUnit.SECONDS)
+
+        assertEquals("", response.body())
+        context.close()
     }
 
     private fun assertAborted(read: () -> Unit) {
