@@ -12,6 +12,18 @@ struct ApiStringEnumGarbageTests {
         #expect(!ApiModelProperty.stringEnum("state", values: ["open"], supportGarbage: false).dataType.supportsGarbage)
         #expect(!ApiModelProperty.stringEnum("state", values: [(name: "open", rawName: "open")], supportGarbage: false).dataType.supportsGarbage)
     }
+
+    @Test(arguments: ["garbage", "Garbage", "_garbage", "`garbage`"])
+    func `an enum that tolerates unknown values cannot declare the garbage case`(name: String) throws {
+        func package(supportGarbage: Bool) -> ApiPackage {
+            let state = ApiTypeSchema.stringEnum(typeName: "State", values: [(name: name, rawName: "waste")], supportGarbage: supportGarbage)
+            return ApiPackage(name: "Test", targetDirUrl: URL(fileURLWithPath: "/unused"), modules: [], references: [state])
+        }
+        #expect(throws: ApiValidationError.failed("Enum State declares the reserved garbage case; pass supportGarbage: false to declare it")) {
+            try package(supportGarbage: true).validateContract()
+        }
+        try package(supportGarbage: false).validateContract()
+    }
 }
 
 private extension ApiTypeSchema {

@@ -1,4 +1,5 @@
 import Foundation
+import GeneratorBuilder
 
 public extension ApiPackage {
     /// Validates the rules that hold whatever the target: every generator calls it first, then checks only the names it generates.
@@ -213,7 +214,9 @@ private struct ApiDataTypeValidator {
                 try requireNotEmpty(values, "Enum \(typeName) has no values")
                 try requireUnique(values.map(\.name), "Enum \(typeName) declares case")
                 try requireUnique(values.map(\.rawName), "Enum \(typeName) declares value")
-                try requireNoGarbage(values.map(\.rawName), supportGarbage: supportGarbage, "Enum \(typeName)")
+                if supportGarbage {
+                    try requireNoGarbage(names: values.map(\.name), rawNames: values.map(\.rawName), "Enum \(typeName)", kind: "case")
+                }
                 if let initialValue, !values.map(\.name).contains(initialValue) {
                     throw ApiValidationError.failed("Enum \(typeName) has no case for its initial value \(initialValue)")
                 }
@@ -243,7 +246,9 @@ private struct ApiDataTypeValidator {
         try requireNotEmpty(objectTypes, "\(subject) has no object types")
         try requireUnique(objectTypes.map(\.objectTypeName), "\(subject) declares object type")
         try requireUnique(objectTypes.map(\.objectTypeRawName), "\(subject) declares object type value")
-        try requireNoGarbage(objectTypes.map(\.objectTypeRawName), supportGarbage: supportGarbage, subject)
+        if supportGarbage {
+            try requireNoGarbage(names: objectTypes.map(\.objectTypeName), rawNames: objectTypes.map(\.objectTypeRawName), subject, kind: "variant")
+        }
         try requireUnique(extraProperties.map(\.propertyName), "\(subject) declares extra property")
 
         try requireBooleans(extraProperties, subject)
@@ -286,8 +291,12 @@ private struct ApiDataTypeValidator {
         }
     }
 
-    private func requireNoGarbage(_ rawNames: [String], supportGarbage: Bool, _ subject: String) throws {
-        if supportGarbage, rawNames.contains(garbageRawName) {
+    /// Refuses the name and the value of the `garbage` case or variant that stands for unknown values.
+    private func requireNoGarbage(names: [String], rawNames: [String], _ subject: String, kind: String) throws {
+        if names.contains(where: { $0.capitalCased == "Garbage" }) {
+            throw ApiValidationError.failed("\(subject) declares the reserved garbage \(kind); pass supportGarbage: false to declare it")
+        }
+        if rawNames.contains(garbageRawName) {
             throw ApiValidationError.failed("\(subject) declares the reserved \(garbageRawName) value; pass supportGarbage: false to declare it")
         }
     }

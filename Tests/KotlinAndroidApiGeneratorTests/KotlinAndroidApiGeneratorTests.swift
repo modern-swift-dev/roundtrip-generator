@@ -1047,9 +1047,7 @@ import Testing
             supportGarbage: true,
         )
 
-        #expect(throws: KotlinAndroidGeneratorError.invalidPackage(
-            reason: #"enum State has duplicate case names: ["Garbage"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum State declares the reserved garbage case; pass supportGarbage: false to declare it")) {
             try KotlinAndroidApiPackageGenerator(package: testPackage(response: enumGarbageCaseCollision.asRef, references: [enumGarbageCaseCollision])).generatedFiles()
         }
 

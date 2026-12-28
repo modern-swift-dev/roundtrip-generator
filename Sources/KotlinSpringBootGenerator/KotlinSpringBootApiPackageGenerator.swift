@@ -331,8 +331,8 @@ public struct KotlinSpringBootApiPackageGenerator {
                 )
                 try fields.forEach { try validateGeneratedDataType($0.dataType, visitedTypeIDs: &visitedTypeIDs) }
 
-            case let .stringEnum(typeName, values, _, _, supportGarbage):
-                let caseNames = values.map(\.name.kotlinSpringBootEnumCaseName) + (supportGarbage ? ["Garbage"] : [])
+            case let .stringEnum(typeName, values, _, _, _):
+                let caseNames = values.map(\.name.kotlinSpringBootEnumCaseName)
                 try validateUnique(caseNames, reason: "enum \(typeName) has duplicate case names")
 
             case let .intEnum(typeName, values, _, _):

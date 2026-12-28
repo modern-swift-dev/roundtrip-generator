@@ -56,30 +56,18 @@ struct ApiTypeSchemaValidator {
                 for type in types {
                     try Self(dataType: type).validate(seen: &seen)
                 }
-            case let .stringEnum(typeName, values, _, _, supportGarbage):
+            case let .stringEnum(typeName, values, _, _, _):
                 if Set(values.map(\.name.swiftEnumValueDeclaration)).count != values.count {
                     throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
-                }
-
-                if supportGarbage, values.map(\.name.swiftEnumValueDeclaration).contains("garbage") {
-                    throw ApiValidationError.failed(
-                        "Enum Type named \(typeName) declares the reserved garbage case; pass supportGarbage: false to declare it",
-                    )
                 }
             case let .intEnum(typeName, values, _, _):
                 if Set(values.map { SwiftIntEnum.intEnumCaseName($0) }).count != values.count {
                     throw ApiValidationError.failed("Enum Type named \(typeName) has value duplication")
                 }
-            case let .dynamicObject(typeName, _, _, _, objectTypes, supportGarbage, _, _, extraProperties):
+            case let .dynamicObject(typeName, _, _, _, objectTypes, _, _, _, extraProperties):
                 let objectTypeNames = objectTypes.map(\.objectTypeName.swiftEnumValueDeclaration)
                 if Set(objectTypeNames).count != objectTypeNames.count {
                     throw ApiValidationError.failed("Dynamic Object Type named \(typeName) has object type duplication")
-                }
-
-                if supportGarbage, objectTypeNames.contains("garbage") {
-                    throw ApiValidationError.failed(
-                        "Dynamic Object Type named \(typeName) declares the reserved garbage variant; pass supportGarbage: false to declare it",
-                    )
                 }
 
                 let customTypes = dataType.nestedDeclarations

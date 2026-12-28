@@ -202,7 +202,7 @@ let uploadState = ApiTypeSchema.stringEnum(typeName: "UploadState", values: [(na
 let state = ApiModelProperty.stringEnum("state", values: ["queued", "stored"], supportGarbage: false)
 ```
 
-The `garbage` case is reserved: an enum that tolerates unknown values cannot declare a case named `garbage` or a raw value `__garbage__`. The case exists for decoding; do not send it.
+The `garbage` case is reserved: an enum that tolerates unknown values cannot declare a case named `garbage`, in any spelling that generates that name, such as `Garbage`, or a raw value `__garbage__`. Every generator refuses it. The case exists for decoding; do not send it.
 
 Dynamic objects tolerate unknown variants the same way, also by default: a discriminator value no variant declares decodes to an extra `garbage` variant that keeps the full JSON and encodes back unchanged, in every target that tolerates unknown enum values. The variant is `garbage(GeneratedJSONValue)` in the Swift client and Vapor, `Garbage(raw)` in Kotlin and `{ objectType: "__garbage__"; rawValue }` in TypeScript. Only an unknown discriminator is garbage: a declared variant with an invalid or missing payload or extra property, a missing discriminator or one that is not a string, and JSON that is not an object are decoding errors in the clients and a `400` from Vapor and Spring Boot. As in any Kotlin model, a missing extra property that has an initial value gets that value in the Kotlin targets. OpenAPI marks them with `x-supports-unknown-values: true`, and the Express backend rejects them. Pass `supportGarbage: false` to `ApiTypeSchema.dynamicObject(...)` to make an unknown variant a decoding error; a dynamic object that tolerates unknown variants cannot declare a variant named `garbage` or a raw value `__garbage__`.
 
@@ -1832,6 +1832,10 @@ Operations that name the same placeholder differently, such as `GET /users/{id}`
 Only the Express generator used to check [success responses and public errors](#statuses-with-their-own-response), and no generator refused all repeated statuses. OpenAPI documents then had duplicate keys, or left out the response of a status that the operation did not accept. Every generator now refuses repeated and overlapping statuses, public errors outside 400 to 599, repeated required headers, and success responses for a status that is not acceptable. The error is an `ApiValidationError` that names the operation and the status, also in Express, where it was `TypeScriptBackendGeneratorError.invalidPackage`. Remove the repeated status, or add the missing one to `acceptableStatuses`.
 
 A success response with its own model now compiles in Express.
+
+### Every generator refuses a `garbage` case or variant
+
+A string enum or dynamic object that tolerates unknown values cannot declare a case or variant named `garbage`, because [the generated code adds one](#unknown-enum-values-and-fields). Only the Swift, Vapor and Kotlin generators refused it. TypeScript, Express and OpenAPI now do too. Rename it, or pass `supportGarbage: false`.
 
 ### References by name need one model with that name
 

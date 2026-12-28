@@ -53,9 +53,7 @@ import Testing
             supportGarbage: true,
         )
 
-        #expect(throws: KotlinSpringBootGeneratorError.invalidPackage(
-            reason: #"enum State has duplicate case names: ["Garbage"]"#,
-        )) {
+        #expect(throws: ApiValidationError.failed("Enum State declares the reserved garbage case; pass supportGarbage: false to declare it")) {
             try KotlinSpringBootApiPackageGenerator(
                 package: testPackage(
                     response: enumGarbageCaseCollision.asRef,
