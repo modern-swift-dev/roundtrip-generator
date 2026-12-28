@@ -719,7 +719,15 @@ struct ApiOperationGenerator {
         }
         let headerSource = hasHeaders ? "try request.addHeaders(httpHeaders)" : ""
         let contentTypeSource = if hasBody, operation.request.contentTypePropertyName == nil, let mimeType = operation.request.mimeType {
-            "request.contentType(mimeType: \(mimeType.debugDescription))"
+            if operation.declaresContentTypeHeader {
+                """
+                if request.value(forHTTPHeaderField: "Content-Type") == nil {
+                    request.contentType(mimeType: \(mimeType.debugDescription))
+                }
+                """
+            } else {
+                "request.contentType(mimeType: \(mimeType.debugDescription))"
+            }
         } else {
             ""
         }

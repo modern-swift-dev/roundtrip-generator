@@ -13,12 +13,22 @@ extension ApiOperation {
     var swiftRequestParameters: [ApiParameter] {
         var parameters = expandedParameters
         if let contentTypePropertyName = request.contentTypePropertyName {
-            parameters.append(.header("Content-Type", .string(), propertyName: contentTypePropertyName))
+            if let declared = parameters.firstIndex(where: \.isContentTypeHeader) {
+                // The caller must name the type here, because there is none to fall back to.
+                parameters[declared].isRequired = true
+            } else {
+                parameters.append(.header("Content-Type", .string(), propertyName: contentTypePropertyName))
+            }
         }
         if response.eventStream?.resumable == true {
             parameters.append(.header(Self.lastEventIdHeader, .string(), propertyName: "lastEventId").optional)
         }
         return parameters
+    }
+
+    /// Whether the contract lets the caller choose the `Content-Type` of the body.
+    var declaresContentTypeHeader: Bool {
+        expandedParameters.contains(where: \.isContentTypeHeader)
     }
 
     /// Whether `parameter` is the `Last-Event-ID` header synthesized for a resumable event stream.

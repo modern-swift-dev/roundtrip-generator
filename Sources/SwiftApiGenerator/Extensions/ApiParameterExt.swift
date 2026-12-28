@@ -3,6 +3,10 @@ import GeneratorBuilder
 import GeneratorModels
 
 extension ApiParameter {
+    var isContentTypeHeader: Bool {
+        location == .header && rawName.lowercased() == "content-type"
+    }
+
     var swiftProperty: SwiftProperty {
         .init(
             visibility: .public,

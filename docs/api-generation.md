@@ -645,6 +645,8 @@ Generated clients require roundtrip-swift 2.2.0 or later.
 
 A relative operation path is appended to the path of the base URL: `/users/{id}` on `https://example.com/v1` gives `https://example.com/v1/users/42`. Before roundtrip-swift 2.0.0 it replaced that path, so if your base URL has a path that your operation paths repeat, remove it from one of them. Headers that an operation sets, `Accept` and `Content-Type` included, win over those of the client's `DefaultHttpHeaderProvider`.
 
+A file, multipart or binary upload uses the method of its operation, and its `Accept` header is the media type of the response. Declare an `Accept` or `Content-Type` header parameter to let the caller choose instead: the value is sent as given, and an optional parameter left at `nil` falls back to the type of the contract. A body with a wildcard type, such as `image/*`, has no such type, so its `Content-Type` parameter is always required. Two values of a multipart request are fixed: its `Content-Type`, which contains the boundary of the parts, and an `Accept` of `*/*`, also the one of an operation without a response, which roundtrip-swift sends as `application/json`.
+
 Generated clients build on Apple platforms and Linux. The generator imports `Combine` and `FoundationNetworking` behind `#if canImport`, because each exists on only one of them. On Linux, `ApiModules` has no `errorSubject`, because roundtrip-swift's error publisher needs Combine, so API errors are only thrown. To build on Linux, list in `ApiPackage.imports` and an operation's `extraImports` only modules that exist there.
 
 ### Event streams
@@ -1578,6 +1580,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 
 - `samples/swift-client/src/generated`: Swift client, generated from the v2 contract.
 - `samples/swift-client/src-v1/generated`: the catalog's v1 Swift client, used next to the v2 client.
+- `samples/swift-client/src-uploads/generated`: uploads with every method and response, `samples/cli/src/Uploads.swift`, that only the tests of the Swift client use.
 - `samples/swift-client-tests`: hand-written HTTP and WebSocket tests of the Swift client sample (not generated).
 - `samples/kotlin`: Kotlin Multiplatform client project, with the catalog's v1 client in `com.example.apiv1`.
 - `samples/android`: native Android client library and HTTP/content-URI integration tests, with the catalog's v1 client in `com.example.apiv1`.

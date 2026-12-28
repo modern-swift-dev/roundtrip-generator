@@ -30,6 +30,7 @@ func main() {
         }
         try ApiPackageGenerator(package: .globalV2).write()
         try ApiPackageGenerator(package: .catalogV1).write()
+        try ApiPackageGenerator(package: .uploads).write()
         try KotlinApiPackageGenerator(package: .globalKotlin).write()
         try KotlinApiPackageGenerator(
             package: .catalogV1Kotlin,
