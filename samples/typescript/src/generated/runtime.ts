@@ -276,8 +276,89 @@ export class ApiClient {
             }
         }
 
-        return fetch(url, { method: request.method, headers, body, signal: signal ?? null });
+        return fetchFollowingRedirects(url, { method: request.method, headers, body, signal: signal ?? null });
     }
+}
+
+interface FetchOptions {
+    method: string;
+    headers: Headers;
+    body: BodyInit | null;
+    signal: AbortSignal | null;
+}
+
+/** The headers a request keeps when a redirect changes its origin: content negotiation and the description of the body. */
+const crossOriginHeaders = [
+    "accept",
+    "accept-language",
+    "accept-encoding",
+    "content-type",
+    "content-length",
+    "content-encoding",
+    "content-language",
+    "user-agent"
+];
+
+/**
+ * Follows redirects by the rules of `fetch`, which send the app's headers to any origin, except `Authorization` and
+ * `Cookie`. This drops all of them when a redirect changes the origin, so no credentials go to another server. The
+ * following hops do not have them either.
+ */
+async function fetchFollowingRedirects(url: string, { method, headers, body, signal }: FetchOptions): Promise<Response> {
+    if (browserFollowsRedirects()) {
+        return fetch(url, { method, headers, body, signal });
+    }
+    for (let redirects = 0; ; redirects += 1) {
+        const response = await fetch(url, { method, headers, body, signal, redirect: "manual" });
+        const location = response.headers.get("Location");
+        if (![301, 302, 303, 307, 308].includes(response.status) || location === null) {
+            return response;
+        }
+        await response.body?.cancel().catch(() => undefined);
+        if (redirects === 20) {
+            throw new TypeError("Too many redirects");
+        }
+
+        const target = redirectTarget(location, url);
+        const isPost = method.toUpperCase() === "POST";
+        const isRead = ["GET", "HEAD"].includes(method.toUpperCase());
+        if (response.status === 303 ? !isRead : response.status < 303 && isPost) {
+            method = "GET";
+            body = null;
+            ["Content-Type", "Content-Length", "Content-Encoding", "Content-Language", "Content-Location"].forEach((name) => headers.delete(name));
+        }
+        if (target.origin !== new URL(url).origin) {
+            const kept = new Headers();
+            headers.forEach((value, name) => {
+                if (crossOriginHeaders.includes(name)) {
+                    kept.set(name, value);
+                }
+            });
+            headers = kept;
+        }
+        url = target.href;
+    }
+}
+
+/** Resolves the location of a redirect, and refuses those `fetch` refuses. */
+function redirectTarget(location: string, url: string): URL {
+    // Headers have a character per byte, and servers send unencoded paths as UTF-8.
+    const target = new URL(new TextDecoder().decode(Uint8Array.from(location, (character) => character.charCodeAt(0))), url);
+    if (target.protocol !== "https:" && target.protocol !== "http:") {
+        throw new TypeError("Redirect to a URL that is not HTTP");
+    }
+    if ((target.username !== "" || target.password !== "") && target.origin !== new URL(url).origin) {
+        throw new TypeError("Redirect to another origin with credentials in the URL");
+    }
+    return target;
+}
+
+/**
+ * Browsers hide redirects from scripts, so following them here would send the request twice. They only send the app's
+ * headers to another origin that allows them through CORS. Unlike other runtimes, they drop a `Cookie` header.
+ */
+function browserFollowsRedirects(): boolean {
+    return !new Request("http://localhost", { headers: { Cookie: "name=value" } }).headers.has("Cookie");
 }
 
 async function apiResponse(fetched: Response): Promise<ApiResponse> {

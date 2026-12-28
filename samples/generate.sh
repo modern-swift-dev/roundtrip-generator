@@ -12,7 +12,7 @@ cd "$script_dir"
 # (after a change to the generated package.json: npm install --package-lock-only --prefix samples/typescript)
 npm ci --prefix "$script_dir/typescript" --ignore-scripts
 npm run --prefix "$script_dir/typescript" build
-node --test "$script_dir/typescript/tests/runtime.test.mjs" "$script_dir/typescript/tests/message-channel.test.mjs"
+node --test "$script_dir/typescript/tests/runtime.test.mjs" "$script_dir/typescript/tests/redirect.test.mjs" "$script_dir/typescript/tests/message-channel.test.mjs"
 
 # compile and exercise the standalone TypeScript backend sample
 npm ci --prefix "$script_dir/typescript-backend" --ignore-scripts
