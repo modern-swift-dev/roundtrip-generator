@@ -763,7 +763,7 @@ extension ApiService {
 }
 
 extension ApiTypeSchema.predefined {
-    /// The operation a server ran,and the path parameters it received.
+    /// The operation a server ran, and the path parameters it received.
     static let routeEcho: ApiTypeSchema = .object(typeName: "RouteEcho", properties: [
         .string("operation"),
         .array("values", of: .string())

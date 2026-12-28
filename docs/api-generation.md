@@ -402,7 +402,7 @@ Useful path forms:
 
 Path parameters are percent-encoded. Generated clients refuse an empty value, `.` and `..` with their own error (`ApiError.invalidURL` in Swift, `ApiError.InvalidUrl` in Kotlin and `ApiError.invalidUrl()` in TypeScript) before sending anything, because a URL resolves these values, encoded or not, to another endpoint.
 
-Two operations cannot have the same method and relative path. The names of placeholders make no difference, so `GET /items/{id}` and `GET /items/{name}` are the same route, and every generator refuses them. Operations that differ in method, or in the rest of the path, can name the same placeholder differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`. A message channel can share its path with an ordinary `GET` in Express and Spring Boot; the Vapor and OpenAPI generators refuse that.
+Two operations cannot have the same method and relative path. The names of placeholders make no difference, so `GET /items/{id}` and `GET /items/{name}` are the same route, and every generator refuses them. Neither does a slash at the end: `/items` and `/items/` are one route too. Operations that differ in method, or in the rest of the path, can name the same placeholder differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`. A message channel can share its path with an ordinary `GET` in Express and Spring Boot; the Vapor and OpenAPI generators refuse that.
 
 #### Text in relative paths
 
@@ -527,7 +527,7 @@ await api.adminModule.projectApi.patch({
 });
 ```
 
-Servers and OpenAPI refuse a patch that breaks the rules of a property: a `boolLiteral` only takes its fixed value, and an `.omittable` property is never `null`. The value of any other property may be `null`, also of a required one, and the handler decides what that means.
+Servers and OpenAPI refuse a `Patched…` model that breaks the rules of a property: a `boolLiteral` only takes its fixed value, and an `.omittable` property is never `null`. The value of any other property may be `null`, also of a required one, and the handler decides what that means.
 
 For paged list operations, the generated response is `PagedResults<IdentifiedResource>`. For non-paged lists, the response is `[IdentifiedResource]`.
 
@@ -557,7 +557,7 @@ The model of a resource can also be a dynamic object. Its identified form is ano
 { "id": 1, "kind": "circle", "size": { "radius": 2.5 } }
 ```
 
-A dynamic object has no patched form: `PATCH` takes a whole one, like `POST` and `PUT`.
+A dynamic object has no patched form: `PATCH` takes a whole one, like `POST` and `PUT`. Vapor and Spring Boot then check it like any other body, which does not include the fixed value of a `boolLiteral`. Express checks that value in every body.
 
 ## Generate Multiple Targets from One Model
 
@@ -1181,12 +1181,12 @@ The executable sample and generated-package fixtures form the compatibility matr
 | Repeated receipt parts requiring byte-exact raw multipart | `generated package serves structured and raw multipart requests`; sample `POST /receipts/raw` |
 | Event streams: framing, data-less events, keep-alive, pre-stream errors, validation abort, event data bindings, disconnect cancellation and `Last-Event-ID` | `generated package serves event streams over HTTP`; sample `/showcase/events` routes |
 | Message channels: framing, both unions, subprotocol headers, context middleware, size and buffer limits, pre-upgrade errors, unknown types, close codes, ping and disconnect cancellation | sample `/showcase/rooms/{room_id}/chat` channel, exercised over a real WebSocket by `samples/typescript-backend/test.mjs` |
-| Absolute and runtime operation URLs | Explicitly excluded and rejected by `generatedBackendRejectsAbsoluteAndRuntimeOperationPaths`; the runtime receipt-image operation has no fabricated backend route |
+| Absolute and runtime operation URLs | Skipped, see `generated backend excludes absolute and runtime operation paths`; the runtime receipt-image operation has no fabricated backend route |
 | Swift protocols, imports, and value/reference implementation choices | Not applicable to the TypeScript runtime, per the accepted generation-boundary decision |
 
 Raw and file-body operations use `Uint8Array` at the handler boundary. Bodies have a [size limit](#request-body-limits). Binary request bodies use `express.raw` with the declared MIME type; file requests accept any type, or none. A binary operation declaring `application/json` still remains raw and is not decoded as JSON. Existing applications may replace these parsers with `GeneratedRouteOptions.rawBodyParser`, while `jsonBodyParser` remains available for JSON routes. The route-local hooks make parser placement configurable, but an application-wide parser installed earlier has already consumed the bytes and cannot be undone; install broad parsers only after generated registration when their ordering would otherwise consume a declared raw body.
 
-Binary responses preserve their exact bytes and declared MIME type. Return the bytes directly for the default status, or use `generatedResponse(value, { status, headers })` from `src/generated/runtime.ts` to select one of the operation's acceptable statuses and add response headers such as pagination metadata. Only objects made by `generatedResponse` are treated as responses; any other object is the response value. An unexpected status reaches the application's error boundary. `.none` operations and no-body statuses (`1xx`, `204`, `205`, and `304`) end without a response body while retaining headers. Absolute and runtime-supplied backend paths remain explicitly rejected.
+Binary responses preserve their exact bytes and declared MIME type. Return the bytes directly for the default status, or use `generatedResponse(value, { status, headers })` from `src/generated/runtime.ts` to select one of the operation's acceptable statuses and add response headers such as pagination metadata. Only objects made by `generatedResponse` are treated as responses; any other object is the response value. An unexpected status reaches the application's error boundary. `.none` operations and no-body statuses (`1xx`, `204`, `205`, and `304`) end without a response body while retaining headers. The backend has no route for an operation with an absolute or runtime path, as in the other servers.
 
 Multipart operations use an application-owned adapter because upload middleware, limits, storage, and per-part validation differ between Express applications. The generated factory receives the operation identifier, all declared required part names, the maximum of each repeated part that has one, `maxParts`, and the [size limit](#request-body-limits) of the body, `maxBodySize`. Its middleware parses or stages the upload, and `read` returns every uploaded value as a map of part name to an array so additional names and repeated values are retained:
 
@@ -1627,7 +1627,7 @@ The generated controller registers each channel with spring-websocket, staying o
 
 ## Request Body Limits
 
-Every generated server reads a request body into memory, up to a limit. A larger body gets a `413`:
+Every generated server reads a request body into memory. Most bodies have a limit, and a larger one gets a `413`:
 
 | Server | JSON | Binary and file | Multipart |
 | --- | --- | --- | --- |
@@ -1768,7 +1768,7 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 
 Express used to refuse two types with one name. It now puts the name of the module in front of both, and the name of the service when that is not enough: `V1CatalogProduct` and `V2CatalogProduct`, or `CatalogItemsSummary` and `CatalogStoresSummary`. A type of the package keeps its own name, and so do names that do not clash. A clash that remains, such as two inline types in one model, is still refused.
 
-Vapor and Spring Boot refused types with one name that several API majors share, or that the package declares for each major. [API majors](#api-majors) says where these types go. Generated names of contracts that were accepted before do not change. An operation in Vapor can now use a type that another module declares, as in Spring Boot and Express.
+Vapor and Spring Boot refused types with one name that several API majors share, or that the package declares for each major. [API majors](#api-majors) says where these types go. This does not rename types of contracts that were accepted before. An operation in Vapor can now use a type that another module declares, as in Spring Boot and Express.
 
 A `pathPrefix` of `/` or `/api/` used to give paths such as `//v1/items`, except in Vapor. `validateContract()` checks a contract with API majors as the servers generate it, instead of reporting operations with one name in different majors as duplicates.
 
