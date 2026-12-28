@@ -69,6 +69,9 @@ jobs:
             build/edge-cases/.build
           key: edge-cases-${{ matrix.targets }}-${{ hashFiles('samples/*/Package.resolved') }}
       - name: Generate and compile the edge-case contracts
+        env:
+          # Java cannot open files with non-ASCII names in the container's own locale.
+          LC_ALL: C.UTF-8
         run: swift run --package-path samples/cli edge-cases ${{ matrix.targets }}
 
   typescript-runtime:
