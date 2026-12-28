@@ -18,9 +18,8 @@ extension EdgeCase {
                 }
             }
         },
-        // The Swift client generates two files of the same name, which Swift does not compile.
-        targets: .all(except: .swift),
         refusals: [
+            .swift: "The generated Swift code would declare the type UserGroupItemsApiAsyncAwaitProtocol twice",
             .kotlin: error,
             .android: error,
             .spring: error,

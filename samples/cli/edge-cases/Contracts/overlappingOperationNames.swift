@@ -31,8 +31,6 @@ extension EdgeCase {
                 }
             }
         },
-        // The TypeScript client does not compile requests whose body is a plain string yet.
-        targets: .all(except: .typescript),
         kotlinFeatures: [.mocks],
     )
 }
