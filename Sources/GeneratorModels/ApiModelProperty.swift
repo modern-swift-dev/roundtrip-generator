@@ -3,8 +3,8 @@ import GeneratorBuilder
 
 /// A validation rule on the wire value of an ``ApiModelProperty``.
 public enum ApiModelPropertyConstraint: Sendable {
-    /// The value on the wire must equal this Boolean. The OpenAPI and TypeScript backend targets apply it, and
-    /// in patches the other servers do too.
+    /// The value on the wire must equal this Boolean. Every server refuses a request body with the
+    /// other value, and the OpenAPI document declares it.
     case booleanLiteral(Bool)
 }
 

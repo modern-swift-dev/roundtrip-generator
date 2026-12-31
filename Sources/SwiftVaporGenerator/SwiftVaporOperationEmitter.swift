@@ -346,7 +346,7 @@ struct SwiftVaporOperationEmitter {
     }
 
     private func routeRegistrations(_ operation: ApiOperation) -> [String] {
-        guard let segments = routeSegments(operation) else {
+        guard let paths = routes.paths(of: operation) else {
             return []
         }
         // The route collects its body itself, up to the application's limit, which is not known here.
@@ -354,32 +354,28 @@ struct SwiftVaporOperationEmitter {
         let method = operation.swiftVaporOperationName
         // A bare `self` is the controller, with or without backticks.
         let handler = method == .selfProperty ? "self.\(method)" : method
-        let names = routes.parameterNames(of: operation)
 
-        // The arguments of `routes.on` for the operation's path, with the given text in place of some parameters.
-        func arguments(fixedTexts: [String?]) -> String {
-            let components = zip(segments, fixedTexts).map { segment, fixedText in
+        func arguments(_ path: [SwiftVaporRoutes.Segment]) -> String {
+            let components = path.map { segment in
                 switch segment {
-                    case let .literal(encoded): ".constant(\(vaporPathText(encoded)))"
-                    case let .placeholder(name): fixedText.map { ".constant(\(vaporPathText($0)))" }
-                    ?? ".parameter(\(names[name, default: name].swiftVaporStringLiteral))"
+                    case let .text(text),
+                         let .fixedParameter(_, text): ".constant(\(vaporPathText(text)))"
+                    case let .parameter(name): ".parameter(\(name.swiftVaporStringLiteral))"
                 }
             }
             return ([".\(operation.method.httpMethod)"] + components).joined(separator: ", ") + body
         }
 
-        let ownRoute = "        routes.on(\(arguments(fixedTexts: segments.map { _ in nil })), use: \(handler))"
-        return [ownRoute] + routes.additionalPaths(of: operation).map { fixedTexts in
-            // Vapor only sets the parameters that are in the path of the route.
-            let values = zip(segments, fixedTexts).compactMap { segment, fixedText in
-                fixedText.map { text in
-                    let name = segment.placeholderName ?? ""
-                    return "            req.parameters.set(\(names[name, default: name].swiftVaporStringLiteral), to: \(vaporPathText(text)))"
+        return ["        routes.on(\(arguments(paths.own)), use: \(handler))"] + paths.additional.map { path in
+            let values = path.compactMap { segment in
+                if case let .fixedParameter(name, text) = segment {
+                    return "            req.parameters.set(\(name.swiftVaporStringLiteral), to: \(vaporPathText(text)))"
                 }
+                return nil
             }
             return """
                     // Vapor's router stops at a fixed segment and does not try the parameter in its place.
-                    routes.on(\(arguments(fixedTexts: fixedTexts))) { req in
+                    routes.on(\(arguments(path))) { req in
             \(values.joined(separator: "\n"))
                         return try await self.\(method)(req: req)
                     }
@@ -719,19 +715,8 @@ struct SwiftVaporOperationEmitter {
         }
     }
 
-    private func routeSegments(_ operation: ApiOperation) -> [ApiRoutePath.Piece]? {
-        switch operation.path {
-            case let .relative(path):
-                Array(ApiRoutePath(path).segments.joined())
-            case .absolute:
-                nil
-            case .runtime:
-                nil
-        }
-    }
-
     private func skippedRouteComment(_ operation: ApiOperation) -> String? {
-        guard routeSegments(operation) == nil else {
+        guard !operation.isSwiftVaporRoutable else {
             return nil
         }
         let reason = switch operation.path {

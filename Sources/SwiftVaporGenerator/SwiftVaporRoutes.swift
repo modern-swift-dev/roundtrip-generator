@@ -7,11 +7,21 @@ import GeneratorModels
 /// - It does not go back to a parameter once a fixed segment matched: `/users/me` hides `/users/{id}/posts` from
 ///   `/users/me/posts`. The second operation gets an additional path, with `me` in place of its parameter.
 struct SwiftVaporRoutes {
+    /// One segment of a path to register.
+    enum Segment {
+        case text(String)
+        /// A parameter with its name in Vapor's routes.
+        case parameter(String)
+        /// Text in place of a parameter, which Vapor then does not set.
+        case fixedParameter(String, text: String)
+    }
+
     private struct Route {
         let method: HttpMethod
         /// Vapor's segments are either text or a parameter.
         let segments: [ApiRoutePath.Piece]
         var parameterNames: [String: String] = [:]
+        /// The ``Match/fixedTexts`` of each path to register besides the route's own.
         var additionalPaths: [[String?]] = []
     }
 
@@ -51,10 +61,23 @@ struct SwiftVaporRoutes {
         route(of: operation)?.parameterNames ?? [:]
     }
 
-    /// The paths to register besides the operation's own. Each has the text that replaces a parameter of the operation's
-    /// path, or `nil`, for every segment.
-    func additionalPaths(of operation: ApiOperation) -> [[String?]] {
-        route(of: operation)?.additionalPaths ?? []
+    /// The path to register for the operation, and the additional paths that Vapor needs to reach it.
+    func paths(of operation: ApiOperation) -> (own: [Segment], additional: [[Segment]])? {
+        guard let route = route(of: operation) else {
+            return nil
+        }
+        func path(_ fixedTexts: [String?]) -> [Segment] {
+            zip(route.segments, fixedTexts).map { segment, fixedText in
+                switch segment {
+                    case let .literal(text):
+                        return .text(text)
+                    case let .placeholder(contractName):
+                        let name = route.parameterNames[contractName, default: contractName]
+                        return fixedText.map { .fixedParameter(name, text: $0) } ?? .parameter(name)
+                }
+            }
+        }
+        return (path(route.segments.map { _ in nil }), route.additionalPaths.map(path))
     }
 
     private func route(of operation: ApiOperation) -> Route? {

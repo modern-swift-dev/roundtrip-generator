@@ -66,4 +66,4 @@ If your gateway adds other headers that the application trusts, such as `X-User-
 | [Android](/docs/roundtrip-generator/documentation/android-client/#use-a-message-channel) | [Spring Boot](/docs/roundtrip-generator/documentation/spring-boot-server/#serve-a-message-channel) |
 | [TypeScript](/docs/roundtrip-generator/documentation/typescript-client/#use-a-message-channel) | |
 
-In every target, the peer that receives checks each message, and closes the channel with a code that says what was wrong. No client reconnects on its own.
+In every target, the peer that receives checks each message, and closes the channel with a code that says what was wrong. Only the TypeScript client [can't send these codes](/docs/roundtrip-generator/documentation/typescript-client/#use-a-message-channel). No client reconnects on its own.

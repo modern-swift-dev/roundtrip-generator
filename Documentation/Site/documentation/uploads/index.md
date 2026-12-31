@@ -96,7 +96,7 @@ let setPhoto = ApiOperation.post(
 
 The media type can be exact, such as `image/png`, or have a wildcard:
 
-- **Request.** Clients get a required `contentType` property for the concrete type of each request, such as `image/png`. Vapor, Spring Boot and the TypeScript backend accept every type the wildcard covers, and answer an error to any other.
+- **Request.** Clients get a required `contentType` property for the concrete type of each request, such as `image/png`. Vapor, Spring Boot and Express accept every type the wildcard covers, and answer an error to any other.
 - **Response.** The service chooses the type: it sets a concrete `Content-Type`, such as `image/png`, in the headers of the response it returns. Vapor and Spring Boot answer `500` when it is missing or not covered by the wildcard.
 
 Vapor and Spring Boot pass an empty binary or file body to the service as empty data.

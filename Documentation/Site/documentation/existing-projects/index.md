@@ -37,6 +37,7 @@ Set `targetDirUrl` to the root of your project or module. This is where the sour
 | Android | `src/main/kotlin/<basePackage>` | Existing module Gradle configuration, manifest, dependencies |
 | Spring Boot | `src/main/kotlin/<basePackage>` | Gradle configuration and application entry point |
 | TypeScript | Configured `sourceDirectory` | `package.json`, `tsconfig.json`, root exports, flavor dependencies |
+| Express | Configured `sourceDirectory` | `package.json`, `tsconfig.json`, the Express app, dependencies |
 | Vapor | `Sources/<moduleName>` | Manifest, `configure.swift`, run target, Dockerfile |
 
 Use the full initializer with `layout: .existingProject` when you need another option, such as an overwrite policy or mocks. A [type mapping](/docs/roundtrip-generator/documentation/type-mappings/) keeps the layout.

@@ -96,6 +96,8 @@ def main():
             file = PACKAGE / f"Sources/{target}/{function}.generated.swift"
             if file.exists():
                 sys.exit(f"{path}: error: another page has the name {name}")
+            # Git does not keep the directory, because it has only generated files.
+            file.parent.mkdir(exist_ok=True)
             file.write_text(code)
             count += 1
             if target == "Contracts":

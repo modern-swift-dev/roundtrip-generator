@@ -263,7 +263,7 @@ Generated Vapor routes used Vapor's `app.routes.defaultMaxBodySize`, 16 KB by de
 
 ### Files and binary bodies can have any content type
 
-- Generated Spring Boot servers accept a `.file` of any media type, not only `application/octet-stream`, and the TypeScript backend also accepts one without a type. OpenAPI documents now declare `*/*` for files.
+- Generated Spring Boot servers accept a `.file` of any media type, not only `application/octet-stream`, and Express also accepts one without a type. OpenAPI documents now declare `*/*` for files.
 - The TypeScript client sends a file with its own type, or `application/octet-stream`. It sends the bytes of a `.binary` body unchanged even when its media type is `application/json`, and gives a multipart part the `contentType` of its `ApiFileContent`.
 - Client requests with a wildcard media type, such as `.binary(mimeType: "image/*")`, have a new required `contentType` property. Before, clients sent `image/*` itself, which is no valid content type. Regenerating makes the compiler report the calls to change.
 
@@ -320,7 +320,7 @@ A collector of a Kotlin client's `errors` flow that is slow or stuck no longer s
 
 ### Vapor and Spring Boot servers require a security middleware
 
-Generated Vapor servers used to accept every request to `.secured` and `.optional` operations until a `GeneratedSecurityMiddleware` was supplied, and Spring Boot servers declared an accept-all fallback bean. A package with such operations now refuses to start without a middleware, like the TypeScript backend: the Vapor `routes` functions have no default for `security`, `configure` throws `MissingSecurityMiddlewareError`, and Spring Boot has no fallback bean. Pass or declare your middleware, or `AllowAllGeneratedSecurityMiddleware` to accept every request. Spring Boot controllers whose operations are all unsecured no longer take a `security` constructor argument. See [Vapor security](/docs/roundtrip-generator/documentation/vapor-server/#check-credentials) and [Spring Boot security](/docs/roundtrip-generator/documentation/spring-boot-server/#check-credentials).
+Generated Vapor servers used to accept every request to `.secured` and `.optional` operations until a `GeneratedSecurityMiddleware` was supplied, and Spring Boot servers declared an accept-all fallback bean. A package with such operations now refuses to start without a middleware, like Express: the Vapor `routes` functions have no default for `security`, `configure` throws `MissingSecurityMiddlewareError`, and Spring Boot has no fallback bean. Pass or declare your middleware, or `AllowAllGeneratedSecurityMiddleware` to accept every request. Spring Boot controllers whose operations are all unsecured no longer take a `security` constructor argument. See [Vapor security](/docs/roundtrip-generator/documentation/vapor-server/#check-credentials) and [Spring Boot security](/docs/roundtrip-generator/documentation/spring-boot-server/#check-credentials).
 
 The Spring Boot middleware now runs before Spring binds the request, so an unauthenticated request with a missing parameter or a malformed body gets the middleware's response instead of `400`.
 
@@ -346,7 +346,7 @@ The TypeScript client used to drop the path of `baseUrl`, unlike the other clien
 
 ### Server generators keep other generated code
 
-Server generators follow the same rule. Spring Boot removes stale files only inside its base package, the TypeScript backend only directly in its source directory, and Vapor only in its own module, so other generated code can live next to them. After changing the base package, the source directory or the Vapor module name, delete the previous output by hand.
+Server generators follow the same rule. Spring Boot removes stale files only inside its base package, Express only directly in its source directory, and Vapor only in its own module, so other generated code can live next to them. After changing the base package, the source directory or the Vapor module name, delete the previous output by hand.
 
 ## 0.5.1
 

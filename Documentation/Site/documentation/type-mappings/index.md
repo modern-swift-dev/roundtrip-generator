@@ -34,4 +34,4 @@ In the TypeScript client, a mapped type can be used everywhere: as a request, a 
 
 ## Default mappings
 
-The default mappings are for the runtime's `DateInterval`, `LocalizedData`, `PagedResults` and `PatchableValue`. A model that your contract declares with one of these names is used instead. A contract that uses both a model named `PagedResults` and paged results is refused.
+The default mappings are for the runtime's `DateInterval`, `LocalizedData`, `PagedResults` and `PatchableValue`. A model that your contract declares with one of these names is used instead. The TypeScript client and Express refuse a contract that uses both a model named `PagedResults` and paged results.
