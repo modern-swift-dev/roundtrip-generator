@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.4
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Trust the checkout
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Build
@@ -54,7 +54,7 @@ jobs:
       matrix:
         targets: [swift vapor, typescript express openapi, kotlin android spring]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         if: contains(matrix.targets, 'typescript')
         with:
@@ -67,7 +67,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         if: contains(matrix.targets, 'kotlin')
       - name: Restore the built dependencies
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: |
             samples/cli/.build
@@ -84,12 +84,12 @@ jobs:
     runs-on: ubuntu-latest
     container: swift:6.4
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
       - name: Restore the built dependencies
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: .build
           key: tests-${{ hashFiles('Package.resolved') }}
@@ -104,7 +104,7 @@ jobs:
   typescript-samples:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: '26'
@@ -127,20 +127,20 @@ jobs:
           npm ci --prefix samples/openapi-tests --ignore-scripts
           node --test samples/openapi-tests/
       - name: Lint the OpenAPI samples
-        run: npx --yes @redocly/cli@2.87.0 lint --extends spec samples/openapi/*/openapi.yaml
+        run: npx --yes @redocly/cli@2.99.0 lint --extends spec samples/openapi/*/openapi.yaml
 
   kotlin-sample:
     # The Apple frameworks only link on macOS.
     runs-on: macos-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v6
       - name: Restore the Kotlin/Native compiler
-        uses: actions/cache@v5
+        uses: actions/cache@v6
         with:
           path: ~/.konan
           key: konan-${{ hashFiles('samples/kotlin/gradle/libs.versions.toml') }}
@@ -153,7 +153,7 @@ jobs:
   android-sample:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -165,7 +165,7 @@ jobs:
   spring-sample:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin

@@ -3,7 +3,7 @@
 springBoot = "4.2.1"
 kotlin = "2.4.21"
 kotlinxSerialization = "1.13.0"
-kotlinxDateTime = "0.9.0"
+kotlinxDateTime = "0.9.1"
 ktlintGradle = "15.0.1"
 
 [libraries]
