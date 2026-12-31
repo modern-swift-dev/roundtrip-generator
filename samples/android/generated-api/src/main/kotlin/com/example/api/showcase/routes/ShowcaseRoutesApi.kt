@@ -29,6 +29,20 @@ interface ShowcaseRoutesApi {
         owner: String,
         id: String,
     ): ApiOperationResult<RouteEcho>
+
+    suspend fun getMe(
+
+    ): ApiOperationResult<RouteEcho>
+
+    suspend fun getMyTeamSection(
+        section: String,
+    ): ApiOperationResult<RouteEcho>
+
+    suspend fun getTeamEntry(
+        team: String,
+        kind: String,
+        entry: String,
+    ): ApiOperationResult<RouteEcho>
 }
 
 
@@ -73,6 +87,41 @@ class ShowcaseRoutesApiService(
         id: String,
     ): ApiOperationResult<RouteEcho> {
         val request = GetPostOperation.Request(owner = owner, id = id)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun getMe(
+
+    ): ApiOperationResult<RouteEcho> {
+        val request = GetMeOperation.Request()
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun getMyTeamSection(
+        section: String,
+    ): ApiOperationResult<RouteEcho> {
+        val request = GetMyTeamSectionOperation.Request(section = section)
+        return this.client.execute(
+            request = request,
+            responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun getTeamEntry(
+        team: String,
+        kind: String,
+        entry: String,
+    ): ApiOperationResult<RouteEcho> {
+        val request = GetTeamEntryOperation.Request(team = team, kind = kind, entry = entry)
         return this.client.execute(
             request = request,
             responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),

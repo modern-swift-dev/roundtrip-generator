@@ -1109,6 +1109,50 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         return this.getPostHandler(request)
     }
 
+    val getMeCalls = mutableListOf<com.example.api.showcase.routes.GetMeOperation.Request>()
+
+    var getMeHandler: suspend (com.example.api.showcase.routes.GetMeOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getMe")
+    }
+
+    override suspend fun getMe(
+
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.routes.GetMeOperation.Request()
+        this.getMeCalls += request
+        return this.getMeHandler(request)
+    }
+
+    val getMyTeamSectionCalls = mutableListOf<com.example.api.showcase.routes.GetMyTeamSectionOperation.Request>()
+
+    var getMyTeamSectionHandler: suspend (com.example.api.showcase.routes.GetMyTeamSectionOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getMyTeamSection")
+    }
+
+    override suspend fun getMyTeamSection(
+        section: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.routes.GetMyTeamSectionOperation.Request(section = section)
+        this.getMyTeamSectionCalls += request
+        return this.getMyTeamSectionHandler(request)
+    }
+
+    val getTeamEntryCalls = mutableListOf<com.example.api.showcase.routes.GetTeamEntryOperation.Request>()
+
+    var getTeamEntryHandler: suspend (com.example.api.showcase.routes.GetTeamEntryOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getTeamEntry")
+    }
+
+    override suspend fun getTeamEntry(
+        team: String,
+        kind: String,
+        entry: String,
+    ): ApiOperationResult<RouteEcho> {
+            val request = com.example.api.showcase.routes.GetTeamEntryOperation.Request(team = team, kind = kind, entry = entry)
+        this.getTeamEntryCalls += request
+        return this.getTeamEntryHandler(request)
+    }
+
     fun resetMock() {
         getUserCalls.clear()
         getUserHandler = { error("No mock handler for getUser") }
@@ -1118,6 +1162,12 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         listPostsHandler = { error("No mock handler for listPosts") }
         getPostCalls.clear()
         getPostHandler = { error("No mock handler for getPost") }
+        getMeCalls.clear()
+        getMeHandler = { error("No mock handler for getMe") }
+        getMyTeamSectionCalls.clear()
+        getMyTeamSectionHandler = { error("No mock handler for getMyTeamSection") }
+        getTeamEntryCalls.clear()
+        getTeamEntryHandler = { error("No mock handler for getTeamEntry") }
     }
 }
 

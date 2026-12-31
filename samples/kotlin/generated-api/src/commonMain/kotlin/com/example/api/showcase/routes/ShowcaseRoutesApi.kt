@@ -21,6 +21,15 @@ interface ShowcaseRoutesApi {
 
     @NativeCoroutines
     suspend fun getPost(request: GetPostOperation.Request): ApiOperationResult<RouteEcho>
+
+    @NativeCoroutines
+    suspend fun getMe(request: GetMeOperation.Request): ApiOperationResult<RouteEcho>
+
+    @NativeCoroutines
+    suspend fun getMyTeamSection(request: GetMyTeamSectionOperation.Request): ApiOperationResult<RouteEcho>
+
+    @NativeCoroutines
+    suspend fun getTeamEntry(request: GetTeamEntryOperation.Request): ApiOperationResult<RouteEcho>
 }
 
 
@@ -52,6 +61,30 @@ class ShowcaseRoutesApiService(
     }
 
     override suspend fun getPost(request: GetPostOperation.Request): ApiOperationResult<RouteEcho> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun getMe(request: GetMeOperation.Request): ApiOperationResult<RouteEcho> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun getMyTeamSection(request: GetMyTeamSectionOperation.Request): ApiOperationResult<RouteEcho> {
+        return client.execute(
+            request = request,
+            responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),
+            validStatusCodes = setOf(200),
+        )
+    }
+
+    override suspend fun getTeamEntry(request: GetTeamEntryOperation.Request): ApiOperationResult<RouteEcho> {
         return client.execute(
             request = request,
             responseType = ApiResponseType<RouteEcho>(typeName = "RouteEcho", mimeType = "application/json", serializer = serializer()),

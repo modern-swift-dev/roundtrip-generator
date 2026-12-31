@@ -640,7 +640,7 @@ extension ApiService {
 }
 
 extension ApiService {
-    /// Routes that have a placeholder in the same position, but not under the same name.
+    /// Routes that have a placeholder in the same position, but not under the same name, or where another has a fixed segment.
     static let routes = ApiService(
         name: "Routes",
         operations: [
@@ -673,6 +673,29 @@ extension ApiService {
                 path: .relative("/showcase/routes/users/{owner}/posts/{id}"),
                 security: .unsecured,
                 parameters: [.path("owner", .string()), .path("id", .string())],
+                response: .predefined.routeEcho.asRef,
+                acceptableStatuses: [200],
+            ),
+            .get(
+                name: "getMe",
+                path: .relative("/showcase/routes/users/me"),
+                security: .unsecured,
+                response: .predefined.routeEcho.asRef,
+                acceptableStatuses: [200],
+            ),
+            .get(
+                name: "getMyTeamSection",
+                path: .relative("/showcase/routes/teams/my team/{section}"),
+                security: .unsecured,
+                parameters: [.path("section", .string())],
+                response: .predefined.routeEcho.asRef,
+                acceptableStatuses: [200],
+            ),
+            .get(
+                name: "getTeamEntry",
+                path: .relative("/showcase/routes/teams/{team}/{kind}/{entry}"),
+                security: .unsecured,
+                parameters: [.path("team", .string()), .path("kind", .string()), .path("entry", .string())],
                 response: .predefined.routeEcho.asRef,
                 acceptableStatuses: [200],
             )

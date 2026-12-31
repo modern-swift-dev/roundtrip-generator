@@ -16,6 +16,12 @@ interface ShowcaseRoutesService {
     suspend fun listPosts(request: ShowcaseRoutesListPostsRequest): GeneratedResponse<RouteEcho>
 
     suspend fun getPost(request: ShowcaseRoutesGetPostRequest): GeneratedResponse<RouteEcho>
+
+    suspend fun getMe(request: ShowcaseRoutesGetMeRequest): GeneratedResponse<RouteEcho>
+
+    suspend fun getMyTeamSection(request: ShowcaseRoutesGetMyTeamSectionRequest): GeneratedResponse<RouteEcho>
+
+    suspend fun getTeamEntry(request: ShowcaseRoutesGetTeamEntryRequest): GeneratedResponse<RouteEcho>
 }
 
 @Fallback
@@ -31,5 +37,14 @@ class NotImplementedShowcaseRoutesService : ShowcaseRoutesService {
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 
     override suspend fun getPost(request: ShowcaseRoutesGetPostRequest): GeneratedResponse<RouteEcho> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun getMe(request: ShowcaseRoutesGetMeRequest): GeneratedResponse<RouteEcho> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun getMyTeamSection(request: ShowcaseRoutesGetMyTeamSectionRequest): GeneratedResponse<RouteEcho> =
+        throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
+
+    override suspend fun getTeamEntry(request: ShowcaseRoutesGetTeamEntryRequest): GeneratedResponse<RouteEcho> =
         throw ResponseStatusException(HttpStatus.NOT_IMPLEMENTED)
 }

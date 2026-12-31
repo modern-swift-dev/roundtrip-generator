@@ -7,6 +7,9 @@ public protocol ShowcaseRoutesService: Sendable {
     func deleteUser(_ request: ShowcaseRoutesDeleteUserOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho>
     func listPosts(_ request: ShowcaseRoutesListPostsOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho>
     func getPost(_ request: ShowcaseRoutesGetPostOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho>
+    func getMe(_ request: ShowcaseRoutesGetMeOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho>
+    func getMyTeamSection(_ request: ShowcaseRoutesGetMyTeamSectionOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho>
+    func getTeamEntry(_ request: ShowcaseRoutesGetTeamEntryOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho>
 }
 
 public struct NotImplementedShowcaseRoutesService: ShowcaseRoutesService {
@@ -22,6 +25,15 @@ public struct NotImplementedShowcaseRoutesService: ShowcaseRoutesService {
         throw Abort(.notImplemented)
     }
     public func getPost(_: ShowcaseRoutesGetPostOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
+        throw Abort(.notImplemented)
+    }
+    public func getMe(_: ShowcaseRoutesGetMeOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
+        throw Abort(.notImplemented)
+    }
+    public func getMyTeamSection(_: ShowcaseRoutesGetMyTeamSectionOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
+        throw Abort(.notImplemented)
+    }
+    public func getTeamEntry(_: ShowcaseRoutesGetTeamEntryOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
         throw Abort(.notImplemented)
     }
 }

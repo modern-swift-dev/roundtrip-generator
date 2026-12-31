@@ -11,7 +11,7 @@ struct SwiftVaporOperationEmitter {
     let registry: SwiftVaporTypeRegistry
     let sourceRoot: String
     let packageImports: [ApiImport]
-    let routeParameters: SwiftVaporRouteParameters
+    let routes: SwiftVaporRoutes
 
     private var serviceName: String {
         definition.swiftVaporServiceTypeName(moduleName: module.name)
@@ -284,7 +284,7 @@ struct SwiftVaporOperationEmitter {
     }
 
     private func controllerFileSyntax() -> SourceFileSyntax {
-        let routeRegistrations = definition.operations.compactMap(routeRegistration).joined(separator: "\n")
+        let routeRegistrations = definition.operations.flatMap(routeRegistrations).joined(separator: "\n")
         let skippedRoutes = definition.operations.compactMap(skippedRouteComment).joined(separator: "\n")
         let controller = SwiftGeneratedSyntax.parse("controller \(controllerName)") {
             try StructDeclSyntax("public struct \(raw: controllerName): Sendable") {
@@ -345,17 +345,51 @@ struct SwiftVaporOperationEmitter {
         operation.request.isSwiftVaporSendable ? ": Sendable" : ""
     }
 
-    private func routeRegistration(_ operation: ApiOperation) -> String? {
-        guard let components = routePathComponents(operation) else {
-            return nil
+    private func routeRegistrations(_ operation: ApiOperation) -> [String] {
+        guard let segments = routeSegments(operation) else {
+            return []
         }
-        let pathArguments = components.isEmpty ? "" : ", \(components.joined(separator: ", "))"
         // The route collects its body itself, up to the application's limit, which is not known here.
         let body = operation.request.swiftVaporBodyLimit == nil ? "" : ", body: .stream"
         let method = operation.swiftVaporOperationName
         // A bare `self` is the controller, with or without backticks.
         let handler = method == .selfProperty ? "self.\(method)" : method
-        return "        routes.on(.\(operation.method.httpMethod)\(pathArguments)\(body), use: \(handler))"
+        let names = routes.parameterNames(of: operation)
+
+        // The arguments of `routes.on` for the operation's path, with the given text in place of some parameters.
+        func arguments(fixedTexts: [String?]) -> String {
+            let components = zip(segments, fixedTexts).map { segment, fixedText in
+                switch segment {
+                    case let .literal(encoded): ".constant(\(vaporPathText(encoded)))"
+                    case let .placeholder(name): fixedText.map { ".constant(\(vaporPathText($0)))" }
+                    ?? ".parameter(\(names[name, default: name].swiftVaporStringLiteral))"
+                }
+            }
+            return ([".\(operation.method.httpMethod)"] + components).joined(separator: ", ") + body
+        }
+
+        let ownRoute = "        routes.on(\(arguments(fixedTexts: segments.map { _ in nil })), use: \(handler))"
+        return [ownRoute] + routes.additionalPaths(of: operation).map { fixedTexts in
+            // Vapor only sets the parameters that are in the path of the route.
+            let values = zip(segments, fixedTexts).compactMap { segment, fixedText in
+                fixedText.map { text in
+                    let name = segment.placeholderName ?? ""
+                    return "            req.parameters.set(\(names[name, default: name].swiftVaporStringLiteral), to: \(vaporPathText(text)))"
+                }
+            }
+            return """
+                    // Vapor's router stops at a fixed segment and does not try the parameter in its place.
+                    routes.on(\(arguments(fixedTexts: fixedTexts))) { req in
+            \(values.joined(separator: "\n"))
+                        return try await self.\(method)(req: req)
+                    }
+            """
+        }
+    }
+
+    /// A Swift literal of the path text. Vapor compares the path of a request without decoding it, except for `;`.
+    private func vaporPathText(_ encoded: String) -> String {
+        encoded.replacingOccurrences(of: "%3B", with: ";").swiftVaporStringLiteral
     }
 
     private func routeMethodDeclaration(_ operation: ApiOperation) -> FunctionDeclSyntax {
@@ -608,7 +642,7 @@ struct SwiftVaporOperationEmitter {
     private func parameterRawValueExpression(_ parameter: ApiParameter, of operation: ApiOperation) -> String {
         switch parameter.location {
             case .path:
-                "req.parameters.get(\(routeParameters.names(for: operation)[parameter.rawName, default: parameter.rawName].swiftVaporStringLiteral))"
+                "req.parameters.get(\(routes.parameterNames(of: operation)[parameter.rawName, default: parameter.rawName].swiftVaporStringLiteral))"
             case .query:
                 "\(Self.requestQueryLocalName).value(\(parameter.rawName.swiftVaporStringLiteral))"
             case .header:
@@ -685,16 +719,10 @@ struct SwiftVaporOperationEmitter {
         }
     }
 
-    private func routePathComponents(_ operation: ApiOperation) -> [String]? {
+    private func routeSegments(_ operation: ApiOperation) -> [ApiRoutePath.Piece]? {
         switch operation.path {
             case let .relative(path):
-                ApiRoutePath(path).segments.joined().map { piece in
-                    switch piece {
-                        // Vapor compares the path of a request without decoding it, except for `;`.
-                        case let .literal(encoded): ".constant(\(encoded.replacingOccurrences(of: "%3B", with: ";").swiftVaporStringLiteral))"
-                        case let .placeholder(name): ".parameter(\(routeParameters.names(for: operation)[name, default: name].swiftVaporStringLiteral))"
-                    }
-                }
+                Array(ApiRoutePath(path).segments.joined())
             case .absolute:
                 nil
             case .runtime:
@@ -703,7 +731,7 @@ struct SwiftVaporOperationEmitter {
     }
 
     private func skippedRouteComment(_ operation: ApiOperation) -> String? {
-        guard routePathComponents(operation) == nil else {
+        guard routeSegments(operation) == nil else {
             return nil
         }
         let reason = switch operation.path {

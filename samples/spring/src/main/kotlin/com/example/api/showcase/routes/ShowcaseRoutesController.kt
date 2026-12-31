@@ -81,4 +81,44 @@ class ShowcaseRoutesController(
         val serviceResponse = this.service.getPost(serviceRequest)
         return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
     }
+
+    @GetMapping("/showcase/routes/users/me", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun getMe(servletRequest: HttpServletRequest): ResponseEntity<ByteArray> {
+
+        val serviceRequest = ShowcaseRoutesGetMeRequest()
+        val serviceResponse = this.service.getMe(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/showcase/routes/teams/my team/{section}", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun getMyTeamSection(
+        servletRequest: HttpServletRequest,
+        @PathVariable("section") section: String,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            ShowcaseRoutesGetMyTeamSectionRequest(
+                section = section,
+            )
+        val serviceResponse = this.service.getMyTeamSection(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
+    }
+
+    @GetMapping("/showcase/routes/teams/{team}/{kind}/{entry}", produces = [MediaType.APPLICATION_JSON_VALUE])
+    suspend fun getTeamEntry(
+        servletRequest: HttpServletRequest,
+        @PathVariable("team") team: String,
+        @PathVariable("kind") kind: String,
+        @PathVariable("entry") entry: String,
+    ): ResponseEntity<ByteArray> {
+
+        val serviceRequest =
+            ShowcaseRoutesGetTeamEntryRequest(
+                team = team,
+                kind = kind,
+                entry = entry,
+            )
+        val serviceResponse = this.service.getTeamEntry(serviceRequest)
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<RouteEcho>(), validStatusCodes = setOf(200))
+    }
 }

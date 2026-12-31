@@ -850,6 +850,39 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         return getPostHandler(request)
     }
 
+    val getMeCalls = mutableListOf<com.example.api.showcase.routes.GetMeOperation.Request>()
+
+    var getMeHandler: suspend (com.example.api.showcase.routes.GetMeOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getMe")
+    }
+
+    override suspend fun getMe(request: com.example.api.showcase.routes.GetMeOperation.Request): ApiOperationResult<RouteEcho> {
+        getMeCalls += request
+        return getMeHandler(request)
+    }
+
+    val getMyTeamSectionCalls = mutableListOf<com.example.api.showcase.routes.GetMyTeamSectionOperation.Request>()
+
+    var getMyTeamSectionHandler: suspend (com.example.api.showcase.routes.GetMyTeamSectionOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getMyTeamSection")
+    }
+
+    override suspend fun getMyTeamSection(request: com.example.api.showcase.routes.GetMyTeamSectionOperation.Request): ApiOperationResult<RouteEcho> {
+        getMyTeamSectionCalls += request
+        return getMyTeamSectionHandler(request)
+    }
+
+    val getTeamEntryCalls = mutableListOf<com.example.api.showcase.routes.GetTeamEntryOperation.Request>()
+
+    var getTeamEntryHandler: suspend (com.example.api.showcase.routes.GetTeamEntryOperation.Request) -> ApiOperationResult<RouteEcho> = {
+        error("No mock handler for getTeamEntry")
+    }
+
+    override suspend fun getTeamEntry(request: com.example.api.showcase.routes.GetTeamEntryOperation.Request): ApiOperationResult<RouteEcho> {
+        getTeamEntryCalls += request
+        return getTeamEntryHandler(request)
+    }
+
     fun resetMock() {
         getUserCalls.clear()
         getUserHandler = { error("No mock handler for getUser") }
@@ -859,6 +892,12 @@ class ShowcaseRoutesApiMock : ShowcaseRoutesApi {
         listPostsHandler = { error("No mock handler for listPosts") }
         getPostCalls.clear()
         getPostHandler = { error("No mock handler for getPost") }
+        getMeCalls.clear()
+        getMeHandler = { error("No mock handler for getMe") }
+        getMyTeamSectionCalls.clear()
+        getMyTeamSectionHandler = { error("No mock handler for getMyTeamSection") }
+        getTeamEntryCalls.clear()
+        getTeamEntryHandler = { error("No mock handler for getTeamEntry") }
     }
 }
 

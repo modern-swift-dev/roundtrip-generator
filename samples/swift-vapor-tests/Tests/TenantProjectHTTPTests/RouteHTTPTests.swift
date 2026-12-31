@@ -3,9 +3,9 @@ import Foundation
 import Testing
 import Vapor
 
-/// The generated server starts and routes when operations name the same placeholder differently.
+/// The generated server starts and routes when operations have different names or a fixed segment where another has a placeholder.
 @Suite(.timeLimit(.minutes(1))) struct RouteHTTPTests {
-    @Test func `placeholders in one position may have different names`() async throws {
+    @Test func `every request reaches the operation that matches its path`() async throws {
         func register(on app: Application) throws {
             try ShowcaseRoutesController(service: EchoingService(), security: AllowAllGeneratedSecurityMiddleware()).register(routes: app)
         }
@@ -14,11 +14,18 @@ import Vapor
                 (HTTPMethod.GET, "/showcase/routes/users/a", Echo(operation: "getUser", values: ["a"])),
                 (.DELETE, "/showcase/routes/users/a", Echo(operation: "deleteUser", values: ["a"])),
                 (.GET, "/showcase/routes/users/a/posts", Echo(operation: "listPosts", values: ["a"])),
-                (.GET, "/showcase/routes/users/a/posts/b", Echo(operation: "getPost", values: ["a", "b"]))
+                (.GET, "/showcase/routes/users/a/posts/b", Echo(operation: "getPost", values: ["a", "b"])),
+                // Vapor's router does not try a parameter once a fixed segment matched.
+                (.GET, "/showcase/routes/users/me", Echo(operation: "getMe", values: [])),
+                (.GET, "/showcase/routes/users/me/posts", Echo(operation: "listPosts", values: ["me"])),
+                (.GET, "/showcase/routes/users/me/posts/b", Echo(operation: "getPost", values: ["me", "b"])),
+                (.GET, "/showcase/routes/teams/my%20team/photos", Echo(operation: "getMyTeamSection", values: ["photos"])),
+                (.GET, "/showcase/routes/teams/my%20team/photos/1", Echo(operation: "getTeamEntry", values: ["my team", "photos", "1"])),
+                (.GET, "/showcase/routes/teams/a/photos/1", Echo(operation: "getTeamEntry", values: ["a", "photos", "1"]))
             ] {
                 let response = try await server.response(method, path)
-                #expect(response.status == .ok)
-                #expect(try JSONDecoder().decode(Echo.self, from: Data(response.body.utf8)) == expected)
+                #expect(response.status == .ok, "\(path)")
+                #expect((try? JSONDecoder().decode(Echo.self, from: Data(response.body.utf8))) == expected, "\(path)")
             }
         }
     }
@@ -44,5 +51,17 @@ private struct EchoingService: ShowcaseRoutesService {
 
     func getPost(_ request: ShowcaseRoutesGetPostOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
         GeneratedResponse(value: ShowcaseRoutesRouteEcho(operation: "getPost", values: [request.owner, request.id]))
+    }
+
+    func getMe(_: ShowcaseRoutesGetMeOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
+        GeneratedResponse(value: ShowcaseRoutesRouteEcho(operation: "getMe", values: []))
+    }
+
+    func getMyTeamSection(_ request: ShowcaseRoutesGetMyTeamSectionOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
+        GeneratedResponse(value: ShowcaseRoutesRouteEcho(operation: "getMyTeamSection", values: [request.section]))
+    }
+
+    func getTeamEntry(_ request: ShowcaseRoutesGetTeamEntryOperationRequest) async throws -> GeneratedResponse<ShowcaseRoutesRouteEcho> {
+        GeneratedResponse(value: ShowcaseRoutesRouteEcho(operation: "getTeamEntry", values: [request.team, request.kind, request.entry]))
     }
 }

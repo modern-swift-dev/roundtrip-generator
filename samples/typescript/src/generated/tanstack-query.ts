@@ -71,7 +71,10 @@ import type {
     ShowcasePathsWildcardsRequest,
     ShowcaseRoutesApi,
     ShowcaseRoutesDeleteUserRequest,
+    ShowcaseRoutesGetMeRequest,
+    ShowcaseRoutesGetMyTeamSectionRequest,
     ShowcaseRoutesGetPostRequest,
+    ShowcaseRoutesGetTeamEntryRequest,
     ShowcaseRoutesGetUserRequest,
     ShowcaseRoutesListPostsRequest,
     ShowcaseSampleModelsApi,
@@ -461,6 +464,39 @@ export function showcaseRoutesGetPostQueryOptions(api: ShowcaseRoutesApi, reques
     return queryOptions({
         queryKey: showcaseRoutesGetPostKey(request, keyPrefix),
         queryFn: ({ signal }) => api.getPost(request, signal)
+    });
+}
+
+export function showcaseRoutesGetMeKey(request: ShowcaseRoutesGetMeRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseRoutesApi", "getMe", request] as const;
+}
+
+export function showcaseRoutesGetMeQueryOptions(api: ShowcaseRoutesApi, request: ShowcaseRoutesGetMeRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcaseRoutesGetMeKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.getMe(request, signal)
+    });
+}
+
+export function showcaseRoutesGetMyTeamSectionKey(request: ShowcaseRoutesGetMyTeamSectionRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseRoutesApi", "getMyTeamSection", request] as const;
+}
+
+export function showcaseRoutesGetMyTeamSectionQueryOptions(api: ShowcaseRoutesApi, request: ShowcaseRoutesGetMyTeamSectionRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcaseRoutesGetMyTeamSectionKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.getMyTeamSection(request, signal)
+    });
+}
+
+export function showcaseRoutesGetTeamEntryKey(request: ShowcaseRoutesGetTeamEntryRequest, keyPrefix: readonly unknown[] = []) {
+    return [...keyPrefix, "ShowcaseRoutesApi", "getTeamEntry", request] as const;
+}
+
+export function showcaseRoutesGetTeamEntryQueryOptions(api: ShowcaseRoutesApi, request: ShowcaseRoutesGetTeamEntryRequest, keyPrefix: readonly unknown[] = []) {
+    return queryOptions({
+        queryKey: showcaseRoutesGetTeamEntryKey(request, keyPrefix),
+        queryFn: ({ signal }) => api.getTeamEntry(request, signal)
     });
 }
 

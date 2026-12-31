@@ -289,6 +289,20 @@ export interface ShowcaseRoutesGetPostRequest {
     id: string;
 }
 
+export interface ShowcaseRoutesGetMeRequest {
+
+}
+
+export interface ShowcaseRoutesGetMyTeamSectionRequest {
+    section: string;
+}
+
+export interface ShowcaseRoutesGetTeamEntryRequest {
+    team: string;
+    kind: string;
+    entry: string;
+}
+
 export interface ShowcasePathsPlainRequest {
 
 }
@@ -1535,6 +1549,72 @@ export function buildShowcaseRoutesGetPostRequest(request: ShowcaseRoutesGetPost
     };
 }
 
+export function buildShowcaseRoutesGetMeRequest(_request: ShowcaseRoutesGetMeRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/routes/users/me" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcaseRoutesGetMyTeamSectionRequest(request: ShowcaseRoutesGetMyTeamSectionRequest): ApiRequest {
+    let requestPath = "/showcase/routes/teams/my%20team/{section}";
+    requestPath = requestPath.replace(
+        "{section}",
+        encodePathValue(encodeFormValue(request.section))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
+export function buildShowcaseRoutesGetTeamEntryRequest(request: ShowcaseRoutesGetTeamEntryRequest): ApiRequest {
+    let requestPath = "/showcase/routes/teams/{team}/{kind}/{entry}";
+    requestPath = requestPath.replace(
+        "{team}",
+        encodePathValue(encodeFormValue(request.team))
+    );
+    requestPath = requestPath.replace(
+        "{kind}",
+        encodePathValue(encodeFormValue(request.kind))
+    );
+    requestPath = requestPath.replace(
+        "{entry}",
+        encodePathValue(encodeFormValue(request.entry))
+    );
+    const path = { kind: "relative" as const, path: requestPath };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = undefined;
+    return {
+        method: "GET",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: null,
+        accept: "application/json"
+    };
+}
+
 export function buildShowcasePathsPlainRequest(_request: ShowcasePathsPlainRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/showcase/paths/caf%C3%A9%20au%20lait" };
     const queryParameters: Record<string, string> = {};
@@ -2687,6 +2767,9 @@ export interface ShowcaseRoutesApi {
     deleteUser(request: ShowcaseRoutesDeleteUserRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
     listPosts(request: ShowcaseRoutesListPostsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
     getPost(request: ShowcaseRoutesGetPostRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    getMe(request: ShowcaseRoutesGetMeRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    getMyTeamSection(request: ShowcaseRoutesGetMyTeamSectionRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
+    getTeamEntry(request: ShowcaseRoutesGetTeamEntryRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>>;
 }
 
 export class ShowcaseRoutesApiService implements ShowcaseRoutesApi {
@@ -2714,6 +2797,21 @@ export class ShowcaseRoutesApiService implements ShowcaseRoutesApi {
     async getPost(request: ShowcaseRoutesGetPostRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
 
         return this._client.execute(buildShowcaseRoutesGetPostRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async getMe(request: ShowcaseRoutesGetMeRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcaseRoutesGetMeRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async getMyTeamSection(request: ShowcaseRoutesGetMyTeamSectionRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcaseRoutesGetMyTeamSectionRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
+    }
+
+    async getTeamEntry(request: ShowcaseRoutesGetTeamEntryRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.RouteEcho>> {
+
+        return this._client.execute(buildShowcaseRoutesGetTeamEntryRequest(request), [200], (value) => ModelCodecs.decodeRouteEcho(value), signal);
     }
 }
 

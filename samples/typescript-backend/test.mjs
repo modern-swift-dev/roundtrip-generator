@@ -598,12 +598,18 @@ try {
     }
     assert.deepEqual(failedCases, []);
 
-    // Operations may name the same placeholder differently.
+    // Operations may name the same placeholder differently, or have a fixed segment where another has a placeholder.
     for (const [method, path, expected] of [
         ["GET", "/showcase/routes/users/a", { operation: "getUser", values: ["a"] }],
         ["DELETE", "/showcase/routes/users/a", { operation: "deleteUser", values: ["a"] }],
         ["GET", "/showcase/routes/users/a/posts", { operation: "listPosts", values: ["a"] }],
-        ["GET", "/showcase/routes/users/a/posts/b", { operation: "getPost", values: ["a", "b"] }]
+        ["GET", "/showcase/routes/users/a/posts/b", { operation: "getPost", values: ["a", "b"] }],
+        ["GET", "/showcase/routes/users/me", { operation: "getMe", values: [] }],
+        ["GET", "/showcase/routes/users/me/posts", { operation: "listPosts", values: ["me"] }],
+        ["GET", "/showcase/routes/users/me/posts/b", { operation: "getPost", values: ["me", "b"] }],
+        ["GET", "/showcase/routes/teams/my%20team/photos", { operation: "getMyTeamSection", values: ["photos"] }],
+        ["GET", "/showcase/routes/teams/my%20team/photos/1", { operation: "getTeamEntry", values: ["my team", "photos", "1"] }],
+        ["GET", "/showcase/routes/teams/a/photos/1", { operation: "getTeamEntry", values: ["a", "photos", "1"] }]
     ]) {
         const response = await fetch(`http://127.0.0.1:${server.address().port}${path}`, { method });
         assert.deepEqual(await response.json(), expected);

@@ -1949,6 +1949,77 @@ paths:
       responses:
         "101":
           description: "Switching Protocols"
+  "/showcase/routes/teams/my%20team/{section}":
+    get:
+      operationId: "ShowcaseRoutesGetMyTeamSection"
+      summary: "GetMyTeamSection"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "section"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/routes/teams/{team}/{kind}/{entry}":
+    get:
+      operationId: "ShowcaseRoutesGetTeamEntry"
+      summary: "GetTeamEntry"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      parameters:
+        -
+          name: "team"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "kind"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        -
+          name: "entry"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
+  "/showcase/routes/users/me":
+    get:
+      operationId: "ShowcaseRoutesGetMe"
+      summary: "GetMe"
+      tags:
+        - "Showcase.Routes"
+      security:
+        - {}
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RouteEcho"
   "/showcase/routes/users/{id}":
     delete:
       operationId: "ShowcaseRoutesDeleteUser"

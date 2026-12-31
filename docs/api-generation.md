@@ -1441,6 +1441,8 @@ For an existing Vapor project, start with `SwiftVaporGeneratorOptions.existingPr
 
 Vapor needs one name for a path parameter that several routes of the same method share. When operations name it differently, such as `GET /users/{id}` and `GET /users/{user_id}/posts`, their routes use the name of the operation declared first. Only code that calls `req.parameters.get(_:)` itself sees this name; the request types keep the names of the contract.
 
+Vapor's router does not go back to a parameter once a fixed segment matched, so `GET /users/me` would hide `GET /users/{id}/posts` from `/users/me/posts`. The generated controller registers that path for the second operation too, whose `id` is then `me`. When a request matches several operations, the one with the first fixed segment from the left runs, as in Express. The generator only knows the routes of the contract: a route that you register yourself, such as `/users/settings`, still hides `/users/settings/posts`.
+
 ### Vapor security
 
 Routes of `.secured` operations call `requireAuthorization` on your `GeneratedSecurityMiddleware` before the service, and routes of `.optional` operations call `authorizeOptional`. Throw `Abort(.unauthorized)` to reject a request. As soon as the package has such an operation, the generated `routes` functions require a `security` argument and the scaffolded `configure` throws `MissingSecurityMiddlewareError` at startup without one:
@@ -1795,6 +1797,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### A fixed path segment hides no other operation in Vapor
+
+With `GET /users/me` and `GET /users/{id}/posts`, a Vapor server answered `404` to `/users/me/posts`. It now runs the second operation with `me` as the `id`, as Express and Spring Boot do. Generated controllers register [additional routes](#vapor-server-integration) for this.
 
 ### Spring Boot accepts brackets in a query
 
