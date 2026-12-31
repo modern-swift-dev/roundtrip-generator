@@ -382,6 +382,51 @@ paths:
               schema:
                 type: "string"
                 format: "binary"
+  "/showcase/agreements":
+    post:
+      operationId: "ShowcaseAgreementsCreateAgreement"
+      summary: "CreateAgreement"
+      tags:
+        - "Showcase.Agreements"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Agreement"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Agreement"
+    put:
+      operationId: "ShowcaseAgreementsReplaceAgreements"
+      summary: "ReplaceAgreements"
+      tags:
+        - "Showcase.Agreements"
+      security:
+        - {}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: "array"
+              items:
+                $ref: "#/components/schemas/Agreement"
+      responses:
+        "200":
+          description: "No Error"
+          content:
+            application/json:
+              schema:
+                type: "array"
+                items:
+                  $ref: "#/components/schemas/Agreement"
   "/showcase/events/notifications":
     get:
       operationId: "ShowcaseEventStreamsWatchNotifications"
@@ -2738,6 +2783,90 @@ components:
       required:
         - "extra"
         - "same"
+    "AgreementClause":
+      type: "object"
+      properties:
+        "accepted":
+          type: "boolean"
+          enum:
+            - true
+          default: true
+      required:
+        - "accepted"
+    "AgreementSignature":
+      oneOf:
+        -
+          $ref: "#/components/schemas/AgreementSignatureDigitalVariant"
+      discriminator:
+        propertyName: "kind"
+        mapping:
+          "digital": "#/components/schemas/AgreementSignatureDigitalVariant"
+      x-supports-unknown-values: true
+    "AgreementSignatureDigitalVariant":
+      type: "object"
+      properties:
+        "kind":
+          type: "string"
+          const: "digital"
+        "clause":
+          $ref: "#/components/schemas/AgreementClause"
+        "legal":
+          type: "boolean"
+          enum:
+            - true
+          default: true
+        "expired":
+          anyOf:
+            -
+              type: "boolean"
+              enum:
+                - false
+            -
+              type: "null"
+          default: false
+      required:
+        - "kind"
+        - "clause"
+        - "legal"
+    "Agreement":
+      type: "object"
+      properties:
+        "terms_accepted":
+          type: "boolean"
+          enum:
+            - true
+          default: true
+        "withdrawn":
+          anyOf:
+            -
+              type: "boolean"
+              enum:
+                - false
+            -
+              type: "null"
+          default: false
+        "clause":
+          anyOf:
+            -
+              $ref: "#/components/schemas/AgreementClause"
+            -
+              type: "null"
+        "clauses":
+          anyOf:
+            -
+              type: "array"
+              items:
+                $ref: "#/components/schemas/AgreementClause"
+            -
+              type: "null"
+        "signature":
+          anyOf:
+            -
+              $ref: "#/components/schemas/AgreementSignature"
+            -
+              type: "null"
+      required:
+        - "terms_accepted"
     "ProductCategory":
       type: "object"
       properties:

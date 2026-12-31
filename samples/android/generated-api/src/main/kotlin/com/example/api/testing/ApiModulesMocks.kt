@@ -50,6 +50,8 @@ import com.example.api.location.structure.models.PatchedStructure
 import com.example.api.location.structure.models.Structure
 import com.example.api.meta.info.MetaInfoApi
 import com.example.api.meta.shared.ApiMeta
+import com.example.api.showcase.agreements.ShowcaseAgreementsApi
+import com.example.api.showcase.agreements.models.Agreement
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.eventstreams.models.ReportRequest
 import com.example.api.showcase.notes.ShowcaseNotesApi
@@ -1439,6 +1441,43 @@ class ShowcaseNotesApiMock : ShowcaseNotesApi {
     }
 }
 
+class ShowcaseAgreementsApiMock : ShowcaseAgreementsApi {
+    val createAgreementCalls = mutableListOf<com.example.api.showcase.agreements.CreateAgreementOperation.Request>()
+
+    var createAgreementHandler: suspend (com.example.api.showcase.agreements.CreateAgreementOperation.Request) -> ApiOperationResult<Agreement> = {
+        error("No mock handler for createAgreement")
+    }
+
+    override suspend fun createAgreement(
+        body: Agreement,
+    ): ApiOperationResult<Agreement> {
+            val request = com.example.api.showcase.agreements.CreateAgreementOperation.Request(body = body)
+        this.createAgreementCalls += request
+        return this.createAgreementHandler(request)
+    }
+
+    val replaceAgreementsCalls = mutableListOf<com.example.api.showcase.agreements.ReplaceAgreementsOperation.Request>()
+
+    var replaceAgreementsHandler: suspend (com.example.api.showcase.agreements.ReplaceAgreementsOperation.Request) -> ApiOperationResult<List<Agreement>> = {
+        error("No mock handler for replaceAgreements")
+    }
+
+    override suspend fun replaceAgreements(
+        body: List<Agreement>,
+    ): ApiOperationResult<List<Agreement>> {
+            val request = com.example.api.showcase.agreements.ReplaceAgreementsOperation.Request(body = body)
+        this.replaceAgreementsCalls += request
+        return this.replaceAgreementsHandler(request)
+    }
+
+    fun resetMock() {
+        createAgreementCalls.clear()
+        createAgreementHandler = { error("No mock handler for createAgreement") }
+        replaceAgreementsCalls.clear()
+        replaceAgreementsHandler = { error("No mock handler for replaceAgreements") }
+    }
+}
+
 class MetaInfoApiMock : MetaInfoApi {
     val getCalls = mutableListOf<com.example.api.meta.info.GetOperation.Request>()
 
@@ -1749,6 +1788,7 @@ class ApiModulesMocks {
     lateinit var showcasePathsApi: ShowcasePathsApiMock
     lateinit var showcasePartialPathsApi: ShowcasePartialPathsApiMock
     lateinit var showcaseNotesApi: ShowcaseNotesApiMock
+    lateinit var showcaseAgreementsApi: ShowcaseAgreementsApiMock
     lateinit var metaInfoApi: MetaInfoApiMock
     lateinit var catalogProductsApi: CatalogProductsApiMock
     lateinit var tenantProjectApi: TenantProjectApiMock
@@ -1776,13 +1816,14 @@ class ApiModulesMocks {
         showcasePathsApi = ShowcasePathsApiMock()
         showcasePartialPathsApi = ShowcasePartialPathsApiMock()
         showcaseNotesApi = ShowcaseNotesApiMock()
+        showcaseAgreementsApi = ShowcaseAgreementsApiMock()
         metaInfoApi = MetaInfoApiMock()
         catalogProductsApi = CatalogProductsApiMock()
         tenantProjectApi = TenantProjectApiMock()
         tenantProjectTaskApi = TenantProjectTaskApiMock()
         adminModule = AdminApiModule(userApi = adminUserApi, roleApi = adminRoleApi, groupApi = adminGroupApi, consentApi = adminConsentApi)
         locationModule = LocationApiModule(structureApi = locationStructureApi)
-        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi, routesApi = showcaseRoutesApi, pathsApi = showcasePathsApi, partialPathsApi = showcasePartialPathsApi, notesApi = showcaseNotesApi)
+        showcaseModule = ShowcaseApiModule(sampleModelsApi = showcaseSampleModelsApi, transportApi = showcaseTransportApi, eventStreamsApi = showcaseEventStreamsApi, webSocketsApi = showcaseWebSocketsApi, parametersApi = showcaseParametersApi, routesApi = showcaseRoutesApi, pathsApi = showcasePathsApi, partialPathsApi = showcasePartialPathsApi, notesApi = showcaseNotesApi, agreementsApi = showcaseAgreementsApi)
         metaModule = MetaApiModule(infoApi = metaInfoApi)
         catalogModule = CatalogApiModule(productsApi = catalogProductsApi)
         tenantModule = TenantApiModule(projectApi = tenantProjectApi, projectTaskApi = tenantProjectTaskApi)
@@ -1804,6 +1845,7 @@ class ApiModulesMocks {
         showcasePathsApi.resetMock()
         showcasePartialPathsApi.resetMock()
         showcaseNotesApi.resetMock()
+        showcaseAgreementsApi.resetMock()
         metaInfoApi.resetMock()
         catalogProductsApi.resetMock()
         tenantProjectApi.resetMock()

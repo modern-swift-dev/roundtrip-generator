@@ -533,7 +533,7 @@ await api.adminModule.projectApi.patch({
 });
 ```
 
-Servers and OpenAPI refuse a `Patched…` model that breaks the rules of a property: a `boolLiteral` only takes its fixed value, and an `.omittable` property is never `null`. The value of any other property may be `null`, also of a required one, and the handler decides what that means.
+Servers and OpenAPI refuse a body that breaks the rules of a property: a `boolLiteral` only takes its fixed value, in every model, and an `.omittable` property of a `Patched…` model is never `null`. The value of any other property may be `null`, also of a required one, and the handler decides what that means.
 
 For paged list operations, the generated response is `PagedResults<IdentifiedResource>`. For non-paged lists, the response is `[IdentifiedResource]`.
 
@@ -563,7 +563,7 @@ The model of a resource can also be a dynamic object. Its identified form is ano
 { "id": 1, "kind": "circle", "size": { "radius": 2.5 } }
 ```
 
-A dynamic object has no patched form: `PATCH` takes a whole one, like `POST` and `PUT`. Vapor and Spring Boot then check it like any other body, which does not include the fixed value of a `boolLiteral`. Express checks that value in every body.
+A dynamic object has no patched form: `PATCH` takes a whole one, like `POST` and `PUT`.
 
 ## Generate Multiple Targets from One Model
 
@@ -1774,6 +1774,7 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 - `samples/typescript`: TypeScript client package, with the catalog's v1 client in `src/generated/v1`.
 - `samples/typescript-e2e`: a hand-written test in which the TypeScript client sample talks to the Express backend sample: it patches a user, sends parameters and uses the showcase message channel (not generated). It imports both builds, so neither package depends on the other.
 - `samples/parameter-cases.json`: requests and the [parameter values](#parameter-values-on-the-wire) read from them (not generated). The tests of the Vapor, Spring Boot and Express samples all run it.
+- `samples/agreement-cases.json`: bodies with [fixed boolean values](#rest-resource-shorthand) and the status that every server answers (not generated). The tests of the Vapor, Spring Boot and Express samples all run it.
 - `samples/path-cases.json`: the request of each operation with special characters in its [path](#text-in-relative-paths) (not generated). The tests of every sample server and client run it.
 - `samples/openapi/v1`, `samples/openapi/v2`: OpenAPI YAML and generated HTML docs, one per major.
 - `samples/openapi/backend`: the OpenAPI YAML of the Express backend sample.
@@ -1784,6 +1785,12 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Vapor and Spring Boot check fixed boolean values in every body
+
+A `.boolLiteral` property only takes its fixed value, but Vapor and Spring Boot checked this for `PATCH` bodies only. In other bodies the wrong value reached the service. They now answer `400`, as Express does, also when the model is in a list, in another model or in a dynamic object. An optional property may still be absent or `null`.
+
+In Spring Boot, the constructor of the generated class makes the check, so your service can no longer create such a model with the wrong value either: it throws an `IllegalArgumentException`. In Vapor, the check is part of decoding.
 
 ### A `GET` with a request body is refused
 

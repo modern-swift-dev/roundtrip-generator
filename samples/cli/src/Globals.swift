@@ -223,7 +223,7 @@ extension ApiPackage {
                 ]),
                 ApiModule(
                     name: "Showcase",
-                    definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport, .notes],
+                    definitions: [.eventStreams, .webSockets, .parameters, .routes, .paths, .partialPaths, .transport, .notes, .agreements],
                     references: ApiModule.showcase.references,
                 ),
                 .catalog,
@@ -346,7 +346,8 @@ extension ApiModule {
             .routes,
             .paths,
             .partialPaths,
-            .notes
+            .notes,
+            .agreements
         ],
         references: [
             .predefined.sampleVisibility,
@@ -712,6 +713,48 @@ extension ApiService {
                 .post(name: "echoNotes", path: .relative("/showcase/notes"), security: .unsecured, request: notes.asRef, response: notes.asRef, acceptableStatuses: [200])
             ],
             references: [text, extra, same, notes],
+        )
+    }()
+
+    /// Properties with a fixed boolean value, in every place of a body. `agreement-cases.json` lists bodies and what every
+    /// server answers.
+    static let agreements: ApiService = {
+        let clause = ApiTypeSchema.object(typeName: "AgreementClause", properties: [.boolLiteral("accepted", value: true)])
+        let signature = ApiTypeSchema.dynamicObject(
+            typeName: "AgreementSignature",
+            objectTypePropertyName: "kind",
+            objectDataPropertyName: "clause",
+            objectTypes: [("digital", "digital", clause.asRef)],
+            extraProperties: [.boolLiteral("legal", value: true), .boolLiteral("expired", value: false, required: false)],
+        )
+        let agreement = ApiTypeSchema.object(typeName: "Agreement", properties: [
+            .boolLiteral("terms_accepted", propertyName: "termsAccepted", value: true),
+            .boolLiteral("withdrawn", value: false, required: false),
+            .ref("clause", of: clause).optional,
+            .arrayOfRef("clauses", of: clause).optional,
+            .ref("signature", of: signature).optional
+        ])
+        return ApiService(
+            name: "Agreements",
+            operations: [
+                .post(
+                    name: "createAgreement",
+                    path: .relative("/showcase/agreements"),
+                    security: .unsecured,
+                    request: agreement.asRef,
+                    response: agreement.asRef,
+                    acceptableStatuses: [200],
+                ),
+                .put(
+                    name: "replaceAgreements",
+                    path: .relative("/showcase/agreements"),
+                    security: .unsecured,
+                    request: .array(agreement.asRef),
+                    response: .array(agreement.asRef),
+                    acceptableStatuses: [200],
+                )
+            ],
+            references: [clause, signature, agreement],
         )
     }()
 

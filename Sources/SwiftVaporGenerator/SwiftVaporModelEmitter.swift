@@ -83,6 +83,7 @@ struct SwiftVaporModelEmitter {
     ) -> DeclSyntax {
         let fields = properties.filter(\.publishedAsField)
         let hasPatchableFields = fields.contains { $0.dataType.isSwiftVaporPatchableValue }
+        let needsDecoder = hasPatchableFields || fields.contains { $0.constraint != nil }
         let equatableFields = fields.filter { $0.equatable || $0.hashable }
         let hashableFields = fields.filter(\.hashable)
         let equality = SwiftModelEquality(
@@ -117,18 +118,20 @@ struct SwiftVaporModelEmitter {
                 if let identifier = fields.swiftIdentifier(protocols: protocols) {
                     try VariableDeclSyntax("public var id: \(raw: swiftTypeDeclaration(for: identifier)) { self.\(raw: identifier.propertyName) }")
                 }
-                if fields.contains(where: { $0.rawName != $0.propertyName }) || hasPatchableFields {
+                if fields.contains(where: { $0.rawName != $0.propertyName }) || needsDecoder {
                     try EnumDeclSyntax("public enum CodingKeys: String, CodingKey") {
                         for property in fields {
                             try EnumCaseDeclSyntax("\(raw: codingKeyLine(property))")
                         }
                     }
                 }
-                if hasPatchableFields {
+                if needsDecoder {
                     try InitializerDeclSyntax("public \(raw: isValueType ? "" : "required ")init(from decoder: any Decoder) throws") {
                         "let container = try decoder.container(keyedBy: CodingKeys.self)"
                         CodeBlockItemListSyntax(stringLiteral: fields.map { decodeLine($0) }.joined(separator: "\n"))
                     }
+                }
+                if hasPatchableFields {
                     try FunctionDeclSyntax("public func encode(to encoder: any Encoder) throws") {
                         "var container = encoder.container(keyedBy: CodingKeys.self)"
                         CodeBlockItemListSyntax(stringLiteral: fields.map { encodeLine($0) }.joined(separator: "\n"))
@@ -358,11 +361,7 @@ struct SwiftVaporModelEmitter {
         lines.append(contentsOf: objectTypes.map { objectType in
             let caseName = objectType.objectTypeName.swiftEnumValueDeclaration
             let extraDecodes = extraBindings.map { binding -> String in
-                let type = registry.swiftTypeReference(for: binding.property.dataType)
-                if binding.property.required {
-                    return "            let \(binding.localName) = try \(containerName).decode(\(type).self, forKey: .\(binding.property.propertyName))"
-                }
-                return "            let \(binding.localName) = try \(containerName).decodeIfPresent(\(type).self, forKey: .\(binding.property.propertyName))"
+                "            let \(binding.localName) = \(decodeExpression(binding.property, containerName: containerName))"
             }
             .joined(separator: "\n")
             let decodedObjectArgument = objectDataPropertyName == "__self__"
@@ -668,19 +667,21 @@ struct SwiftVaporModelEmitter {
     }
 
     private func decodeLine(_ property: ApiModelProperty) -> String {
+        "self.\(property.propertyName) = \(decodeExpression(property, containerName: "container"))"
+    }
+
+    private func decodeExpression(_ property: ApiModelProperty, containerName: String) -> String {
         let type = registry.swiftTypeReference(for: property.dataType)
+        let fixedValue = switch property.constraint {
+            case let .booleanLiteral(value): ", fixedValue: \(value)"
+            case nil: ""
+        }
         if property.dataType.isSwiftVaporPatchableValue {
-            let fixedValue = switch property.constraint {
-                case let .booleanLiteral(value): ", fixedValue: \(value)"
-                case nil: ""
-            }
             let nullability = property.patchAcceptsNull ? "" : ", acceptsNull: false"
-            return "self.\(property.propertyName) = try container.decodePatchable(\(type).self, forKey: .\(property.propertyName)\(fixedValue)\(nullability))"
+            return "try \(containerName).decodePatchable(\(type).self, forKey: .\(property.propertyName)\(fixedValue)\(nullability))"
         }
-        if property.required {
-            return "self.\(property.propertyName) = try container.decode(\(type).self, forKey: .\(property.propertyName))"
-        }
-        return "self.\(property.propertyName) = try container.decodeIfPresent(\(type).self, forKey: .\(property.propertyName))"
+        let function = property.required ? "decode" : "decodeIfPresent"
+        return "try \(containerName).\(function)(\(type).self, forKey: .\(property.propertyName)\(fixedValue))"
     }
 
     private func encodeLine(_ property: ApiModelProperty) -> String {

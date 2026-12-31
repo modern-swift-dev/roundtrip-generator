@@ -15,6 +15,8 @@ import com.example.api.location.structure.LocationStructureApi
 import com.example.api.location.structure.LocationStructureApiService
 import com.example.api.meta.info.MetaInfoApi
 import com.example.api.meta.info.MetaInfoApiService
+import com.example.api.showcase.agreements.ShowcaseAgreementsApi
+import com.example.api.showcase.agreements.ShowcaseAgreementsApiService
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.notes.ShowcaseNotesApi
@@ -72,6 +74,7 @@ data class ShowcaseApiModule(
     val pathsApi: ShowcasePathsApi,
     val partialPathsApi: ShowcasePartialPathsApi,
     val notesApi: ShowcaseNotesApi,
+    val agreementsApi: ShowcaseAgreementsApi,
 ) {
     constructor(client: RestClient) : this(
         sampleModelsApi = ShowcaseSampleModelsApiService(client = client),
@@ -83,6 +86,7 @@ data class ShowcaseApiModule(
         pathsApi = ShowcasePathsApiService(client = client),
         partialPathsApi = ShowcasePartialPathsApiService(client = client),
         notesApi = ShowcaseNotesApiService(client = client),
+        agreementsApi = ShowcaseAgreementsApiService(client = client),
     )
 }
 

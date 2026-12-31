@@ -361,6 +361,8 @@ export const handlers: GeneratedHandlers<typeof bindings, Integration, Multipart
     },
     showcaseParametersEchoValues: async (input) => input,
     showcaseNotesEchoNotes: async (input) => input,
+    showcaseAgreementsCreateAgreement: async (input) => input,
+    showcaseAgreementsReplaceAgreements: async (input) => input,
     showcaseRoutesGetUser: async (input) => ({ operation: "getUser", values: [input.id] }),
     showcaseRoutesDeleteUser: async (input) => ({ operation: "deleteUser", values: [input.userId] }),
     showcaseRoutesListPosts: async (input) => ({ operation: "listPosts", values: [input.userId] }),

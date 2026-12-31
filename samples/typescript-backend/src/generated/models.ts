@@ -1658,6 +1658,125 @@ export function encodeUnvalidated_NotePair(value: NotePair): Record<string, unkn
     };
 }
 
+export interface AgreementClause {
+    accepted: boolean;
+}
+
+export const AgreementClauseWireSchema = lazySchema(() => z.object({
+    "accepted": z.literal(true),
+}));
+
+export function decodeAgreementClause(value: unknown): AgreementClause {
+    return decodeValidated_AgreementClause(AgreementClauseWireSchema().parse(value));
+}
+
+/** Decodes a value that `AgreementClauseWireSchema` has already parsed. */
+export function decodeValidated_AgreementClause(value: unknown): AgreementClause {
+    const object = value as Record<string, unknown>;
+    return {
+        accepted: object["accepted"] as boolean,
+    };
+}
+
+export function encodeAgreementClause(value: AgreementClause): unknown {
+    return AgreementClauseWireSchema().parse(encodeUnvalidated_AgreementClause(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `AgreementClauseWireSchema`. */
+export function encodeUnvalidated_AgreementClause(value: AgreementClause): Record<string, unknown> {
+    return {
+        "accepted": value.accepted,
+    };
+}
+
+export type AgreementSignature =
+    | { objectType: "digital"; payload: AgreementClause;
+legal: boolean;
+expired?: boolean | null | undefined; };
+
+export const AgreementSignatureWireSchema = lazySchema(() => z.object({
+    "kind": z.literal("digital"),
+    "clause": z.unknown().optional(),
+    "extra": z.unknown().optional(),
+    "legal": z.literal(true),
+    "expired": z.literal(false).nullable().optional(),
+}));
+
+export function decodeAgreementSignature(value: unknown): AgreementSignature {
+    const object = AgreementSignatureWireSchema().parse(value) as Record<string, unknown>;
+    const objectType = object["kind"];
+    switch (objectType) {
+    case "digital":
+        return {
+            objectType: "digital",
+            payload: decodeAgreementClause((object["clause"] ?? object["extra"])),
+            legal: object["legal"] as boolean,
+            expired: (object["expired"] == null ? object["expired"] : object["expired"] as boolean),
+        };
+        default:
+            throw new Error(`Unknown AgreementSignature discriminator: ${String(objectType)}`);
+    }
+}
+
+export function encodeAgreementSignature(value: AgreementSignature): unknown {
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "digital":
+        output["kind"] = value.objectType;
+        output["legal"] = value.legal;
+        if (value.expired !== undefined) { output["expired"] = value.expired === null ? null : value.expired; }
+        output["clause"] = AgreementClauseWireSchema().parse(encodeUnvalidated_AgreementClause(value.payload));
+        return AgreementSignatureWireSchema().parse(output);
+    }
+}
+
+export interface Agreement {
+    termsAccepted: boolean;
+    withdrawn?: boolean | null | undefined;
+    clause?: AgreementClause | null | undefined;
+    clauses?: AgreementClause[] | null | undefined;
+    signature?: AgreementSignature | null | undefined;
+}
+
+export const AgreementWireSchema = lazySchema(() => z.object({
+    "terms_accepted": z.literal(true),
+    "withdrawn": z.literal(false).nullable().optional(),
+    "clause": AgreementClauseWireSchema().nullable().optional(),
+    "clauses": z.array(AgreementClauseWireSchema()).nullable().optional(),
+    "signature": AgreementSignatureWireSchema().nullable().optional(),
+}));
+
+export function decodeAgreement(value: unknown): Agreement {
+    return decodeValidated_Agreement(AgreementWireSchema().parse(value));
+}
+
+/** Decodes a value that `AgreementWireSchema` has already parsed. */
+export function decodeValidated_Agreement(value: unknown): Agreement {
+    const object = value as Record<string, unknown>;
+    return {
+        termsAccepted: object["terms_accepted"] as boolean,
+        withdrawn: (object["withdrawn"] == null ? object["withdrawn"] : object["withdrawn"] as boolean),
+        clause: (object["clause"] == null ? object["clause"] : decodeValidated_AgreementClause(object["clause"])),
+        clauses: (object["clauses"] == null ? object["clauses"] : (object["clauses"] as unknown[]).map((item) => decodeValidated_AgreementClause(item))),
+        signature: (object["signature"] == null ? object["signature"] : decodeAgreementSignature(object["signature"])),
+    };
+}
+
+export function encodeAgreement(value: Agreement): unknown {
+    return AgreementWireSchema().parse(encodeUnvalidated_Agreement(value));
+}
+
+/** Encodes without validating; the caller must parse the result with a schema containing `AgreementWireSchema`. */
+export function encodeUnvalidated_Agreement(value: Agreement): Record<string, unknown> {
+    return {
+        "terms_accepted": value.termsAccepted,
+        "withdrawn": (value.withdrawn == null ? value.withdrawn : value.withdrawn),
+        "clause": (value.clause == null ? value.clause : encodeUnvalidated_AgreementClause(value.clause)),
+        "clauses": (value.clauses == null ? value.clauses : value.clauses.map((item) => encodeUnvalidated_AgreementClause(item))),
+        "signature": (value.signature == null ? value.signature : encodeAgreementSignature(value.signature)),
+    };
+}
+
 export interface User {
     firstName: string;
     lastName: string;

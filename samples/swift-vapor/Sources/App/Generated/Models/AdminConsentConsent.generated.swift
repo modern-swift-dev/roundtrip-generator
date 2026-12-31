@@ -13,4 +13,17 @@ public struct AdminConsentConsent: Codable, Sendable, Hashable {
         self.nickname = nickname
         self.comment = comment
     }
+    public enum CodingKeys: String, CodingKey {
+        case email
+        case accepted
+        case nickname
+        case comment
+    }
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.email = try container.decode(String.self, forKey: .email)
+        self.accepted = try container.decode(Bool.self, forKey: .accepted, fixedValue: true)
+        self.nickname = try container.decodeIfPresent(String.self, forKey: .nickname)
+        self.comment = try container.decodeIfPresent(String.self, forKey: .comment)
+    }
 }

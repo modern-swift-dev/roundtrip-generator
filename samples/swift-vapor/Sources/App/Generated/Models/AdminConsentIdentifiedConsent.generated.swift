@@ -25,4 +25,12 @@ public struct AdminConsentIdentifiedConsent: Codable, Sendable, Hashable, Identi
         case nickname
         case comment
     }
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.consentKey = try container.decode(String.self, forKey: .consentKey)
+        self.email = try container.decode(String.self, forKey: .email)
+        self.accepted = try container.decode(Bool.self, forKey: .accepted, fixedValue: true)
+        self.nickname = try container.decodeIfPresent(String.self, forKey: .nickname)
+        self.comment = try container.decodeIfPresent(String.self, forKey: .comment)
+    }
 }

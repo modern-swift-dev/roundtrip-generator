@@ -1,0 +1,16 @@
+[
+    {"body": {"terms_accepted": true}, "status": 200},
+    {"body": {"terms_accepted": true, "withdrawn": false}, "status": 200},
+    {"body": {"terms_accepted": true, "withdrawn": null}, "status": 200},
+    {"body": {"terms_accepted": true, "clause": {"accepted": true}, "clauses": [{"accepted": true}], "signature": {"kind": "digital", "legal": true, "clause": {"accepted": true}}}, "status": 200},
+    {"body": {"terms_accepted": true, "signature": {"kind": "digital", "legal": true, "expired": false, "clause": {"accepted": true}}}, "status": 200},
+    {"body": {"terms_accepted": true, "signature": {"kind": "digital", "legal": true, "expired": null, "clause": {"accepted": true}}}, "status": 200},
+    {"body": {"terms_accepted": false}, "status": 400},
+    {"body": {"terms_accepted": null}, "status": 400},
+    {"body": {"terms_accepted": true, "withdrawn": true}, "status": 400},
+    {"body": {"terms_accepted": true, "clause": {"accepted": false}}, "status": 400},
+    {"body": {"terms_accepted": true, "clauses": [{"accepted": true}, {"accepted": false}]}, "status": 400},
+    {"body": {"terms_accepted": true, "signature": {"kind": "digital", "legal": false, "clause": {"accepted": true}}}, "status": 400},
+    {"body": {"terms_accepted": true, "signature": {"kind": "digital", "legal": true, "expired": true, "clause": {"accepted": true}}}, "status": 400},
+    {"body": {"terms_accepted": true, "signature": {"kind": "digital", "legal": true, "clause": {"accepted": false}}}, "status": 400}
+]

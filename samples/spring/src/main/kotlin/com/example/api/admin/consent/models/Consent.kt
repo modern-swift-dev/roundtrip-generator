@@ -14,4 +14,8 @@ data class Consent(
     val accepted: Boolean = true,
     val nickname: String? = null,
     val comment: String? = null,
-)
+) {
+    init {
+        require(accepted != false) { "accepted must be true" }
+    }
+}

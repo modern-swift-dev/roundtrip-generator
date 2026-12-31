@@ -1607,6 +1607,128 @@ export function encodeNotePair(value: NotePair): unknown {
     return output;
 }
 
+export interface AgreementClause {
+    accepted: boolean;
+}
+
+export function decodeAgreementClause(value: unknown): AgreementClause {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        accepted: Boolean(object["accepted"]),
+    };
+}
+
+export function encodeAgreementClause(value: AgreementClause): unknown {
+    const output: Record<string, unknown> = {};
+    output["accepted"] = runtime.encodeJsonValue(value.accepted);
+    return output;
+}
+
+export function checkAgreementClause(value: unknown, path: string): void {
+    runtime.checkJsonObject(value, path, {
+        "accepted": runtime.checkJsonBoolean,
+    });
+}
+
+export type AgreementSignature =
+    | { objectType: "digital"; payload: AgreementClause;
+legal: boolean;
+expired?: boolean | null | undefined; }
+    | { objectType: "__garbage__"; rawValue: unknown };
+
+export function decodeAgreementSignature(value: unknown): AgreementSignature {
+    checkAgreementSignature(value, "AgreementSignature");
+    const object = (value ?? {}) as Record<string, unknown>;
+    const objectType = object["kind"];
+    switch (objectType) {
+    case "digital":
+
+        return {
+            objectType: "digital",
+            payload: decodeAgreementClause((object["clause"] ?? object["extra"])),
+            legal: Boolean(object["legal"]),
+            expired: object["expired"] == null ? null : Boolean(object["expired"]),
+        };
+        default:
+            if (typeof objectType !== "string") {
+                throw new Error("AgreementSignature has no text discriminator");
+            }
+            return { objectType: "__garbage__", rawValue: value };
+    }
+}
+
+export function encodeAgreementSignature(value: AgreementSignature): unknown {
+    if (value.objectType === "__garbage__") {
+        return value.rawValue;
+    }
+    const output: Record<string, unknown> = {};
+    switch (value.objectType) {
+    case "digital":
+        output["kind"] = value.objectType;
+        output["legal"] = runtime.encodeJsonValue(value.legal);
+        if (value.expired !== undefined) {
+            output["expired"] = value.expired === null ? null : runtime.encodeJsonValue(value.expired);
+        }
+        output["clause"] = encodeAgreementClause(value.payload);
+        return output;
+    }
+}
+
+export function checkAgreementSignature(value: unknown, path: string): void {
+    const object = runtime.checkJsonObject(value, path, {});
+    switch (object["kind"]) {
+        case "digital":
+            checkAgreementClause(object["clause"] ?? object["extra"], path + ".clause");
+            break;
+        default:
+            // Unknown discriminators are left to the decoder.
+            return;
+    }
+    runtime.checkJsonObject(value, path, {
+        "legal": runtime.checkJsonBoolean,
+        "expired": runtime.checkJsonNullable(runtime.checkJsonBoolean),
+    });
+}
+
+export interface Agreement {
+    termsAccepted: boolean;
+    withdrawn?: boolean | null | undefined;
+    clause?: AgreementClause | null | undefined;
+    clauses?: AgreementClause[] | null | undefined;
+    signature?: AgreementSignature | null | undefined;
+}
+
+export function decodeAgreement(value: unknown): Agreement {
+    const object = (value ?? {}) as Record<string, unknown>;
+
+    return {
+        termsAccepted: Boolean(object["terms_accepted"]),
+        withdrawn: object["withdrawn"] == null ? null : Boolean(object["withdrawn"]),
+        clause: object["clause"] == null ? null : decodeAgreementClause(object["clause"]),
+        clauses: object["clauses"] == null ? null : ((object["clauses"] ?? []) as unknown[]).map((item) => decodeAgreementClause(item)),
+        signature: object["signature"] == null ? null : decodeAgreementSignature(object["signature"]),
+    };
+}
+
+export function encodeAgreement(value: Agreement): unknown {
+    const output: Record<string, unknown> = {};
+    output["terms_accepted"] = runtime.encodeJsonValue(value.termsAccepted);
+    if (value.withdrawn !== undefined) {
+        output["withdrawn"] = value.withdrawn === null ? null : runtime.encodeJsonValue(value.withdrawn);
+    }
+    if (value.clause !== undefined) {
+        output["clause"] = value.clause === null ? null : encodeAgreementClause(value.clause);
+    }
+    if (value.clauses !== undefined) {
+        output["clauses"] = value.clauses === null ? null : value.clauses.map((item) => encodeAgreementClause(item));
+    }
+    if (value.signature !== undefined) {
+        output["signature"] = value.signature === null ? null : encodeAgreementSignature(value.signature);
+    }
+    return output;
+}
+
 export interface ApiMeta {
     majors: number[];
 }

@@ -15,6 +15,8 @@ import com.example.api.location.structure.LocationStructureApi
 import com.example.api.location.structure.LocationStructureApiService
 import com.example.api.meta.info.MetaInfoApi
 import com.example.api.meta.info.MetaInfoApiService
+import com.example.api.showcase.agreements.ShowcaseAgreementsApi
+import com.example.api.showcase.agreements.ShowcaseAgreementsApiService
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApi
 import com.example.api.showcase.eventstreams.ShowcaseEventStreamsApiService
 import com.example.api.showcase.notes.ShowcaseNotesApi
@@ -113,6 +115,9 @@ fun apiKoinModule(
         single<ShowcaseNotesApi> {
             ShowcaseNotesApiService(client = get())
         }
+        single<ShowcaseAgreementsApi> {
+            ShowcaseAgreementsApiService(client = get())
+        }
         single<MetaInfoApi> {
             MetaInfoApiService(client = get())
         }
@@ -127,7 +132,7 @@ fun apiKoinModule(
         }
         single { AdminApiModule(userApi = get(), roleApi = get(), groupApi = get(), consentApi = get()) }
         single { LocationApiModule(structureApi = get()) }
-        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get(), webSocketsApi = get(), parametersApi = get(), routesApi = get(), pathsApi = get(), partialPathsApi = get(), notesApi = get()) }
+        single { ShowcaseApiModule(sampleModelsApi = get(), transportApi = get(), eventStreamsApi = get(), webSocketsApi = get(), parametersApi = get(), routesApi = get(), pathsApi = get(), partialPathsApi = get(), notesApi = get(), agreementsApi = get()) }
         single { MetaApiModule(infoApi = get()) }
         single { CatalogApiModule(productsApi = get()) }
         single { TenantApiModule(projectApi = get(), projectTaskApi = get()) }

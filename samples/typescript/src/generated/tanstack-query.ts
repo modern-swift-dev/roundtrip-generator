@@ -39,6 +39,9 @@ import type {
     LocationStructureUpdateRequest,
     MetaInfoApi,
     MetaInfoGetRequest,
+    ShowcaseAgreementsApi,
+    ShowcaseAgreementsCreateAgreementRequest,
+    ShowcaseAgreementsReplaceAgreementsRequest,
     ShowcaseNotesApi,
     ShowcaseNotesEchoNotesRequest,
     ShowcaseParametersApi,
@@ -663,6 +666,20 @@ export function showcaseNotesEchoNotesMutationOptions(api: ShowcaseNotesApi, key
     return mutationOptions({
         mutationKey: [...keyPrefix, "ShowcaseNotesApi", "echoNotes"] as const,
         mutationFn: (request: ShowcaseNotesEchoNotesRequest) => api.echoNotes(request)
+    });
+}
+
+export function showcaseAgreementsCreateAgreementMutationOptions(api: ShowcaseAgreementsApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "ShowcaseAgreementsApi", "createAgreement"] as const,
+        mutationFn: (request: ShowcaseAgreementsCreateAgreementRequest) => api.createAgreement(request)
+    });
+}
+
+export function showcaseAgreementsReplaceAgreementsMutationOptions(api: ShowcaseAgreementsApi, keyPrefix: readonly unknown[] = []) {
+    return mutationOptions({
+        mutationKey: [...keyPrefix, "ShowcaseAgreementsApi", "replaceAgreements"] as const,
+        mutationFn: (request: ShowcaseAgreementsReplaceAgreementsRequest) => api.replaceAgreements(request)
     });
 }
 

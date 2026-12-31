@@ -488,7 +488,7 @@ struct KotlinSpringBootModelEmitter {
                     properties: modelProperties,
                     annotations: (usesEncodeDefault ? ["@OptIn(ExperimentalSerializationApi::class)"] : []) + ["@Serializable"],
                     interfaces: interfaces,
-                    nestedDeclarations: Self.patchChecks(properties: fields) + nestedDeclarations + Self.patchableDeclarations(properties: fields),
+                    nestedDeclarations: Self.valueChecks(properties: fields) + nestedDeclarations + Self.patchableDeclarations(properties: fields),
                     isDataClass: isValueType,
                 )
                 .toString()
@@ -643,7 +643,7 @@ struct KotlinSpringBootModelEmitter {
                             "@Serializable"
                         ],
                         interfaces: ["\(reference)()"],
-                        nestedDeclarations: [],
+                        nestedDeclarations: Self.valueChecks(properties: extraFields),
                         isDataClass: true,
                         includeGeneratedComment: false,
                     )
@@ -909,16 +909,18 @@ struct KotlinSpringBootModelEmitter {
         }
     }
 
-    /// Refuses, also while decoding a request, the patched values that the contract does not allow.
-    private static func patchChecks(properties: [ApiModelProperty]) -> [String] {
-        let checks = properties.filter(\.dataType.isKotlinSpringBootPatchableValue).flatMap { property in
+    /// Refuses, also while decoding a request, the fixed and the patched values that the contract does not allow.
+    private static func valueChecks(properties: [ApiModelProperty]) -> [String] {
+        let checks = properties.flatMap { property in
+            let isPatchable = property.dataType.isKotlinSpringBootPatchableValue
             let name = property.propertyName.kotlinSpringBootPropertyName
             func refusal(_ reason: String) -> String {
                 "\(property.rawName) \(reason)".kotlinSpringBootStringLiteral
             }
-            let nullCheck = property.patchAcceptsNull ? nil : "require(\(name) != PatchableValue.Modified(null)) { \(refusal("cannot be null")) }"
+            let nullCheck = !isPatchable || property.patchAcceptsNull ? nil : "require(\(name) != PatchableValue.Modified(null)) { \(refusal("cannot be null")) }"
             let valueCheck = switch property.constraint {
-                case let .booleanLiteral(value): "require(\(name) != PatchableValue.Modified(\(!value))) { \(refusal("must be \(value)")) }"
+                case let .booleanLiteral(value):
+                    "require(\(name) != \(isPatchable ? "PatchableValue.Modified(\(!value))" : "\(!value)")) { \(refusal("must be \(value)")) }"
                 case nil: String?.none
             }
             return [nullCheck, valueCheck].compactMap(\.self)

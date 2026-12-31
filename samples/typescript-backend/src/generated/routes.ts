@@ -46,7 +46,8 @@ import * as Models from "./models.js";
 const generatedSchema1 = lazySchema(() => z.array(z.string()));
 const generatedSchema2 = lazySchema(() => z.array(Models.ProductCategoryWireSchema()));
 const generatedSchema3 = lazySchema(() => Models.PagedResultsWireSchema(Models.LocalizedNamedObjectWireSchema()));
-const generatedSchema4 = lazySchema(() => Models.PagedResultsWireSchema(Models.IdentifiedUserWireSchema()));
+const generatedSchema4 = lazySchema(() => z.array(Models.AgreementWireSchema()));
+const generatedSchema5 = lazySchema(() => Models.PagedResultsWireSchema(Models.IdentifiedUserWireSchema()));
 
 export type GeneratedOperationId =
     | "Future.Profiles.GetProfile"
@@ -95,6 +96,8 @@ export type GeneratedOperationId =
     | "Showcase.Transport.UploadImage"
     | "Showcase.Transport.DeleteWithBody"
     | "Showcase.Notes.EchoNotes"
+    | "Showcase.Agreements.CreateAgreement"
+    | "Showcase.Agreements.ReplaceAgreements"
     | "Admin.User.Create"
     | "Admin.User.Update"
     | "Admin.User.Patch"
@@ -272,6 +275,8 @@ export interface GeneratedSchemaBindings {
     showcaseTransportUploadImage?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
     showcaseTransportDeleteWithBody?: GeneratedOperationBinding<unknown, unknown, Models.UploadReceipt>;
     showcaseNotesEchoNotes?: GeneratedOperationBinding<unknown, unknown, Models.NotePair>;
+    showcaseAgreementsCreateAgreement?: GeneratedOperationBinding<unknown, unknown, Models.Agreement>;
+    showcaseAgreementsReplaceAgreements?: GeneratedOperationBinding<unknown, unknown, Models.Agreement[]>;
     adminUserCreate?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
     adminUserUpdate?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
     adminUserPatch?: GeneratedOperationBinding<unknown, unknown, Models.IdUser>;
@@ -736,6 +741,12 @@ export type ShowcaseTransportDeleteWithBodyHandler<Bindings extends GeneratedSch
 export type ShowcaseNotesEchoNotesHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseNotesEchoNotes"], Models.NotePair>;
 
 
+export type ShowcaseAgreementsCreateAgreementHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseAgreementsCreateAgreement"], Models.Agreement>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseAgreementsCreateAgreement"], Models.Agreement>;
+
+
+export type ShowcaseAgreementsReplaceAgreementsHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["showcaseAgreementsReplaceAgreements"], Models.Agreement[]>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["showcaseAgreementsReplaceAgreements"], Models.Agreement[]>;
+
+
 export type AdminUserCreateHandler<Bindings extends GeneratedSchemaBindings = {}, Integration extends GeneratedRequestIntegration = {}> = (input: GeneratedHandlerInput<Bindings["adminUserCreate"], Models.User>, context: GeneratedHandlerContext<Integration, "unsecured">) => GeneratedHandlerOutput<Bindings["adminUserCreate"], Models.IdUser>;
 export interface AdminUserUpdateInput {
     userId: bigint;
@@ -842,6 +853,8 @@ export interface GeneratedHandlers<Bindings extends GeneratedSchemaBindings = {}
     showcaseTransportUploadImage?: ShowcaseTransportUploadImageHandler<Bindings, Integration>;
     showcaseTransportDeleteWithBody?: ShowcaseTransportDeleteWithBodyHandler<Bindings, Integration>;
     showcaseNotesEchoNotes?: ShowcaseNotesEchoNotesHandler<Bindings, Integration>;
+    showcaseAgreementsCreateAgreement?: ShowcaseAgreementsCreateAgreementHandler<Bindings, Integration>;
+    showcaseAgreementsReplaceAgreements?: ShowcaseAgreementsReplaceAgreementsHandler<Bindings, Integration>;
     adminUserCreate?: AdminUserCreateHandler<Bindings, Integration>;
     adminUserUpdate?: AdminUserUpdateHandler<Bindings, Integration>;
     adminUserPatch?: AdminUserPatchHandler<Bindings, Integration>;
@@ -984,6 +997,8 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                     if (!options?.integration?.secured) { throw new Error("Missing secured request policy"); }
     }
     const handler_showcaseNotesEchoNotes = handlers.showcaseNotesEchoNotes;
+    const handler_showcaseAgreementsCreateAgreement = handlers.showcaseAgreementsCreateAgreement;
+    const handler_showcaseAgreementsReplaceAgreements = handlers.showcaseAgreementsReplaceAgreements;
     const handler_adminUserCreate = handlers.adminUserCreate;
     const handler_adminUserUpdate = handlers.adminUserUpdate;
     const handler_adminUserPatch = handlers.adminUserPatch;
@@ -5161,6 +5176,174 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                         }
                     });
     }
+    if (handler_showcaseAgreementsCreateAgreement) {
+                    const sendPublicError_showcaseAgreementsCreateAgreement = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.post("/showcase/agreements", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseAgreementsCreateAgreement ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: Models.Agreement;
+                            try {
+                                        decodedInput = Models.decodeAgreement(parseJsonBody(request.body));
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Agreements.CreateAgreement", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseAgreementsCreateAgreement"], Models.Agreement>;
+                            try {
+                                input = (bindings?.showcaseAgreementsCreateAgreement?.input ? bindings.showcaseAgreementsCreateAgreement.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseAgreementsCreateAgreement"], Models.Agreement>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Agreements.CreateAgreement", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseAgreementsCreateAgreement(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseAgreementsCreateAgreement(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseAgreementsCreateAgreement"], Models.Agreement>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseAgreementsCreateAgreement?.output ? bindings.showcaseAgreementsCreateAgreement.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseAgreementsCreateAgreement"], Models.Agreement>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Agreements.CreateAgreement", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = Models.encodeAgreement(publicOutput);
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Agreements.CreateAgreement", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseAgreementsCreateAgreement(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Agreements.CreateAgreement", "output", failure));
+                        }
+                    });
+    }
+    if (handler_showcaseAgreementsReplaceAgreements) {
+                    const sendPublicError_showcaseAgreementsReplaceAgreements = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
+
+                        return false;
+                    };
+
+                        router.put("/showcase/agreements", ...generatedGuardedMiddleware([...(options?.integration?.unsecured?.middleware ?? []), ...(options?.operationMiddleware?.showcaseAgreementsReplaceAgreements ?? []), generatedRequestContextMiddleware(options?.integration?.unsecured), options?.jsonBodyParser ?? express.raw({ type: "application/json", limit: bodyLimits.json })]), async (request: Request, response: Response, next: NextFunction) => {
+
+                            let decodedInput: Models.Agreement[];
+                            try {
+                                        decodedInput = (parseJsonBody(request.body) as unknown[]).map((item) => Models.decodeAgreement(item));
+                            } catch (error) {
+                                next(new GeneratedValidationError("Showcase.Agreements.ReplaceAgreements", "input", error));
+                                return;
+                            }
+
+                            let input: GeneratedHandlerInput<Bindings["showcaseAgreementsReplaceAgreements"], Models.Agreement[]>;
+                            try {
+                                input = (bindings?.showcaseAgreementsReplaceAgreements?.input ? bindings.showcaseAgreementsReplaceAgreements.input.parse(decodedInput) : decodedInput) as GeneratedHandlerInput<Bindings["showcaseAgreementsReplaceAgreements"], Models.Agreement[]>;
+                            } catch (error) {
+                                next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Agreements.ReplaceAgreements", "input", error) : generatedThrownError(error));
+                                return;
+                            }
+
+
+                            try {
+                                const handlerOutput = await handler_showcaseAgreementsReplaceAgreements(input, generatedRequestContext<GeneratedHandlerContext<Integration, "unsecured">>(request));
+                                try {
+                                    const output = normalizeGeneratedResponse(handlerOutput, 200);
+                                    validateGeneratedResponseStatus(output.status, [200]);
+                                                        if (sendPublicError_showcaseAgreementsReplaceAgreements(output, response)) { return; }
+                                                    let publicOutput: GeneratedWireOutput<Bindings["showcaseAgreementsReplaceAgreements"], Models.Agreement[]>;
+                                                    try {
+                                                        publicOutput = (bindings?.showcaseAgreementsReplaceAgreements?.output ? bindings.showcaseAgreementsReplaceAgreements.output.parse(output.value) : output.value) as GeneratedWireOutput<Bindings["showcaseAgreementsReplaceAgreements"], Models.Agreement[]>;
+                                                    } catch (error) {
+                                                        next(error instanceof z.ZodError ? new GeneratedValidationError("Showcase.Agreements.ReplaceAgreements", "output", error) : generatedThrownError(error));
+                                                        return;
+                                                    }
+                                                    const body = generatedSchema4().parse(publicOutput.map((item) => Models.encodeUnvalidated_Agreement(item)));
+                                                    const responseBody = stringifyJsonResponse(body);
+
+                                                    setGeneratedResponseHeaders(response, output.headers);
+                                                    if (!generatedResponseHasBody(output.status)) {
+                                                        response.status(output.status).end();
+                                                        return;
+                                                    }
+                                                    response.status(output.status).type("application/json").send(responseBody);
+                                } catch (error) {
+                                    next(new GeneratedValidationError("Showcase.Agreements.ReplaceAgreements", "output", error));
+                                }
+                            } catch (error) {
+                                next(generatedThrownError(error));
+                            }
+                        }, async (error: unknown, _request: Request, response: Response, next: NextFunction) => {
+                        if (response.headersSent || response.writableEnded) {
+                            next(error);
+                            return;
+                        }
+                        if (error instanceof GeneratedValidationError && error.phase === "output") {
+                            next(error);
+                            return;
+                        }
+                        if (!options?.mapError) {
+                            next(error);
+                            return;
+                        }
+                        try {
+                            const mapped = await options.mapError(error);
+                            if (!mapped) {
+                                if (isGeneratedBodyTooLarge(error)) {
+                                    next(error);
+                                    return;
+                                }
+                                throw new Error("Unmapped operation error");
+                            }
+                            const output = generatedResponse(false ? undefined : mapped.value, { status: mapped.status, headers: { ...mapped.headers } });
+                            if (!sendPublicError_showcaseAgreementsReplaceAgreements(output, response)) {
+                                throw new Error("Undeclared public error status");
+                            }
+                        } catch (failure) {
+                            next(new GeneratedValidationError("Showcase.Agreements.ReplaceAgreements", "output", failure));
+                        }
+                    });
+    }
     if (handler_futureProfilesUploadProfilePhoto && multipartAdapter_futureProfilesUploadProfilePhoto) {
                     const sendPublicError_futureProfilesUploadProfilePhoto = (_output: GeneratedResponse<unknown>, _response: Response): boolean => {
 
@@ -6207,7 +6390,7 @@ export function registerGeneratedRoutes<Bindings extends GeneratedSchemaBindings
                                                         next(error instanceof z.ZodError ? new GeneratedValidationError("Admin.User.List", "output", error) : generatedThrownError(error));
                                                         return;
                                                     }
-                                                    const body = generatedSchema4().parse({ results: publicOutput.results.map((item) => Models.encodeUnvalidated_IdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
+                                                    const body = generatedSchema5().parse({ results: publicOutput.results.map((item) => Models.encodeUnvalidated_IdentifiedUser(item)), next: publicOutput.next, count: publicOutput.count });
                                                     const responseBody = stringifyJsonResponse(body);
 
                                                     setGeneratedResponseHeaders(response, output.headers);

@@ -638,6 +638,19 @@ try {
         assert.equal(response.status, status, JSON.stringify(body));
     }
 
+    // A property with a fixed boolean value takes only that value, wherever its model is in the body.
+    const agreementCases = JSON.parse(await readFile(new URL("../agreement-cases.json", import.meta.url), "utf8"));
+    for (const { body: agreement, status } of agreementCases) {
+        for (const [method, body] of [["POST", agreement], ["PUT", [agreement]]]) {
+            const response = await fetch(`http://127.0.0.1:${server.address().port}/showcase/agreements`, {
+                method,
+                headers: { "content-type": "application/json" },
+                body: JSON.stringify(body)
+            });
+            assert.equal(response.status, status, `${method} ${JSON.stringify(body)}`);
+        }
+    }
+
     // Every generated server matches the text of a path exactly.
     const pathCases = JSON.parse(await readFile(new URL("../path-cases.json", import.meta.url), "utf8"));
     const failedPaths = [];

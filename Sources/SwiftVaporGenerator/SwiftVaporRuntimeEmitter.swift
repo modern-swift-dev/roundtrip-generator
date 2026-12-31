@@ -1886,10 +1886,39 @@ struct SwiftVaporRuntimeEmitter {
                         acceptsNull: Bool = true
                     ) throws -> PatchableValue<Bool> {
                         let patch = try decodePatchable(type, forKey: key, acceptsNull: acceptsNull)
-                        if case let .value(value) = patch, value != fixedValue {
-                            throw DecodingError.dataCorruptedError(forKey: key, in: self, debugDescription: "Expected \\(fixedValue)")
+                        if case let .value(value) = patch {
+                            try check(value, forKey: key, fixedValue: fixedValue)
                         }
                         return patch
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    func decode(_ type: Bool.Type, forKey key: Key, fixedValue: Bool) throws -> Bool {
+                        let value = try decode(type, forKey: key)
+                        try check(value, forKey: key, fixedValue: fixedValue)
+                        return value
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    func decodeIfPresent(_ type: Bool.Type, forKey key: Key, fixedValue: Bool) throws -> Bool? {
+                        let value = try decodeIfPresent(type, forKey: key)
+                        if let value {
+                            try check(value, forKey: key, fixedValue: fixedValue)
+                        }
+                        return value
+                    }
+                    """,
+                )
+                try FunctionDeclSyntax(
+                    """
+                    private func check(_ value: Bool, forKey key: Key, fixedValue: Bool) throws {
+                        guard value == fixedValue else {
+                            throw DecodingError.dataCorruptedError(forKey: key, in: self, debugDescription: "Expected \\(fixedValue)")
+                        }
                     }
                     """,
                 )

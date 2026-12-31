@@ -366,6 +366,14 @@ export interface ShowcaseNotesEchoNotesRequest {
     body: Models.NotePair;
 }
 
+export interface ShowcaseAgreementsCreateAgreementRequest {
+    body: Models.Agreement;
+}
+
+export interface ShowcaseAgreementsReplaceAgreementsRequest {
+    body: Models.Agreement[];
+}
+
 export interface MetaInfoGetRequest {
 
 }
@@ -1870,6 +1878,38 @@ export function buildShowcaseNotesEchoNotesRequest(request: ShowcaseNotesEchoNot
     };
 }
 
+export function buildShowcaseAgreementsCreateAgreementRequest(request: ShowcaseAgreementsCreateAgreementRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/agreements" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = ModelCodecs.encodeAgreement(request.body);
+    return {
+        method: "POST",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: "application/json",
+        accept: "application/json"
+    };
+}
+
+export function buildShowcaseAgreementsReplaceAgreementsRequest(request: ShowcaseAgreementsReplaceAgreementsRequest): ApiRequest {
+    const path = { kind: "relative" as const, path: "/showcase/agreements" };
+    const queryParameters: Record<string, string> = {};
+    const headers: Record<string, string> = {};
+    const body = request.body.map((item) => ModelCodecs.encodeAgreement(item));
+    return {
+        method: "PUT",
+        path,
+        queryParameters,
+        headers,
+        body,
+        contentType: "application/json",
+        accept: "application/json"
+    };
+}
+
 export function buildMetaInfoGetRequest(_request: MetaInfoGetRequest): ApiRequest {
     const path = { kind: "relative" as const, path: "/api/meta" };
     const queryParameters: Record<string, string> = {};
@@ -2824,6 +2864,29 @@ export class ShowcaseNotesApiService implements ShowcaseNotesApi {
     }
 }
 
+export interface ShowcaseAgreementsApi {
+    createAgreement(request: ShowcaseAgreementsCreateAgreementRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Agreement>>;
+    replaceAgreements(request: ShowcaseAgreementsReplaceAgreementsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Agreement[]>>;
+}
+
+export class ShowcaseAgreementsApiService implements ShowcaseAgreementsApi {
+    private readonly _client: ApiClient;
+
+    constructor(client: ApiClient) {
+        this._client = client;
+    }
+
+    async createAgreement(request: ShowcaseAgreementsCreateAgreementRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Agreement>> {
+
+        return this._client.execute(buildShowcaseAgreementsCreateAgreementRequest(request), [200], (value) => ModelCodecs.decodeAgreement(value), signal);
+    }
+
+    async replaceAgreements(request: ShowcaseAgreementsReplaceAgreementsRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.Agreement[]>> {
+
+        return this._client.execute(buildShowcaseAgreementsReplaceAgreementsRequest(request), [200], (value) => ((value ?? []) as unknown[]).map((item) => ModelCodecs.decodeAgreement(item)), signal);
+    }
+}
+
 export interface MetaInfoApi {
     get_(request: MetaInfoGetRequest, signal?: AbortSignal): Promise<ApiOperationResult<Models.ApiMeta>>;
 }
@@ -2984,6 +3047,7 @@ export class ShowcaseApiModule {
     pathsApi: ShowcasePathsApi;
     partialPathsApi: ShowcasePartialPathsApi;
     notesApi: ShowcaseNotesApi;
+    agreementsApi: ShowcaseAgreementsApi;
 
     constructor(client: ApiClient) {
         this.sampleModelsApi = new ShowcaseSampleModelsApiService(client);
@@ -2995,6 +3059,7 @@ export class ShowcaseApiModule {
         this.pathsApi = new ShowcasePathsApiService(client);
         this.partialPathsApi = new ShowcasePartialPathsApiService(client);
         this.notesApi = new ShowcaseNotesApiService(client);
+        this.agreementsApi = new ShowcaseAgreementsApiService(client);
     }
 }
 
