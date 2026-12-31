@@ -9,6 +9,18 @@ order: 24
 
 Before 1.0, a minor release can have breaking changes. After you update the generator, read the notes of every release since the one you had, and generate all your targets again. Releases without notes have no section.
 
+## 0.11.0
+
+### Swift clients need roundtrip-swift 4
+
+Change the requirement of your client package to `from: "4.0.0"`. The generated code is the same, but the library reports some errors differently and sends dates in queries and forms with a time zone. Read its [release notes](https://github.com/modern-swift-dev/roundtrip-swift/releases/tag/4.0.0).
+
+### Kotlin Multiplatform and Android projects use Kotlin 2.5
+
+The generated Gradle projects use Kotlin 2.5.0, kotlinx-datetime 0.9.1 and, for Kotlin Multiplatform, KMP-NativeCoroutines 1.0.8. If you include the generated module in a Gradle build of your own, update Kotlin there too, or set `kotlinVersion` and `nativeCoroutinesVersion` in the generator's Gradle options to the versions that you use.
+
+Spring Boot projects keep Kotlin 2.4.21, the version that the BOM of Spring Boot 4.2.1 manages. They also use kotlinx-datetime 0.9.1.
+
 ## 0.10.0
 
 ### A fixed path segment hides no other operation in Vapor

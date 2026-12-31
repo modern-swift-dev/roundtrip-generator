@@ -10,7 +10,7 @@ let package = Package(
     dependencies: [
         .package(path: "../swift-client"),
         .package(path: "../swift-vapor"),
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "3.0.0"),
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "4.0.0"),
         .package(url: "https://github.com/vapor/vapor.git", from: "4.122.4"),
         .package(url: "https://github.com/apple/swift-nio.git", from: "2.106.1")
     ],

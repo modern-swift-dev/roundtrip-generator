@@ -119,7 +119,7 @@ let package = Package(
         .library(name: "Api", targets: ["Api"])
     ],
     dependencies: [
-        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "3.0.0")
+        .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "4.0.0")
     ],
     targets: [
         .target(

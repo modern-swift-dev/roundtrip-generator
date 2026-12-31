@@ -32,11 +32,11 @@ Generate into a directory that holds only generated files. Keep `Package.swift` 
 
 ## Runtime dependencies
 
-The client needs `RoundTrip` and `RoundTripREST` of [roundtrip-swift](/docs/roundtrip-swift/) 3.0.0 or later. The generator does not write a manifest, so add them to the target that holds the client:
+The client needs `RoundTrip` and `RoundTripREST` of [roundtrip-swift](/docs/roundtrip-swift/) 4.0.0 or later. The generator does not write a manifest, so add them to the target that holds the client:
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "3.0.0")
+    .package(url: "https://github.com/modern-swift-dev/roundtrip-swift.git", from: "4.0.0")
 ],
 targets: [
     .target(
