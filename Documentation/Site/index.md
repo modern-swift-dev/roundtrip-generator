@@ -24,7 +24,22 @@ Describe an API once in Swift and generate clients, server scaffolding, and Open
 
 ## Get started
 
-Use Swift 6.4 or later and macOS 15 or later for the included generator executable. The package depends on SwiftSyntax 604.0.0 or later within the 604.x release series.
+Add the package to the `Package.swift` of your generator executable:
+
+```swift
+.package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "{{version}}"))
+```
+
+Then add `GeneratorModels` and the generators you need to its target:
+
+```swift
+.product(name: "GeneratorModels", package: "roundtrip-generator"),
+.product(name: "SwiftApiGenerator", package: "roundtrip-generator")
+```
+
+Minor releases before 1.0 can contain breaking changes.
+
+Use Swift 6.4 or later on macOS 15 or later, or on Linux, for the included generator executable. The package depends on SwiftSyntax 604.0.0 or later within the 604.x release series.
 
 Build an `ApiPackage` with `GeneratorModels`, then pass it to a generator to write output. Generated Swift clients depend on [roundtrip-swift](https://github.com/modern-swift-dev/roundtrip-swift); generated Vapor servers depend on Vapor.
 
