@@ -116,7 +116,7 @@ package extension ApiTypeSchema {
                 }
                 return ("MapSerializer(serializer<String>(), \(value.expression)\(isOptional ? ".nullable" : ""))", imports)
             case let .genericReference(typeName, types):
-                let mapping = mappings.mapping(for: typeName)
+                let mapping = mappings.mapping(forGeneric: typeName)
                 let arguments = types.map(serializer(of:))
                 return (
                     "\(mapping?.kotlinType ?? typeName.kotlinTypeReferenceName).serializer(\(arguments.map(\.expression).joined(separator: ", ")))",

@@ -1785,6 +1785,10 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 
 ## Migration Notes
 
+### Kotlin targets accept models named like a generic type of the runtime
+
+A model can now have the name `PagedResults`, `LocalizedData`, `DateInterval` or `PatchableValue` in the Kotlin Multiplatform, Android and Spring Boot targets, also next to an operation that returns pages. The services used the runtime's type of that name instead, so most of these contracts did not compile. A model of the package still cannot have such a name, because it would share a package with the runtime; generation now fails and names it. An explicit [type mapping](#customize-type-mappings) to another type still replaces the model.
+
 ### Clients keep credentials on the origin of a request
 
 When a redirect leads to [another origin](#redirects-to-another-origin), every generated client now drops every header of the app, `Cookie` included, except those for content negotiation and the body. Redirects on the same origin do not change. Regenerate each client, also the one whose runtime other clients use. If an endpoint of your API redirects to a server that needs one of these headers, call that server through an operation with a `.runtime` path.

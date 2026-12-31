@@ -62,6 +62,8 @@ public struct KotlinSpringBootApiPackageGenerator {
     /// Serves every API major side by side, each under its own path prefix; see `ApiPackage.allMajors(pathPrefix:)`.
     public init(package: ApiPackage, options: KotlinSpringBootGeneratorOptions = .init()) {
         self.package = package.allMajors()
+        var options = options
+        options.modelNames = self.package.modelNames
         self.options = options
         (declaredTypePackagesByID, inlineTypesByID) = makeDeclaredTypeIndex()
         declaredTypePackagesByName = makeDeclaredTypePackagesByName()
@@ -202,7 +204,7 @@ public struct KotlinSpringBootApiPackageGenerator {
     }
 
     private func validate() throws {
-        try package.validateContract(mappedTypeNames: Set(options.typeMappings.map(\.apiTypeName)))
+        try package.validateContract(mappedTypeNames: options.kotlinTypeMappings.replacedModelNames)
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinSpringBootGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -1032,7 +1034,7 @@ private extension ApiTypeSchema {
                 }
                 return [typeName]
             case let .genericReference(typeName, types):
-                let current = options.mapping(for: typeName) == nil ? [typeName] : []
+                let current = options.kotlinTypeMappings.mapping(forGeneric: typeName) == nil ? [typeName] : []
                 return current + types.flatMap { $0.externalSpringBootTypeNames(options: options) }
             case let .array(type),
                  let .keyedByString(type, _):

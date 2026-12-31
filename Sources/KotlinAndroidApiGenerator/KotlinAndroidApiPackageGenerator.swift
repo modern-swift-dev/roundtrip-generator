@@ -63,6 +63,8 @@ public struct KotlinAndroidApiPackageGenerator {
     /// Creates a generator. Backend-only operations are removed from `package`.
     public init(package: ApiPackage, options: KotlinAndroidGeneratorOptions = .init()) {
         self.package = package.clientAudiencePackage
+        var options = options
+        options.typeMappings = options.typeMappings.applied(toModelsNamed: self.package.modelNames)
         self.options = options
         (declaredTypePackagesByID, inlineTypesByID) = makeDeclaredTypeIndex()
     }
@@ -218,7 +220,7 @@ public struct KotlinAndroidApiPackageGenerator {
     }
 
     private func validate() throws {
-        try package.validateContract(mappedTypeNames: Set(options.typeMappings.map(\.apiTypeName)))
+        try package.validateContract(mappedTypeNames: options.typeMappings.replacedModelNames)
         guard options.basePackage.isValidKotlinPackage else {
             throw KotlinAndroidGeneratorError.invalidBasePackage(options.basePackage)
         }
@@ -942,7 +944,7 @@ private extension ApiTypeSchema {
                 // A declared model is checked where it is declared.
                 return options.mapping(for: typeName) != nil || strict && dataType != nil ? [] : [typeName]
             case let .genericReference(typeName, types):
-                let current = options.mapping(for: typeName) == nil ? [typeName] : []
+                let current = options.typeMappings.mapping(forGeneric: typeName) == nil ? [typeName] : []
                 return current + types.flatMap { $0.externalTypeNames(options: options) }
             case let .array(type),
                  let .keyedByString(type, _):

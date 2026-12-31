@@ -13,7 +13,8 @@ public struct KotlinGeneratorOptions: Sendable, Equatable {
     /// The Kotlin types that stand in for API types of the same name.
     ///
     /// The generator writes no model file for a mapped type. It references `kotlinType` instead and adds the mapping's imports.
-    public let typeMappings: [KotlinTypeMapping]
+    /// A model that the contract declares with the name of a default mapping stays; the mapping is then only for the generic type.
+    public internal(set) var typeMappings: [KotlinTypeMapping]
     /// Settings for the generated Gradle project. With ``KotlinProjectLayout/existingProject``, only
     /// ``KotlinGradleOptions/overwritePolicy`` is used.
     public let gradle: KotlinGradleOptions

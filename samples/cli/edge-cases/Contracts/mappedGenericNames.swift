@@ -3,16 +3,16 @@ import GeneratorModels
 
 private let names = ["DateInterval", "LocalizedData", "PagedResults", "PatchableValue"]
 private let models = names.map { name in
-    ApiTypeSchema.object(name) {
-        ApiModelProperty.string("zip_code")
-        ApiModelProperty.date("made_at")
-    }
+    let id = UUID()
+    return ApiTypeSchema.object(typeName: name, properties: [
+        .string("zip_code"),
+        .date("made_at"),
+        .array("children", of: .reference(typeName: name, uuid: id))
+    ], uuid: id)
 }
 
 extension EdgeCase {
-    /// Models named like the generic types that every runtime has.
-    ///
-    /// Not for the Kotlin targets: their services use the runtime's type instead of the model.
+    /// Models named like the generic types that every runtime has. They lead back to themselves.
     static let mappedGenericNames = EdgeCase(
         ApiPackage(name: "Example", targetDirUrl: .unused) {
             ApiModule(name: "Shop") {
@@ -28,6 +28,6 @@ extension EdgeCase {
                 }
             }
         },
-        targets: .all(except: .kotlin, .android, .spring),
+        kotlinFeatures: [.koinModule, .mocks],
     )
 }

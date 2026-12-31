@@ -5,8 +5,6 @@ private let page = ApiTypeSchema.object("PagedResults") { ApiModelProperty.strin
 
 extension EdgeCase {
     /// A model named `PagedResults` next to paged results.
-    ///
-    /// Not for the Kotlin targets: their services use the runtime's type instead of the model.
     static let mappedGenericNameWithPages = EdgeCase(
         ApiPackage(name: "Example", targetDirUrl: .unused) {
             ApiModule(name: "Shop") {
@@ -16,10 +14,10 @@ extension EdgeCase {
                 }
             }
         },
-        targets: .all(except: .kotlin, .android, .spring),
         refusals: [
             .typescript: "declares a model named PagedResults and also uses the generic type PagedResults",
             .express: "declares a model named PagedResults and also has paged results"
         ],
+        kotlinFeatures: [.koinModule, .mocks],
     )
 }

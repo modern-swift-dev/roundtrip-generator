@@ -1,4 +1,5 @@
 import Foundation
+import KotlinSupport
 
 /// Options for the Kotlin Spring Boot server code that ``KotlinSpringBootApiPackageGenerator`` writes.
 public struct KotlinSpringBootGeneratorOptions: Sendable, Equatable {
@@ -14,6 +15,7 @@ public struct KotlinSpringBootGeneratorOptions: Sendable, Equatable {
     /// The Kotlin types that stand in for API types of the same name.
     ///
     /// The generator writes no model file for a mapped type. It references `kotlinType` instead and adds the mapping's imports.
+    /// A model that the contract declares with the name of a default mapping stays; the mapping is then only for the generic type.
     public let typeMappings: [KotlinSpringBootTypeMapping]
     /// Settings for the generated Gradle project. They have no effect with ``KotlinSpringBootProjectLayout/existingProject``.
     public let gradle: KotlinSpringBootGradleOptions
@@ -25,6 +27,8 @@ public struct KotlinSpringBootGeneratorOptions: Sendable, Equatable {
     public let generateRuntime: Bool
     /// What to do when a file the generator is about to write already exists.
     public let overwritePolicy: KotlinSpringBootGeneratedFileOverwritePolicy
+    /// The names of the models in the package that is generated.
+    var modelNames: Set<String> = []
 
     /// Options for a complete Gradle project with an application class and the runtime.
     ///
@@ -89,7 +93,10 @@ public struct KotlinSpringBootGeneratorOptions: Sendable, Equatable {
     }
 
     func mapping(for apiTypeName: String) -> KotlinSpringBootTypeMapping? {
-        typeMappings.first { $0.apiTypeName == apiTypeName }
+        guard kotlinTypeMappings.mapping(for: apiTypeName) != nil else {
+            return nil
+        }
+        return typeMappings.first { $0.apiTypeName == apiTypeName }
     }
 }
 

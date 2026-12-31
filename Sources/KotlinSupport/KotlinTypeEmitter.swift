@@ -89,14 +89,17 @@ package struct KotlinTypeEmitter {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
                 }
                 return KotlinTypeName(contractName(typeName, id: id))
-            case let .reference(typeName, strict, imports, _, dataType):
+            case let .reference(typeName, strict, imports, id, dataType):
                 if let dataType {
                     return referenced(dataType).typeName
                 }
                 if let mapping = mappings.mapping(for: typeName) {
                     return KotlinTypeName(mapping.kotlinType, imports: Set(mapping.imports))
                 }
-                return KotlinTypeName(typeName.kotlinTypeReferenceName, imports: strict ? [] : Set(imports.map(\.name)))
+                // A strict reference without a declaration is inside the declaration of a recursive model.
+                return strict
+                    ? KotlinTypeName(KotlinContractName.outerReference(typeName.kotlinTypeReferenceName, id: id))
+                    : KotlinTypeName(typeName.kotlinTypeReferenceName, imports: Set(imports.map(\.name)))
             case let .array(type):
                 let itemTypeName = innerTypeName(type)
                 return KotlinTypeName("List<\(itemTypeName.declaration)>", imports: itemTypeName.imports)
@@ -104,7 +107,7 @@ package struct KotlinTypeEmitter {
                 let typeNames = types.map(innerTypeName)
                 let genericDeclaration = typeNames.map(\.declaration).joined(separator: ", ")
                 let imports = typeNames.reduce(Set<String>()) { $0.union($1.imports) }
-                if let mapping = mappings.mapping(for: typeName) {
+                if let mapping = mappings.mapping(forGeneric: typeName) {
                     return KotlinTypeName("\(mapping.kotlinType)<\(genericDeclaration)>", imports: imports.union(mapping.imports))
                 }
                 return KotlinTypeName("\(typeName.kotlinTypeReferenceName)<\(genericDeclaration)>", imports: imports)

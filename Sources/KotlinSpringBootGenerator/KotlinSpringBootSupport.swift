@@ -256,7 +256,9 @@ enum KotlinSpringBootFileEmitter {
 extension KotlinSpringBootGeneratorOptions {
     /// The type mappings for the code that the Kotlin generators share.
     var kotlinTypeMappings: [KotlinTypeMapping] {
-        typeMappings.map { KotlinTypeMapping(apiTypeName: $0.apiTypeName, kotlinType: $0.kotlinType, imports: $0.imports) }
+        typeMappings
+            .map { KotlinTypeMapping(apiTypeName: $0.apiTypeName, kotlinType: $0.kotlinType, imports: $0.imports) }
+            .applied(toModelsNamed: modelNames)
     }
 }
 
@@ -353,7 +355,7 @@ struct KotlinSpringBootTypeEmitter {
                 let typeNames = types.map(innerTypeName)
                 let genericDeclaration = typeNames.map(\.declaration).joined(separator: ", ")
                 let imports = typeNames.reduce(Set<String>()) { $0.union($1.imports) }
-                if let mapping = options.mapping(for: typeName) {
+                if let mapping = options.kotlinTypeMappings.mapping(forGeneric: typeName) {
                     return .init(
                         "\(mapping.kotlinType)<\(genericDeclaration)>", imports: imports.union(mapping.imports),
                     )

@@ -187,6 +187,11 @@ package extension ApiPackage {
         return Dictionary(types.flatMap(\.withInlineTypes).compactMap { type in type.uuid.map { ($0, type) } }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// The names of the declared types.
+    var modelNames: Set<String> {
+        Set(declarationsByID.values.compactMap(\.typeName))
+    }
+
     /// The declared types that lead back to themselves, directly or through others.
     var recursiveTypeIDs: Set<UUID> {
         ApiDeclarationCatalog(declarationsByID).recursiveTypeIDs
