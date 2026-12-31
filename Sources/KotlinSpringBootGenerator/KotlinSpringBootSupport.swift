@@ -299,10 +299,10 @@ struct KotlinSpringBootTypeEmitter {
                 return .init("Short")
             case .int8:
                 return .init("Byte")
-            case .uint,
-                 .uint32:
+            case .uint32:
                 return .init("UInt")
-            case .uint64:
+            case .uint,
+                 .uint64:
                 return .init("ULong")
             case .uint16:
                 return .init("UShort")
@@ -443,7 +443,7 @@ struct KotlinSpringBootTypeEmitter {
             case let .int8(initialValue):
                 initialValue.map { "\($0)" }
             case let .uint(initialValue):
-                initialValue.map { "\($0)u" }
+                initialValue.map { "\($0)uL" }
             case let .uint64(initialValue):
                 initialValue.map { "\($0)uL" }
             case let .uint32(initialValue):
@@ -1253,19 +1253,19 @@ extension ApiParameter.DataType {
             case .intArray,
                  .int64Array:
                 return .init("List<Long>")
-            case .uint,
-                 .uint32:
+            case .uint32:
                 return .init("UInt")
-            case .uintArray,
-                 .uint32Array:
+            case .uint32Array:
                 return .init("List<UInt>")
             case .uint16:
                 return .init("UShort")
             case .uint16Array:
                 return .init("List<UShort>")
-            case .uint64:
+            case .uint,
+                 .uint64:
                 return .init("ULong")
-            case .uint64Array:
+            case .uintArray,
+                 .uint64Array:
                 return .init("List<ULong>")
             case let .stringEnumValue(type, _),
                  let .intEnumValue(type, _):
@@ -1360,11 +1360,11 @@ extension ApiParameter.DataType {
             case let .int64Array(value):
                 value.map { kotlinSpringBootListLiteral($0.map(\.kotlinLongLiteral)) }
             case let .uint(value):
-                value.map { "\($0)u" }
+                value.map { "\($0)uL" }
             case let .uint32(value):
                 value.map { "\($0)u" }
             case let .uintArray(value):
-                value.map { kotlinSpringBootListLiteral($0.map { "\($0)u" }) }
+                value.map { kotlinSpringBootListLiteral($0.map { "\($0)uL" }) }
             case let .uint32Array(value):
                 value.map { kotlinSpringBootListLiteral($0.map { "\($0)u" }) }
             case let .uint16(value):

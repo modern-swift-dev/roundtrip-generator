@@ -463,15 +463,15 @@ struct KotlinSpringBootOperationEmitter {
                  .intArray,
                  .int64Array:
                 { "\($0).toLong()" }
-            case .uint,
-                 .uint32,
-                 .uintArray,
+            case .uint32,
                  .uint32Array:
                 { "\($0).toUInt()" }
             case .uint16,
                  .uint16Array:
                 { "\($0).toUShort()" }
-            case .uint64,
+            case .uint,
+                 .uint64,
+                 .uintArray,
                  .uint64Array:
                 { "\($0).toULong()" }
             case let .stringEnumValue(type, _),

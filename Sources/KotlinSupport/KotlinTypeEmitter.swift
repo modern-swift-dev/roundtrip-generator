@@ -50,9 +50,8 @@ package struct KotlinTypeEmitter {
                 return KotlinTypeName("Short")
             case .int8:
                 return KotlinTypeName("Byte")
-            case .uint:
-                return KotlinTypeName("UInt")
-            case .uint64:
+            case .uint,
+                 .uint64:
                 return KotlinTypeName("ULong")
             case .uint32:
                 return KotlinTypeName("UInt")
@@ -141,7 +140,7 @@ package struct KotlinTypeEmitter {
             case let .int8(initialValue):
                 return initialValue.map { "\($0)" }
             case let .uint(initialValue):
-                return initialValue.map { "\($0)u" }
+                return initialValue.map { "\($0)uL" }
             case let .uint64(initialValue):
                 return initialValue.map { "\($0)uL" }
             case let .uint32(initialValue):

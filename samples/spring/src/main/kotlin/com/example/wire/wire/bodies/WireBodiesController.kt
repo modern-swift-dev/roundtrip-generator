@@ -431,10 +431,10 @@ class WireBodiesController(
 
         val serviceRequest =
             WireBodiesUintRequest(
-                body = GeneratedJson.decodeBody(serializer<UInt>(), body, servletRequest),
+                body = GeneratedJson.decodeBody(serializer<ULong>(), body, servletRequest),
             )
         val serviceResponse = this.service.uint(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<UInt>(), validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<ULong>(), validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/uint/list", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -445,10 +445,10 @@ class WireBodiesController(
 
         val serviceRequest =
             WireBodiesUintListRequest(
-                body = GeneratedJson.decodeBody(serializer<List<UInt>>(), body, servletRequest),
+                body = GeneratedJson.decodeBody(serializer<List<ULong>>(), body, servletRequest),
             )
         val serviceResponse = this.service.uintList(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<UInt>>(), validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<List<ULong>>(), validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/uint/map", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])
@@ -459,10 +459,10 @@ class WireBodiesController(
 
         val serviceRequest =
             WireBodiesUintMapRequest(
-                body = GeneratedJson.decodeBody(serializer<Map<String, UInt>>(), body, servletRequest),
+                body = GeneratedJson.decodeBody(serializer<Map<String, ULong>>(), body, servletRequest),
             )
         val serviceResponse = this.service.uintMap(serviceRequest)
-        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Map<String, UInt>>(), validStatusCodes = setOf(200))
+        return GeneratedResponseEntityEncoder.json(serviceResponse, serializer<Map<String, ULong>>(), validStatusCodes = setOf(200))
     }
 
     @PostMapping("/wire/bodies/uint64", consumes = [MediaType.APPLICATION_JSON_VALUE], produces = [MediaType.APPLICATION_JSON_VALUE])

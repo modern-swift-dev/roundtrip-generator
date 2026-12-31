@@ -52,17 +52,17 @@ interface WireParametersApi {
     ): ApiOperationResult<String>
 
     suspend fun uint(
-        inPath: UInt,
-        inQuery: UInt,
-        xInHeader: UInt,
-        inCookie: UInt,
+        inPath: ULong,
+        inQuery: ULong,
+        xInHeader: ULong,
+        inCookie: ULong,
     ): ApiOperationResult<String>
 
     suspend fun uintList(
-        inPath: List<UInt>,
-        inQuery: List<UInt>,
-        xInHeader: List<UInt>,
-        inCookie: List<UInt>,
+        inPath: List<ULong>,
+        inQuery: List<ULong>,
+        xInHeader: List<ULong>,
+        inCookie: List<ULong>,
     ): ApiOperationResult<String>
 
     suspend fun uint16(
@@ -108,7 +108,7 @@ interface WireParametersApi {
     ): ApiOperationResult<String>
 
     suspend fun defaults(
-        optional: UInt? = null,
+        optional: ULong? = null,
         optionalList: List<ULong>? = null,
         defaulted: UInt = 4000000000u,
         defaultedList: List<ULong> = listOf(1uL, 18446744073709551615uL),
@@ -126,7 +126,7 @@ interface WireParametersApi {
 
     suspend fun channel(
         text: String,
-        ids: List<UInt>,
+        ids: List<ULong>,
     ): MessageChannel<ChannelOperation.ClientMessage, ChannelOperation.ServerMessage>
 }
 
@@ -219,10 +219,10 @@ class WireParametersApiService(
     }
 
     override suspend fun uint(
-        inPath: UInt,
-        inQuery: UInt,
-        xInHeader: UInt,
-        inCookie: UInt,
+        inPath: ULong,
+        inQuery: ULong,
+        xInHeader: ULong,
+        inCookie: ULong,
     ): ApiOperationResult<String> {
         val request = UintOperation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
         return this.client.execute(
@@ -233,10 +233,10 @@ class WireParametersApiService(
     }
 
     override suspend fun uintList(
-        inPath: List<UInt>,
-        inQuery: List<UInt>,
-        xInHeader: List<UInt>,
-        inCookie: List<UInt>,
+        inPath: List<ULong>,
+        inQuery: List<ULong>,
+        xInHeader: List<ULong>,
+        inCookie: List<ULong>,
     ): ApiOperationResult<String> {
         val request = UintListOperation.Request(inPath = inPath, inQuery = inQuery, xInHeader = xInHeader, inCookie = inCookie)
         return this.client.execute(
@@ -331,7 +331,7 @@ class WireParametersApiService(
     }
 
     override suspend fun defaults(
-        optional: UInt?,
+        optional: ULong?,
         optionalList: List<ULong>?,
         defaulted: UInt,
         defaultedList: List<ULong>,
@@ -370,7 +370,7 @@ class WireParametersApiService(
 
     override suspend fun channel(
         text: String,
-        ids: List<UInt>,
+        ids: List<ULong>,
     ): MessageChannel<ChannelOperation.ClientMessage, ChannelOperation.ServerMessage> {
         val request = ChannelOperation.Request(text = text, ids = ids)
         return this.client.messageChannel(

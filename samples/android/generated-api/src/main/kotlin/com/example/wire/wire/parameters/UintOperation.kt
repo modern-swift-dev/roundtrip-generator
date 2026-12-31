@@ -10,10 +10,10 @@ import com.example.api.toCookieHeader
 
 object UintOperation {
     data class Request(
-        val inPath: UInt,
-        val inQuery: UInt,
-        val xInHeader: UInt,
-        val inCookie: UInt,
+        val inPath: ULong,
+        val inQuery: ULong,
+        val xInHeader: ULong,
+        val inCookie: ULong,
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
             ApiRequest(

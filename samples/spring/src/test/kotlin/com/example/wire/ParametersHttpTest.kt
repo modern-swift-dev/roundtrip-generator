@@ -133,7 +133,7 @@ class ParametersHttpTest {
     )
 
     @ParameterizedTest
-    @CsvSource("uint,4294967295", "uint16,65535", "uint32,4294967295", "uint64,18446744073709551615")
+    @CsvSource("uint,18446744073709551615", "uint16,65535", "uint32,4294967295", "uint64,18446744073709551615")
     fun unsignedParametersAcceptTheirWholeRangeAndNothingElse(
         type: String,
         maximum: String,

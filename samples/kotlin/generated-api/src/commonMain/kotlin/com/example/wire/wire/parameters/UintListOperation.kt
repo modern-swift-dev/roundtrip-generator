@@ -15,10 +15,10 @@ import kotlin.native.ObjCName
 @ObjCName("WireWireParametersUintListOperation")
 object UintListOperation {
     data class Request(
-        val inPath: List<UInt>,
-        val inQuery: List<UInt>,
-        val xInHeader: List<UInt>,
-        val inCookie: List<UInt>,
+        val inPath: List<ULong>,
+        val inQuery: List<ULong>,
+        val xInHeader: List<ULong>,
+        val inCookie: List<ULong>,
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
             ApiRequest(

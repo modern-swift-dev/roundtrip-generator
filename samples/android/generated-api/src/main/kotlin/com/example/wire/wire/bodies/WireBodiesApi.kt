@@ -144,16 +144,16 @@ interface WireBodiesApi {
     ): ApiOperationResult<Map<String, Double>>
 
     suspend fun uint(
-        body: UInt,
-    ): ApiOperationResult<UInt>
+        body: ULong,
+    ): ApiOperationResult<ULong>
 
     suspend fun uintList(
-        body: List<UInt>,
-    ): ApiOperationResult<List<UInt>>
+        body: List<ULong>,
+    ): ApiOperationResult<List<ULong>>
 
     suspend fun uintMap(
-        body: Map<String, UInt>,
-    ): ApiOperationResult<Map<String, UInt>>
+        body: Map<String, ULong>,
+    ): ApiOperationResult<Map<String, ULong>>
 
     suspend fun uint64(
         body: ULong,
@@ -538,34 +538,34 @@ class WireBodiesApiService(
     }
 
     override suspend fun uint(
-        body: UInt,
-    ): ApiOperationResult<UInt> {
+        body: ULong,
+    ): ApiOperationResult<ULong> {
         val request = UintOperation.Request(body = body)
         return this.client.execute(
             request = request,
-            responseType = ApiResponseType<UInt>(typeName = "UInt", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<ULong>(typeName = "ULong", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
 
     override suspend fun uintList(
-        body: List<UInt>,
-    ): ApiOperationResult<List<UInt>> {
+        body: List<ULong>,
+    ): ApiOperationResult<List<ULong>> {
         val request = UintListOperation.Request(body = body)
         return this.client.execute(
             request = request,
-            responseType = ApiResponseType<List<UInt>>(typeName = "List<UInt>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<List<ULong>>(typeName = "List<ULong>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }
 
     override suspend fun uintMap(
-        body: Map<String, UInt>,
-    ): ApiOperationResult<Map<String, UInt>> {
+        body: Map<String, ULong>,
+    ): ApiOperationResult<Map<String, ULong>> {
         val request = UintMapOperation.Request(body = body)
         return this.client.execute(
             request = request,
-            responseType = ApiResponseType<Map<String, UInt>>(typeName = "Map<String, UInt>", mimeType = "application/json", serializer = serializer()),
+            responseType = ApiResponseType<Map<String, ULong>>(typeName = "Map<String, ULong>", mimeType = "application/json", serializer = serializer()),
             validStatusCodes = setOf(200),
         )
     }

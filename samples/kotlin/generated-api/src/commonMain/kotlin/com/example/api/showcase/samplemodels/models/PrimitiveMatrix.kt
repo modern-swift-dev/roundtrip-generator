@@ -44,7 +44,7 @@ data class PrimitiveMatrix(
     val tinyCount: Byte = 1,
     @SerialName("unsigned_count")
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
-    val unsignedCount: UInt = 1u,
+    val unsignedCount: ULong = 1uL,
     @SerialName("unsigned_large_count")
     @EncodeDefault(EncodeDefault.Mode.ALWAYS)
     val unsignedLargeCount: ULong = 1uL,

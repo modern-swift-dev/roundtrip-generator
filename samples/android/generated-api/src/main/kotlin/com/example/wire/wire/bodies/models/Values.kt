@@ -23,7 +23,7 @@ data class Values(
     @Serializable(with = StrictLongSerializer::class)
     val int: Long? = null,
     val double: Double? = null,
-    val uint: UInt? = null,
+    val uint: ULong? = null,
     val uint64: ULong? = null,
     val level: Level? = null,
 ) {

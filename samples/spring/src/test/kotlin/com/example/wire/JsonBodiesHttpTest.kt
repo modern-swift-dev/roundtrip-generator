@@ -238,8 +238,8 @@ class JsonBodiesHttpTest {
         post("binary", "\"AQID\"")
         assertArrayEquals(byteArrayOf(1, 2, 3), received as ByteArray)
 
-        post("uint/list", "[4294967295]")
-        assertEquals(listOf(UInt.MAX_VALUE), received)
+        post("uint/list", "[18446744073709551615]")
+        assertEquals(listOf(ULong.MAX_VALUE), received)
     }
 
     @Test
@@ -277,7 +277,7 @@ class JsonBodiesHttpTest {
                 arrayOf("int", "-5"),
                 arrayOf("int", "5000000000"),
                 arrayOf("double", "1.5"),
-                arrayOf("uint", "4294967295"),
+                arrayOf("uint", "18446744073709551615"),
                 arrayOf("uint64", "18446744073709551615"),
                 arrayOf("level", "5000000000"),
             )
@@ -299,7 +299,7 @@ class JsonBodiesHttpTest {
                 arrayOf("int", "9223372036854775808"),
                 arrayOf("double", "{}"),
                 arrayOf("uint", "-1"),
-                arrayOf("uint", "4294967296"),
+                arrayOf("uint", "18446744073709551616"),
                 arrayOf("uint64", "18446744073709551616"),
                 arrayOf("level", "7"),
             )

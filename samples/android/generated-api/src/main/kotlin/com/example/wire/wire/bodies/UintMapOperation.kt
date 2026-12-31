@@ -8,7 +8,7 @@ import com.example.api.apiBodySerializer
 
 object UintMapOperation {
     data class Request(
-        val body: Map<String, UInt>,
+        val body: Map<String, ULong>,
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
             ApiRequest(
@@ -17,7 +17,7 @@ object UintMapOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = apiBodySerializer<Map<String, UInt>>(),
+                bodyType = apiBodySerializer<Map<String, ULong>>(),
                 contentType = "application/json",
                 accept = "application/json",
             )

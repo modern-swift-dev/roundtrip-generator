@@ -156,7 +156,7 @@ swift run --package-path api-generator ApiGenerator
 
 ### Integers
 
-An `.int` has 64 bits in every target: `Int` in Swift, `Long` in Kotlin, and `format: int64` in the OpenAPI document. So do the values of integer enums. Use `.int32` for an integer that must fit in 32 bits.
+An `.int` has 64 bits in every target: `Int` in Swift, `Long` in Kotlin, and `format: int64` in the OpenAPI document. So do the values of integer enums. A `.uint` also has 64 bits: `UInt` in Swift, `ULong` in Kotlin, and `format: uint64`. Use `.int32` or `.uint32` for an integer that must fit in 32 bits.
 
 The TypeScript client holds every integer as a `number`, which is exact between -9007199254740991 and 9007199254740991. It refuses a parameter default outside that range, because it would send another value.
 
@@ -1784,6 +1784,12 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### A `.uint` is a `ULong` in Kotlin
+
+The Kotlin Multiplatform, Android and Spring Boot targets used to generate `UInt`, which has 32 bits, for `.uint` and `.uintArray`. Every other target uses 64 bits, so the clients could not read `5000000000`, and Spring Boot answered it with `400`. They now generate `ULong` in models, parameters, lists, maps, events, messages and defaults. The JSON does not change.
+
+This changes the types in your Kotlin code. After regenerating, write `5uL` or `count.toULong()` where the compiler expects a `ULong`. To keep `UInt`, declare the value as `.uint32` in the contract; the servers then refuse larger values.
 
 ### Kotlin targets accept models named like a generic type of the runtime
 

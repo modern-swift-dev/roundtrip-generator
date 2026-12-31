@@ -16,7 +16,7 @@ import kotlin.native.ObjCName
 object ChannelOperation {
     data class Request(
         val text: String,
-        val ids: List<UInt>,
+        val ids: List<ULong>,
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
             ApiRequest(

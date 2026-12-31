@@ -8,7 +8,7 @@ import com.example.api.toApiFormValue
 
 object DefaultsOperation {
     data class Request(
-        val optional: UInt? = null,
+        val optional: ULong? = null,
         val optionalList: List<ULong>? = null,
         val defaulted: UInt = 4000000000u,
         val defaultedList: List<ULong> = listOf(1uL, 18446744073709551615uL),

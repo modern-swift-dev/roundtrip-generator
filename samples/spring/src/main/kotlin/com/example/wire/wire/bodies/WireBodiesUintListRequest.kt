@@ -2,5 +2,5 @@
 package com.example.wire.wire.bodies
 
 data class WireBodiesUintListRequest(
-    val body: List<UInt>,
+    val body: List<ULong>,
 )

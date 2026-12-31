@@ -28,10 +28,6 @@ package extension ApiParameter.DataType {
             case .intArray,
                  .int64Array:
                 "List<Long>"
-            case .uint:
-                "UInt"
-            case .uintArray:
-                "List<UInt>"
             case .uint16:
                 "UShort"
             case .uint16Array:
@@ -40,9 +36,11 @@ package extension ApiParameter.DataType {
                 "UInt"
             case .uint32Array:
                 "List<UInt>"
-            case .uint64:
+            case .uint,
+                 .uint64:
                 "ULong"
-            case .uint64Array:
+            case .uintArray,
+                 .uint64Array:
                 "List<ULong>"
             case let .stringEnumValue(type, _):
                 type.kotlinTypeDeclaration(mappings: mappings)
@@ -122,9 +120,9 @@ package extension ApiParameter.DataType {
             case let .int64Array(value):
                 value.map { kotlinListLiteral($0.map(\.kotlinLongLiteral)) }
             case let .uint(value):
-                value.map { "\($0)u" }
+                value.map { "\($0)uL" }
             case let .uintArray(value):
-                value.map { kotlinListLiteral($0.map { "\($0)u" }) }
+                value.map { kotlinListLiteral($0.map { "\($0)uL" }) }
             case let .uint16(value):
                 value.map { "\($0)u" }
             case let .uint16Array(value):

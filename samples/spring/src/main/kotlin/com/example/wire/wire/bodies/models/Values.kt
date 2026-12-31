@@ -21,7 +21,7 @@ data class Values(
     val time: ApiLocalTime? = null,
     val int: Long? = null,
     val double: Double? = null,
-    val uint: UInt? = null,
+    val uint: ULong? = null,
     val uint64: ULong? = null,
     val level: Level? = null,
 ) {

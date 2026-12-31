@@ -13,7 +13,7 @@ import kotlin.native.ObjCName
 @ObjCName("WireWireBodiesUintListOperation")
 object UintListOperation {
     data class Request(
-        val body: List<UInt>,
+        val body: List<ULong>,
     ) : ApiRequestConvertible {
         override fun toApiRequest(): ApiRequest =
             ApiRequest(
@@ -22,7 +22,7 @@ object UintListOperation {
                 queryParameters = queryParameters(),
                 headers = headers(),
                 body = body,
-                bodyType = apiBodySerializer<List<UInt>>(),
+                bodyType = apiBodySerializer<List<ULong>>(),
                 contentType = "application/json",
                 accept = "application/json",
             )
