@@ -185,7 +185,7 @@ Every generated server reads the text of a path, query, header or cookie paramet
 
 Generated clients percent-encode every character that a URL reserves. Other clients should too, because servers disagree on the characters `"<>[\]^{|}`, the backquote, non-ASCII characters and a `%` without two hexadecimal digits behind it. JavaScript's `URL`, for example, leaves the brackets of `?filter[name]=a b` as they are.
 
-- **Spring Boot** on Tomcat answers `400` to all of them.
+- **Spring Boot** on Tomcat answers `400` to all of them, except brackets in a query, which the generated application [allows](#brackets-in-spring-boot-queries).
 - **Express** takes them as text: `?text=100%` is `100%`.
 - **Vapor** does the same, with one exception. When the server runs on macOS, Foundation loses the difference between `%20` and `%2520` in a query or path that contains one of them, so a request that may have either gets a `400`. On Linux, both are read correctly.
 
@@ -1554,7 +1554,7 @@ For an existing Spring Boot service, start with `KotlinSpringBootGeneratorOption
 - Implement generated service interfaces in hand-written code outside generated paths, as Spring beans. Until you do, a generated `NotImplemented…` `@Fallback` bean answers that service's operations with `501`.
 - Keep package names stable; generated imports are derived from `basePackage`.
 - Use JDK 25, as generated projects do. Event streams and message channels need virtual threads, which do not compile before JDK 21 and can still hold a platform thread while a send blocks before JDK 24.
-- Let path parameters contain slashes, as described [below](#slashes-in-spring-boot-path-parameters).
+- Let path parameters contain slashes, as described [below](#slashes-in-spring-boot-path-parameters), and queries [brackets](#brackets-in-spring-boot-queries).
 
 ### Slashes in Spring Boot path parameters
 
@@ -1575,6 +1575,16 @@ class EncodedSlashes {
 `TomcatConnectorCustomizer` is in `org.springframework.boot.tomcat`, and `EncodedSolidusHandling` in `org.apache.tomcat.util.buf`. Use `PASS_THROUGH` rather than `DECODE`, so that an encoded slash never separates path segments. The setting applies to every path of the application.
 
 Spring Security's firewall also refuses these requests by default. If you use it, declare a `StrictHttpFirewall` bean with `setAllowUrlEncodedSlash(true)` and `setAllowBackSlash(true)`. A proxy in front of the application must forward the path without decoding it.
+
+### Brackets in Spring Boot queries
+
+Many clients send the brackets of a query such as `?filter[name]=a` without encoding them, and Tomcat answers such a request with its own `400` page. The generated `main` lets them through. An application with a `main` of its own does it with one of Spring Boot's properties:
+
+```properties
+server.tomcat.relaxed-query-chars=[,]
+```
+
+The value is a list with a comma between the characters. If you set the property for other characters, keep the brackets in it, because your value replaces the generated one.
 
 ### Spring Boot JSON bodies
 
@@ -1785,6 +1795,10 @@ This builds `samples/cli`, runs it, and writes generated source files under:
 The sample includes conventional REST resources, a `Catalog` module whose product changed incompatibly in v2 while v1 keeps being served next to an unversioned `Meta` module, plus `Showcase` and `Tenant` modules that exercise manual operations, nested resources, sub-operations, custom parameters, binary/file transports, dynamic objects, enums, dictionaries, external references, and generated API module aggregation.
 
 ## Migration Notes
+
+### Spring Boot accepts brackets in a query
+
+Tomcat answered `400` to a query with brackets that are not percent-encoded, such as `?filter[name]=a`, before the request reached the generated controller. The generated `main` now allows them, as Vapor and Express do. An application with a `main` of its own has to [set a property](#brackets-in-spring-boot-queries).
 
 ### Vapor and Spring Boot check fixed boolean values in every body
 

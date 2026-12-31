@@ -20,9 +20,12 @@ class GeneratedApiApplication {
 
 fun main(args: Array<String>) {
     runApplication<GeneratedApiApplication>(*args) {
-        // Spring's own limits, 1 MB per file, refuse an ordinary photo. The application's configuration wins.
+        // The application's configuration wins over these defaults.
         setDefaultProperties(
             mapOf(
+                // Tomcat refuses `?filter[name]=a`, which many clients send without encoding the brackets.
+                "server.tomcat.relaxed-query-chars" to "[,]",
+                // Spring's own limits, 1 MB per file, refuse an ordinary photo.
                 "spring.servlet.multipart.max-file-size" to "20MB",
                 "spring.servlet.multipart.max-request-size" to "20MB",
             ),
