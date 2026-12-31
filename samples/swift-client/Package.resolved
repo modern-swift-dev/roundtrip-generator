@@ -1,5 +1,5 @@
 {
-  "originHash" : "96a551e13e618fdbe844f859819af8ba66d67744c05172d05d55e8c18b7c4739",
+  "originHash" : "9a340710a68b0ef1b7c95e363b06b380cb13251a1148e4cb0f28846d3f7fd053",
   "pins" : [
     {
       "identity" : "kronos",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/modern-swift-dev/roundtrip-swift.git",
       "state" : {
-        "revision" : "75b5f6a6f2fc62b64b332a8ddbba1f5ceddd063c",
-        "version" : "3.0.0"
+        "revision" : "b01505e406ccd54daa7cc79fb837cd44baf2c355",
+        "version" : "4.0.0"
       }
     },
     {

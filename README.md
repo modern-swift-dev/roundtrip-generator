@@ -10,7 +10,7 @@ Describe the API in a small package of its own. Add this package to it, with `Ge
 
 ```swift title="Package.swift"
 dependencies: [
-    .package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.10.0"))
+    .package(url: "https://github.com/modern-swift-dev/roundtrip-generator.git", .upToNextMinor(from: "0.11.0"))
 ],
 targets: [
     .executableTarget(

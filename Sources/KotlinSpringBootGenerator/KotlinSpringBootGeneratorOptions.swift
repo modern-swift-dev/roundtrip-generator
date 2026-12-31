@@ -161,7 +161,7 @@ public struct KotlinSpringBootGradleOptions: Sendable, Equatable {
         springBootVersion: String = "4.2.1",
         kotlinVersion: String = "2.4.21",
         kotlinxSerializationVersion: String = "1.13.0",
-        kotlinxDateTimeVersion: String = "0.9.0",
+        kotlinxDateTimeVersion: String = "0.9.1",
         ktlintGradlePluginVersion: String = "15.0.1",
         ktlintVersion: String = "1.8.0",
         jvmToolchain: Int = 25,
