@@ -1,23 +1,26 @@
 ---
-title: "Roundtrip Generator documentation"
-description: "API generation tutorial and references for the Roundtrip Generator modules."
+title: "Documentation"
+description: "This page has moved. The sidebar lists every RoundTrip Generator guide."
+moved: true
 ---
 
 # Documentation
 
-## API generation tutorial
+The sidebar now lists every guide and API reference. Good places to start:
 
-[Describe an API and generate clients and servers](/docs/roundtrip-generator/documentation/api-generation/). The tutorial covers eight output formats, runtime dependencies, output policies, and migration notes.
+- [Getting started](/docs/roundtrip-generator/documentation/getting-started/)
+- [The parts of a contract](/docs/roundtrip-generator/documentation/contracts/)
+- <a id="api-generation-tutorial"></a>[Where each part of the API generation tutorial went](/docs/roundtrip-generator/documentation/api-generation/)
 
 ## API references
 
-- [SwiftApiGenerator](/docs/roundtrip-generator/api/swiftapigenerator/documentation/swiftapigenerator/) — Swift clients using RoundTrip and RoundTripREST.
-- [SwiftVaporGenerator](/docs/roundtrip-generator/api/swiftvaporgenerator/documentation/swiftvaporgenerator/) — Vapor server projects and generated server files.
-- [KotlinApiGenerator](/docs/roundtrip-generator/api/kotlinapigenerator/documentation/kotlinapigenerator/) — Kotlin Multiplatform clients.
-- [KotlinAndroidApiGenerator](/docs/roundtrip-generator/api/kotlinandroidapigenerator/documentation/kotlinandroidapigenerator/) — Native Android clients using Retrofit and OkHttp.
-- [KotlinSpringBootGenerator](/docs/roundtrip-generator/api/kotlinspringbootgenerator/documentation/kotlinspringbootgenerator/) — Spring Boot server projects.
-- [TypeScriptApiGenerator](/docs/roundtrip-generator/api/typescriptapigenerator/documentation/typescriptapigenerator/) — TypeScript clients with optional TanStack Query helpers.
-- [TypeScriptBackendGenerator](/docs/roundtrip-generator/api/typescriptbackendgenerator/documentation/typescriptbackendgenerator/) — Express 5 and Zod 4 TypeScript backend routes.
-- [OpenApiYamlGenerator](/docs/roundtrip-generator/api/openapiyamlgenerator/documentation/openapiyamlgenerator/) — OpenAPI YAML.
-- [GeneratorModels](/docs/roundtrip-generator/api/generatormodels/documentation/generatormodels/) — Shared API description types.
-- [GeneratorBuilder](/docs/roundtrip-generator/api/generatorbuilder/documentation/generatorbuilder/) — Shared text-generation primitives.
+- [GeneratorModels](/docs/roundtrip-generator/api/generatormodels/documentation/generatormodels/)
+- [SwiftApiGenerator](/docs/roundtrip-generator/api/swiftapigenerator/documentation/swiftapigenerator/)
+- [KotlinApiGenerator](/docs/roundtrip-generator/api/kotlinapigenerator/documentation/kotlinapigenerator/)
+- [KotlinAndroidApiGenerator](/docs/roundtrip-generator/api/kotlinandroidapigenerator/documentation/kotlinandroidapigenerator/)
+- [TypeScriptApiGenerator](/docs/roundtrip-generator/api/typescriptapigenerator/documentation/typescriptapigenerator/)
+- [SwiftVaporGenerator](/docs/roundtrip-generator/api/swiftvaporgenerator/documentation/swiftvaporgenerator/)
+- [TypeScriptBackendGenerator](/docs/roundtrip-generator/api/typescriptbackendgenerator/documentation/typescriptbackendgenerator/)
+- [KotlinSpringBootGenerator](/docs/roundtrip-generator/api/kotlinspringbootgenerator/documentation/kotlinspringbootgenerator/)
+- [OpenApiYamlGenerator](/docs/roundtrip-generator/api/openapiyamlgenerator/documentation/openapiyamlgenerator/)
+- [GeneratorBuilder](/docs/roundtrip-generator/api/generatorbuilder/documentation/generatorbuilder/)

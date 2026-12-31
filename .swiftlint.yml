@@ -6,6 +6,7 @@ excluded:
   - samples/swift-client/.build
   - samples/swift-client-tests/.build
   - samples/cli/.build
+  - samples/documentation/.build
   - .swiftpm
   - "**/*.generated.swift"
 

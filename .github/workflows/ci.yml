@@ -40,6 +40,11 @@ jobs:
         run: swift test --package-path samples/swift-client-tests
       - name: Test the generated Vapor sample
         run: swift test --package-path samples/swift-vapor-tests
+      - name: Compile the samples of the documentation
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends python3
+          python3 Scripts/test-documentation-samples.py
 
   edge-cases:
     runs-on: ubuntu-latest

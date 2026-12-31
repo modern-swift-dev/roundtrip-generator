@@ -63,7 +63,7 @@ extension EdgeCase {
 
 - Keep a contract to one subject, so its name says what broke. Make its helper declarations `private`.
 - The generated code of each contract is its own module or project, so contracts can reuse type names.
-- With [API majors](api-generation.md#api-majors), the servers serve every major, and the clients and OpenAPI use the newest one.
+- With [API majors](https://modern-swift-dev.github.io/docs/roundtrip-generator/documentation/api-majors/), the servers serve every major, and the clients and OpenAPI use the newest one.
 
 ### Limit the targets
 

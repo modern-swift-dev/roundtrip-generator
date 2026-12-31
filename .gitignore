@@ -11,3 +11,5 @@ dist/
 DerivedData/
 xcuserdata/
 *.xcresult
+# Written by Scripts/test-documentation-samples.py
+samples/documentation/Sources/*/*.generated.swift
