@@ -1390,27 +1390,6 @@ import Testing
         }
     }
 
-    @Test(arguments: [ApiRequestBody.json(.string()), .binary(mimeType: "image/png"), .file, .multiPart(["file"])])
-    func `a GET with a request body is refused`(request: ApiRequestBody) {
-        let operation = ApiOperation(
-            name: "Search",
-            method: .get,
-            path: .relative("/search"),
-            security: .unsecured,
-            parameters: [],
-            request: request,
-            response: .none,
-            acceptableStatuses: [200],
-            extraImports: [],
-        )
-        #expect(throws: KotlinAndroidGeneratorError.invalidOperation(
-            operationName: "Search",
-            reason: "sends a request body with GET, which OkHttp refuses; use another method",
-        )) {
-            try KotlinAndroidApiPackageGenerator(package: testPackage(operations: [operation])).generatedFiles()
-        }
-    }
-
     @Test func `unresolved external reference fails validation`() {
         let external = ApiTypeSchema.reference(typeName: "ExternalThing", strict: false)
         let package = testPackage(response: external)

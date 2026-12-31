@@ -34,6 +34,7 @@ public extension ApiPackage {
 
         for operation in operations {
             try operation.validateParameters(catalog: catalog)
+            try operation.validateRequest()
             try operation.validateResponse()
             try operation.validateStatuses()
             try operation.validateMultipartParts()
@@ -406,6 +407,18 @@ private extension ApiOperation {
         }
         if let value = defaults.first(where: { !values.contains($0) }) {
             throw fail("has \(parameter.location.rawValue) parameter \(parameter.rawName) whose default \(value) is not a value of its enum")
+        }
+    }
+
+    func validateRequest() throws {
+        if case .none = request {
+            return
+        }
+        if case .json(nil) = request {
+            return
+        }
+        if method == .get {
+            throw fail("sends a request body with GET, which most HTTP clients refuse; use another method, such as POST")
         }
     }
 

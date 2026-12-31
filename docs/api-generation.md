@@ -389,7 +389,7 @@ upload
 
 Clients refuse to send a request without its required parts, except the TypeScript client, and append a repeated part once per value: `appendBodyPart…` in Swift, `additionalParts` in Kotlin, and an array in TypeScript. The Kotlin clients throw `ApiError.MissingRequiredPart`, which names the missing part, and send a part's content type only when you give one. Vapor and Spring Boot read a repeated part as a list, in the order it was sent, and answer `400` to more parts than the maximum. They leave an absent part `nil` or empty, for the service to judge. The TypeScript backend always gives lists, and rejects missing required parts and more parts than the maximum. `withTextMultipartParts` only affects the OpenAPI document: every server reads a part with or without a filename. Every generator refuses options for a part that the operation does not declare, and a maximum below 1.
 
-Do not give a `GET` a request body: OkHttp, `URLSession` and `fetch` all refuse to send it. The Android generator refuses such an operation; the other generators accept it. Use another method, or query parameters.
+A `GET` cannot have a request body: OkHttp, `URLSession` and `fetch` all refuse to send it, so every generator refuses such an operation. Use another method, or query parameters.
 
 A `.file` request can have any media type. Clients send the type of the file, or `application/octet-stream` when they do not know it: a `Blob` or `File` has a type, `ApiFileContent` in Kotlin Multiplatform has a `contentType`, and the Swift and Android clients do not look for one. Every server accepts any type, and a request without one, except that Spring Boot answers `415` to files of type `application/x-www-form-urlencoded` or `multipart/*`, because Spring parses forms before a controller can read their bytes. The OpenAPI document declares `*/*`.
 
@@ -1785,6 +1785,10 @@ The sample includes conventional REST resources, a `Catalog` module whose produc
 
 ## Migration Notes
 
+### A `GET` with a request body is refused
+
+Only the Android generator refused a `GET` operation with a request body. The Swift and TypeScript clients compiled, but `URLSession` and `fetch` failed every call. `validateContract()`, and with it every generator, now refuses the operation and names it. Use another method, such as `POST`, or send the values as query parameters. This also applies to backend-only operations.
+
 ### A `.uint` is a `ULong` in Kotlin
 
 The Kotlin Multiplatform, Android and Spring Boot targets used to generate `UInt`, which has 32 bits, for `.uint` and `.uintArray`. Every other target uses 64 bits, so the clients could not read `5000000000`, and Spring Boot answered it with `400`. They now generate `ULong` in models, parameters, lists, maps, events, messages and defaults. The JSON does not change.
@@ -1890,7 +1894,6 @@ These contracts used to generate code that failed on every call, or that ignored
 
 Two generators refuse a contract that only they cannot support:
 
-- Android refuses a `GET` with a request body, which OkHttp cannot send.
 - Express refuses a public error whose data has an external type, or a generic one other than `PagedResults`. The server sent such data without validating it, undeclared fields included. Declare the model in the contract.
 
 A dynamic object whose data property is named `extra`, or has the same name as its alternate, was refused by mistake. Every generator now accepts it.

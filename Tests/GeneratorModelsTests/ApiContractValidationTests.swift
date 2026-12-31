@@ -46,6 +46,26 @@ struct ApiContractValidationTests {
         }
     }
 
+    @Test(arguments: [ApiRequestBody.json(.string()), .binary(mimeType: "image/png"), .file, .multiPart(["file"])])
+    func `a GET with a request body is rejected`(request: ApiRequestBody) {
+        let operation = ApiOperation(
+            name: "Search",
+            method: .get,
+            path: .relative("/search"),
+            security: .unsecured,
+            parameters: [],
+            request: request,
+            response: .none,
+            acceptableStatuses: [200],
+            extraImports: [],
+        )
+        #expect(throws: ApiValidationError.failed(
+            "Operation Search sends a request body with GET, which most HTTP clients refuse; use another method, such as POST",
+        )) {
+            try package(operation).validateContract()
+        }
+    }
+
     private static func reading(_ statuses: [Int], publicErrors: [ApiPublicError] = []) -> ApiOperation {
         .get(name: "get", path: .relative("/item"), response: .string(), acceptableStatuses: statuses, publicErrors: publicErrors)
     }

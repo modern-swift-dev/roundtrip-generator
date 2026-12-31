@@ -2,7 +2,7 @@ import Foundation
 import GeneratorModels
 
 extension EdgeCase {
-    /// A `GET` with a request body, which OkHttp cannot send.
+    /// A `GET` with a request body, which OkHttp, `URLSession` and `fetch` cannot send.
     static let getWithBody = EdgeCase(ApiPackage(name: "Example", targetDirUrl: .unused) {
         ApiModule(name: "Shop") {
             ApiService(name: "Items") {
@@ -19,5 +19,5 @@ extension EdgeCase {
                 )
             }
         }
-    }, refusals: [.android: "sends a request body with GET, which OkHttp refuses"])
+    }, refusals: .everyTarget("Operation search sends a request body with GET"))
 }

@@ -243,12 +243,6 @@ public struct KotlinAndroidApiPackageGenerator {
         }
         for operation in allOperations() {
             try validate(operation: operation)
-            if operation.method == .get, operation.request.hasKotlinAndroidBody {
-                throw KotlinAndroidGeneratorError.invalidOperation(
-                    operationName: operation.name,
-                    reason: "sends a request body with GET, which OkHttp refuses; use another method",
-                )
-            }
             if operation.response.dataType != nil,
                let statusCode = operation.clientAcceptableStatuses.first(where: \.isHttpBodylessStatus) {
                 throw KotlinAndroidGeneratorError.typedResponseWithBodylessStatus(operationName: operation.name, statusCode: statusCode)
